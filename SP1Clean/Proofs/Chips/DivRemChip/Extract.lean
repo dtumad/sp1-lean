@@ -1,34 +1,49 @@
+module
+
 import SP1Clean.Proofs.Chips.DivRemChip.Soundness
-import SP1Clean.Circuits.Gadgets.Mul.Arithmetic
+public import SP1Clean.Circuits.Gadgets.Mul.Arithmetic
 import SP1Clean.Circuits.Gadgets.IsZeroWord
-import SP1Clean.Circuits.Gadgets.IsEqualWord
-import SP1Clean.Circuits.Channels.ByteTable
-import SP1Clean.Circuits.Channels.Channels
+public import SP1Clean.Circuits.Gadgets.IsEqualWord
 
 /-! # `DivRemChip` — constraint-extraction helpers
 
-The *plumbing* layer of the `DivRem` chip soundness: variant-independent lemmas that turn the raw,
-in-context circuit hypotheses (the byte-bus `Guarantees`, the two `MulOperation` `Assumptions → Spec`
-implications) into the clean structured facts (`.val < 2^16`, `Word.isU64`, the Mul result word's
-`toBitVec64` product form) that the `Soundness`/`Math` consumers expect. Stated over **loose**
-variables (a Word `qc`/`c`, an opaque result-column `cols`, a bare `ByteRowSpec`), never over the
-chip's `cols`/`env.get` terms — so `Formal.lean` does the offset bookkeeping once and applies these.
+The two Mul results and the overflow columns have small projections that can be checked
+on symbolic inputs. Chip soundness instantiates those facts on the committed row.
+-/
 
-Kept out of `Formal.lean` so each extraction step is an independently-checkable named lemma that
-compiles fast (no heavy `circuit_norm` reduction).
+public section
 
-Perf note: the two `fromElements` projection lemmas below each carried a 4000000-heartbeat ceiling.
-Measured (control at 1 heartbeat = 2 real timeouts; both then clean at 40000), so the plain default
-carries ≥5× headroom and both ceilings were removed — they were ~100× over their floor. -/
+open Clean
 
 namespace SP1Clean.DivRemChip
 
+open Lean.Parser.Term in
+/-- Project a right-associated conjunction, with the final name for the remaining tail.
+Use `_` to skip a component. Sharing the tails avoids copying the arithmetic goal into
+an `And.casesOn` motive for each of the 121 row assertions. -/
+scoped macro "project_assertions " h:ident " into " names:binderIdent,+ : tactic => do
+  let mut steps : Array (Lean.TSyntax `tactic) := #[]
+  let mut tails := #[h]
+  let mut src := h
+  let slots := names.getElems
+  for slot in slots.pop do
+    if let `(binderIdent| $id:ident) := slot then
+      steps := steps.push (← `(tactic| have $id := ($src).1))
+    let next := Lean.mkIdent (← Lean.withFreshMacroScope <| Lean.MonadQuotation.addMacroScope `rest)
+    steps := steps.push (← `(tactic| have $next := ($src).2))
+    tails := tails.push next
+    src := next
+  if let some last := slots.back? then
+    if let `(binderIdent| $id:ident) := last then
+      steps := steps.push (← `(tactic| have $id := $src))
+  steps := steps.push (← `(tactic| clear $tails*))
+  `(tactic| ($steps:tactic*))
+
 open SP1Clean
-open SP1Clean.Channels (byteChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-local instance : NeZero p := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
+attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 /-! ## `IsZeroWordOperation` result-field projection
 
@@ -96,19 +111,6 @@ lemma iseqword_result_proj {F : Type} (W : Vector F 11) :
     have h := hd.symm.trans ht
     injection h
   exact (congrArg Circuits.Types.IsZeroWordOperation.result h1).trans (iszeroword_result_proj W)
-
-/-! ## Byte-bus range extraction -/
-
-/-- `(16 : ZMod p).val = 16` (the byte-bus 16-bit range width column). -/
-@[simp] lemma val_16_zmod_p : (16 : ZMod p).val = 16 := _root_.SP1Clean.val_16_zmod_p
-
-/-- A 16-bit byte-bus pull `⟨6, v, 16, 0⟩` gives `v.val < 2^16`. The byte channel's `Guarantees` is
-definitionally `ByteRowSpec`, so `Formal` applies this directly to `hb_* hr` (the real-row guarantee).
--/
-lemma isU16_of_byteRowSpec {v : ZMod p}
-    (h : ByteRowSpec (⟨6, v, 16, 0⟩ : ByteRow (ZMod p))) : v.val < 2 ^ 16 := by
-  have := byteRowSpec_range_val h
-  rwa [val_16_zmod_p] at this
 
 /-! ## Multiplication result semantics
 
@@ -224,25 +226,6 @@ lemma overflow_of_iseqword_word {b c : Word (ZMod p)}
     · simp [hcc] at hprod
   · simp [hbc] at hprod
 
-/-- A 4-flag group sum is binary when the flags are binary and their `.val`s sum to `≤ 1` (the one-hot
-budget). Used to lift the per-flag one-hot to the variant selectors `E5`/`E6`/`E7`. -/
-lemma group_binary4 {a b c d : ZMod p} (ha : a = 0 ∨ a = 1) (hb : b = 0 ∨ b = 1)
-    (hc : c = 0 ∨ c = 1) (hd : d = 0 ∨ d = 1) (hv : a.val + b.val + c.val + d.val ≤ 1) :
-    a + b + c + d = 0 ∨ a + b + c + d = 1 := by
-  have v0 : (0 : ZMod p).val = 0 := ZMod.val_zero
-  have v1 : (1 : ZMod p).val = 1 := ZMod.val_one p
-  rcases ha with h | h <;> rcases hb with h' | h' <;> rcases hc with h'' | h'' <;>
-    rcases hd with h''' | h''' <;> subst_vars <;>
-    first
-      | (left; ring1)
-      | (right; ring1)
-      | (exfalso; omega)
-
-/-- A 2-flag group sum is binary (the word selectors `E6 = is_divw + is_remw`, `E7 = is_divuw + is_remuw`). -/
-lemma group_binary2 {a b : ZMod p} (ha : a = 0 ∨ a = 1) (hb : b = 0 ∨ b = 1)
-    (hv : a.val + b.val ≤ 1) : a + b = 0 ∨ a + b = 1 := by
-  simpa using group_binary4 ha hb (Or.inl rfl) (Or.inl rfl) (by simpa using hv)
-
 /-- One-hot limb bound (the `?_tail` `quotient_comp`/`remainder_comp` `isU64` lever): a high comp-limb `qc`
 is pinned by exactly one variant selector — `s5` (64-bit) ⇒ `qc = q` (the byte-checked output limb), `s6`
 (signed word) ⇒ `qc = msb·65535` (sign fill, `msb` binary), `s7` (unsigned word) ⇒ `qc = 0`. With the
@@ -299,7 +282,7 @@ lemma operand_isU64 {w : Word (ZMod p)} {r0 r1 r2 r3 e2 s : ZMod p}
   · rw [h2]; exact fill_limb_isU16 hr2 he2 hs
   · rw [h3]; exact fill_limb_isU16 hr3 he2 hs
 
-set_option linter.unusedSectionVars false in
+omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 /-- The low 32 bits of `toBitVec64 w` depend only on limbs 0,1 — the lever for the `*w` read-lift: the
 operand and the raw read agree on limbs 0,1 (E20/E22/E21/E23), and `RV64.*w` use only `extractLsb 31 0`. -/
 lemma toBitVec64_extractLsb [NeZero p] {w w' : Word (ZMod p)} (hw : w.isU64) (hw' : w'.isU64)

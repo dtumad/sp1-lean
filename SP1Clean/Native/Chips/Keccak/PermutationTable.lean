@@ -11,6 +11,8 @@ appear in any order and include any number of valid zero-multiplicity padding ro
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.Native.Keccak.Permute
 open Specs.Keccak256
 variable {p : ℕ} [Fact p.Prime] [large : Fact (2 ^ 16 < p)]

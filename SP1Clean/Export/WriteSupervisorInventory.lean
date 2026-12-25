@@ -1,4 +1,6 @@
-import SP1Clean.Export.WriteByteProviderInstallation
+module
+
+public import SP1Clean.Export.WriteByteProviderInstallation
 
 /-! # Exhaustive typed inventory of the mixed supervisor after its six boundary tables
 
@@ -7,14 +9,15 @@ outside the residual window of 23 Byte and Range tables. Each case identifies th
 component and its physical index.
 -/
 
+public section
+
 namespace SP1Clean.Export.WriteSourceRegistry
-open Circuit Air.Flat Semantics Soundness Machine WriteProbe.AccessInventory
-private abbrev F := ZMod SP1Prime
+open Clean.Air.Flat Semantics Soundness Machine WriteProbe.AccessInventory
 
 /-- Prove a property of a physical position by its registered compiler family. -/
-theorem supervisorCases {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State F}
-    {n : ℕ} {c : Component F} (inside : 6 ≤ n) (atSlot : (base image source target finish).tables[n]? = some c)
-    (P : ℕ → Component F → Prop)
+theorem supervisorCases {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State SP1Field}
+    {n : ℕ} {c : Component SP1Field} (inside : 6 ≤ n) (atSlot : (base image source target finish).tables[n]? = some c)
+    (P : ℕ → Component SP1Field → Prop)
     (sources : ∀ id, P (position id) (original id))
     (hosts : ∀ id, P (WriteMixedHostTables.position id) (WriteMixedHostTables.component id))
     (fixed : ∀ id, P (WriteMixedFixedResources.position id) (WriteMixedFixedResources.component image source target id))

@@ -232,7 +232,6 @@ theorem run_fetch_eq_F_Base_writeMinstret
 
 /-! ## Stage 4 — the `try_step` outer-frame reduction -/
 
-set_option linter.unusedVariables false in
 /-- **`try_step step_no false` reduces to the `tick_pc` + minstret-bump tail** on the post-`run_hart_active`
 state `s''`, given a successful active-hart step (`h_ha`: `run_hart_active` yields `Retire_Success`). The
 outer frame peels: `ext_pre_step_hook` (no-op) → `should_inc_minstret` (`b`) → `writeReg minstret_increment`

@@ -1,6 +1,8 @@
-import SP1Clean.FormalModel.Contracts.HostCall
-import SP1Clean.FormalModel.Contracts.ClockOrder
-import SP1Clean.FormalModel.Contracts.BoundedWord
+module
+
+public import SP1Clean.FormalModel.Contracts.HostCall
+public import SP1Clean.FormalModel.Contracts.ClockOrder
+public import SP1Clean.FormalModel.Contracts.BoundedWord
 
 /-! # Mutable native commitment-bank updates
 
@@ -10,6 +12,10 @@ row consumes the authenticated call and replaces exactly one slot in a clock-ord
 The original instruction's PublicValues pulls receive per-call matching records, not a claim
 that every historical value equals the final bank. Exact upstream public-value binding stays separate.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.HostCommitChip
 
@@ -33,35 +39,35 @@ provable_struct_eval_lemmas Inputs
 /-- Physical padding adds a Boolean activity cell to the semantic call payload. -/
 abbrev RowInput := ProvablePair Inputs field
 
-def codeWord {R : Type} [NatCast R] [Zero R] (deferred : Bool) : Word R :=
+@[expose] def codeWord {R : Type} [NatCast R] [Zero R] (deferred : Bool) : Word R :=
   #v[(if deferred then 26 else 16 : ℕ), 0, 0, 0]
 
-def slotWord {R : Type} [NatCast R] [Zero R] (slot : Fin 8) : Word R := #v[(slot.val : ℕ), 0, 0, 0]
+@[expose] def slotWord {R : Type} [NatCast R] [Zero R] (slot : Fin 8) : Word R := #v[(slot.val : ℕ), 0, 0, 0]
 
-def bound (p : ℕ) (deferred : Bool) : ℕ := if deferred then min p (2 ^ 32) else 2 ^ 32
+@[expose] def bound (p : ℕ) (deferred : Bool) : ℕ := if deferred then min p (2 ^ 32) else 2 ^ 32
 
-def stateChannel {p : ℕ} [Fact p.Prime] (deferred : Bool) : Channel (ZMod p) State where
+@[expose] def stateChannel {p : ℕ} [Fact p.Prime] (deferred : Bool) : Channel (ZMod p) State where
   name := if deferred then "sp1.native.deferred_state" else "sp1.native.commit_state"
   Guarantees _ _ := True
 
-def Inputs.next {R : Type} (input : Inputs R) (slot : Fin 8) : State R :=
+@[expose] def Inputs.next {R : Type} (input : Inputs R) (slot : Fin 8) : State R :=
   ⟨input.call.clk_high, input.call.clk_low, input.previous.values.set slot input.call.arg2⟩
 
-def Inputs.clock {R : Type} (input : Inputs R) : ClockOrder.Inputs R :=
+@[expose] def Inputs.clock {R : Type} (input : Inputs R) : ClockOrder.Inputs R :=
   ⟨input.previous.clk_high, input.previous.clk_low, input.call.clk_high, input.call.clk_low⟩
 
-def Inputs.digest {R : Type} [Sub R] [Mul R]
+@[expose] def Inputs.digest {R : Type} [Sub R] [Mul R]
     (input : Inputs R) (inverse256 : R) : Vector R 4 :=
   #v[input.bytes.low_bytes[0], (input.call.arg2[0] - input.bytes.low_bytes[0]) * inverse256,
      input.bytes.low_bytes[1], (input.call.arg2[1] - input.bytes.low_bytes[1]) * inverse256]
 
-def CallSpec {p : ℕ} [Fact p.Prime] (deferred : Bool) (slot : Fin 8)
+@[expose] def CallSpec {p : ℕ} [Fact p.Prime] (deferred : Bool) (slot : Fin 8)
     (call : HostCallChip.Message (ZMod p)) : Prop :=
   call.code = codeWord deferred ∧ call.arg1 = slotWord slot ∧
     call.result = codeWord deferred ∧
     Word.isU64 call.arg2 ∧ Word.toNat call.arg2 < bound p deferred
 
-def Spec {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)] (deferred : Bool) (slot : Fin 8)
+@[expose] def Spec {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)] (deferred : Bool) (slot : Fin 8)
     (input : Inputs (ZMod p)) : Prop :=
   CallSpec deferred slot input.call ∧ ClockOrder.Spec input.clock ∧
     U16toU8OperationSafe.DecompSpec input.call.arg2 input.bytes

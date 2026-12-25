@@ -1,4 +1,7 @@
-import SP1Clean.Proofs.Completeness.ExecutionObservation
+module
+
+public import SP1Clean.Proofs.Completeness.ExecutionObservation
+import Mathlib.Tactic.IntervalCases
 
 /-! # Closing an ordinary observation chain across host calls
 
@@ -7,8 +10,12 @@ consisting entirely of host calls this constructs the actual sentinel link fixed
 supplied snapshots, also when the incoming nextPC is absent or exceeds the three bus limbs.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.TraceGen
-open Semantics Machine FormalModel.Shard Soundness.Target OrdinaryObservation
+open Semantics Machine FormalModel.Shard OrdinaryObservation
 open LeanRV64D (Register)
 
 private theorem terminalInput_start {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)] {s : SailSnapshot} :
@@ -16,9 +23,8 @@ private theorem terminalInput_start {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
       (terminalInput (startFor (p := p) s)).carryMiddle = 0 ∧
       (terminalInput (startFor (p := p) s)).pc = (startFor (p := p) s).pc := by
   let pc := (s.registers.get? Register.nextPC : Option (BitVec 64)).getD 0
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-  have low : ((startFor (p := p) s).pc[0]).val < 65536 := isU64_bitVecToWord pc 0
-  have middle : ((startFor (p := p) s).pc[1]).val < 65536 := isU64_bitVecToWord pc 1
+  have low : ((startFor (p := p) s).pc[0]).val < 65536 := Word.isU64_ofBitVec64 pc 0
+  have middle : ((startFor (p := p) s).pc[1]).val < 65536 := Word.isU64_ofBitVec64 pc 1
   have a : (terminalInput (startFor (p := p) s)).carryLow = 0 := by
     simp only [terminalInput, Nat.div_eq_of_lt low, Nat.cast_zero]
   have b : (terminalInput (startFor (p := p) s)).carryMiddle = 0 := by
@@ -67,7 +73,7 @@ open Circuit Air.Flat
 open Soundness.OrdinaryObservation (terminalComponent)
 
 /-- A selected terminal gets one row; an unselected mode gets an empty physical table. -/
-def observationTerminalTable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)] (mode : Mode)
+@[expose] def observationTerminalTable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)] (mode : Mode)
     (entry : Option (TerminalInputs (ZMod p))) (data : ProverData (ZMod p)) : Table (ZMod p) :=
   let component := terminalComponent (p := p) mode
   let rows := entry.toList
@@ -89,7 +95,7 @@ theorem observationTerminalTable_valid {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < 
       | some input => exact congrArg some (List.mem_singleton.mp member).symm)
     cases mode <;> exact accepted
   unfold observationTerminalTable
-  exact ⟨Table.build_constraints _ _ _ _ _ _ _ assumptions, Table.build_guarantees _ _ _ _ _ _ _ assumptions⟩
+  exact Table.build_valid _ _ _ _ _ _ _ assumptions
 
 /-- Reading the state ledger of an honest terminal decodes its exact optional input. -/
 theorem observationTerminalTable_ledger {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)] (mode : Mode)
@@ -109,7 +115,7 @@ theorem observationTerminalTable_ledger {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 <
     exact congrArg (fun x => [x]) (c.rowInput_buildRow input prepared prepared (ProverHint.empty _))
 
 /-- All three installed terminal components, in their physical order. -/
-def observationTerminalTables {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
+@[expose] def observationTerminalTables {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
     (selected : Mode) (input : TerminalInputs (ZMod p)) (data : ProverData (ZMod p)) : List (Table (ZMod p)) :=
   ([.empty, .nonempty, .any] : List Mode).map fun mode =>
     observationTerminalTable mode (if mode = selected then some input else none) data
@@ -167,7 +173,6 @@ private theorem receipt_pc_bounds {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)] (
   rcases row with ⟨id, event⟩
   cases id <;> first | exact straight _ | exact control _
 
-
 /-- The chronological history retains the last unnormalized successor limbs exactly. -/
 theorem history_last_pc {p : ℕ} [Fact p.Prime] (initial : State (ZMod p))
     (earlier : List RoutedEvent) (last : RoutedEvent) :
@@ -185,14 +190,12 @@ theorem observationHistory_pc_bounds {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)
   induction rows using List.reverseRecOn with
   | nil =>
     let pc := (source.registers.get? Register.nextPC : Option (BitVec 64)).getD 0
-    have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-    have digit := isU64_bitVecToWord (p := p) pc
+    have digit := Word.isU64_ofBitVec64 (p := p) pc
     exact ⟨(digit 0).trans (by decide), digit 1, digit 2⟩
   | append_singleton earlier last _ =>
     dsimp only
     rw [history_last_pc]
     exact receipt_pc_bounds last
-
 
 /-- The honest physical terminal input is valid exactly in the modes accepting this tape's
 ordinary count. In every such mode it constructs a table satisfying the installed constraints

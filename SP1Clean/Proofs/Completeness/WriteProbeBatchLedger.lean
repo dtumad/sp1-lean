@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.WriteProbeTable
+module
+
+public import SP1Clean.Proofs.Completeness.WriteProbeTable
 import ToClean.Air.GuardedLedger
 
 /-! # A single physical WRITE probe table for multiple read sources
@@ -6,6 +8,10 @@ import ToClean.Air.GuardedLedger
 Queries about touched words and quiet words can be scheduled together. Signed per-payload
 sums compose across the two groups. The actual table pads their joint demand only once.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.WriteProbe
 

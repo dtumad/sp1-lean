@@ -1,12 +1,18 @@
-import SP1Clean.Proofs.Completeness.SparseRows
+module
+
+meta import SP1Clean.Proofs.Completeness.SparseRows
+meta import SP1CleanTest.Core.SparseTape
+public import SP1Clean.Proofs.Completeness.SparseRows
 import SP1CleanTest.Core.SparseTape
 
 /-! # Actual chip routes, full RAM words and predecessor times across a mixed host tape -/
 
+public section
+
 namespace SP1CleanTest.Alignment.Core.SparseRows
 open SP1Clean SP1Clean.Semantics SP1Clean.TraceGen SP1CleanTest.Core.SparseTape
 
-private def observed (result : SparseTape.CompiledTape) : Bool :=
+def observed (result : SparseTape.CompiledTape) : Bool :=
   let routes := result.rows.map fun row => match row with
     | .ordinary r => some r.routed.id
     | .syscall .. => none

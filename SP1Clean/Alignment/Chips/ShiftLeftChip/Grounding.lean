@@ -1,6 +1,12 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
 
 /-! # ShiftLeft instruction grounding -/
+
+public section
+
+open Clean
 
 open LeanRV64D
 
@@ -8,7 +14,6 @@ namespace SP1Clean.Soundness
 
 open Sail LeanRV64D LeanRV64D.Functions
 open Air.Flat Circuit
-open SP1Clean.Soundness.Target
 open SP1Clean.Soundness.TimedGrounding
 open SP1Clean.Semantics
 open SP1Clean.Channels (StateMsg MemoryMsg)
@@ -20,7 +25,6 @@ variable [Fact (2 ^ 25 < p)]
 /-- ShiftLeft's residue for the shared immediate-capable ALU constructor. -/
 theorem shiftLeftChip_aluTypeGroundingData :
     ALUTypeChipGroundingData (shiftLeftChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := shiftLeftChip_aluTypeMemoryInteractionShape.constrained
   viewClockBounds := shiftLeftChip_viewClockBounds
   timestampBounds := shiftLeftChip_activeTimestampBounds
@@ -43,10 +47,10 @@ theorem shiftLeftChip_aluTypeGroundingData :
     chip_subst shiftLeftChipDescriptor (p := p)
     let env := Environment.fromArray physical proverData
     change Word.isU64
-        (({ circuit := ShiftLeftChip.circuit (p := p), Assumptions := (ShiftLeftChip.circuit (p := p)).Assumptions, generation := ShiftLeftChip.generation } : Component (ZMod p)).rowInput
+        ((ShiftLeftChip.component (p := p)).rowInput
           env).adapter.op_b_memory.prev_value ∧
       Word.isU64
-        (({ circuit := ShiftLeftChip.circuit (p := p), Assumptions := (ShiftLeftChip.circuit (p := p)).Assumptions, generation := ShiftLeftChip.generation } : Component (ZMod p)).rowInput
+        ((ShiftLeftChip.component (p := p)).rowInput
           env).adapter.op_c_memory.prev_value
     rw [ShiftLeftChip.inputOutputAdapter env]
     simpa only [ShiftLeftChip.Inputs.op_b_val, ShiftLeftChip.Inputs.op_c_val,
@@ -76,6 +80,5 @@ theorem shiftLeftChip_aluTypeGroundingData :
 theorem shiftLeftChip_groundingContracts :
     ChipGroundingContracts (shiftLeftChipDescriptor (p := p)) :=
   shiftLeftChip_aluTypeGroundingData.toContracts
-
 
 end SP1Clean.Soundness

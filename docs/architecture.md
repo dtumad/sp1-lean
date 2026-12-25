@@ -4,23 +4,85 @@ The library separates execution meaning from circuit implementations, machine as
 backend integration. Specifications should be readable without unfolding witness generation,
 and a chip should be understandable with its local correctness proofs.
 
+## Choosing a Lean import
+
+Use the smallest module that exports the declarations you need. These four modules
+re-export their public interfaces. The [import check](../scripts/check_lean_default.py)
+also follows imports used only by proofs and metaprograms.
+
+| Import | Starting points |
+|---|---|
+| [`SP1Clean.Semantics`](../SP1Clean/Semantics.lean) | `SP1Clean.Semantics.ExecutionPath` and `SP1Clean.FormalModel.ElfBootClaim.Executes` |
+| [`SP1Clean.Circuits`](../SP1Clean/Circuits.lean) | Instruction components and event encoders, such as `SP1Clean.AddChip.component` and `SP1Clean.AddChip.compiler` |
+| [`SP1Clean.Machine`](../SP1Clean/Machine.lean) | `SP1Clean.Soundness.Shard.CompilerTarget` and the installed table builder `SP1Clean.TraceGen.InstalledInstructionTables.table` |
+| [`SP1Clean.Export`](../SP1Clean/Export.lean) | `SP1Clean.Export.ElfBoot.compile?`, the [native realization](../SP1Clean/Export/NativeShardRealization.lean) and `SP1Clean.Export.lowerNativeAir` |
+
+`SP1Clean.Circuits` is included in the default Lean build. The other three imports
+use the [generated RISC-V model](contributing.md#full-validation). For the standalone
+counter and memory examples, use the [ArkLib package](machine-tables.md).
+
+The native circuit reads [`SP1StateBoundary`](../SP1Clean/FormalModel/Contracts/StateBoundary.lean)
+through the alias `SP1PublicIO`. The interval endpoints and commitment banks fit in
+that type. The Semantics, Circuits and Machine entry points stay independent of the
+[full Core record](../SP1Clean/FormalModel/Contracts/PublicValues.lean). Import
+[`StockLedger`](../SP1Clean/FormalModel/Contracts/StockLedger.lean) to turn successful
+execution, commitment and memory scans into a statement about the decoded records.
+
 ## Current ownership
 
 | Area | Current source | Responsibility |
 |---|---|---|
 | Semantics | `SP1Clean/Semantics/`, `SP1Clean/Math/` | Pure contracts, arithmetic, official Sail adapters (`Sail/`), decoding (`ISA/`), complete execution and snapshots (`Execution/`, `Memory/`), host effects (`Host/`), resources and transition views |
-| Contracts | `SP1Clean/FormalModel/` | Semantic Specs and checked relation/capstone targets |
+| Contracts | `SP1Clean/Semantics/Specs/Chips/`, `SP1Clean/FormalModel/` | Instruction specifications, reader and operation contracts, relation and capstone targets |
 | Circuits | `SP1Clean/Circuits/`, `SP1Clean/Native/`, `SP1Clean/Proofs/Chips/`, `SP1Clean/Proofs/Operations/` | Channel declarations (`Circuits/Channels/`), native columns/readers/gadgets/chips, witnesses and local soundness/completeness |
 | Machine | `SP1Clean/Machine/`, `SP1Clean/Soundness/`, `SP1Clean/Proofs/Completeness/`, `SP1Clean/Alignment/` | Trace-level ledger (`Machine/Ledger/`), table identities, registration, assembly, grounding, Sail bridges and physical compiler |
 | Export and comparison | `SP1Clean/Export/`, `SP1CleanTest/`, `rust/sp1-comparison/` | Production installed assembly and its public statement, Clean export fixtures, and independent released-SP1 comparisons |
 | Upstream additions | `ToClean/`, `SP1ToMathlib/` | Reusable missing APIs in upstream namespaces, independent of SP1 |
 | Tests | `SP1CleanTest/` | Executable examples, non-vacuity, adversarial witnesses and native computation |
 
-Each instruction family's `Complete` module supplies its checked active and padding inputs through
-`TraceGen.InstructionCompiler`. Its machine grounding lives beside its Sail bridge in
-`Alignment/Chips/<family>/Grounding`. The final two native stages use
-`Machine.StageProjection` to recover prior rows and signed ledgers. The production backend
-entry point is `Export.lowerNativeAir`.
+## Following one instruction
+
+The [ADD contract](../SP1Clean/Semantics/Specs/Chips/Add.lean) defines input
+and output columns, verifier assumptions and the meaning of a row. Each of the
+25 ordinary instruction families has a module here. Several reuse row types
+from `Circuits/Types`. For Branch, JAL and JALR, construction also needs
+facts about the concrete jump calculations. Those prover requirements live with
+the witness code.
+
+The [register input contracts](../SP1Clean/FormalModel/Contracts/RegisterInputs.lean)
+and [event proofs](../SP1Clean/FormalModel/TraceGen/RegisterInputs.lean) cover ten
+families. An ordinary ALU witness bounds all three prior clocks on a real row.
+A shift only needs the prior clock of operand C for a register read. The proof
+`WitnessAccess.shift` derives the shift requirements from the ordinary ALU
+builder's guarantees, preserving the larger set of admissible shift inputs.
+
+Each ordinary instruction family defines its flat `component` beside its circuit in
+`Formal`. Its `Complete` module supplies the active and padding encoders through
+[`TraceGen.InstructionCompiler`](../SP1Clean/FormalModel/TraceGen/InstructionCompiler.lean).
+`InstructionCompiler.inputs_valid` proves the row premise of
+[`Clean.Air.Flat.Table.build_valid`](../ToClean/Air/TableBuild.lean).
+
+The [ADD bridge](../SP1Clean/Alignment/Chips/AddChip/Bridge.lean) only uses
+the row contract and semantic definitions to identify the corresponding Sail step.
+The [machine registry](../SP1Clean/Soundness/SupportedMachine.lean) pairs this
+interpretation with the verified circuit.
+Each [`ChipKind`](../SP1Clean/Soundness/ChipRow.lean) supplies a proof that a real row
+satisfying its specification advances Sail under the chip's read and decode premises.
+[Grounding](../SP1Clean/Alignment/Chips/AddChip/Grounding.lean) discharges those premises
+from the authenticated machine. The [family contracts](../SP1Clean/Machine/Grounding/Contracts.lean)
+lift local routing and clock facts to the witness. Keep instruction-specific claims about
+registers, immediates and memory effects in the bridge.
+
+The program counter, cumulative resources, shared host accumulator, hint peaks and
+boundary payload use [the same installation interface](../ToClean/Air/StageProjection.lean).
+Each names its new channels, changes publishers in place and appends tables silent on
+the earlier channels. Projection restores the original public input, ordered ledgers
+and exact prefix heights. The original tables must be lookup-free to recover their
+constraints under the restored prover data. The shared accumulator composes both
+publisher changes before reconstructing that data. Extending a witness and projecting
+it back recovers the entire canonical witness.
+
+The production backend entry point is `Export.lowerNativeAir`.
 
 The current import rules are encoded in [layering.txt](../scripts/layering.txt);
 [the layering guide](layering.md) describes their mechanical enforcement.
@@ -37,25 +99,24 @@ columns are internal witnesses generated through Clean's built-in IR. Word reads
 eight bytes and require the complete footprint to fit in native memory. Final RAM validation
 takes the complete memory record directly, retaining its clock and value in the receipt ledger.
 
-## Consolidation direction
+## Implementation boundaries
 
-[#16](https://github.com/dtumad/sp1-lean/issues/16) moves ownership into purpose-oriented
-**Semantics / Circuits / Machine / Export** areas, guided by Clean's Specs, Types, Gadgets,
-Air and Backends organization. This is an in-progress migration, not a description of a completed
-directory move.
+The entry points group code by purpose across the existing directories. Contracts stay
+below implementations. Feature directories keep witness generation and local proofs
+with each circuit. Machine grounding connects those proofs to the execution semantics.
 
-Contracts stay below implementations. Feature directories colocate definitions, witness generation
-and local proofs; machine-specific grounding stays in Machine. Lean module visibility supplies
-public entry points and private implementation details, with exposed definitions only where
-consumers need reduction. [#33](https://github.com/dtumad/sp1-lean/issues/33) owns that migration,
-including generated Sail prerequisites.
+The package sets `requiresModuleSystem` for every library and executable. Use
+`public import` for a type or operation on the public interface, ordinary `import`
+for implementation dependencies and `@[expose]` where callers need a definition to
+reduce. Prefer a projection or an equation when a caller needs one fact about a
+large computation. Tests use `meta import` for code that runs during elaboration.
+The [assurance probes](assurance.md) inspect the full compiled environment, including
+private dependencies.
 
-The field/word zero tests, word equality, 16-bit comparison/high-bit and signed/unsigned word comparison
-gadgets follow this boundary:
-`Semantics/Specs/` owns their inputs, semantic relations and result interpretations;
-`Circuits/Gadgets/` owns their witness
-generation, circuits and bundled proofs. Structural assertion relations stay local to those
-implementations rather than becoming the public semantic specification.
+The field and word zero tests, word equality and comparison gadgets illustrate this
+split. `Semantics/Specs/` owns the inputs, semantic relations and result interpretations.
+`Circuits/Gadgets/` owns the witnesses, circuits, structural assertion relations
+and bundled proofs.
 
 The unsigned comparison contract describes the selected limb and whole-word order. It also
 preserves inactive-row certificates with a nonzero selector: the selected limb and all lower
@@ -68,13 +129,13 @@ contract. Its public result gives whole-word order and detects equality in eithe
 decisions need no separate mode condition for equality. Padding retains the unsigned contract's
 complete certificate domain.
 
-The bitwise arithmetic, bus message types, byte predicates and channel declarations also use
-module mode. They remain below the gadgets and contain no Sail or generated-oracle dependency.
-The shared reader, operation and chip contracts use module mode as well. Operation contracts
-depend only on word arithmetic and native column types; chip contracts explicitly compose the
-independent reader and operation contracts. Consumers import feature specifications directly.
+Bitwise arithmetic, bus messages, byte predicates and channel declarations sit below
+the gadgets. They are independent of Sail. Operation contracts depend only on word
+arithmetic and native column types. Chip contracts compose the independent reader
+and operation contracts. Import feature specifications directly.
 
-DivRem's public row contract lives in `Semantics/Specs/DivRem`, with the pure RV64 functions in
+The [DivRem chip](../SP1Clean/Semantics/Specs/Chips/DivRem.lean) combines its register
+reader with the arithmetic relation in `Semantics/Specs/DivRem`, the pure RV64 functions in
 `Semantics/ISA/RV64` and its native row in `Circuits/Types/DivRem`. Comparison and product-cluster
 contracts live under `Circuits/Gadgets/DivRem`: they describe implementation evidence, including
 the intermediate raw assertions, and are not dependencies of the public semantic contract.
@@ -84,12 +145,10 @@ are needed at the chip boundary. Disabled interactions retain the supplied resul
 Mul supplies its five opcode selectors as inputs and derives activity from their sum; it needs
 no external selector hints or separate activity cell.
 Its row types and basic evaluation lemmas live in `Circuits/Types/Mul`; the reader/ISA contract
-lives in `Semantics/Specs/Chips/Mul`. The native implementation imports this feature contract
-directly, independently of the shared chip-contract aggregate.
+lives in `Semantics/Specs/Chips/Mul`.
 The multiplication gadget lives under `Circuits/Gadgets/Mul`, with arithmetic certificates, witness
 construction and constraints below its bundled proofs. Its operand/result interpretation and the
-safe byte-decomposition contract live under `Semantics/Specs`. Byte decomposition, the carry-chain
-helpers and DivRem's product-cluster evidence also use module mode. The complete product certificate
+safe byte-decomposition contract live under `Semantics/Specs`. The complete product certificate
 and its semantic readout live in the arithmetic layer, so DivRem's product contract does not import
 multiplication constraints, witness construction or bundled proofs. The certificate retains intermediate
 witness and padding obligations; the semantic readout describes the selected product slice.
@@ -170,6 +229,15 @@ raw constraints, complete balance, authenticated boundaries and ranked chronolog
 smuggled into a channel payload. Keep occurrence lists through transformations: equal keys do
 not identify occurrences, and disabled interactions still affect characteristic bounds.
 
+[TableExtension](../ToClean/Air/TableExtension.lean) tracks a contiguous block of physical
+tables through a larger registry. The local assembly places Core after the three initial-memory
+tables. Four protected stores preserve the old rows and add permission requests. The host
+assembly widens the syscall row and projects its old columns. Each step proves which channels
+retain the ordered list of occurrences. Composition adds the offsets and intersects those
+channel sets. Prefix projection derives the original witness data from the retained cells.
+The assembly proofs still have to account for any new providers, changed channels and
+verifier interactions before they can transfer balance.
+
 Direction and multiplicity are separate in Clean. Signed ledgers apply the direction to the field
 count. A dedicated multiplicity input is a provider choice: demand generation can emit one row per
 request, or reuse a row and accumulate its count when a counter is declared. Instruction activity
@@ -233,8 +301,8 @@ not supply it, so adopting VmTables is justified only when it removes the existi
 Generalize authentication, ordering or resource arguments when a real consumer demonstrates
 the abstraction.
 
-Native readers and operations own their shared column types under `Circuits/Types`. These modules
-and the word foundation use Lean module mode. The import gate keeps pure contracts and native columns below circuit implementations.
+Native readers and operations own their shared column types under `Circuits/Types`. The import gate
+keeps pure contracts and native columns below circuit implementations.
 Commitment semantics live in `Semantics/Execution/CommitmentStatement`. SP1 agreement is checked
 independently in Rust.
 

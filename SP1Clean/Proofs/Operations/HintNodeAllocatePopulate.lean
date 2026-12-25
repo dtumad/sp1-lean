@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Operations.HintNodeAllocate
+module
+
+public import SP1Clean.Proofs.Operations.HintNodeAllocate
 import SP1Clean.Proofs.Operations.HintQueueCursor
 
 /-! # Fresh node construction and byte-exact persistent extension
@@ -9,13 +11,15 @@ bytes must come from the enclosing authenticated host effect; matching their len
 not a byte-authentication theorem.
 -/
 
+public section
+
 namespace SP1Clean.HintNodeAllocate
 
 open Semantics Semantics.HintQueue
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-def populate (previous : HostHintQueue.State (ZMod p)) (bytes : Bytes) : Inputs (ZMod p) :=
+@[expose] def populate (previous : HostHintQueue.State (ZMod p)) (bytes : Bytes) : Inputs (ZMod p) :=
   ⟨previous, NodeRecord.encode (Address.toNat previous.allocated + 1)
     ⟨bytes, Address.toNat previous.head⟩⟩
 
@@ -78,6 +82,6 @@ theorem populate_binds (previous : HostHintQueue.State (ZMod p)) (bytes : Bytes)
     let next := store.push ⟨bytes, Address.toNat previous.head⟩
     input.next.Binds next (bytes :: hints) ∧ input.node.Binds next ∧ Extends store next := by
   apply append_of_spec _ (populate_spec previous bytes store hints current capacity) store hints current bytes
-  exact SP1Clean.Soundness.Target.toBitVec64_bitVecToWord _
+  exact SP1Clean.Word.toBitVec64_ofBitVec64 _
 
 end SP1Clean.HintNodeAllocate

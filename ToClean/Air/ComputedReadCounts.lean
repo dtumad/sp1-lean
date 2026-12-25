@@ -12,9 +12,9 @@ interactions. Unique registered channel names justify the executable selection.
 
 @[expose] public section
 
-open Circuit Air.Flat
+open Clean.Air.Flat
 
-namespace Air.Flat.Ensemble
+namespace Clean.Air.Flat.Ensemble
 variable {F : Type} [FiniteField F] {Public : TypeMap} [ProvableType Public]
     (ens : Ensemble F Public) (ch : RawChannel F)
 
@@ -30,10 +30,10 @@ private theorem filter_name_eq (ledger : List (Interaction F)) (registered : ch 
   exact ⟨List.inj_on_of_nodup_map ens.unique_channel_names (onRegistry i member) registered,congrArg RawChannel.name⟩
 
 /-- A registered physical table can select its own typed ledger by executable channel name. -/
-theorem table_filter_name (client : Table F) (actual : client.component ∈ ens.tables) (registered : ch ∈ ens.channels) :
+theorem table_filter_name (client : Air.Flat.Table F) (actual : client.component ∈ ens.tables) (registered : ch ∈ ens.channels) :
     client.interactions.filter (fun i => i.channel.name == ch.name) = client.interactionsWith ch := by
   classical
-  rw [Table.interactionsWith_eq_filter]
+  rw [Air.Flat.Table.interactionsWith_eq_filter]
   exact filter_name_eq ens ch _ registered fun i member =>
     ens.tables_channels _ actual (client.channel_mem_channels_of_mem_interactions i member)
 
@@ -51,15 +51,15 @@ theorem verifier_filter_name (env : Environment F) (registered : ch ∈ ens.chan
   rw [Verifier.Operations.circuitOperations_interactions] at used
   exact ens.verifier_channels (Verifier.Operations.channel_mem_of_mem_interactions used)
 
-end Air.Flat.Ensemble
+end Clean.Air.Flat.Ensemble
 
-namespace StaticTable
+namespace Clean.StaticTable
 variable {F : Type} [FiniteField F] {Row : TypeMap} [ProvableType Row]
 
 /-- Route a list of typed requests to eligible fixed rows and fill their physical counts. -/
 def countedPayload? (t : StaticTable F Row) (ch : Channel F Row)
     (valid : ∀ r, t.Spec r → ∀ data, ch.Guarantees r data) (bounded : t.height < UInt64.size)
-    (requests : List (Row F)) (data : ProverData F) : Option (Table F) :=
+    (requests : List (Row F)) (data : ProverData F) : Option (Air.Flat.Table F) :=
   let ids := requests.mapM fun r => t.readerIndex? (toElements (⟨r,1⟩ : Entry Row F)).toArray
   ids.map fun slots => t.buildPayload ch valid bounded (fun i => ((ReaderCounts.counts slots)[i] : F)) data
 
@@ -80,13 +80,13 @@ theorem countedPayload?_of_covered (t : StaticTable F Row) (ch : Channel F Row)
 
 /-- Count each active pull of the registered membership channel in the physical client. -/
 def countedMembership? (t : StaticTable F Row) (bounded : t.height < UInt64.size)
-    (client : Table F) (data : ProverData F) : Option (Table F) :=
+    (client : Air.Flat.Table F) (data : ProverData F) : Option (Air.Flat.Table F) :=
   let ledger := client.interactions.filter fun i => i.channel.name == t.channel.name
   (t.readers? ledger).map fun ids => t.buildMembership bounded (fun i => ((ReaderCounts.counts ids)[i] : F)) data
 
 /-- Every counted membership output uses the original fixed provider's component. -/
 theorem countedMembership?_component (t : StaticTable F Row) (bounded : t.height < UInt64.size)
-    {client fixed : Table F} {data : ProverData F} (made : t.countedMembership? bounded client data = some fixed) :
+    {client fixed : Air.Flat.Table F} {data : ProverData F} (made : t.countedMembership? bounded client data = some fixed) :
     fixed.component = t.component bounded := by
   unfold countedMembership? at made
   obtain ⟨ids,_,rfl⟩ := Option.map_eq_some_iff.mp made
@@ -94,7 +94,7 @@ theorem countedMembership?_component (t : StaticTable F Row) (bounded : t.height
 
 /-- Registered channel names recover the complete typed physical ledger before counting. -/
 theorem countedMembership?_of_registered {Public : TypeMap} [ProvableType Public] (ens : Ensemble F Public)
-    (t : StaticTable F Row) (bounded : t.height < UInt64.size) (client : Table F) (data : ProverData F)
+    (t : StaticTable F Row) (bounded : t.height < UInt64.size) (client : Air.Flat.Table F) (data : ProverData F)
     (actual : client.component ∈ ens.tables) (registered : t.channel.toRaw ∈ ens.channels)
     {ids : List (Fin t.height)} (selected : t.readers? (client.interactionsWith t.channel.toRaw) = some ids) :
     t.countedMembership? bounded client data = some (t.buildMembership bounded (fun i => ((ReaderCounts.counts ids)[i] : F)) data) := by
@@ -102,4 +102,4 @@ theorem countedMembership?_of_registered {Public : TypeMap} [ProvableType Public
   rw [Channel.toRaw_name] at ledger
   simp only [countedMembership?,ledger,selected,Option.map_some]
 
-end StaticTable
+end Clean.StaticTable

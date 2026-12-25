@@ -9,11 +9,9 @@ public import SP1Clean.Math.Word
 SP1's program/decode chip (`crates/core/machine/src/program/`) is the **preprocessed receiver** of the
 Program bus: every CPU row `send`s its fetched `(pc, opcode, operands)` tuple gated by `is_trusted`
 (`= is_real` on Add), the program chip *receives* each with a count multiplicity, and the LogUp argument
-balances them. Its preprocessed trace contains **only valid decoded ROM rows** — so the register-index
-bounds (`op_* < 32`), the pc bounds, and the opcode `trusted_instr` decode that the *sender* cannot prove
-locally (`Circuits/Channels/BusMessages.lean`'s `ProgramMsg.Spec` defers them as *received* facts) hold for every
-real fetch. The live machine derives committed-ROM membership through the typed Program provider and
-grounding layer (`Soundness/TypedProgram.lean`).
+balances them. The live machine derives committed-ROM membership through the typed Program provider
+and grounding layer (`Soundness/TypedProgram.lean`). The instruction format determines which operands
+are registers. Immediate limbs do not have a general five-bit register bound.
 
 This module models the receiver's side natively, the Program-bus sibling of
 `Proofs/Chips/ByteChip/Provider.lean`: the
@@ -85,20 +83,8 @@ theorem programRow_eq_of_key {r1 r2 : ProgramRow (ZMod p)} (h : programRowKey r1
     ZMod.val_injective p himmb, word_eq_of_val hc0 hc1 hc2 hc3, ZMod.val_injective p ha0,
     ZMod.val_injective p himm⟩
 
-/-- The **rich ROM-membership predicate** SP1's program/decode chip establishes for every received row —
-the *received* facts `Circuits/Channels/BusMessages.lean`'s `ProgramMsg.Spec` defers: the register indices are
-`< 32` (5-bit, from instruction decode), the pc limbs are `< 2^16`, and `op_a_0` is boolean. The native
-Program provider proves the corresponding row-local channel guarantee for every real fetch. -/
-def ProgramRowSpec (row : ProgramRow (ZMod p)) : Prop :=
-  row.op_a.val < 32 ∧ row.op_b[0].val < 32 ∧ row.op_c[0].val < 32 ∧
-  row.pc0.val < 2 ^ 16 ∧ row.pc1.val < 2 ^ 16 ∧ row.pc2.val < 2 ^ 16 ∧
-  (row.op_a_0 = 0 ∨ row.op_a_0 = 1)
-
-/-- The **`ProgramChip` provider**: any Program-bus contribution list whose every entry sits at the key of
-some `inROM`-valid program row. This is the native, predicate-characterized content of SP1's preprocessed
-program/decode chip — its trace carries *only* validly-decoded ROM rows. Generic over the membership
-predicate `inROM` (instantiated with `ProgramRowSpec` to deliver the rich received facts), exactly as
-`Proofs/Chips/ByteChip/Provider.lean`'s `ByteProvider` is characterized by `ByteRowSpec`. -/
+/-- Each contribution uses the key of a row satisfying the chosen ROM predicate. The transfer
+theorem below works for any such predicate, including format-specific operand bounds. -/
 def ProgramProvider (inROM : ProgramRow (ZMod p) → Prop) (prov : LookupAccessList) : Prop :=
   ∀ b ∈ prov, ∃ row : ProgramRow (ZMod p), inROM row ∧ keyOf b = programRowKey row
 

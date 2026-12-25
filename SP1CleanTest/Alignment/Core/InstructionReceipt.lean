@@ -1,10 +1,16 @@
+module
+
+meta import Clean.Circuit.WitnessExport
+meta import SP1Clean.Soundness.HostOrdinaryReceipts
+meta import SP1CleanTest.Alignment.Support.LocalCoreFixture
+meta import SP1CleanTest.Core.HostChecks
 import SP1Clean.Soundness.OrdinaryStateReceipt
 import SP1Clean.Soundness.HostOrdinaryReceipts
-import SP1CleanTest.Alignment.Support.LocalCoreFixture
-import SP1CleanTest.Core.NonVacuityReal
+public import SP1CleanTest.Alignment.Support.LocalCoreFixture
+public import SP1CleanTest.Core.NonVacuityReal
 import SP1Clean.Native.Operations.OrdinaryObservation
 import SP1CleanTest.Core.HostChecks
-import Clean.Circuit.WitnessExport
+public import Clean.Circuit.WitnessExport
 
 /-! # Actual ordinary receipt programs
 
@@ -14,25 +20,28 @@ generic theorems. These regressions inspect the added raw occurrences and reject
 successors, missing/duplicate receipts and attempts to count a padding row as an instruction.
 -/
 
+public section
+
+open Clean
+
 namespace SP1CleanTest.Alignment.Core.InstructionReceipt
 
 open Circuit Air.Flat SP1Clean SP1Clean.Soundness SP1Clean.NonVacuityRealTests
 
-private abbrev Fp := ZMod SP1Prime
 private def image := SP1CleanTest.Core.LocalCore.Fixture.image
 private def source := SP1CleanTest.Core.LocalCore.Fixture.source
 
-private def evaluate (id : InstructionChipId) (inputs : List Fp) :=
+def evaluate (id : InstructionChipId) (inputs : List SP1Field) :=
   SP1CleanTest.Core.LocalCore.Fixture.evaluate image source
     (OrdinaryStateReceipt.component id) inputs []
 
-private def receipts (id : InstructionChipId) (inputs : List Fp) :=
+def receipts (id : InstructionChipId) (inputs : List SP1Field) :=
   (evaluate id inputs).2.filter (fun entry => entry.1 == "SP1OrdinaryStateReceipt")
 
-private def addInputs : List Fp := SP1Clean.Audit.OneAddNativePremises.inputs
-private def paddingInputs : List Fp := addInputs.set 0 0
-private def oddJalr : JalrChip.Inputs Fp :=
-  { jalrInputs with adapter.op_c_imm := Target.bitVecToWord (BitVec.ofNat 64 0x11) }
+def addInputs : List SP1Field := SP1Clean.Audit.OneAddNativePremises.inputs
+def paddingInputs : List SP1Field := addInputs.set 0 0
+def oddJalr : JalrChip.Inputs SP1Field :=
+  { jalrInputs with adapter.op_c_imm := Word.ofBitVec64 (BitVec.ofNat 64 0x11) }
 
 /-- Active sequential and control-flow rows publish their actual successors. -/
 theorem active :
@@ -49,7 +58,7 @@ theorem active :
 theorem padding : receipts .add paddingInputs =
     [("SP1OrdinaryStateReceipt", [0, 17, 4, 1, 0], 0)] := by native_decide
 
-private def agrees (id : InstructionChipId) (inputs : List Fp) (claimed : List (List Fp)) : Bool :=
+def agrees (id : InstructionChipId) (inputs : List SP1Field) (claimed : List (List SP1Field)) : Bool :=
   let produced := (receipts id inputs).filter (fun entry => entry.2.2 != 0) |>.map (·.2.1)
   decide (produced.Perm claimed)
 
@@ -63,14 +72,14 @@ theorem mutations :
      agrees .jalr (toElements oddJalr).toList [[0, 17, 0x2011, 0, 0]],
      agrees .add paddingInputs [[0, 17, 4, 1, 0]]] = List.replicate 6 false := by native_decide
 
-private def consumed (message : Channels.StateMsg Fp) :=
+private def consumed (message : Channels.StateMsg SP1Field) :=
   let input := OrdinaryObservation.populate ⟨0, 0, 0, #v[0, 0, 0], 1⟩ message
   SP1CleanTest.Core.HostChecks.evaluateProgram
     (OrdinaryObservation.main (varFromOffset OrdinaryObservation.Inputs 0))
     (toElements input).toList
 
-private def joined (id : InstructionChipId) (inputs : List Fp)
-    (messages : List (Channels.StateMsg Fp)) : Bool :=
+def joined (id : InstructionChipId) (inputs : List SP1Field)
+    (messages : List (Channels.StateMsg SP1Field)) : Bool :=
   let consumers := messages.map consumed
   let ledger := receipts id inputs ++ ((consumers.flatMap (·.2)).filter
     (fun entry => entry.1 == "SP1OrdinaryStateReceipt"))
@@ -95,11 +104,11 @@ private def installed :=
       (HostHintReadLocal.sourceResources source.host.io.hints) (HostFinalMemory.sourceChannels source.sail.memorySnapshot)
       (HostFinalMemory.source_unique_names image source source.sail.memorySnapshot)
 
-private def storeFixtures : List (ℕ × List Fp) :=
+def storeFixtures : List (ℕ × List SP1Field) :=
   [(25, (toElements storeByteInputs).toList), (26, (toElements storeHalfInputs).toList),
    (27, (toElements storeWordInputs).toList), (28, (toElements storeDoubleInputs).toList)]
 
-private def installedStore (padding : Bool) (entry : ℕ × List Fp) :=
+def installedStore (padding : Bool) (entry : ℕ × List SP1Field) :=
   match installed.tables[entry.1]? with
   | none => (false, [])
   | some component => SP1CleanTest.Core.LocalCore.Fixture.evaluate image source component

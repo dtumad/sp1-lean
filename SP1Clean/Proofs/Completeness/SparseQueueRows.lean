@@ -1,8 +1,11 @@
+module
+
 import SP1ToMathlib.ListStateTraversal
-import SP1Clean.Proofs.Completeness.SparseTape
-import SP1Clean.Proofs.Completeness.HintHandlerHistory
-import SP1Clean.Proofs.Completeness.WriteWitnessPosition
-import SP1Clean.Semantics.Transition.SnapshotView
+public import SP1Clean.Proofs.Completeness.SparseTape
+public import SP1Clean.Proofs.Completeness.HintHandlerHistory
+public import SP1Clean.Proofs.Completeness.WriteWitnessPosition
+public import SP1Clean.Semantics.Transition.SnapshotView
+import SP1Clean.Proofs.Completeness.WriteStreamExecution
 
 /-! # Compiling hint handler and WRITE inputs on the sparse execution tape
 
@@ -11,8 +14,10 @@ Every WRITE packet reads the actual length register and the aligned words of the
 The chronological output distinguishes absent handlers from empty replies that open an allocation.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.SparseQueue
-open Semantics Machine FormalModel.Shard Soundness.Target WriteEffects WriteAllocation HintQueue
+open Semantics Machine FormalModel.Shard WriteEffects WriteAllocation HintQueue
 
 /-- The finite data carried from one mixed event to the next. -/
 structure Cursor where
@@ -28,7 +33,7 @@ structure Cursor where
   positions : StreamCounts
 
 /-- The queue starts from the actual incoming live list; WRITE positions start at the same host boundary. -/
-def Cursor.initial (source : ExecutionSnapshot) : Cursor :=
+@[expose] def Cursor.initial (source : ExecutionSnapshot) : Cursor :=
   ⟨source, ofList source.host.io.hints, source.clock, 0, StreamCounts.ofStreams (WriteStreams.fromEndpoints source.host source.host)⟩
 
 /-- Active handler and WRITE rows at one original mixed position. -/
@@ -39,7 +44,7 @@ structure Rows where
   write : Option Witness.Prepared
 
 /-- Produce one chronological row group using the genuine native transition and sparse guest observations. -/
-def step? (image : ProgramImage) (event : ExecutionEvent) (c : Cursor) : Option (Rows × Cursor) := do
+@[expose] def step? (image : ProgramImage) (event : ExecutionEvent) (c : Cursor) : Option (Rows × Cursor) := do
   let host := policy SP1Prime image
   let next ← c.state.nativeStep? host image.program event
   let store ← HintQueue.advance? c.state.host next.host c.store event
@@ -52,7 +57,7 @@ def step? (image : ProgramImage) (event : ExecutionEvent) (c : Cursor) : Option 
     advanceQueueClock c.queueClock event, c.positions.advance event packet⟩)
 
 /-- Collect all rows in one forward traversal with the outgoing cursor returned at the same time. -/
-def collect? (image : ProgramImage) (c : Cursor) (events : List ExecutionEvent) : Option (List Rows × Cursor) :=
+@[expose] def collect? (image : ProgramImage) (c : Cursor) (events : List ExecutionEvent) : Option (List Rows × Cursor) :=
   (events.mapM (m := StateT Cursor Option) (step? image)).run c
 
 /-- The sparse cursor realizes the exact semantic prefix and both physical clocks at the given cut. -/

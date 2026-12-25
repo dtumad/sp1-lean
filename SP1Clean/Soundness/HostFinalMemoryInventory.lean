@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.HostFinalMemoryTransport
+module
+
+public import SP1Clean.Soundness.HostFinalMemoryTransport
 import SP1Clean.Soundness.HostLocalCoreMemory
 
 /-! # One final inventory for target checks and execution grounding
@@ -9,13 +11,15 @@ through `FinalMemoryEnsemble.records`; neither path supplies a second semantic i
 independently trusted decoder.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.HostFinalMemory
 
 open Circuit Air.Flat Channels Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-local instance finalInventoryLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance finalInventoryClockBound : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 variable {image : ProgramImage} {source : ExecutionSnapshot} {target : MemorySnapshot}
   {final : HostHintQueue.State (ZMod p)} {bankFinal : HostState}
@@ -25,7 +29,7 @@ variable {image : ProgramImage} {source : ExecutionSnapshot} {target : MemorySna
   {registration : Registration image source (FinalMemoryChecks.checkTables target) others resources channels}
 
 /-- The existing grounding projection, retaining the complete source and original row arrays. -/
-def coreWitness
+@[expose] def coreWitness
     (witness : EnsembleWitness (ensemble image source target final bankFinal others resources channels names registration)) :=
   HostLocalCore.localWitness (HostHintQueueBoundary.projected (baseWitness witness))
 

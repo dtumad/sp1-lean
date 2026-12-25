@@ -1,5 +1,8 @@
+module
+
 import SP1Clean.Proofs.Completeness.OrdinaryMemoryMessageShape
-import SP1Clean.Export.WriteGeneratedRegisterSources
+public import SP1Clean.Export.WriteGeneratedRegisterSources
+import Mathlib.Tactic.IntervalCases
 
 /-! # Original RAM receipts from generated loads and stores
 
@@ -8,44 +11,45 @@ The bundled circuit specification identifies all three aligned limbs and the act
 row provides the full previous timestamp and displaced word.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteSourceRegistry
 
 open Circuit Air.Flat Channels Soundness Machine Semantics TraceGen FormalModel.Shard
-open WriteProbe WriteProbe.AccessInventory Soundness.Target TraceGen.OrdinaryMemory
+open WriteProbe WriteProbe.AccessInventory Semantics TraceGen.OrdinaryMemory
 
-private abbrev F := ZMod SP1Prime
-private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)
-
-private theorem aligned_fields {input : AddressOperation.Inputs F} {cols : Circuits.Types.AddressOperation F}
+private theorem aligned_fields {input : AddressOperation.Inputs SP1Field} {cols : Circuits.Types.AddressOperation SP1Field}
     {addr : ℕ} (spec : AddressOperation.Spec input cols) (raw : (Word.toNat input.b + Word.toNat input.cc) % 2 ^ 48 = addr) :
     AddressOperation.alignedValue input cols = Address.ofNat (addr / 8 * 8) := by
   have hz := spec.1.trans raw
   obtain ⟨low, middle, high⟩ := AddressOperation.limbBounds_of_spec spec
   have offset := spec.2.2.2.2.2.2.1.trans (congrArg (· % 8) raw)
-  have offsetCast := congrArg (Nat.cast (R := F)) offset
+  have offsetCast := congrArg (Nat.cast (R := SP1Field)) offset
   push_cast at offsetCast
   simp only [ZMod.natCast_zmod_val] at offsetCast
   have rem : addr % 8 ≤ cols.addr_operation.value[0].val := by omega
   apply Vector.ext
   intro i hi
   interval_cases i
-  · change cols.addr_operation.value[0] - 4 * input.offset_bit2 - 2 * input.offset_bit1 - input.offset_bit0 = (((addr / 8 * 8) % 2 ^ 16 : ℕ) : F)
+  · change cols.addr_operation.value[0] - 4 * input.offset_bit2 - 2 * input.offset_bit1 - input.offset_bit0 = (((addr / 8 * 8) % 2 ^ 16 : ℕ) : SP1Field)
     rw [show addr / 8 * 8 % 2 ^ 16 = cols.addr_operation.value[0].val - addr % 8 by omega, Nat.cast_sub rem, ZMod.natCast_zmod_val, ← offsetCast]
     ring
-  · change cols.addr_operation.value[1] = (((addr / 8 * 8 / 2 ^ 16) % 2 ^ 16 : ℕ) : F)
+  · change cols.addr_operation.value[1] = (((addr / 8 * 8 / 2 ^ 16) % 2 ^ 16 : ℕ) : SP1Field)
     rw [show addr / 8 * 8 / 2 ^ 16 % 2 ^ 16 = cols.addr_operation.value[1].val by omega, ZMod.natCast_zmod_val]
-  · change cols.addr_operation.value[2] = (((addr / 8 * 8 / 2 ^ 32) % 2 ^ 16 : ℕ) : F)
+  · change cols.addr_operation.value[2] = (((addr / 8 * 8 / 2 ^ 32) % 2 ^ 16 : ℕ) : SP1Field)
     rw [show addr / 8 * 8 / 2 ^ 32 % 2 ^ 16 = cols.addr_operation.value[2].val by omega, ZMod.natCast_zmod_val]
 
 private theorem ramPrior_of_spec (e : MemoryEvent) (fits : e.addr < 2 ^ 48)
-    (access : Trace.RamAccessView F) {input : AddressOperation.Inputs F} {cols : Circuits.Types.AddressOperation F}
+    (access : Trace.RamAccessView SP1Field) {input : AddressOperation.Inputs SP1Field} {cols : Circuits.Types.AddressOperation SP1Field}
     (spec : AddressOperation.Spec input cols) (aligned : access.address = AddressOperation.alignedValue input cols)
-    (base : input.b = wordOfNat e.b) (imm : input.cc = wordOfNat e.imm)
-    (high : access.prevHigh = ((e.prevTsMem >>> 24 : ℕ) : F))
-    (low : access.prevLow = ((e.prevTsMem % 2 ^ 24 : ℕ) : F)) (word : access.priorValue = wordOfNat e.prevMem) :
+    (base : input.b = Word.ofNat e.b) (imm : input.cc = Word.ofNat e.imm)
+    (high : access.prevHigh = ((e.prevTsMem >>> 24 : ℕ) : SP1Field))
+    (low : access.prevLow = ((e.prevTsMem % 2 ^ 24 : ℕ) : SP1Field)) (word : access.priorValue = Word.ofNat e.prevMem) :
     ramPriorMessage access = (ramEntry e).toMemoryMsg := by
   have addr : (Word.toNat input.b + Word.toNat input.cc) % 2 ^ 48 = e.addr := by
-    rw [base, imm, wordOfNat_toNat, wordOfNat_toNat]
+    rw [base, imm, Word.toNat_ofNat, Word.toNat_ofNat]
     unfold MemoryEvent.addr at fits ⊢
     omega
   have exactAddress := aligned.trans (aligned_fields spec addr)
@@ -53,8 +57,8 @@ private theorem ramPrior_of_spec (e : MemoryEvent) (fits : e.addr < 2 ^ 48)
   rfl
 
 private theorem generated_ram_payload (id : InstructionChipId) (e : id.Event) {ram : MemoryEvent}
-    (family : RoutedEvent.memoryEvent? ⟨id, e⟩ = some ram) (valid : id.Valid e) (cols : (supportedChipFor id).kind.Cols F)
-    (data : ProverData F) (spec : (installed id).circuit.Spec (InstalledInstructionTables.activeInput id e) cols data)
+    (family : RoutedEvent.memoryEvent? ⟨id, e⟩ = some ram) (valid : id.Valid e) (cols : (supportedChipFor id).kind.Cols SP1Field)
+    (data : ProverData SP1Field) (spec : (installedInstruction id).circuit.Spec (InstalledInstructionTables.activeInput id e) cols data)
     (active : ((supportedChipFor id).kind.view (InstalledInstructionTables.activeInput id e) cols).is_real = 1) :
     ramPriorMessage (((supportedChipFor id).kind.ramAccess (InstalledInstructionTables.activeInput id e) cols).getD zeroRamAccess) =
       (ramEntry ram).toMemoryMsg := by
@@ -93,8 +97,8 @@ private theorem generated_ram_payload (id : InstructionChipId) (e : id.Event) {r
 /-- The real RAM input of a generated load or store is the complete aligned word and prior
 timestamp; instructions without the RAM port generate the empty list. -/
 theorem generated_ram_priors (id : InstructionChipId) (e : id.Event) (valid : id.Valid e)
-    (data evaluation : ProverData F) (hint : ProverHint F) :
-    let c := installed id
+    (data evaluation : ProverData SP1Field) (hint : ProverHint SP1Field) :
+    let c := installedInstruction id
     let input := InstalledInstructionTables.activeInput id e
     let cells := c.buildRow input data hint
     let row : DecodedInstructionRow SP1Prime := ⟨supportedChipFor id, cells⟩
@@ -127,13 +131,13 @@ theorem generated_ram_priors (id : InstructionChipId) (e : id.Event) (valid : id
 
 private theorem generated_ram_entry (id : InstructionChipId) (events : List id.Event) {e : id.Event}
     (used : e ∈ events) (valid : id.Valid e) {ram : MemoryEvent} (family : RoutedEvent.memoryEvent? ⟨id, e⟩ = some ram)
-    (data evaluation : ProverData F) (hint : ProverHint F) (fit) :
+    (data evaluation : ProverData SP1Field) (hint : ProverHint SP1Field) (fit) :
     let base := (RoutedEvent.mk id e).clock
     ∃ cells ∈ (InstalledInstructionTables.table id events data hint fit).table,
-      (1, AccessSupply.atClock (((base / 2 ^ 24 : ℕ) : F), ((base % 2 ^ 24 : ℕ) : F)) (ramEntry ram).toMemoryMsg) ∈
+      (1, AccessSupply.atClock (((base / 2 ^ 24 : ℕ) : SP1Field), ((base % 2 ^ 24 : ℕ) : SP1Field)) (ramEntry ram).toMemoryMsg) ∈
         rowRecords (.ordinary id) (Environment.fromArray cells evaluation) := by
   intro base
-  let c := installed id
+  let c := installedInstruction id
   let original := InstalledInstructionTables.table id events data hint fit
   let input := InstalledInstructionTables.activeInput id e
   let cells := c.buildRow input original.data hint
@@ -173,7 +177,7 @@ theorem generated_ordinary {program : GuestProgram} {located : LocatedTransition
     (made : compileInstructionEvent? view frontier base = some result) (phase : activeClockPhase base)
     {touch : StampedTouch} (used : touch ∈ result.stamped) (legal : touch.touch.loc.CanonicalAddress)
     (events : List result.routed.id.Event) (bucket : result.routed.event ∈ events) (valid : result.routed.id.Valid result.routed.event)
-    (data evaluation : ProverData F) (hint : ProverHint F) (fit) :
+    (data evaluation : ProverData SP1Field) (hint : ProverHint SP1Field) (fit) :
     ∃ cells ∈ (InstalledInstructionTables.table result.routed.id events data hint fit).table,
       (1, compiledReadback base (.ofStamped base touch)) ∈ rowRecords (.ordinary result.routed.id) (Environment.fromArray cells evaluation) := by
   cases loc : touch.touch.loc with

@@ -41,13 +41,27 @@ block directly, `fromElements` lets `toElements_fromElements` expose the flat ve
 reducing a tower of nested appends. This is a representation choice, not permission to bypass
 the bundled subcircuit interface.
 
+Use one witness definition for direct and computed operands. For example,
+[`MulOperation.populateFEW`](../../SP1Clean/Circuits/Gadgets/Mul/Witness.lean) accepts
+witness expressions so DivRem can pass computed words. The direct multiplication path
+embeds its operands with `inputWord` and uses the same evaluation theorem.
+[`Witgen.toElements_eval`](../../ToClean/Circuit/WitgenEval.lean) reduces a flattened
+output to a single struct evaluation.
+
 Keep repeated witness expressions shared. A serializable expression may still duplicate a large
 tree. Preserve the DivRem export-size and sharing regression when changing its witness helpers.
 
 ## Field, word and arithmetic seams
 
-- `Word` is a Vector abbreviation. Use `Word.toBitVec64 w` when dot notation cannot find the
-  intended namespace.
+- Keep generic chip proofs over `ZMod p`. For the installed field, import
+  [`SP1Clean.Math.SP1Field`](../../SP1Clean/Math/SP1Field.lean) and use
+  `SP1Clean.SP1Field` for the type and `SP1Clean.SP1Prime` for the characteristic.
+- Use [WordEncoding](../../SP1Clean/Math/WordEncoding.lean) for trace and Sail operands.
+  `Word.ofNat` wraps at 64 bits. `Word.ofBitVec64` uses the same four limbs. Apply
+  `Word.val_ofNat` for a single limb or `Word.toBitVec64_ofBitVec64` for the whole register.
+  `Word` abbreviates a vector, so write `Word.toBitVec64 w` if dot notation fails.
+- [ByteWord](../../SP1Clean/Math/ByteWord.lean) connects `Word.toBytes` and `Word.bytesValue`.
+  Use `Word.getElem_toBytes` to select one little-endian byte without enumerating all lanes.
 - Normalize `a + -b` versus `a - b` deliberately before matching gate hypotheses. Use
   `eq_of_sub_eq_zero` when a concrete equality will fix a helper lemma's metavariables.
 - Prefer the existing Boolean-from-gate lemmas for ZMod selectors. Generic field lemmas can
@@ -83,6 +97,28 @@ Native soundness consumes the canonical typed Clean ledger. Use compositional in
 recovery and projection lemmas rather than a second hand-written ledger. Preserve every physical
 occurrence, including repeated keys and zero counts. The occurrence bound is independent of
 which rows happen to have nonzero multiplicity.
+
+When reading a physical table, use its [registered slot](../../SP1Clean/Soundness/SystemTables.lean).
+For a channel absent from an ensemble, [`EnsembleWitness.tables_silent`](../../ToClean/Air/VerifierChannel.lean)
+and `Ensemble.verifier_silent` cover the two parts of the ledger. For a channel in use,
+the [typed message projections](../../ToClean/Air/TypedInteractions.lean) recover its messages.
+Erasing the channel evidence gives Clean's original interactions in order. To use
+`TypedInteraction.balanced_iff`, first prove that every count is zero or one.
+For a table with larger counts, keep the weighted balance equation.
+
+When a row pulls one message and pushes another under the same binary gate, apply
+[`PairProjection.gated`](../../ToClean/Air/PairedInteractions.lean). This gives the two active
+lists and the binary-count proof together. Use `append` to combine parts of a row and
+`rows` for a table. A [system Memory row](../../SP1Clean/Soundness/SystemMemoryRows.lean)
+can contribute several edges. For [State](../../SP1Clean/Soundness/TypedState.lean),
+the verifier pulls the final state and pushes the initial state. Put that edge first
+and use `endpointBalanced` to cancel it. The resulting equality of multisets still
+needs the clock and grounding arguments to recover a path.
+
+For ordinary instructions, `stateWiring` identifies the incoming State message, gate
+and successor of each registered chip. Use [`Readers.CPUState.sequential`](../../SP1Clean/FormalModel/Contracts/Readers.lean)
+for straight-line execution. Jumps and branches expose their own successor columns.
+Prove the wiring at arbitrary offsets before specializing it to an allocated table row.
 
 Source/target snapshot membership, ordered access chains and host observations are separate
 boundaries. Memory balance alone does not authenticate a snapshot, establish an execution order,

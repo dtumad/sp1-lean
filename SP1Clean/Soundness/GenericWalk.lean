@@ -1,6 +1,8 @@
-import SP1Clean.Soundness.TimedGrounding
-import SP1ToMathlib.MultisetWalk
-import SP1Clean.Semantics.Transition.GenericTruth
+module
+
+public import SP1Clean.Soundness.TimedGrounding
+public import SP1ToMathlib.MultisetWalk
+public import SP1Clean.Semantics.Transition.GenericTruth
 import SP1Clean.Semantics.Transition.EventTime
 
 /-! # The grounding walk
@@ -12,10 +14,11 @@ instantiates it with the carrier's replay of `ExecutionStep` and the transcript 
 (`eventTimeline`). Row windows are `+8 ≤` lower bounds, so a 264-tick syscall row satisfies the
 shape obligations verbatim. -/
 
+public section
+
 namespace SP1Clean.Soundness.TimedGrounding
 
 open SP1Clean.Semantics
-open SP1Clean.Soundness.Target
 open SP1Clean.Channels (StateMsg MemoryMsg)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
@@ -536,7 +539,6 @@ end SP1Clean.Soundness.TimedGrounding
 namespace SP1Clean.Soundness
 
 open SP1Clean.Semantics
-open SP1Clean.Soundness.Target
 
 variable {p : ℕ}
 
@@ -666,6 +668,5 @@ theorem statePullAlign8_of_durations {α : Type*}
     exact dvd a (by rw [rowsEq]; exact List.mem_append_left _ aMem)
   obtain ⟨c, hc⟩ := prefixDvd
   omega
-
 
 end SP1Clean.Soundness

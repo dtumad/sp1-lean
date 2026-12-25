@@ -1,5 +1,7 @@
-import SP1Clean.Native.Operations.AddressSum
-import SP1Clean.Native.Operations.AddressOrder
+module
+
+public import SP1Clean.Native.Operations.AddressSum
+public import SP1Clean.Native.Operations.AddressOrder
 
 /-! # A terminal bound for cumulative work on a native shard
 
@@ -9,12 +11,16 @@ The public ceiling is an arbitrary natural. The native representation is selecte
 resources whose physical inventories establish a 48-bit total, including WRITE reads.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.CumulativeBudget
 open Circuit
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Statically encode the inclusive ceiling at the largest representable total. -/
-def ceiling (limit : ℕ) : fields 3 (ZMod p) := Address.ofNat (min limit (2^48-1))
+@[expose] def ceiling (limit : ℕ) : fields 3 (ZMod p) := Address.ofNat (min limit (2^48-1))
 
 /-- A bounded three-limb quantity compares to any natural ceiling through its saturated encoding. -/
 theorem within {a : fields 3 (ZMod p)} (bounded : Address.Bounded a) (limit : ℕ) :
@@ -25,11 +31,11 @@ theorem within {a : fields 3 (ZMod p)} (bounded : Address.Bounded a) (limit : �
   omega
 
 /-- A canonical three-limb terminal total fits the public limit. -/
-def Spec (limit : ℕ) (value : fields 3 (ZMod p)) : Prop :=
+@[expose] def Spec (limit : ℕ) (value : fields 3 (ZMod p)) : Prop :=
   Address.Bounded value ∧ Address.toNat value ≤ limit
 
 /-- Bind the terminal total once, after the signed accumulator ledger closes. -/
-def main (limit : ℕ) (value : Var (fields 3) (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (limit : ℕ) (value : Var (fields 3) (ZMod p)) : Circuit (ZMod p) Unit := do
   assertion WordRangeCheck.circuit (Address.asWord value)
   assertion AddressOrder.circuit ⟨value,const (ceiling limit)⟩
 
@@ -41,7 +47,7 @@ private theorem eval_asWord (env : Environment (ZMod p)) (a : fields 3 (Expressi
     eval env (Address.asWord a) = Address.asWord (eval env a) := by simp only [Address.asWord,circuit_norm]
 
 /-- The terminal assertion discharges the comparator's range assumptions locally. -/
-def circuit (limit : ℕ) : FormalAssertion (ZMod p) (fields 3) where
+@[expose] def circuit (limit : ℕ) : FormalAssertion (ZMod p) (fields 3) where
   main := main limit
   elaborated := elaborated limit
   computableWitnesses := by computable_witnesses [Address.asWord]
@@ -62,7 +68,7 @@ def circuit (limit : ℕ) : FormalAssertion (ZMod p) (fields 3) where
     exact ⟨Address.isU64_asWord bounded,⟨bounded,Address.bounded_ofNat _⟩,(within bounded limit).mpr le⟩
 
 /-- Canonical inputs for the existing unsigned adder's witness generator. -/
-def row (previous charge : ℕ) : AddressSum.Inputs (ZMod p) :=
+@[expose] def row (previous charge : ℕ) : AddressSum.Inputs (ZMod p) :=
   ⟨Address.ofNat previous,Address.ofNat charge,Address.ofNat (previous+charge)⟩
 
 /-- The terminal accepts all and only representable natural totals within the actual limit. -/

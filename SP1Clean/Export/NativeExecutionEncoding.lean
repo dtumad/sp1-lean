@@ -1,13 +1,17 @@
-import SP1Clean.Export.NativeExecutionEndpoint
+module
+
+public import SP1Clean.Export.NativeExecutionEndpoint
 import SP1Clean.Soundness.InstructionMemoryEncoding
-import SP1Clean.Soundness.InstructionReleaseLinks
+public import SP1Clean.Soundness.InstructionReleaseLinks
 
 /-! # Released instruction encoding at every cut of the native mixed path -/
 
+public section
+
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Channels Semantics Machine Soundness NativeCore TimedGrounding HostHintReadCPU HostHintReadLocal
+open Clean.Air.Flat Channels Semantics Machine Soundness NativeCore TimedGrounding HostHintReadCPU HostHintReadLocal
   WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
+
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables

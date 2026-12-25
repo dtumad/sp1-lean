@@ -1,5 +1,9 @@
-import SP1Clean.Soundness.HostHintReadBankAgreement
-import SP1Clean.Semantics.Host.HostReplay
+module
+
+public import SP1Clean.Soundness.HostHintReadBankAgreement
+public import SP1Clean.Semantics.Host.HostReplay
+public import SP1Clean.Semantics.Host.HostReceiptProfile
+import SP1Clean.Soundness.HostQueueCPUReplay
 
 /-! # Complete host reconstruction on the installed local execution
 
@@ -10,13 +14,16 @@ semantic difference between running and exit zero. Binding a caller's complete o
 and the public Exit bus remains separate; no restriction is added to the all-eight-call target.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.HostHintReadCPU
 
 open Circuit Air.Flat Semantics HostHintReadLocal NativeCore
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))} [GroundingResources extra]
-local instance hostAgreementLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 variable {image : ProgramImage} {source : ExecutionSnapshot}
   {resources : List (Component (ZMod p))} {channels : List (RawChannel (ZMod p))}
@@ -74,7 +81,7 @@ private theorem queue_terminal
     (queueExhaustive : path.Perm (HostQueueOrder.activeRows (queueTables witness)))
     (queueWalk : Multiset.Walk.IsWalk HostQueueOrder.edge initial final path)
     (history : HostHintQueueHistory.History source.host.io.hints final upper path)
-    (policy : HostPolicy) (program : Target.GuestProgram) (target : ExecutionState)
+    (policy : HostPolicy) (program : Semantics.GuestProgram) (target : ExecutionState)
     (replay : replayEvents? policy program source.realize (cpu.map ExecutionRow.event) = some target) :
     HintQueue.decode? upper (Address.toNat final.head) = some target.host.io.hints := by
   have projected := HostQueueCPUReplay.cpu_projection witness interface constraints calls bytes ordering specs

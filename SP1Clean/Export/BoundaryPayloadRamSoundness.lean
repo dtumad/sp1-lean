@@ -1,12 +1,16 @@
-import SP1Clean.Export.BoundaryPayloadCpuCost
+module
+
+public import SP1Clean.Export.BoundaryPayloadCpuCost
 import SP1Clean.Export.BoundaryPayloadCarrier
 import SP1Clean.Export.SpatialExecutionEndpoint
 
 /-! # Exact live RAM on the authenticated RISC-V path from raw physical acceptance -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
-open Circuit Air.Flat Channels Semantics Soundness NativeCore HostHintReadCPU WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
+open Clean.Air.Flat Channels Semantics Soundness NativeCore HostHintReadCPU WriteObservationAssembly
+
 variable (ctx : InstalledAssembly.Context)
 
 private theorem listed_cost (w : EnsembleWitness (prior ctx))

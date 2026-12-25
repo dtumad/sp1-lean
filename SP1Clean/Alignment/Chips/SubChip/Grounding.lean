@@ -1,7 +1,13 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
 import SP1Clean.Alignment.Chips.SubChip.Contracts
 
 /-! # Sub instruction grounding -/
+
+public section
+
+open Clean
 
 open LeanRV64D
 
@@ -9,7 +15,6 @@ namespace SP1Clean.Soundness
 
 open Sail LeanRV64D LeanRV64D.Functions
 open Air.Flat Circuit
-open SP1Clean.Soundness.Target
 open SP1Clean.Soundness.TimedGrounding
 open SP1Clean.Semantics
 open SP1Clean.Channels (StateMsg MemoryMsg)
@@ -21,7 +26,6 @@ variable [Fact (2 ^ 25 < p)]
 /-- Sub's chip-specific residue for the common R-type grounding constructor. -/
 theorem subChip_rtypeGroundingData :
     RTypeChipGroundingData (subChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := subChip_rtypeMemoryInteractionShape
   viewClockBounds := subChip_viewClockBounds
   timestampBounds := subChip_activeTimestampBounds
@@ -45,6 +49,5 @@ theorem subChip_rtypeGroundingData :
 theorem subChip_groundingContracts :
     ChipGroundingContracts (subChipDescriptor (p := p)) :=
   subChip_rtypeGroundingData.toContracts
-
 
 end SP1Clean.Soundness

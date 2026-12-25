@@ -1,8 +1,10 @@
-import Clean.Air.FlatComponent
+module
+
+public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
-import SP1Clean.Native.Chips.StateBumpChip.Defs
+public import SP1Clean.Native.Chips.StateBumpChip.Defs
 import Clean.Utils.Tactics
-import Clean.Circuit.WitnessIRSugar
+public import Clean.Circuit.WitnessIRSugar
 
 /-! # StateBump: soundness, completeness, and the bundled circuit (W3, report Finding 2)
 
@@ -12,6 +14,10 @@ pull `Guarantees` and the clock-carry equations from the gated asserts. Complete
 same facts from `ProverAssumptions := Spec` (an all-zero padding row satisfies it: both selectors
 `0`, the cascade with zero borrows, the gated tail vacuous). The State bus carries `Guarantees :=
 True`, so the pull/push pair owes nothing on either side. -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.StateBumpChip
 
@@ -101,7 +107,7 @@ theorem completeness :
 /-- The StateBump system table as a `GeneralFormalCircuit`: the canonical clock/pc re-limbing row.
 `Assumptions := True` (everything is proved in-circuit or received from the byte bus);
 `ProverAssumptions := Spec` (an all-zero padding row satisfies it). -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
   name := "sp1.native.state_bump"
   main
   elaborated
@@ -141,10 +147,8 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
         simp only [circuit_norm, stateChannel, byteChannel]
       all_goals simpa only [circuit_norm] using h_bool
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     (circuit (p := p)).localLength x = 0 := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithRequirements_eq :
     (circuit (p := p)).channelsWithRequirements = ([] : List (RawChannel (ZMod p))) := rfl
 
@@ -160,7 +164,7 @@ theorem lookups_empty :
 
 /-- Re-limb an outstanding noncanonical State push with one row per occurrence. All
 input cells are computed in Clean's existing witness IR; no private execution engine is needed. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
+@[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
   .demand {
     channel := stateChannel
     trigger := .push
@@ -189,5 +193,11 @@ def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
         is_real := 1
       }
   }
+
+/-- The StateBump table as a flat-AIR component. -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
 
 end SP1Clean.StateBumpChip

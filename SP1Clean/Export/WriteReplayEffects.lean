@@ -1,21 +1,24 @@
-import SP1Clean.Export.WriteCpuMemory
+module
+
+public import SP1Clean.Export.WriteCpuMemory
 import SP1Clean.Export.WriteReplayWindows
+import SP1Clean.Soundness.LocalCoreRowBalance
 
 /-! # All value changes on a physical Memory path belong to genuine CPU effects -/
 
+public section
+
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Channels Semantics Soundness NativeCore TimedGrounding HostHintReadCPU
-private abbrev F := ZMod SP1Prime
-private abbrev Pair := MemoryRecordChain.Pair SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+open Clean.Air.Flat Channels Semantics Soundness NativeCore TimedGrounding HostHintReadCPU
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
 /-- A push in an actual CPU row changes its location only in that location's effect slot. -/
-def EventEffect (data : ProverData F) (words : List (HintReadCoverage.Row (p := SP1Prime)))
-    (event : ExecutionRow SP1Prime) (msg : MemoryMsg F) : Prop :=
+@[expose] def EventEffect (data : ProverData SP1Field) (words : List (HintReadCoverage.Row (p := SP1Prime)))
+    (event : ExecutionRow SP1Prime) (msg : MemoryMsg SP1Field) : Prop :=
   msg ∈ (eventFacts data words event).memPushes ∧
     MemoryMsg.timeNat msg = StateMsg.timeNat (event.edge data).1 + writeOffset (MemoryMsg.locOf msg)
 
-private theorem original_effect {data : ProverData F} {event : ExecutionRow SP1Prime}
+private theorem original_effect {data : ProverData SP1Field} {event : ExecutionRow SP1Prime}
     {aligned : RowFacts SP1Prime} (matching : AlignedFacts aligned (event.facts data))
     (words : List (HintReadCoverage.Row (p := SP1Prime))) (entry : Touch SP1Prime) (member : entry ∈ rowTouches aligned)
     (different : entry.2.value ≠ entry.1.1.value) : EventEffect data words event entry.2 := by
@@ -24,14 +27,14 @@ private theorem original_effect {data : ProverData F} {event : ExecutionRow SP1P
   rw [ExecutionRow.edge_eq_facts,← matching.statePull]
   exact valid.push_kind.resolve_left (fun read => different read.1)
 
-private theorem changed_origin (data : ProverData F) (cpu : List (ExecutionRow SP1Prime))
+private theorem changed_origin (data : ProverData SP1Field) (cpu : List (ExecutionRow SP1Prime))
     (words : List (HintReadCoverage.Row (p := SP1Prime))) (aligned : List (RowFacts SP1Prime))
     (paired : List.Forall₂ AlignedFacts aligned (cpu.map (ExecutionRow.facts data)))
     (extra : ∀ event ∈ cpu, ∀ word ∈ wordsAt data words event,
       MemoryMsg.timeNat (touch word).2 = StateMsg.timeNat (event.edge data).1 + 1 ∧
         ∃ cell, MemoryMsg.locOf (touch word).2 = .ram cell)
-    (refresh : List Pair) (unchanged : ∀ r ∈ refresh, r.1.value = r.2.value)
-    (e : Pair) (member : e ∈ MemoryRecordChain.pairs aligned ((cpu.flatMap (wordsAt data words)).map touch) refresh)
+    (refresh : List (MemoryRecordChain.Pair SP1Prime)) (unchanged : ∀ r ∈ refresh, r.1.value = r.2.value)
+    (e : MemoryRecordChain.Pair SP1Prime) (member : e ∈ MemoryRecordChain.pairs aligned ((cpu.flatMap (wordsAt data words)).map touch) refresh)
     (different : e.2.value ≠ e.1.value) : ∃ event ∈ cpu, EventEffect data words event e.2 := by
   rcases List.mem_append.mp member with mapped | admin
   · obtain ⟨t,physical,rfl⟩ := List.mem_map.mp mapped
@@ -51,7 +54,7 @@ private theorem changed_origin (data : ProverData F) (cpu : List (ExecutionRow S
 physical CPU owner. The owner emits that exact Memory record at its architectural effect
 offset, including RAM writes made by HINT_READ. Refreshes preserve both the value and key. -/
 theorem RealizedMemoryReplay.changed_effect {w : EnsembleWitness (assembly image source target final)} {paths : MemoryPaths}
-    (replay : RealizedMemoryReplay w paths) (h : ReplayInputs w) {loc : MemLoc} {edge : Pair}
+    (replay : RealizedMemoryReplay w paths) (h : ReplayInputs w) {loc : MemLoc} {edge : MemoryRecordChain.Pair SP1Prime}
     (present : edge ∈ paths loc) (changed : edge.2.value ≠ edge.1.value) :
     MemoryMsg.locOf edge.2 = loc ∧ ∃ event ∈ LocalCore.executionRows (cpuCore w),
       EventEffect (cpuBoundary w).data (cpuWords w) event edge.2 := by
@@ -67,11 +70,11 @@ theorem RealizedMemoryReplay.changed_effect {w : EnsembleWitness (assembly image
   | ram cell => exact ⟨cell,rfl⟩
   | reg index => exact (ram_not_register _ access index locEq).elim
 
-private theorem push_entry (data : ProverData F) (cpu : List (ExecutionRow SP1Prime))
+private theorem push_entry (data : ProverData SP1Field) (cpu : List (ExecutionRow SP1Prime))
     (words : List (HintReadCoverage.Row (p := SP1Prime))) (aligned : List (RowFacts SP1Prime))
     (paired : List.Forall₂ AlignedFacts aligned (cpu.map (ExecutionRow.facts data)))
-    (refresh : List Pair) {event : ExecutionRow SP1Prime} (live : event ∈ cpu)
-    {msg : MemoryMsg F} (pushed : msg ∈ (eventFacts data words event).memPushes) :
+    (refresh : List (MemoryRecordChain.Pair SP1Prime)) {event : ExecutionRow SP1Prime} (live : event ∈ cpu)
+    {msg : MemoryMsg SP1Field} (pushed : msg ∈ (eventFacts data words event).memPushes) :
     ∃ prior, (prior,msg) ∈ MemoryRecordChain.pairs aligned ((cpu.flatMap (wordsAt data words)).map touch) refresh := by
   rcases List.mem_append.mp pushed with old | additional
   · obtain ⟨r,member,matching⟩ := forall₂_exists_left paired (event.facts data) (List.mem_map_of_mem live)
@@ -89,7 +92,7 @@ private theorem push_entry (data : ProverData F) (cpu : List (ExecutionRow SP1Pr
 write, occurs on the realized path of its actual bus location with its full pushed record. -/
 theorem RealizedMemoryReplay.cpu_push {w : EnsembleWitness (assembly image source target final)} {paths : MemoryPaths}
     (replay : RealizedMemoryReplay w paths) {event : ExecutionRow SP1Prime} (live : event ∈ LocalCore.executionRows (cpuCore w))
-    {msg : MemoryMsg F} (pushed : msg ∈ (eventFacts (cpuBoundary w).data (cpuWords w) event).memPushes) :
+    {msg : MemoryMsg SP1Field} (pushed : msg ∈ (eventFacts (cpuBoundary w).data (cpuWords w) event).memPushes) :
     ∃ prior, (prior,msg) ∈ paths (MemoryMsg.locOf msg) := by
   obtain ⟨aligned,matched,all⟩ := replay
   obtain ⟨prior,source⟩ := push_entry (cpuBoundary w).data _ (cpuWords w) aligned matched (LocalCore.memoryRefreshes (cpuCore w)) live pushed

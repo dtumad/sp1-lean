@@ -1,5 +1,8 @@
-import SP1Clean.Export.NativeCumulativeShard
-import SP1Clean.Export.CumulativeSoundness
+module
+
+public import SP1Clean.Export.NativeCumulativeShard
+public import SP1Clean.Export.CumulativeSoundness
+import SP1Clean.Export.NativeReadCapacity
 
 /-! # The native event and read ceilings on one complete endpoint execution
 
@@ -8,15 +11,18 @@ and WRITE observer. Its checked payload is the recorded x12 length, so the insta
 cumulative read bound applies to the semantic tape reconstructed from this witness.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard
 open Circuit Air.Flat CumulativeBudget Semantics Machine FormalModel.Shard Soundness WriteEffects WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
 local instance : Fact (2 < SP1Prime) := ⟨by decide⟩
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable {ctx : InstalledAssembly.Context}
 
 /-- Recover the WRITE observer on the original rows of an event-counted public witness. -/
-def originalObserver (w : EnsembleWitness (withEventCounter ctx)) :=
+@[expose] def originalObserver (w : EnsembleWitness (withEventCounter ctx)) :=
   projectObserver (declarationsOf (ProgramCounterInstallation.project (assembly ctx) ctx.image (programSlot ctx) w))
 
 attribute [local irreducible] WriteObservationAssembly.preprocessing WriteObservationAssembly.withCursors
@@ -29,11 +35,7 @@ theorem originalObserver_valid (w : EnsembleWitness (withEventCounter ctx)) (che
     (originalObserver w).Constraints ∧ (originalObserver w).InteractionsFit .logUp ∧ DeclarationsOpen (originalObserver w) := by
   let prior := ProgramCounterInstallation.project (assembly ctx) ctx.image (programSlot ctx) w
   let dec := declarationsOf prior
-  have ok : dec.Constraints := ProgramCounterInstallation.project_constraints _ _ _ w (endpoint_lookup_free ctx) checked
-  have sized : dec.InteractionsFit .logUp := (CommitmentBoundary.checker ctx.commitments).project_fit
-    ((ResourceBoundary.checker ctx.limits ctx.source ctx.target).project_fit (ProgramCounterInstallation.project_fit _ _ _ w fit))
-  have paid : dec.Balanced .logUp := (CommitmentBoundary.checker ctx.commitments).project_balance
-    ((ResourceBoundary.checker ctx.limits ctx.source ctx.target).project_balance (ProgramCounterInstallation.project_balance _ _ _ w raw))
+  obtain ⟨ok,sized,paid⟩ := eventDeclarations_valid w checked fit raw
   exact ⟨(declarationLayout ctx).constraints dec (observer_lookup_free ctx) ok,projectObserver_fit dec sized,projectObserver_open dec paid⟩
 
 /-- Each of the nineteen observation roles is read from its original physical row arrays
@@ -41,18 +43,12 @@ on the full native endpoint, including the dispatcher and the private allocation
 theorem observer_slot_arrays (w : EnsembleWitness (assembly ctx)) (k : Fin 19) :
     ((slot ctx.image ctx.source ctx.target _ k).table (observed (projectObserver (declarationsOf w)))).table =
       (w.tables[98+k.val]'(by rw [← w.same_length,table_count]; omega)).table := by
-  let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
-  let supplied := WriteSourceRegistry.withSources ctx.image ctx.source ctx.target final
+  let final := ctx.rebasedHintQueue
   let dis := slot ctx.image ctx.source ctx.target final k
-  have size : supplied.tables.length = 98 := by
-    rw [show supplied.tables = _ from WriteSourceRegistry.tables_eq ..,List.length_mapIdx,WriteSourceRegistry.base_length]
-  have idx : dis.index.val = 98 + k.val := by
-    change supplied.tables.length + k.val = 98 + k.val
-    rw [size]
-  have obsSize : (observer ctx).tables.length = 117 := by
-    rw [observer_tables,List.length_append,size]; rfl
+  have idx : dis.index.val = 98 + k.val := slot_index ctx.image ctx.source ctx.target final k
+  have obsSize := observer_length ctx
   have iObs : 98 + k.val < (observer ctx).tables.length := by omega
-  have a := (declarationLayout ctx).rows (declarationsOf w) ⟨98+k.val,iObs⟩
+  have a := projectObserver_rows w ⟨98+k.val,iObs⟩ (by rw [← w.same_length, table_count]; omega)
   have inside : dis.index.val < (observed (projectObserver (declarationsOf w))).tables.length := by
     rw [← EnsembleWitness.same_length]
     exact dis.index.isLt
@@ -69,8 +65,8 @@ theorem observer_dispatch_arrays (w : EnsembleWitness (assembly ctx)) :
 private theorem dispatcher_arrays (w : EnsembleWitness (withEventCounter ctx)) :
     ((slot ctx.image ctx.source ctx.target _ 8).table (observed (originalObserver w))).table = ((eventDispatchSlot ctx).table w).table := by
   let orig := ProgramCounterInstallation.project (assembly ctx) ctx.image (programSlot ctx) w
-  exact (observer_dispatch_arrays orig).trans (ProgramCounterInstallation.project_rows (assembly ctx) ctx.image
-    (programSlot ctx) w ⟨106,by rw [table_count]; decide⟩)
+  exact (observer_dispatch_arrays orig).trans ((ProgramCounterInstallation.stage (assembly ctx) ctx.image
+    (programSlot ctx)).rows w ⟨106,by rw [table_count]; decide⟩)
 
 /-- All gated rows supplied to the new accounting mechanism are exactly the observer's
 original physical dispatcher inputs, independent of data-store projection. -/
@@ -82,7 +78,7 @@ theorem event_dispatch_rows (w : EnsembleWitness (withEventCounter ctx)) :
 
 /-- The active charged read magnitudes are exactly the lengths of the corresponding
 checked, enabled WRITE dispatches. -/
-theorem read_rows (rows : List (ReadSource.Input F))
+theorem read_rows (rows : List (ReadSource.Input SP1Field))
     (valid : ∀ r ∈ rows, IsBool r.2 ∧ (r.2 = 1 → r.1.Valid)) :
     activeReads (rows.map fun r => (ReadSource.receipt r.1,r.2)) =
       ((enabledInputs rows).map (fun d => d.request.header.length.toNat)).sum := by
@@ -126,16 +122,14 @@ theorem cumulativeWitness_soundness (w : EnsembleWitness (withCumulativeResource
   let slot := eventDispatchSlot ctx
   let old := CumulativeInstallation.project base slot w
   have free := ProgramCounterInstallation.assembly_lookupFree (assembly ctx) ctx.image (programSlot ctx) ctx.limits.events (endpoint_lookup_free ctx)
-  have ok := CumulativeInstallation.project_constraints base slot w free checked
-  have room := CumulativeInstallation.project_fit base slot w fit
-  have paid := CumulativeInstallation.project_balance base slot w raw
+  obtain ⟨ok,room,paid⟩ := (CumulativeInstallation.stage base slot).valid w free checked fit raw
   obtain ⟨events,facts,count,reads⟩ := eventWitness_soundness old ok room paid
   have same := (original_read_work old ok room paid).1
   have limit := CumulativeInstallation.project_read_bound base slot ctx.limits.readBytes w free checked fit raw
   exact ⟨events,facts,count,reads.trans_le (same ▸ limit)⟩
 
 /-- A public 121-table statement reconstructs an event- and read-bounded endpoint execution. -/
-theorem withCumulativeResources_soundness {header : SP1PublicIO F} {heights : List ℕ}
+theorem withCumulativeResources_soundness {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (accepted : (withCumulativeResources ctx).Statement .logUp header heights) :
     ∃ events, ExecutionFacts ctx header events ∧ events.length ≤ ctx.limits.events ∧
       executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events .readBytes ≤ ctx.limits.readBytes := by
@@ -143,7 +137,7 @@ theorem withCumulativeResources_soundness {header : SP1PublicIO F} {heights : Li
   exact cumulativeWitness_soundness w checked ((w.interactionsFit_iff .logUp).mp size) raw
 
 /-- Exact residual resource obligations for that same event- and read-bounded execution. -/
-theorem ExecutionFacts.readBounded_release_iff {header : SP1PublicIO F} {events : List ExecutionEvent}
+theorem ExecutionFacts.readBounded_release_iff {header : SP1PublicIO SP1Field} {events : List ExecutionEvent}
     (facts : ExecutionFacts ctx header events) (count : events.length ≤ ctx.limits.events)
     (reads : executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events .readBytes ≤ ctx.limits.readBytes) :
     ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events ↔

@@ -1,4 +1,8 @@
-import SP1Clean.Soundness.SnapshotMemoryEnsemble
+module
+
+import Mathlib.Tactic.IntervalCases
+public import Clean.Backends.Program
+public import SP1Clean.Soundness.SnapshotMemoryEnsemble
 import ToClean.Air.ExpressionScope
 import ToClean.Circuit.EmptyChannelInterface
 
@@ -9,6 +13,10 @@ that all multiplicities and message limbs read columns of the original table, ev
 wider row is supplied. For RAM, each byte lookup owns its 89 local cells; the seven
 subsequent byte lookups in a word also allocate four address cells apiece.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness.SnapshotMemoryEnsemble
 
@@ -100,6 +108,11 @@ private theorem address_scope :
   repeat' obtain (rfl | h) := h
   all_goals unfold InScope
   all_goals cbv
+
+@[local cbv_eval] private theorem seven : Vector.finRange 7 = #v[0,1,2,3,4,5,6] := by
+  ext i h
+  rw [Vector.getElem_finRange]
+  interval_cases i <;> rfl
 
 private theorem message_scope (s : MemorySnapshot) :
     InScope 893 (memoryChannel.pushed (SnapshotRamProvider.message

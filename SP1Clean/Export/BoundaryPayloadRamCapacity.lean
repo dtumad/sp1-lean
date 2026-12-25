@@ -1,4 +1,6 @@
-import SP1Clean.Export.BoundaryPayloadCompiledCells
+module
+
+public import SP1Clean.Export.BoundaryPayloadCompiledCells
 
 /-! # Capacity of the eleven RAM publisher tables on the constructive spatial witness
 
@@ -7,16 +9,19 @@ two HINT_READ publishers have independent rounded demands paid by guest write by
 Both bounds include every original physical row, even when the source gate is zero.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard BoundaryPayload
-private abbrev F := ZMod SP1Prime
 
 /-- The physical ordinary RAM source occurrences, with zero multiplicities retained. -/
-def ordinaryRamSites (ctx : InstalledAssembly.Context) (w : EnsembleWitness (prior ctx)) : ℕ :=
+@[expose] def ordinaryRamSites (ctx : InstalledAssembly.Context) (w : EnsembleWitness (prior ctx)) : ℕ :=
   (RamSources.instructions.attach.flatMap (fun i => ramOccurrences ctx w (.ordinary i.val i.property))).length
 
 /-- The independently padded continuing and terminal word publishers. -/
-def hintRamSites (ctx : InstalledAssembly.Context) (w : EnsembleWitness (prior ctx)) : ℕ :=
+@[expose] def hintRamSites (ctx : InstalledAssembly.Context) (w : EnsembleWitness (prior ctx)) : ℕ :=
   (ramOccurrences ctx w (.hint false)).length + (ramOccurrences ctx w (.hint true)).length
 
 /-- Number of raw source sites for the RAM receipt channel on the actual witness. -/
@@ -59,10 +64,10 @@ theorem compiled_ram_sites {ctx : InstalledAssembly.Context} {events : List Exec
     (made : SparseTape.compileHintPeaks? ctx events = some w) :
     ordinaryRamSites ctx w ≤ 2 * events.length ∧ 4 * hintRamSites ctx w ≤
       executionResources (FormalModel.Shard.policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events .writeBytes := by
-  let data := ProverData.empty F
-  let hint := ProverHint.empty F
+  let data := ProverData.empty SP1Field
+  let hint := ProverHint.empty SP1Field
   let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-    ⟨execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native), execution.1.2⟩
+    execution.1.mono (InstalledAssembly.nativeBounds preset)
   obtain ⟨mixed,route,packets,_,base,b,computed,rows⟩ := SpatialReads.compiled (ctx := ctx) execution preset data hint
   let keys := WriteProbe.SparseBoundary.registerRequests (!(WriteBuffer.packetRows (p := SP1Prime) events packets).isEmpty)
   let original := WriteMixedSourceTables.sourcesForKeys run route data hint keys

@@ -1,6 +1,9 @@
-import SP1Clean.Export.ShardGlobalInteractions
-import SP1Clean.Semantics.Execution.ElfMemory
-import SP1Clean.FormalModel.Contracts.StockProgramSetup
+module
+
+public import SP1Clean.Export.ShardGlobalInteractions
+public import SP1Clean.Semantics.Execution.ElfMemory
+public import SP1Clean.FormalModel.Contracts.StockProgramSetup
+import SP1ToMathlib.ListChronology
 
 /-! # The two ends of each supervisor Global memory history
 
@@ -9,14 +12,16 @@ addresses, and each address has one finalizer. The statements below keep the ori
 address, word and timestamp before the Global chip hashes them.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Semantics FormalModel.StockMemoryLedger FormalModel.StockGlobalInteraction
 
 /-- Initial messages contributed by the supervisor ELF itself, including allocated zeros. -/
-def setupMemoryEvents (image : ProgramImage) : List Event :=
+@[expose] def setupMemoryEvents (image : ProgramImage) : List Event :=
   image.loadedWordMap.map fun (k,v) => ⟨k,v.toNat,0⟩
 
-theorem setupMemoryEvents_messages (image : ProgramImage) :
+private theorem setupMemoryEvents_messages (image : ProgramImage) :
     (setupMemoryEvents image).map (message .finalize) = FormalModel.StockProgramSetup.messages image none := by
   simp [setupMemoryEvents, FormalModel.StockProgramSetup.messages, message, List.map_map, Function.comp_def]
 
@@ -45,7 +50,7 @@ private theorem loaded_not_register (image : ProgramImage) (valid : image.Valid)
 
 /-- The word that opens an address's Global history. Setup contributes an ELF word,
 touched registers start at zero, and other addresses use the last occupied hint or zero. -/
-def memoryOrigin (image : ProgramImage) (activity : Activity) (k : Nat) : Event :=
+@[expose] def memoryOrigin (image : ProgramImage) (activity : Activity) (k : Nat) : Event :=
   ⟨k, if k ∈ image.loadedWordAddresses then (image.initialMemory.readWord k).toNat
       else if k < 32 ∧ k ∈ activity.touched then 0 else (activity.hints.reverse.lookup k).getD 0, 0⟩
 
@@ -101,7 +106,7 @@ theorem memoryOrigins_perm {file : ByteArray} {image : ProgramImage} (loaded : E
 
 /-- The closing record for an address follows its last actual post. Without one it
 carries the loaded boot word at timestamp zero. -/
-def memoryEnd (image : ProgramImage) (activity : Activity) (k : Nat) : Event :=
+@[expose] def memoryEnd (image : ProgramImage) (activity : Activity) (k : Nat) : Event :=
   let last := (activity.posts.reverse.lookup k).getD ((image.initialMemory.readWord k).toNat,0)
   ⟨k,last.1,last.2⟩
 
@@ -122,7 +127,7 @@ private theorem final_events (image : ProgramImage) (activity : Activity) :
 
 /-- Addresses with different opening and closing records. Clocks are part of the record
 even when a guest writes back the original value. -/
-def changedMemoryKeys (image : ProgramImage) (activity : Activity) : List Nat :=
+@[expose] def changedMemoryKeys (image : ProgramImage) (activity : Activity) : List Nat :=
   (activity.keys image.loadedWordAddresses).filter fun k => memoryEnd image activity k != memoryOrigin image activity k
 
 /-- An untouched loaded word contributes the same event on both sides, including BSS. -/
@@ -203,7 +208,7 @@ private theorem cancel_unchanged (keys : List Nat) (first last : Nat → Event) 
     exact ending.symm.trans ((balance.append_right _).trans start)
 
 /-- The remaining messages once equal boundary records have been canceled. -/
-def memoryEndpointsBalance (image : ProgramImage) (activity : Activity) (locals : List (List (Event × Event))) : Prop :=
+@[expose] def memoryEndpointsBalance (image : ProgramImage) (activity : Activity) (locals : List (List (Event × Event))) : Prop :=
   let changed := changedMemoryKeys image activity
   (locals.flatten.map (fun p => message .finalize p.1) ++ changed.map (message .finalize ∘ memoryEnd image activity)).Perm
     (locals.flatten.map (fun p => message .finalize p.2) ++ changed.map (message .finalize ∘ memoryOrigin image activity))

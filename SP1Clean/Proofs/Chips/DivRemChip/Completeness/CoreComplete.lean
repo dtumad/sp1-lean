@@ -1,9 +1,15 @@
-import SP1Clean.Proofs.Chips.DivRemChip.Defs
-import SP1Clean.Proofs.Chips.DivRemChip.Completeness.SubSpecs
+module
+
+import SP1Clean.Circuits.Gadgets.DivRem.Selection
+import SP1Clean.Proofs.Chips.DivRemChip.Extract
+public import SP1Clean.Proofs.Chips.DivRemChip.Defs
+public import SP1Clean.Proofs.Chips.DivRemChip.Completeness.SubSpecs
 import SP1Clean.Proofs.Chips.DivRemChip.Completeness.OwnComplete
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Bounds
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Glue
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Shapes
+public import SP1Clean.Proofs.Chips.DivRemChip.Populate.Euclid
+import SP1Clean.Proofs.Chips.DivRemChip.Soundness
 
 /-! # `DivRemChip` — honest arithmetic-core completeness
 
@@ -13,13 +19,16 @@ witness pins dumped by the populate closure; it never unfolds a generated Mul st
 type.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.DivRemChip.CoreComplete
 
 open Circuit
 
-variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
+variable {p : ℕ} [Fact p.Prime]
 
-set_option linter.unusedSectionVars false in
 /-- Cell readback for the opaque evaluated Mul block.  The small `Eq.trans` is intentional: it
 crosses the component-wise evaluator spelling to Clean's generic `varFromOffset` theorem without
 asking unification to unfold the generated struct. -/
@@ -30,7 +39,6 @@ theorem evaluatedMulBlock_cell (env : Environment (ZMod p)) (off i : ℕ)
   refine Eq.trans ?_ (getElem_toElements_eval_varFromOffset env off i hi)
   simp [circuit_norm]
 
-set_option linter.unusedSectionVars false in
 /-- Flat populate pins identify the opaque evaluated Mul block. -/
 theorem evaluatedMulBlock_eq_of_pins (env : Environment (ZMod p)) (off : ℕ)
     (wit : Circuits.Types.MulOperation (ZMod p))
@@ -39,6 +47,8 @@ theorem evaluatedMulBlock_eq_of_pins (env : Environment (ZMod p)) (off : ℕ)
   apply SubSpecs.mul_cols_eq_of_pins env off _ wit
   · exact evaluatedMulBlock_cell env off
   · exact hpop
+
+variable [Fact (2 ^ 24 < p)]
 
 /-- The honestly populated lower product supplies the arithmetic evidence for the Mul contract. -/
 theorem mulLowerProductSpec (ir : ZMod p) (B C : Word (ZMod p)) {a : Word (ZMod p)} (f : Vector (ZMod p) 8)
@@ -255,14 +265,12 @@ causes the simplifier to traverse every sibling block; the local lemmas avoid th
 -/
 
 omit [Fact (2 ^ 24 < p)] in
-set_option linter.unusedSectionVars false in
 private theorem evalU16MSB_msb (env : Environment (ZMod p))
     (cols : Circuits.Types.U16MSBOperation (Expression (ZMod p))) :
     (Eval.eval env cols).msb = Expression.eval env cols.msb := by
   provable_struct_simp
 
 omit [Fact (2 ^ 24 < p)] in
-set_option linter.unusedSectionVars false in
 private theorem evalIsEqualWord_result (env : Environment (ZMod p))
     (cols : Circuits.Types.IsEqualWordOperation (Expression (ZMod p))) :
     (Eval.eval env cols).is_diff_zero.result =
@@ -270,14 +278,12 @@ private theorem evalIsEqualWord_result (env : Environment (ZMod p))
   provable_struct_simp
 
 omit [Fact (2 ^ 24 < p)] in
-set_option linter.unusedSectionVars false in
 private theorem evalIsZeroWord_result (env : Environment (ZMod p))
     (cols : Circuits.Types.IsZeroWordOperation (Expression (ZMod p))) :
     (Eval.eval env cols).result = Expression.eval env cols.result := by
   provable_struct_simp
 
 omit [Fact (2 ^ 24 < p)] in
-set_option linter.unusedSectionVars false in
 private theorem evalLtUnsigned_bit (env : Environment (ZMod p))
     (cols : Circuits.Types.LtOperationUnsigned (Expression (ZMod p))) :
     (Eval.eval env cols).u16_compare_operation.bit =
@@ -285,7 +291,6 @@ private theorem evalLtUnsigned_bit (env : Environment (ZMod p))
   provable_struct_simp
 
 omit [Fact (2 ^ 24 < p)] in
-set_option linter.unusedSectionVars false in
 private theorem evalAdd_value (env : Environment (ZMod p))
     (cols : Circuits.Types.AddOperation (Expression (ZMod p))) :
     (Eval.eval env cols).value =
@@ -293,14 +298,12 @@ private theorem evalAdd_value (env : Environment (ZMod p))
   provable_struct_simp
 
 omit [Fact (2 ^ 24 < p)] in
-set_option linter.unusedSectionVars false in
 private theorem evalRType_opA0 (env : Environment (ZMod p))
     (cols : Circuits.Types.RTypeReader (Expression (ZMod p))) :
     (Eval.eval env cols).op_a_0 = Expression.eval env cols.op_a_0 := by
   provable_struct_simp
 
 omit [Fact (2 ^ 24 < p)] in
-set_option linter.unusedSectionVars false in
 private theorem evalRType_opBPrev (env : Environment (ZMod p))
     (cols : Circuits.Types.RTypeReader (Expression (ZMod p))) :
     (Eval.eval env cols).op_b_memory.prev_value =
@@ -308,7 +311,6 @@ private theorem evalRType_opBPrev (env : Environment (ZMod p))
   provable_struct_simp
 
 omit [Fact (2 ^ 24 < p)] in
-set_option linter.unusedSectionVars false in
 private theorem evalRType_opCPrev (env : Environment (ZMod p))
     (cols : Circuits.Types.RTypeReader (Expression (ZMod p))) :
     (Eval.eval env cols).op_c_memory.prev_value =
@@ -323,77 +325,15 @@ theorem evaluatedOwnAssertsHold (env : ProverEnvironment (ZMod p))
     (h : ∀ e ∈ ownAsserts colsV,
       Expression.eval env.toEnvironment e = 0) :
     DivRemCore.OwnAssertsHold (Eval.eval env colsV) := by
-  have hEval := (eval_divRemCols env colsV).symm
-  apply DivRemCore.ownAssertsHold_of_forall env.toEnvironment h
-  case pDiv => simpa only [CircuitType.eval_expr] using congrArg (·.is_div) hEval
-  case pDivu => simpa only [CircuitType.eval_expr] using congrArg (·.is_divu) hEval
-  case pRem => simpa only [CircuitType.eval_expr] using congrArg (·.is_rem) hEval
-  case pRemu => simpa only [CircuitType.eval_expr] using congrArg (·.is_remu) hEval
-  case pDivw => simpa only [CircuitType.eval_expr] using congrArg (·.is_divw) hEval
-  case pRemw => simpa only [CircuitType.eval_expr] using congrArg (·.is_remw) hEval
-  case pDivuw => simpa only [CircuitType.eval_expr] using congrArg (·.is_divuw) hEval
-  case pRemuw => simpa only [CircuitType.eval_expr] using congrArg (·.is_remuw) hEval
-  case pIr => simpa only [CircuitType.eval_expr] using congrArg (·.is_real) hEval
-  case pIrnw => simpa only [CircuitType.eval_expr] using congrArg (·.is_real_not_word) hEval
-  case pOv => simpa only [CircuitType.eval_expr] using congrArg (·.is_overflow) hEval
-  case pBn => simpa only [CircuitType.eval_expr] using congrArg (·.b_neg) hEval
-  case pBnno => simpa only [CircuitType.eval_expr] using congrArg (·.b_neg_not_overflow) hEval
-  case pBnnno => simpa only [CircuitType.eval_expr] using congrArg (·.b_not_neg_not_overflow) hEval
-  case pRn => simpa only [CircuitType.eval_expr] using congrArg (·.rem_neg) hEval
-  case pCn => simpa only [CircuitType.eval_expr] using congrArg (·.c_neg) hEval
-  case pAce => simpa only [CircuitType.eval_expr] using congrArg (·.abs_c_alu_event) hEval
-  case pAre => simpa only [CircuitType.eval_expr] using congrArg (·.abs_rem_alu_event) hEval
-  case pRcm =>
-    simpa only [CircuitType.eval_expr] using congrArg (·.remainder_check_multiplicity) hEval
-  case pBm =>
-    exact (evalU16MSB_msb env.toEnvironment colsV.b_msb).symm.trans (congrArg (·.b_msb.msb) hEval)
-  case pRm =>
-    exact (evalU16MSB_msb env.toEnvironment colsV.rem_msb).symm.trans
-      (congrArg (·.rem_msb.msb) hEval)
-  case pCm =>
-    exact (evalU16MSB_msb env.toEnvironment colsV.c_msb).symm.trans (congrArg (·.c_msb.msb) hEval)
-  case pQm =>
-    exact (evalU16MSB_msb env.toEnvironment colsV.quot_msb).symm.trans
-      (congrArg (·.quot_msb.msb) hEval)
-  case pOvb =>
-    exact (evalIsEqualWord_result env.toEnvironment colsV.is_overflow_b).symm.trans
-      (congrArg (·.is_overflow_b.is_diff_zero.result) hEval)
-  case pOvc =>
-    exact (evalIsEqualWord_result env.toEnvironment colsV.is_overflow_c).symm.trans
-      (congrArg (·.is_overflow_c.is_diff_zero.result) hEval)
-  case pIsc0 =>
-    exact (evalIsZeroWord_result env.toEnvironment colsV.is_c_0).symm.trans
-      (congrArg (·.is_c_0.result) hEval)
-  case pLtb =>
-    exact (evalLtUnsigned_bit env.toEnvironment colsV.remainder_lt_operation).symm.trans
-      (congrArg (·.remainder_lt_operation.u16_compare_operation.bit) hEval)
-  case pOpa0 =>
-    exact (evalRType_opA0 env.toEnvironment colsV.adapter).symm.trans
-      (congrArg (·.adapter.op_a_0) hEval)
-  case vBpv =>
-    exact (evalRType_opBPrev env.toEnvironment colsV.adapter).symm.trans
-      (congrArg (·.adapter.op_b_memory.prev_value) hEval)
-  case vCpv =>
-    exact (evalRType_opCPrev env.toEnvironment colsV.adapter).symm.trans
-      (congrArg (·.adapter.op_c_memory.prev_value) hEval)
-  case vA => exact congrArg (·.a) hEval
-  case vB => exact congrArg (·.b) hEval
-  case vC => exact congrArg (·.c) hEval
-  case vQ => exact congrArg (·.quotient) hEval
-  case vQC => exact congrArg (·.quotient_comp) hEval
-  case vR => exact congrArg (·.remainder) hEval
-  case vRC => exact congrArg (·.remainder_comp) hEval
-  case vAR => exact congrArg (·.abs_remainder) hEval
-  case vAC => exact congrArg (·.abs_c) hEval
-  case vMax => exact congrArg (·.max_abs_c_or_1) hEval
-  case vCnegV =>
-    exact (evalAdd_value env.toEnvironment colsV.c_neg_operation).symm.trans
-      (congrArg (·.c_neg_operation.value) hEval)
-  case vRnegV =>
-    exact (evalAdd_value env.toEnvironment colsV.rem_neg_operation).symm.trans
-      (congrArg (·.rem_neg_operation.value) hEval)
-  case vCtq => exact congrArg (·.c_times_quotient) hEval
-  case vCarry => exact congrArg (·.carry) hEval
+  refine (DivRemCore.ownAssertsHold_iff ?_).mpr h
+  rw [eval_divRemCols]
+  apply DivRemCore.ownAsserts_map_eval
+  all_goals
+    first
+    | rfl
+    | simp only [CircuitType.eval_expr, evalU16MSB_msb, evalIsEqualWord_result,
+        evalIsZeroWord_result, evalLtUnsigned_bit, evalAdd_value, evalRType_opA0,
+        evalRType_opBPrev, evalRType_opCPrev]
 
 /-- Honest populate pins imply the folded own-assert contract directly.  Keeping the raw
 `∀ e ∈ ownAsserts ...` proposition internal is essential: substituting the 246-column
@@ -698,11 +638,7 @@ theorem evaluatedSelectionEvidenceSpec
     by simpa only [eF2] using hf2, by simpa only [eF3] using hf3,
     by simpa only [eF4] using hf4, by simpa only [eF5] using hf5,
     by simpa only [eF6] using hf6, by simpa only [eF7] using hf7, hsumField,
-    fun _ => DivRemCore.selection_of_flags
-      (by simpa only [eF0] using hf0) (by simpa only [eF1] using hf1)
-      (by simpa only [eF2] using hf2) (by simpa only [eF3] using hf3)
-      (by simpa only [eF4] using hf4) (by simpa only [eF5] using hf5)
-      (by simpa only [eF6] using hf6) (by simpa only [eF7] using hf7) hsumVal⟩
+    fun _ => DivRemCore.selection_of_flags hsumVal⟩
 
 /-- Honest arithmetic witness vectors satisfy every range fact exposed by the folded core
 contract.  The populate values are all in range unconditionally; the AIR-facing gates only weaken

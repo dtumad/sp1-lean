@@ -14,10 +14,12 @@ multiplicity. No exporter or witness interpreter is introduced. Intended for `Cl
 
 @[expose] public section
 
+open Clean
+
 variable {F : Type} [FiniteField F]
 
 /-- A disabled interaction has no local channel obligations. Typed channels have this law. -/
-class RawChannel.ZeroNeutral (channel : RawChannel F) : Prop where
+class Clean.RawChannel.ZeroNeutral (channel : RawChannel F) : Prop where
   /-- Zero multiplicity contributes no assumed channel meaning. -/
   guarantees : ∀ message data, channel.Guarantees 0 message data
   /-- Zero multiplicity contributes no required channel meaning. -/
@@ -30,7 +32,7 @@ instance {Message : TypeMap} [ProvableType Message] (channel : Channel F Message
     intro direction message data
     cases direction <;> simp [Channel.toRaw]
 
-namespace AbstractInteraction
+namespace Clean.AbstractInteraction
 
 /-- Keep the complete message and physical occurrence while scaling its multiplicity. -/
 def guard (enabled : Expression F) (interaction : AbstractInteraction F) : AbstractInteraction F :=
@@ -67,9 +69,9 @@ theorem guard_requirements_zero (enabled : Expression F) (interaction : Abstract
     RawChannel.ZeroNeutral.requirements (channel := interaction.channel)
       interaction.direction (interaction.msg.map env) env.data
 
-end AbstractInteraction
+end Clean.AbstractInteraction
 
-namespace FlatOperation
+namespace Clean.FlatOperation
 
 /-- Scale assertions and interactions; retain witness programs and legacy lookups literally.
 Disabled validity below requires the explicit structural fact that lookups are absent. -/
@@ -157,9 +159,9 @@ theorem requirements_guard_zero (enabled : Expression F) (ops : List (FlatOperat
   let := neutral interaction member
   exact interaction.guard_requirements_zero enabled env inactive
 
-end FlatOperation
+end Clean.FlatOperation
 
-namespace ProverEnvironment
+namespace Clean.ProverEnvironment
 
 /-- Guarding does not change a witness program or the offset at which it runs. -/
 theorem usesLocalWitnessesFlat_guard (env : ProverEnvironment F) (enabled : Expression F)
@@ -172,9 +174,9 @@ theorem usesLocalWitnessesFlat_guard (env : ProverEnvironment F) (enabled : Expr
   | cons op ops ih =>
     cases op <;> simp [FlatOperation.guard, FlatOperation.forAll, ih]
 
-end ProverEnvironment
+end Clean.ProverEnvironment
 
-namespace Subcircuit
+namespace Clean.Subcircuit
 
 /-- Guard an already bundled circuit. Its witness programs and physical interaction occurrences
 remain unchanged; a Boolean activity cell controls the assertions and multiplicities. -/
@@ -332,9 +334,9 @@ theorem guard_channelsLawful {offset : ℕ} (original : Subcircuit F offset)
     (original : Subcircuit F offset) (enabled : Expression F) (noLookups neutral) :
     (original.guard enabled noLookups neutral).localLength = original.localLength := rfl
 
-end Subcircuit
+end Clean.Subcircuit
 
-namespace Circuit.Guarded
+namespace Clean.Circuit.Guarded
 
 variable {Input Output : TypeMap} [ProvableType Input] [ProvableType Output]
 
@@ -555,4 +557,4 @@ theorem main_interactionValuesWith
   rw [← GeneralFormalCircuit.toSubcircuit_toFlat]
   exact supported.noLookups input.1 offset
 
-end Circuit.Guarded
+end Clean.Circuit.Guarded

@@ -12,7 +12,7 @@ non-wrapping physical window; neither is an extra premise of the instruction pre
 
 namespace SP1Clean.SailMem
 open Sail Sail.ArchSem LeanRV64D LeanRV64D LeanRV64D.Functions
-open SP1Clean.Soundness.Target SP1Clean.TryStepReduction
+open SP1Clean.Semantics SP1Clean.TryStepReduction
 
 /-- The configured PMA check, including the out-of-region fault and misaligned split case. -/
 theorem run_check_pma_store_all (source : SailState) (cfg : SailConfigured source)

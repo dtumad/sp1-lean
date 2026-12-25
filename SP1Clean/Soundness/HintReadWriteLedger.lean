@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.HintReadWrites
+module
+
+public import SP1Clean.Soundness.HintReadWrites
 
 /-! # Actual Memory and byte-permission ledgers of complete hint consumers
 
@@ -7,14 +9,16 @@ inventory to the real Memory pull/push pairs and all eight requested byte permis
 they do not supply predecessor currency or permission-provider authentication themselves.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.HintReadWriteLedger
 
 open Circuit Air.Flat HintReadCoverage
 open Semantics Semantics.HintQueue
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem eval_memory (env : Environment (ZMod p)) (input : Var HintReadWordChip.Inputs (ZMod p)) :

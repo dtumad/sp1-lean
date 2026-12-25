@@ -1,8 +1,12 @@
-import SP1Clean.Export.FixedRamCapacity
-import SP1Clean.Soundness.Shard.Contract
+module
+
+public import SP1Clean.Export.FixedRamCapacity
+public import SP1Clean.Soundness.Shard.Contract
 import SP1CleanTest.Alignment.Core.LargeRamIdentity
 
 /-! # Fixed RAM provider heights for constant and alternating native release identities -/
+
+public section
 
 namespace SP1CleanTest.FixedRamCapacity
 open SP1Clean SP1Clean.Semantics SP1Clean.FormalModel.Shard SP1Clean.Export.InstalledAssembly
@@ -26,7 +30,7 @@ theorem empty_release_without_raw_statement :
     ∃ context : Context, context.source = context.target ∧ context.limits = ResourceLimits.native SP1Prime ∧
       ReleaseStatementExecution context.limits SP1Prime context.commitments context.image
         context.source context.target [] ∧
-      (∀ (header : SP1PublicIO Fp) heights, ¬ (assembly context).Statement .logUp header heights) ∧
+      (∀ (header : SP1PublicIO SP1Field) heights, ¬ (assembly context).Statement .logUp header heights) ∧
         ¬ Nonempty (Soundness.Shard.CompilerTarget (assembly context) context.limits context.commitments
           context.image context.source context.target) := by
   obtain ⟨image, source, commitments, execution, changes⟩ := empty_alternating_ram

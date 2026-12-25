@@ -16,6 +16,8 @@ Authentication of the final word values at the machine's other channels is separ
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.FinalMemoryChange
 
 open Air.Flat Semantics

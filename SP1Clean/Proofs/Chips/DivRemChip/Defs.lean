@@ -1,27 +1,28 @@
+module
+
 import ToClean.Circuit.WitgenEval
-import SP1Clean.FormalModel.Contracts.Chips
+public import SP1Clean.Semantics.Specs.Chips.DivRem
 import SP1Clean.Circuits.Gadgets.Mul
-import SP1Clean.Proofs.Operations.DivRemOperation.Compare
-import SP1Clean.Proofs.Operations.DivRemOperation.Core
+public import SP1Clean.Proofs.Operations.DivRemOperation.Compare
+public import SP1Clean.Proofs.Operations.DivRemOperation.Core
 import SP1Clean.Circuits.Gadgets.DivRem.Assertions
 import SP1Clean.Native.Operations.DivRemOperation.AssertZeros
-import SP1Clean.Proofs.Chips.DivRemChip.Populate
-import SP1Clean.Proofs.Chips.DivRemChip.Populate.FE
-import ToClean.Circuit.WitnessCombinator
-import SP1Clean.Native.Readers.CPUState
-import SP1Clean.Native.Readers.RTypeReader
-import SP1Clean.Native.Readers.RegisterWrite
-import SP1Clean.Circuits.Channels.Channels
-import SP1Clean.Circuits.Types.DivRem
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
-import Clean.Utils.Tactics.ProvableStructDeriving
+public import SP1Clean.Proofs.Chips.DivRemChip.Populate
+public import SP1Clean.Proofs.Chips.DivRemChip.Populate.FE
+public import ToClean.Circuit.WitnessCombinator
+public import SP1Clean.Native.Readers.CPUState
+public import SP1Clean.Native.Readers.RTypeReader
+public import SP1Clean.Native.Readers.RegisterWrite
+public import SP1Clean.Circuits.Channels.Channels
+public import SP1Clean.Circuits.Types.DivRem
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
 
 /-! # The `DivRem` chip row as a `GeneralFormalCircuit`
 
 `DIV`/`DIVU`/`REM`/`REMU`/`DIVW`/`REMW`/`DIVUW`/`REMUW`: flag-gated `Spec` (RV64 div/rem identities on
-`cols.a`) in `FormalModel/Contracts/Chips.lean`; output is the native `Columns` (246 cells).
+`cols.a`) in `Semantics/Specs/Chips/DivRem.lean`; output is the native `Columns` (246 cells).
 
 `main` derives DIVU and witnesses the arithmetic columns (`localLength = 210`), composes the
 `CPUState`/`RTypeReader` readers, then asserts the complete constraint set through the two
@@ -35,6 +36,10 @@ the chip's own assertZero tail `ownAsserts`, and the 32-pull byte-range tail), f
 completeness are **proved** — the heavy proofs are deliberately isolated in
 `Formal.lean` (`evidenceSoundness`) and `Completeness/Driver.lean` (`completeness`). -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.DivRemChip
 
 open Circuit
@@ -45,65 +50,10 @@ open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 -- `MulOperation` re-exports as an instance.
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-local instance : NeZero p := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
-
-/-- Operand `isU64` contract; lives in `Defs` (not `Formal`) so `Soundness/<Op>.lean` split files can
-import it without a cycle. -/
-def Assumptions (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
-  Word.isU64 input.op_b_val ∧ Word.isU64 input.op_c_val
-
-/-- Prover-side row well-formedness: the register-read `isU64`s, the `is_real` binary selector, the
-seven supplied opcode selectors (each flag binary, the sum `= 1` **unconditionally** — E367 is ungated,
-and SP1's padding rows carry `is_divu = 1`), the **padding pin** (an `is_real = 0` row is exactly
-SP1's "0 divided by 1" template: zero `b` read, `c` read `= Word(1)`, the `is_divu` flag — this is
-what makes the ungated lower glue and the flag-gated shape asserts dischargeable off-gate),
-`op_a_0 = 0`, the CPUState clock bounds, and the three register-access timestamp `Spec`s (mirrors
-`MulChip.ProverAssumptions` — R-type, no immediate machinery). Lives in `Defs` (not `Formal`) so the
-`Completeness/` split files can import it without a cycle. -/
-def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
-    (_hint : ProverHint (ZMod p)) : Prop :=
-  let f := selectorFlags input.selectors
-  Word.isU64 input.op_b_val ∧ Word.isU64 input.op_c_val ∧
-  -- (W11 memory flip) the op_a (`rd`) read-prior pull's `prev_value` is `isU64` on real rows — the
-  -- `RTypeReader`'s completeness needs the memory trio (op_a/op_b/op_c reads `isU64`) to emit its pulls;
-  -- op_b/op_c come from the two operand `isU64`s above, op_a from this (mirrors `MulChip.ProverAssumptions`).
-  (input.is_real = 1 → Word.isU64 input.adapter.op_a_memory.prev_value) ∧
-  (input.is_real = 0 ∨ input.is_real = 1) ∧
-  (f[0] = 0 ∨ f[0] = 1) ∧ (f[1] = 0 ∨ f[1] = 1) ∧ (f[2] = 0 ∨ f[2] = 1) ∧ (f[3] = 0 ∨ f[3] = 1) ∧
-  (f[4] = 0 ∨ f[4] = 1) ∧ (f[5] = 0 ∨ f[5] = 1) ∧ (f[6] = 0 ∨ f[6] = 1) ∧ (f[7] = 0 ∨ f[7] = 1) ∧
-  -- (the one-hot sum `Σ f = 1` used to be assumed here; since `is_divu` became a derived slot it is
-  -- an identity, `selectorFlags_sum_eq_one`, so assuming it would only weaken this contract)
-  (input.is_real = 0 →
-    input.op_b_val = #v[0, 0, 0, 0] ∧ input.op_c_val = #v[1, 0, 0, 0] ∧
-    f = #v[0, 1, 0, 0, 0, 0, 0, 0]) ∧
-  input.adapter.op_a_0 = 0 ∧
-  Readers.CPUState.Spec
-    { cols := input.state,
-      next_pc := #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
-      clk_inc := 8, is_real := input.is_real } ∧
-  Readers.RegisterAccessCols.Spec
-    ⟨input.adapter.op_a_memory, input.is_real,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4⟩ ∧
-  Readers.RegisterAccessCols.Spec
-    ⟨input.adapter.op_b_memory, input.is_real,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 3⟩ ∧
-  Readers.RegisterAccessCols.Spec
-    ⟨input.adapter.op_c_memory, input.is_real,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 2⟩ ∧
-  -- (W11 flip) the `RTypeReader` program **pull** now *derives* the decode bounds into its `Spec`
-  -- (destination index `< 32`, pc limbs `< 2^16`, on real rows) — completeness must provide them.
-  (input.is_real = 1 → input.adapter.op_a.val < 32 ∧
-    input.state.pc[0].val < 2 ^ 16 ∧ input.state.pc[1].val < 2 ^ 16 ∧ input.state.pc[2].val < 2 ^ 16) ∧
-  -- G1: completeness of the three memory read-prior pulls must exhibit the channel guarantee's
-  -- 24-bit prior timestamps.  This is honest-trace data, not a soundness assumption: soundness derives
-  -- the same bounds from the balanced Memory channel.
-  (input.is_real = 1 →
-    input.adapter.op_a_memory.access_timestamp.prev_low.val < 2 ^ 24 ∧
-    input.adapter.op_b_memory.access_timestamp.prev_low.val < 2 ^ 24 ∧
-    input.adapter.op_c_memory.access_timestamp.prev_low.val < 2 ^ 24)
+attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 /-- All-zero `fromElements` placeholder for any column block. -/
-@[irreducible] def zc {α : TypeMap} [ProvableType α] : Var α (ZMod p) :=
+@[expose, irreducible] def zc {α : TypeMap} [ProvableType α] : Var α (ZMod p) :=
   ProvableType.fromElements (F := Expression (ZMod p)) (.replicate _ 0)
 
 -- `assertZeros` + its `circuit_norm` normalization lemmas (`*_map_assert`) and `ExplicitCircuits`
@@ -115,7 +65,7 @@ def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
 reason about the 210-cell populate stream separately from the semantic proof boundaries. This is
 not a new subcircuit: inlining it preserves the exact witness order and the resulting flat AIR.
 Carried no measured cost: the former 4M ceiling here was ~100× over; floor ≤ 40000. -/
-def populateRow (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
+@[expose] def populateRow (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
   let bpv := input.adapter.op_b_memory.prev_value
   let cpv := input.adapter.op_c_memory.prev_value
   let is_divu ← witnessField (flagF input.selectors 1)
@@ -199,7 +149,7 @@ def populateRow (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (Z
 layout prevents downstream proofs from repeatedly reducing the full 30-bind populate program merely
 to discover the same column indices. It is checked against `populateRow` by
 `populateRow_output_eq`; it is not an independent witness generator. -/
-def populatedRowAt (input : Var Inputs (ZMod p)) (offset : ℕ) : Var Columns (ZMod p) :=
+@[expose] def populatedRowAt (input : Var Inputs (ZMod p)) (offset : ℕ) : Var Columns (ZMod p) :=
   let flags := #v[input.selectors[0], var { index := offset }, input.selectors[1],
     input.selectors[2], input.selectors[3], input.selectors[4], input.selectors[5], input.selectors[6]]
   let oQc := offset + 1
@@ -274,18 +224,19 @@ def populatedRowAt (input : Var Inputs (ZMod p)) (offset : ℕ) : Var Columns (Z
     misc[0], misc[1], input.is_real, misc[2]⟩
 
 section
-set_option linter.unusedSectionVars false
+
+omit [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- Folded projection of the lower Mul witness block from the explicit row layout. -/
-theorem populatedRowAt_mulLower_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
+private theorem populatedRowAt_mulLower_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     (populatedRowAt input offset).c_times_quotient_lower =
-      ProvableType.varFromOffset (F := ZMod p) Circuits.Types.MulOperation
+      Clean.varFromOffset (F := ZMod p) Circuits.Types.MulOperation
         (offset + 1 + 4 + 4 + 4 + 4) := rfl
 
 /-- Folded projection of the upper Mul witness block from the explicit row layout. -/
-theorem populatedRowAt_mulUpper_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
+private theorem populatedRowAt_mulUpper_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     (populatedRowAt input offset).c_times_quotient_upper =
-      ProvableType.varFromOffset (F := ZMod p) Circuits.Types.MulOperation
+      Clean.varFromOffset (F := ZMod p) Circuits.Types.MulOperation
         (offset + 1 + 4 + 4 + 4 + 4 + 45) := rfl
 
 /-- Folded projection of the quotient-complement witness vector. -/
@@ -385,13 +336,13 @@ theorem populatedRowAt_remNegValue_eq (input : Var Inputs (ZMod p)) (offset : �
 theorem populatedRowAt_cNegOperation_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     (populatedRowAt input offset).c_neg_operation =
       varFromOffset (F := ZMod p) Circuits.Types.AddOperation (offset + 179) := by
-  rw [ProvableStruct.varFromOffset_eq_varFromOffset]; rfl
+  rw [ProvableStruct.Clean.varFromOffset_eq_varFromOffset]; rfl
 
 /-- Folded projection of the complete remainder-negation operation. -/
 theorem populatedRowAt_remNegOperation_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     (populatedRowAt input offset).rem_neg_operation =
       varFromOffset (F := ZMod p) Circuits.Types.AddOperation (offset + 183) := by
-  rw [ProvableStruct.varFromOffset_eq_varFromOffset]; rfl
+  rw [ProvableStruct.Clean.varFromOffset_eq_varFromOffset]; rfl
 
 /-- Folded projections of the reordered unsigned-less-than witness. -/
 theorem populatedRowAt_ltComparisonLimbs_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
@@ -508,22 +459,22 @@ theorem populatedRowAt_quotMsb_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
 theorem populatedRowAt_bMsbOperation_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     (populatedRowAt input offset).b_msb =
       varFromOffset (F := ZMod p) Circuits.Types.U16MSBOperation (offset + 206) := by
-  rw [ProvableStruct.varFromOffset_eq_varFromOffset]; rfl
+  rw [ProvableStruct.Clean.varFromOffset_eq_varFromOffset]; rfl
 
 theorem populatedRowAt_cMsbOperation_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     (populatedRowAt input offset).c_msb =
       varFromOffset (F := ZMod p) Circuits.Types.U16MSBOperation (offset + 207) := by
-  rw [ProvableStruct.varFromOffset_eq_varFromOffset]; rfl
+  rw [ProvableStruct.Clean.varFromOffset_eq_varFromOffset]; rfl
 
 theorem populatedRowAt_remMsbOperation_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     (populatedRowAt input offset).rem_msb =
       varFromOffset (F := ZMod p) Circuits.Types.U16MSBOperation (offset + 208) := by
-  rw [ProvableStruct.varFromOffset_eq_varFromOffset]; rfl
+  rw [ProvableStruct.Clean.varFromOffset_eq_varFromOffset]; rfl
 
 theorem populatedRowAt_quotMsbOperation_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     (populatedRowAt input offset).quot_msb =
       varFromOffset (F := ZMod p) Circuits.Types.U16MSBOperation (offset + 209) := by
-  rw [ProvableStruct.varFromOffset_eq_varFromOffset]; rfl
+  rw [ProvableStruct.Clean.varFromOffset_eq_varFromOffset]; rfl
 
 theorem populatedRowAt_ltBit_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     (populatedRowAt input offset).remainder_lt_operation.u16_compare_operation.bit =
@@ -535,9 +486,9 @@ end
 /-- The value of one generated forty-five-cell Mul witness block.  This stays irreducible because
 putting the raw `Eval.eval (varFromOffset MulOperation ...)` term in downstream theorem types makes
 the elaborator normalize the entire generated struct during `whnf`. -/
-@[irreducible] def evaluatedMulBlock (env : Environment (ZMod p)) (offset : ℕ) :
+@[expose, irreducible] def evaluatedMulBlock (env : Environment (ZMod p)) (offset : ℕ) :
     Circuits.Types.MulOperation (ZMod p) :=
-  Eval.eval env (ProvableType.varFromOffset (F := ZMod p) Circuits.Types.MulOperation offset)
+  Eval.eval env (Clean.varFromOffset (F := ZMod p) Circuits.Types.MulOperation offset)
 
 /-- Component-wise evaluation of the committed DivRem row. This is the whole-chip counterpart of
 the compact comparison input's evaluator: consumers rewrite it before projecting fields instead
@@ -692,7 +643,7 @@ theorem eval_divRemCols_mulUpper_verifier {F : Type} [FiniteField F]
       Eval.eval env cols.c_times_quotient_upper := by
   rw [eval_divRemCols_verifier]
 
-theorem eval_divRemCols_ctq_verifier {F : Type} [FiniteField F]
+private theorem eval_divRemCols_ctq_verifier {F : Type} [FiniteField F]
     (env : Environment F) (cols : Columns (Expression F)) :
     (Eval.eval env cols).c_times_quotient =
       Eval.eval env cols.c_times_quotient := by
@@ -704,7 +655,7 @@ theorem eval_divRemCols_ctq_getElem_verifier {F : Type} [FiniteField F]
     (Eval.eval env cols).c_times_quotient[i] =
       Expression.eval env cols.c_times_quotient[i] := by
   rw [eval_divRemCols_ctq_verifier]
-  exact (ProvableType.getElem_eval_fields env cols.c_times_quotient i hi).symm
+  exact (ProvableType.Clean.getElem_eval_fields env cols.c_times_quotient i hi).symm
 
 theorem eval_divRemCols_carry_getElem_verifier {F : Type} [FiniteField F]
     (env : Environment F) (cols : Columns (Expression F))
@@ -712,7 +663,7 @@ theorem eval_divRemCols_carry_getElem_verifier {F : Type} [FiniteField F]
     (Eval.eval env cols).carry[i] =
       Expression.eval env cols.carry[i] := by
   rw [eval_divRemCols_verifier]
-  exact (ProvableType.getElem_eval_fields env cols.carry i hi).symm
+  exact (ProvableType.Clean.getElem_eval_fields env cols.carry i hi).symm
 
 theorem eval_divRemCols_remainderComp_getElem_verifier {F : Type} [FiniteField F]
     (env : Environment F) (cols : Columns (Expression F))
@@ -720,7 +671,7 @@ theorem eval_divRemCols_remainderComp_getElem_verifier {F : Type} [FiniteField F
     (Eval.eval env cols).remainder_comp[i] =
       Expression.eval env cols.remainder_comp[i] := by
   rw [eval_divRemCols_verifier]
-  exact (ProvableType.getElem_eval_fields env cols.remainder_comp i hi).symm
+  exact (ProvableType.Clean.getElem_eval_fields env cols.remainder_comp i hi).symm
 
 theorem eval_divRemCols_remainder_getElem_verifier {F : Type} [FiniteField F]
     (env : Environment F) (cols : Columns (Expression F))
@@ -728,7 +679,7 @@ theorem eval_divRemCols_remainder_getElem_verifier {F : Type} [FiniteField F]
     (Eval.eval env cols).remainder[i] =
       Expression.eval env cols.remainder[i] := by
   rw [eval_divRemCols_verifier]
-  exact (ProvableType.getElem_eval_fields env cols.remainder i hi).symm
+  exact (ProvableType.Clean.getElem_eval_fields env cols.remainder i hi).symm
 
 theorem eval_divRemCols_quotient_getElem_verifier {F : Type} [FiniteField F]
     (env : Environment F) (cols : Columns (Expression F))
@@ -736,7 +687,7 @@ theorem eval_divRemCols_quotient_getElem_verifier {F : Type} [FiniteField F]
     (Eval.eval env cols).quotient[i] =
       Expression.eval env cols.quotient[i] := by
   rw [eval_divRemCols_verifier]
-  exact (ProvableType.getElem_eval_fields env cols.quotient i hi).symm
+  exact (ProvableType.Clean.getElem_eval_fields env cols.quotient i hi).symm
 
 theorem eval_divRemCols_absRemainder_getElem_verifier {F : Type} [FiniteField F]
     (env : Environment F) (cols : Columns (Expression F))
@@ -744,7 +695,7 @@ theorem eval_divRemCols_absRemainder_getElem_verifier {F : Type} [FiniteField F]
     (Eval.eval env cols).abs_remainder[i] =
       Expression.eval env cols.abs_remainder[i] := by
   rw [eval_divRemCols_verifier]
-  exact (ProvableType.getElem_eval_fields env cols.abs_remainder i hi).symm
+  exact (ProvableType.Clean.getElem_eval_fields env cols.abs_remainder i hi).symm
 
 theorem eval_divRemCols_absC_getElem_verifier {F : Type} [FiniteField F]
     (env : Environment F) (cols : Columns (Expression F))
@@ -752,7 +703,7 @@ theorem eval_divRemCols_absC_getElem_verifier {F : Type} [FiniteField F]
     (Eval.eval env cols).abs_c[i] =
       Expression.eval env cols.abs_c[i] := by
   rw [eval_divRemCols_verifier]
-  exact (ProvableType.getElem_eval_fields env cols.abs_c i hi).symm
+  exact (ProvableType.Clean.getElem_eval_fields env cols.abs_c i hi).symm
 
 theorem eval_divRemCols_remNeg_verifier {F : Type} [FiniteField F]
     (env : Environment F) (cols : Columns (Expression F)) :
@@ -820,24 +771,24 @@ theorem eval_divRemCols_c {F : Type} [FiniteField F]
     (Eval.eval env cols).c = Eval.eval env.toEnvironment cols.c := by
   rw [eval_divRemCols]
 
-theorem eval_divRemCols_isRealNotWord {F : Type} [FiniteField F]
+private theorem eval_divRemCols_isRealNotWord {F : Type} [FiniteField F]
     (env : ProverEnvironment F) (cols : Columns (Expression F)) :
     (Eval.eval env cols).is_real_not_word =
       Eval.eval env.toEnvironment cols.is_real_not_word := by
   rw [eval_divRemCols]
 
-theorem eval_divRemCols_isReal {F : Type} [FiniteField F]
+private theorem eval_divRemCols_isReal {F : Type} [FiniteField F]
     (env : ProverEnvironment F) (cols : Columns (Expression F)) :
     (Eval.eval env cols).is_real = Eval.eval env.toEnvironment cols.is_real := by
   rw [eval_divRemCols]
 
-theorem eval_divRemCols_mulLower {F : Type} [FiniteField F]
+private theorem eval_divRemCols_mulLower {F : Type} [FiniteField F]
     (env : ProverEnvironment F) (cols : Columns (Expression F)) :
     (Eval.eval env cols).c_times_quotient_lower =
       Eval.eval env.toEnvironment cols.c_times_quotient_lower := by
   rw [eval_divRemCols]
 
-theorem eval_divRemCols_mulUpper {F : Type} [FiniteField F]
+private theorem eval_divRemCols_mulUpper {F : Type} [FiniteField F]
     (env : ProverEnvironment F) (cols : Columns (Expression F)) :
     (Eval.eval env cols).c_times_quotient_upper =
       Eval.eval env.toEnvironment cols.c_times_quotient_upper := by
@@ -879,53 +830,54 @@ theorem eval_divRemCols_absC {F : Type} [FiniteField F]
     (Eval.eval env cols).abs_c = Eval.eval env.toEnvironment cols.abs_c := by
   rw [eval_divRemCols]
 
-theorem eval_divRemCols_remNeg {F : Type} [FiniteField F]
+private theorem eval_divRemCols_remNeg {F : Type} [FiniteField F]
     (env : ProverEnvironment F) (cols : Columns (Expression F)) :
     (Eval.eval env cols).rem_neg = Eval.eval env.toEnvironment cols.rem_neg := by
   rw [eval_divRemCols]
 
-theorem eval_divRemCols_isDiv {F : Type} [FiniteField F]
+private theorem eval_divRemCols_isDiv {F : Type} [FiniteField F]
     (env : ProverEnvironment F) (cols : Columns (Expression F)) :
     (Eval.eval env cols).is_div = Eval.eval env.toEnvironment cols.is_div := by
   rw [eval_divRemCols]
 
-theorem eval_divRemCols_isDivu {F : Type} [FiniteField F]
+private theorem eval_divRemCols_isDivu {F : Type} [FiniteField F]
     (env : ProverEnvironment F) (cols : Columns (Expression F)) :
     (Eval.eval env cols).is_divu = Eval.eval env.toEnvironment cols.is_divu := by
   rw [eval_divRemCols]
 
-theorem eval_divRemCols_isRem {F : Type} [FiniteField F]
+private theorem eval_divRemCols_isRem {F : Type} [FiniteField F]
     (env : ProverEnvironment F) (cols : Columns (Expression F)) :
     (Eval.eval env cols).is_rem = Eval.eval env.toEnvironment cols.is_rem := by
   rw [eval_divRemCols]
 
-theorem eval_divRemCols_isRemu {F : Type} [FiniteField F]
+private theorem eval_divRemCols_isRemu {F : Type} [FiniteField F]
     (env : ProverEnvironment F) (cols : Columns (Expression F)) :
     (Eval.eval env cols).is_remu = Eval.eval env.toEnvironment cols.is_remu := by
   rw [eval_divRemCols]
 
-theorem eval_divRemCols_isDivw {F : Type} [FiniteField F]
+private theorem eval_divRemCols_isDivw {F : Type} [FiniteField F]
     (env : ProverEnvironment F) (cols : Columns (Expression F)) :
     (Eval.eval env cols).is_divw = Eval.eval env.toEnvironment cols.is_divw := by
   rw [eval_divRemCols]
 
-theorem eval_divRemCols_isRemw {F : Type} [FiniteField F]
+private theorem eval_divRemCols_isRemw {F : Type} [FiniteField F]
     (env : ProverEnvironment F) (cols : Columns (Expression F)) :
     (Eval.eval env cols).is_remw = Eval.eval env.toEnvironment cols.is_remw := by
   rw [eval_divRemCols]
 
-theorem eval_divRemCols_isDivuw {F : Type} [FiniteField F]
+private theorem eval_divRemCols_isDivuw {F : Type} [FiniteField F]
     (env : ProverEnvironment F) (cols : Columns (Expression F)) :
     (Eval.eval env cols).is_divuw = Eval.eval env.toEnvironment cols.is_divuw := by
   rw [eval_divRemCols]
 
-theorem eval_divRemCols_isRemuw {F : Type} [FiniteField F]
+private theorem eval_divRemCols_isRemuw {F : Type} [FiniteField F]
     (env : ProverEnvironment F) (cols : Columns (Expression F)) :
     (Eval.eval env cols).is_remuw = Eval.eval env.toEnvironment cols.is_remuw := by
   rw [eval_divRemCols]
 
 section
-set_option linter.unusedSectionVars false
+
+omit [Fact (2 ^ 24 < p)]
 
 /-- Folded evaluator for the lower Mul block of `populatedRowAt`. -/
 theorem eval_populatedRowAt_mulLower (env : ProverEnvironment (ZMod p))
@@ -1023,16 +975,15 @@ theorem populateRow_output_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
 
 /-- The constraint-only suffix of `main`. Its five calls are the public proof boundaries of the
 chip: the two readers, the comparison cluster, the arithmetic core, and the destination write. -/
-def constrainRow (input : Var Inputs (ZMod p)) (cols : Var Columns (ZMod p)) :
+@[expose] def constrainRow (input : Var Inputs (ZMod p)) (cols : Var Columns (ZMod p)) :
     Circuit (ZMod p) (Var Columns (ZMod p)) := do
   -- Readers (after the witness stream, extracted order — `E382` opcode + result-word write):
-  let _ ← Readers.CPUState.circuit
-    ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, input.is_real⟩
+  let _ ← Readers.CPUState.circuit (Readers.CPUState.sequential input.state input.is_real)
   -- `RTypeReader` is now a `GeneralFormalCircuit` (SC Phase 2pre) — composed via the GFC `CoeFun`
   -- (`subcircuitWithAssertion`), discarding its `unit` output. Its `Spec` (Contracts) is unchanged.
   let _ ← Readers.RTypeReader.circuit
     ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
-     input.state.clk_0_16 + input.state.clk_16_24 * (65536 : Expression (ZMod p)), input.state.pc,
+     input.state.clkLow, input.state.pc,
      cols.is_divu * 16 + cols.is_remu * 18 + cols.is_div * 15 + cols.is_rem * 17
        + cols.is_divw * 25 + cols.is_remw * 27 + cols.is_divuw * 26 + cols.is_remuw * 28,
      cols.a[0], cols.a[1], cols.a[2], cols.a[3]⟩
@@ -1048,14 +999,14 @@ def constrainRow (input : Var Inputs (ZMod p)) (cols : Var Columns (ZMod p)) :
   -- the arithmetic so `isU64 a` (the flag-selected quotient/remainder output, byte-range-checked) discharges
   -- its requirement — breaking the old reader-circularity. Write access clock is the recombined low clock `+ 4`.
   assertion Readers.RegisterWrite.circuit
-    ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+    ⟨input.state.clk_high, input.state.clkLow + 4,
      input.adapter.op_a, cols.a, input.is_real⟩
   return cols
 
 /-- `main` witnesses the Rust-layout row and then checks it through the chip's five auditable
 constraint contracts. `populateRow` and `constrainRow` are plain definitional factoring, so this
 has exactly the same flat operations, local length, and output as the former one-block definition. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
   let cols ← populateRow input
   constrainRow input cols
 
@@ -1104,7 +1055,7 @@ derived from the already-elaborated whole-chip length and the zero-length constr
 kernel never has to unfold the populate program merely to recover the offset. -/
 @[circuit_norm] theorem populateRow_localLength_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     (populateRow input).localLength offset = 210 := by
-  have wholeLength := derivedLocalLengthEq input offset
+  have wholeLength := by exact derivedLocalLengthEq input offset
   rw [main_localLength_decompose, constrainRow_localLength_eq, Nat.add_zero] at wholeLength
   exact wholeLength
 
@@ -1121,32 +1072,25 @@ private theorem derivedChannelsLawful :
 /-- Clean derives the output layout and structural metadata from the composed chip.  The public record
 forwards the compact output while keeping the constant local length visible at the proof boundary. -/
 instance elaborated : ElaboratedCircuit (ZMod p) Inputs Columns main where
-  output := derivedElaborated.output
-  output_eq := derivedElaborated.output_eq
+  output := populatedRowAt
+  output_eq := fun input offset =>
+    (main_output_eq_populateRow input offset).trans (populateRow_output_eq input offset)
   -- Keep the constant visible at the proof boundary: exposing the derived length makes
   -- `circuit_proof_start` normalize the entire 246-column circuit whenever it unfolds this record.
   localLength _ := 210
-  localLength_eq := derivedLocalLengthEq
-  subcircuitsConsistent := derivedSubcircuitsConsistent
+  localLength_eq := by exact derivedLocalLengthEq
+  subcircuitsConsistent := by exact derivedSubcircuitsConsistent
   channelsWithGuarantees :=
     [byteChannel.toRaw, stateChannel.toRaw, programChannel.toRaw, memoryChannel.toRaw]
-  channelsLawful := derivedChannelsLawful (p := p)
+  channelsLawful := by exact derivedChannelsLawful (p := p)
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     ((elaborated (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p))) =
       [byteChannel.toRaw, stateChannel.toRaw, programChannel.toRaw, memoryChannel.toRaw] := rfl
 
-set_option linter.unusedSectionVars false in
--- `↓` (pre-order): the instance forwards `derivedElaborated`'s fields, and since Lean 4.33 `simp`
--- reduces `elaborated.output`/`.localLength` to the private forwarded projection before any
--- post-order lemma can see it; a pre-order lemma fires on the public form first.
+-- Rewrite the public projection before simplification unfolds the entire row layout.
 @[circuit_norm ↓] lemma localLength_eq (x : Var Inputs (ZMod p)) :
     (elaborated (p := p)).localLength x = 210 := rfl
-
-set_option linter.unusedSectionVars false in
-@[circuit_norm] lemma derivedLocalLength_eq (x : Var Inputs (ZMod p)) :
-    (derivedElaborated (p := p)).localLength x = 210 := rfl
 
 /-- The shared CPU-state block in DivRem's output is an alias of the input block.  Exposing this
 small projection prevents whole-machine proofs from normalizing the complete 210-cell output just
@@ -1154,15 +1098,10 @@ to identify the State-bus payload. -/
 @[circuit_norm ↓] lemma output_state_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((elaborated (p := p)).output input offset).state = input.state := rfl
 
-set_option linter.unusedSectionVars false in
-@[circuit_norm] lemma derivedOutput_state_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    ((derivedElaborated (p := p)).output input offset).state = input.state := rfl
-
 /-- The chip's output is the explicit row layout. Whole-machine proofs rewrite this once (pre-order,
 `simp [↓ output_eq_populatedRowAt, …]`) and then read fields through the `populatedRowAt_*_eq`
-projections, instead of reducing the populate program under `ProvableStruct.eval`. -/
+projections, instead of reducing the populate program under `ProvableStruct.Clean.eval`. -/
 theorem output_eq_populatedRowAt (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    (elaborated (p := p)).output input offset = populatedRowAt input offset := by
-  rw [← elaborated.output_eq, main_output_eq_populateRow, populateRow_output_eq]
+    (elaborated (p := p)).output input offset = populatedRowAt input offset := rfl
 
 end SP1Clean.DivRemChip

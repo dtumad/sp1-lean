@@ -1,7 +1,9 @@
-import SP1Clean.Semantics.Sail.SailWrap
-import SP1Clean.Math.Word
-import SP1Clean.Proofs.Chips.SubChip.Formal
-import SP1Clean.Soundness.ChipRow
+module
+
+public import SP1Clean.Semantics.Sail.SailWrap
+public import SP1Clean.Math.Word
+public import SP1Clean.Semantics.Specs.Chips.Sub
+public import SP1Clean.Soundness.ChipRow
 import SP1Clean.Proofs.Sail.Advance
 
 /-! # Native Sail bridge for Sub (+ `ChipKind` registration)
@@ -11,6 +13,8 @@ given the chip's semantic fact `a_val = op_b - op_c` and the register/PC reads.
 `execute_RTYPE rs2 rs1 rd .SUB` computes `rX(rs1) - rX(rs2)`, so `rs1 ↦ op_b_val`,
 `rs2 ↦ op_c_val` — the non-commutative order is load-bearing. -/
 
+public section
+
 open LeanRV64D
 namespace SP1Clean.SubSail
 
@@ -19,18 +23,17 @@ open Sail LeanRV64D LeanRV64D.Functions
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the Sail `SUB`. -/
-noncomputable def spec_sub (rs2 rs1 rd : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_sub (rs2 rs1 rd : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_RTYPE rs2 rs1 rd rop.SUB
   pure ()
 
 /-- The SP1 chip emulation: write `nextPC = pc + 4` and the result register `rd`
 (x0-uniform via `wX_bits`, exactly as `execute_RTYPE` writes its result). -/
-def sp1_sub (rd : regidx) (pc : BitVec 64) (a_val : Word (ZMod p)) : SailM Unit := do
+@[expose] def sp1_sub (rd : regidx) (pc : BitVec 64) (a_val : Word (ZMod p)) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC (pc + 4#64)
   wX_bits rd (Word.toBitVec64 a_val)
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 17 < p)] in
 /-- Native Sail equivalence: the chip's semantic `Spec` (`h_sub`) plus the register/PC reads
 drive `spec_sub ≡ sp1_sub`, with no SP1Chips borrow. -/
@@ -68,14 +71,14 @@ namespace SP1Clean.SubChip
 
 open SP1Clean.SubSail
 open Sail LeanRV64D LeanRV64D.Functions
-open SP1Clean SP1Clean.Soundness SP1Clean.Soundness.Target SP1Clean.Trace SP1Clean.Advance
+open SP1Clean SP1Clean.Soundness SP1Clean.Semantics SP1Clean.Trace SP1Clean.Advance
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- **Sub's committed bus view** — the chip-agnostic `RowView` (opcode `2`, the `pc+4` straight-line next-pc,
 `sub_operation` result as `rdWrite`). Standalone so `SubChip.advance` can be supplied *as* `kind.advance`
 (see `AddChip.rowView`). -/
-def rowView (inp : Inputs (ZMod p)) (cols : Columns (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] def rowView (inp : Inputs (ZMod p)) (cols : Columns (ZMod p)) : Trace.RowView (ZMod p) :=
   ⟨cols.state, #v[cols.state.pc[0] + 4, cols.state.pc[1], cols.state.pc[2]],
     cols.adapter.toAdapterView, inp.is_real, cols.sub_operation.value, 2, .regWrite⟩
 
@@ -86,10 +89,7 @@ theorem rv64sub_eq_execute_RTYPE_pure (a b : BitVec 64) :
     RV64.sub b a = execute_RTYPE_pure a b rop.SUB := by
   simp [RV64.sub, execute_RTYPE_pure]
 
-/-- **`SubChip.advance`** — the per-Sub-row `try_step` lift (SC Phase 4), the second migrated chip: a thin
-adapter over `advance_of_rtype` with opcode `SUB` + the write-value identity `hval` (from `SubChip.Spec`'s
-gated `RV64.sub` conjunct via `rv64sub_eq_execute_RTYPE_pure`). Stated to match the `ChipKind.advance`
-obligation exactly, so `kind.advance := some (PLift.up advance)` type-checks directly. -/
+/-- An active Sub row gives the Sail step required by its chip descriptor. -/
 theorem advance (inp : Inputs (ZMod p)) (cols : Columns (ZMod p)) (data : ProverData (ZMod p))
     (prog : GuestProgram) (s : SailState)
     (hreal : (rowView inp cols).is_real = 1)
@@ -121,13 +121,13 @@ theorem advance (inp : Inputs (ZMod p)) (cols : Columns (ZMod p)) (data : Prover
 
 /-- **Sub's `ChipKind` registration.** Program-bus opcode `2`; `advance`/`advanceReady` route to
 `SubChip.advance`, with `sub_chip_reaches_sail` retained as a local bridge helper. -/
-def kind : Soundness.ChipKind p where
+@[expose] def kind : Soundness.ChipKind p where
   name := "Sub"
   Inputs := SubChip.Inputs
   Cols := SubChip.Columns
   view := rowView
   chipSpec := fun inp cols data => Spec inp cols data
-  advanceReady :=fun inp cols _ _ => inp.adapter = cols.adapter ∧ (rowView inp cols).adapter.op_a ≠ 0
-  advance := some (PLift.up advance)
+  advanceReady := fun inp cols _ _ => inp.adapter = cols.adapter ∧ (rowView inp cols).adapter.op_a ≠ 0
+  advance := advance
 
 end SP1Clean.SubChip

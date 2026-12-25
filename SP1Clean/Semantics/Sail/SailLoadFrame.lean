@@ -14,7 +14,7 @@ the successful instruction result.
 
 namespace SP1Clean.Advance
 open Sail Sail.ArchSem LeanRV64D LeanRV64D LeanRV64D.Functions
-open SP1Clean.SailMem SP1Clean.SailFrame SP1Clean.Soundness.Target SP1Clean.TryStepReduction
+open SP1Clean.SailMem SP1Clean.SailFrame SP1Clean.Semantics SP1Clean.TryStepReduction
 
 private theorem translate_read_frame (source : SailState) (cfg : SailConfigured source)
     (address : BitVec 64) (width : ℕ) (result : Result (physaddr × BitVec (8 * width)) ExecutionResult)

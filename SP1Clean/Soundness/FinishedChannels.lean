@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.SP1Ensemble
+module
+
+public import SP1Clean.Soundness.SP1Ensemble
 import ToClean.Air.ChannelClosure
 
 /-! # Finished structural channels from actual ensemble balance
@@ -7,6 +9,10 @@ Byte and Program requirements follow from each component's raw constraints. Clea
 consistency therefore closes every table's pull guarantees, independently of table positions.
 These are structural lookup facts; committed-ROM membership remains a stronger global theorem.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness
 
@@ -20,8 +26,6 @@ open SP1Clean.Channels (stateChannel byteChannel programChannel memoryChannel ex
 -- `Fact (2 ^ 17 < p)` derived locally. KoalaBear satisfies it.
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
-
 /-! ## Channel and channel-list facts -/
 
 /-- The exact requirement-channel shape of the 25 instruction chips.  Most require State and Memory;
@@ -34,7 +38,7 @@ private lemma sp1Tables_cwr_eq :
        [stateChannel.toRaw, memoryChannel.toRaw], [memoryChannel.toRaw]] ++
       List.replicate 13 [stateChannel.toRaw, memoryChannel.toRaw] := rfl
 
-lemma sp1Tables_cwr_subset : ∀ c ∈ sp1Tables (p := p),
+private lemma sp1Tables_cwr_subset : ∀ c ∈ sp1Tables (p := p),
     c.circuit.channelsWithRequirements ⊆ [stateChannel.toRaw, memoryChannel.toRaw] := by
   intro c hc channel hchannel
   have h := List.mem_map_of_mem

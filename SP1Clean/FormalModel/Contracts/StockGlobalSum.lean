@@ -1,6 +1,8 @@
-import SP1Clean.FormalModel.Contracts.CoreProofValues
-import SP1Clean.Math.SepticField
-import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
+module
+
+public import SP1Clean.FormalModel.Contracts.CoreProofValues
+public import SP1Clean.Math.SepticField
+public import Mathlib.AlgebraicGeometry.EllipticCurve.Affine.Point
 
 /-! # The released Core verifier's global cumulative sum
 
@@ -9,6 +11,8 @@ the degree-seven KoalaBear extension. SP1 checks six incomplete additions per sh
 requires the final digest to equal its published offset point.
 -/
 
+public section
+
 namespace SP1Clean.FormalModel.StockGlobalSum
 
 open Septic
@@ -16,19 +20,19 @@ open Septic
 abbrev Coords := K × K
 
 /-- SP1's short Weierstrass equation has coefficients 45 and 41·z³. -/
-def curve : WeierstrassCurve.Affine K :=
+@[expose] def curve : WeierstrassCurve.Affine K :=
   ⟨0,0,0,45,CompPoly.Extension.Ext.ofVector #v[0,0,0,41,0,0,0]⟩
 
 /-- Decode the two seven-limb coordinates without changing their basis. -/
-def coords (d : SP1SepticDigest KoalaBear.Field) : Coords := (⟨d.x⟩,⟨d.y⟩)
+@[expose] def coords (d : SP1SepticDigest KoalaBear.Field) : Coords := (⟨d.x⟩,⟨d.y⟩)
 
 /-- Wire representation of the group identity used by the SP1 digest scheme. -/
-def offset : Coords :=
+@[expose] def offset : Coords :=
   (⟨#v[0x1414213,0x5623730,0x9504880,0x1688724,0x2096980,0x7856967,0x1875376]⟩,
    ⟨#v[2020310104,1513506566,1843922297,2003644209,805967281,1882435203,1623804682]⟩)
 
 /-- Auxiliary starting point used by released checked addition. -/
-def start : Coords :=
+@[expose] def start : Coords :=
   (⟨#v[0x1732050,0x8075688,0x7729352,0x7446341,0x5058723,0x6694280,0x5253810]⟩,
    ⟨#v[1095433104,7540207,1124564165,2035506693,11121645,102781365,398772161]⟩)
 
@@ -62,22 +66,22 @@ theorem start_nonsingular : curve.Nonsingular start.1 start.2 := by
   · decide
 
 /-- The on-wire zero interpreted as a point of Mathlib's curve group. -/
-def offsetPoint : curve.Point := .some _ _ offset_nonsingular
+@[expose] def offsetPoint : curve.Point := .some _ _ offset_nonsingular
 
 private def startPoint : curve.Point := .some _ _ start_nonsingular
 
 /-- Negate an encoded point in the released curve model. -/
-def neg (p : Coords) : Coords := (p.1,curve.negY p.1 p.2)
+@[expose] def neg (p : Coords) : Coords := (p.1,curve.negY p.1 p.2)
 
 /-- Released incomplete addition rejects equal x-coordinates, including a doubling.
 Mathlib supplies both coordinates of the ordinary group law on the secant branch. -/
-def add? (p q : Coords) : Option Coords :=
+@[expose] def add? (p q : Coords) : Option Coords :=
   if p.1 = q.1 then none else
     let m := curve.slope p.1 q.1 p.2 q.2
     some (curve.addX p.1 q.1 m,curve.addY p.1 q.1 p.2 m)
 
 /-- Coordinates of a genuine affine point in Mathlib's complete curve group. -/
-def Represents (p : Coords) (P : curve.Point) : Prop :=
+@[expose] def Represents (p : Coords) (P : curve.Point) : Prop :=
   ∃ h : curve.Nonsingular p.1 p.2, P = .some _ _ h
 
 theorem Represents.neg {p : Coords} {P : curve.Point} (rep : Represents p P) :
@@ -88,7 +92,7 @@ theorem Represents.neg {p : Coords} {P : curve.Point} (rep : Represents p P) :
 theorem add?_eq_none (p q : Coords) : add? p q = none ↔ p.1 = q.1 := by
   simp [add?]
 
-theorem add?_represents {p q r : Coords} {P Q : curve.Point} (left : Represents p P) (right : Represents q Q)
+private theorem add?_represents {p q r : Coords} {P Q : curve.Point} (left : Represents p P) (right : Represents q Q)
     (ok : add? p q = some r) : Represents r (P + Q) := by
   obtain ⟨hp,rfl⟩ := left
   obtain ⟨hq,rfl⟩ := right
@@ -102,7 +106,7 @@ theorem add?_represents {p q r : Coords} {P Q : curve.Point} (left : Represents 
       WeierstrassCurve.Affine.Point.add_some secant⟩
 
 /-- Preserve all six exceptional cases in `SepticDigest::checked_add`. -/
-def checkedAdd (a b : Coords) : Option Coords := do
+@[expose] def checkedAdd (a b : Coords) : Option Coords := do
   let p ← add? start a
   let p ← add? p (neg offset)
   let p ← add? p b
@@ -130,7 +134,7 @@ theorem checkedAdd_represents {a b c : Coords} {A B : curve.Point} (ha : Represe
   abel
 
 /-- Accumulate the decoded shard digests starting at the actual key field. -/
-def scan (initial : Coords) (records : List (SP1PublicValues KoalaBear.Field)) : Option Coords :=
+@[expose] def scan (initial : Coords) (records : List (SP1PublicValues KoalaBear.Field)) : Option Coords :=
   records.foldlM (fun acc v => checkedAdd acc (coords v.global_cumulative_sum)) initial
 
 theorem scan_append (initial : Coords) (first second : List (SP1PublicValues KoalaBear.Field)) :
@@ -157,7 +161,7 @@ theorem scan_represents {initial final : Coords} {I : curve.Point}
     abel
 
 /-- The released terminal check also enforces the strict shard-count limit of 2²⁴. -/
-def check {D : Type} (key : SP1MachineVerifyingKey KoalaBear.Field D)
+@[expose] def check {D : Type} (key : SP1MachineVerifyingKey KoalaBear.Field D)
     (records : List (SP1PublicValues KoalaBear.Field)) : Bool :=
   decide (records.length < 2^24) && decide (scan (coords key.initial_global_cumulative_sum) records = some offset)
 

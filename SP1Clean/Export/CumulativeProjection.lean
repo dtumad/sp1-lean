@@ -1,5 +1,6 @@
-import SP1Clean.Export.CumulativeInstallation
-import ToClean.Air.EnsembleRelabel
+module
+
+public import SP1Clean.Export.CumulativeInstallation
 
 /-! # Retaining the original shard under shared resource accounting
 
@@ -7,6 +8,10 @@ The new WRITE occurrence occupies the original dispatcher. Every prior row, cons
 and signed channel ledger projects to the earlier public verifier at its own height.
 Only this dispatcher can issue the new clocked charges.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Export.CumulativeInstallation
 open Circuit Air.Flat CumulativeBudget WriteEffects
@@ -31,38 +36,11 @@ theorem old_distinct (ch : RawChannel (ZMod p)) (old : ch ∈ base.channels) :
 
 /-- Marking the actual dispatcher is reversible on complete rows and old channels. -/
 theorem retained : Ensemble.SameRows (fun ch => ch ∈ base.channels) base (marked base slot) :=
-  Ensemble.SameRows.ofDecoration _ _ _ (List.length_set ..) rfl (by
-    intro i
-    let replacement := ReadSource.component (p := p) (names base)
-    have inside : i.val < (base.tables.set slot.index.val replacement).length := by simpa only [List.length_set] using i.isLt
-    change Component.SameRows (fun ch => ch ∈ base.channels) base.tables[i.val]
-      ((base.tables.set slot.index.val replacement)[i.val]'inside)
-    rw [List.getElem_set inside]
-    split
-    next here =>
-      have pos : i = slot.index := Fin.ext here.symm
-      subst i
-      rw [slot.component_eq]
-      have same := (ReadSource.sameRows (p := p) (names base)).symm
-      exact ⟨same.name,same.width,same.fixed,same.constraints,same.lookups,fun ch member => same.interactions ch (old_distinct base ch member).1⟩
-    next => exact ⟨rfl,rfl,rfl,rfl,rfl,fun _ _ => rfl⟩)
-
-/-- Recover the earlier public verifier witness from the same rows. -/
-def project {n : ℕ} {limits : Vector ℕ n} {fits : n < UInt64.size} (w : EnsembleWitness (assembly base slot limits fits)) : EnsembleWitness base :=
-  (retained base slot).transport ((appended base slot limits fits).project w)
+  Ensemble.SameRows.ofSet base (marked base slot) slot
+    ((ReadSource.sameRows (p := p) (names base)).symm.restrict fun ch member =>
+      (old_distinct base ch member).1) rfl rfl
 
 variable {n : ℕ} {limits : Vector ℕ n} {fits : n < UInt64.size}
-
-/-- Removing the resource rows and the dispatcher decoration preserves the public header. -/
-theorem project_header (w : EnsembleWitness (assembly base slot limits fits)) :
-    (project base slot w).publicInput = w.publicInput :=
-  ((retained base slot).publicInput _).trans ((appended base slot limits fits).publicInput w)
-
-/-- Every earlier position retains its complete committed row arrays, including padding. -/
-theorem project_rows (w : EnsembleWitness (assembly base slot limits fits)) (i : Fin base.tables.length) :
-    ((project base slot w).tables[i.val]'(by rw [← EnsembleWitness.same_length]; exact i.isLt)).table =
-      (w.tables[i.val]'(by rw [← w.same_length]; apply Nat.lt_of_lt_of_le _ (appended base slot limits fits).prefix_length; rw [← (retained base slot).length]; exact i.isLt)).table := by
-  exact ((retained base slot).rows _ i).trans ((appended base slot limits fits).rows w ⟨i.val,(retained base slot).length ▸ i.isLt⟩)
 
 theorem suffix_silent (ch : RawChannel (ZMod p)) (old : ch ∈ base.channels) :
     ∀ c ∈ extra base limits fits, ch ∉ c.circuit.channels := by
@@ -76,34 +54,37 @@ theorem suffix_silent (ch : RawChannel (ZMod p)) (old : ch ∈ base.channels) :
     change ch ∉ [(stateChannel (names base)).toRaw,(stateChannel (names base)).toRaw]
     simp [b]
 
-theorem project_ledger (w : EnsembleWitness (assembly base slot limits fits)) (ch : RawChannel (ZMod p)) (old : ch ∈ base.channels) :
-    (project base slot w).interactionsWith ch = w.interactionsWith ch := by
-  unfold project
-  rw [(retained base slot).ledger _ ch old]
-  exact ((appended base slot limits fits).ledger_of_silent w ch (suffix_silent base ch old)).symm
+/-- Undo the WRITE decoration and erase both shared accounting tables. -/
+theorem stage : Ensemble.StageProjection base (marked base slot) (assembly base slot limits fits)
+    (fun ch => ch ∈ base.channels) (extra base limits fits) where
+  preserved := retained base slot
+  appended := appended base slot limits fits
+  registered := fun _ h => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h)
+  retained := fun _ h => h
+  silent := suffix_silent base
 
-theorem project_constraints (w : EnsembleWitness (assembly base slot limits fits)) (free : LookupFree base.tables) (checked : w.Constraints) :
-    (project base slot w).Constraints :=
-  (retained base slot).constraints _ ((appended base slot limits fits).constraints w ((retained base slot).lookupFree free) checked)
+/-- Recover the earlier public verifier witness from the same rows. -/
+@[expose] def project (w : EnsembleWitness (assembly base slot limits fits)) : EnsembleWitness base :=
+  (stage base slot).project w
 
-theorem project_fit (w : EnsembleWitness (assembly base slot limits fits)) {balance : Balance (ZMod p)}
-    (fit : w.InteractionsFit balance) : (project base slot w).InteractionsFit balance := by
-  intro ch old
-  rw [project_ledger base slot w ch old]
-  exact fit ch (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ old))
+/-- Projecting away cumulative accounting preserves every occurrence on each original channel,
+including its position, direction and multiplicity. -/
+theorem project_ledger (w : EnsembleWitness (assembly base slot limits fits))
+    (ch : RawChannel (ZMod p)) (old : ch ∈ base.channels) :
+    (project base slot w).interactionsWith ch = w.interactionsWith ch :=
+  (stage base slot).ledger w ch old
 
-theorem project_balance (w : EnsembleWitness (assembly base slot limits fits)) {balance : Balance (ZMod p)}
-    (raw : w.Balanced balance) : (project base slot w).Balanced balance := by
-  intro ch old
-  rw [project_ledger base slot w ch old]
-  exact raw ch (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ old))
+/-- The original dispatcher slot after adding the read-charge publication. -/
+@[expose] def markedSlot : TableSlot (marked base slot).tables (ReadSource.component (names base)) :=
+  slot.setSelf _
 
-private def markedSlot : TableSlot (marked base slot).tables (ReadSource.component (names base)) :=
-  ⟨⟨slot.index.val,by change _ < (base.tables.set _ _).length; rw [List.length_set]; exact slot.index.isLt⟩,
-    List.getElem_set_self _⟩
+/-- Marking the dispatcher preserves all other physical roles at their original indices. -/
+@[expose] def markedOther {c : Component (ZMod p)} (other : TableSlot base.tables c)
+    (different : slot.index.val ≠ other.index.val) : TableSlot (marked base slot).tables c :=
+  other.setOther slot.index.val (ReadSource.component (names base)) different
 
 /-- Read the exact published charge of every original row, retaining duplicates and zero gates. -/
-def sourceRows (w : EnsembleWitness base) : List (ReadSource.Input (ZMod p)) :=
+@[expose] def sourceRows (w : EnsembleWitness base) : List (ReadSource.Input (ZMod p)) :=
   let t := slot.table w
   t.table.map fun row => valueFromOffset ReadSource.Input 0 (t.environment row)
 

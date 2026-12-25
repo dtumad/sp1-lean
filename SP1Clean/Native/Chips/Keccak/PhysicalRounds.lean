@@ -1,11 +1,19 @@
-import SP1Clean.Native.Chips.Keccak.Tables
+module
+
+public import SP1Clean.Native.Chips.Keccak.Tables
 import ToClean.Air.MessageFilter
+import ToClean.Air.GuardedDemandTable
+import ToClean.Air.GuardedLedger
 
 /-! # Keccak permutation soundness on raw field cells
 
 Clean reads each physical row from a field environment, with both gated interactions
 retained. The two controller messages fix a single call's endpoints on the local channel.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Native.Keccak.Permute
 open Air.Flat Circuit Specs.Keccak256
@@ -70,11 +78,11 @@ private def transfers (r : Inputs (F p)) : List (Interaction (F p)) :=
   [channel.pulledIfValue r.isReal (incoming r), channel.pushedIfValue r.isReal (outgoing r)]
 
 /-- The two controller endpoints followed by the actual interactions of the raw Clean table. -/
-noncomputable def physicalLedger (t : Table (F p)) (start stop : Message (F p)) : List (Interaction (F p)) :=
+@[expose] noncomputable def physicalLedger (t : Table (F p)) (start stop : Message (F p)) : List (Interaction (F p)) :=
   [channel.pushedValue start, channel.pulledValue stop] ++ t.interactionsWith channel.toRaw
 
 /-- The local verifier checks the component, all its rows and the full signed channel ledger. -/
-def Accepts (t : Table (F p)) (start stop : Message (F p)) : Prop :=
+@[expose] def Accepts (t : Table (F p)) (start stop : Message (F p)) : Prop :=
   t.component = component ∧ t.Constraints ∧
     let ledger := physicalLedger t start stop
     (Balance.logUp (F := F p)).fits ledger.length ∧ LogUpBalanced ledger
@@ -146,11 +154,7 @@ theorem raw_complete (initial : Lanes) (hi lo : F p) (ptr : Vector (F p) 3) (dat
     have zero : balanceOf (transfers pad) msg = 0 := by
       simp [transfers, balanceOf_cons, Interaction.signedMult, Channel.pulledIfValue, Channel.pushedIfValue, off]
       rfl
-    suffices ∀ n : ℕ, balanceOf ((List.replicate n pad).flatMap transfers) msg = 0 from this 8
-    intro n
-    induction n with
-    | zero => rfl
-    | succ n ih => rw [List.replicate_succ, List.flatMap_cons, balanceOf_append, zero, ih, add_zero]
+    exact WitnessGeneration.balanceOf_padding 8 pad transfers msg zero
 
 /-- Existence of an accepted power-of-two raw table is equivalent to the exact semantic result. -/
 theorem raw_iff (initial result : Lanes) (hi lo : F p) (ptr : Vector (F p) 3) :

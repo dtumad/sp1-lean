@@ -18,7 +18,7 @@ upstream beside ensemble checking; it has no serialization or witness-generation
 
 @[expose] public section
 
-namespace Air.Flat
+namespace Clean.Air.Flat
 
 open Circuit
 
@@ -274,4 +274,4 @@ theorem statement_iff_exists_checkWitness (description : EnsembleCheck ens)
 
 end EnsembleCheck
 
-end Air.Flat
+end Clean.Air.Flat

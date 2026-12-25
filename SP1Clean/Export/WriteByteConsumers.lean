@@ -1,22 +1,28 @@
-import SP1Clean.Export.WritePublicByteDemand
+module
+
+public import SP1Clean.Export.WritePublicByteDemand
 import SP1Clean.Export.OrdinaryRowCapacity
-import SP1Clean.Export.WriteMixedSourceTables
+public import SP1Clean.Export.WriteMixedSourceTables
+import SP1Clean.Soundness.HostObservedConsumer
 
 /-! # Byte reader provenance outside the supervisor's provider window -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Export.WriteByteConsumers
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard Channels
 open WriteProbe.AccessInventory WriteSourceRegistry ByteProviderDemand
-private abbrev F := ZMod SP1Prime
 
 /-- Every live site is a genuine read of a complete, publishable native Byte message.
 Disabled physical sites retain their position without acquiring a payload obligation. -/
-def Reads (ledger : List (Interaction F)) : Prop :=
+@[expose] def Reads (ledger : List (Interaction SP1Field)) : Prop :=
   ∀ i ∈ ledger, i.direction = .pull ∧ (i.mult ≠ 0 → ByteServable (messageKey i.msg))
 
 /-- The signed reader contract of a physical table follows from its own local requirements,
 generated row guarantees and the directions in its registered circuit. -/
-theorem of_table (table : Table F) (requirements : table.ChannelRequirements byteChannel.toRaw)
+theorem of_table (table : Table SP1Field) (requirements : table.ChannelRequirements byteChannel.toRaw)
     (guarantees : table.Guarantees)
     (directions : ∀ a ∈ table.component.operations.interactionsWith byteChannel.toRaw, a.direction = .pull) :
     Reads (table.interactionsWith byteChannel.toRaw) := by
@@ -31,8 +37,8 @@ theorem of_table (table : Table F) (requirements : table.ChannelRequirements byt
 
 /-- The old supervisor provides Boolean reader activity from the real table constraints.
 The generated row guarantees then justify each active field payload. -/
-theorem checked_table {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State F}
-    (table : Table F) (registered : table.component ∈ (base image source target finish).tables)
+theorem checked_table {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State SP1Field}
+    (table : Table SP1Field) (registered : table.component ∈ (base image source target finish).tables)
     (valid : table.Constraints ∧ table.Guarantees)
     (directions : ∀ a ∈ table.component.operations.interactionsWith byteChannel.toRaw, a.direction = .pull) :
     Reads (table.interactionsWith byteChannel.toRaw) := by
@@ -44,7 +50,7 @@ the native compiler output, including all four protected stores. -/
 theorem ordinary {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (release : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow} (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (finish : HostHintQueue.State F) (data : ProverData F) (hint : ProverHint F) (id : InstructionChipId) :
+    (finish : HostHintQueue.State SP1Field) (data : ProverData SP1Field) (hint : ProverHint SP1Field) (id : InstructionChipId) :
     let t := WriteMixedSourceTables.table rows _ (WriteMixedSourceTables.heights release routed) data hint (.ordinary id)
       (by change 6 ≤ 7 + _; omega)
     Reads (t.interactionsWith byteChannel.toRaw) := by

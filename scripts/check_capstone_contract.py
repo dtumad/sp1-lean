@@ -8,13 +8,15 @@ because the Lean frontend can return zero after a stack overflow.
 """
 
 import argparse
-import difflib
 import json
 import os
 from pathlib import Path
 import subprocess
 import sys
 import tempfile
+
+from ci.validation import imports
+from lake_build import build_complete
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -49,6 +51,11 @@ EXPECTED_ROOTS = {
     "SP1Clean.HostCallChip.main_host_interactions",
     "SP1Clean.HostCallChip.main_other_interactions",
     "SP1Clean.Soundness.HostLocalCore.memoryInterior_eq",
+    "SP1Clean.Soundness.HostLocalCore.localWitness_interactions",
+    "Clean.Air.Flat.TableExtension.ledger",
+    "SP1Clean.Soundness.HostLocalCore.coreExtension",
+    "SP1Clean.Semantics.ExecutionPath.reachableIn",
+    "SP1Clean.Semantics.executionSystem.exists_path",
     "SP1Clean.TraceGen.WriteObservations.read?_eq_some_iff",
     "SP1Clean.TraceGen.WriteObservations.of_admissibleExecution",
     "SP1Clean.TraceGen.WriteObservations.packets_at",
@@ -521,6 +528,217 @@ EXPECTED_ROOTS = {
     "SP1Clean.Export.ElfBoot.compile?_isSome_iff",
     "SP1Clean.Export.ElfBoot.compile?_accepted",
     "SP1Clean.Export.ElfBoot.language_iff",
+    "SP1Clean.Semantics.Keccak.permute_eq",
+    "SP1Clean.Soundness.KeccakDispatch.routes",
+    "SP1Clean.TraceGen.SparseTape.Supervisor.certified_compile_iff_execution",
+    "SP1Clean.Native.Keccak.Permute.raw_iff",
+    "SP1Clean.Export.BootChangePorts.Matches.ledger_iff",
+    "SP1Clean.Export.BootChangePorts.populated",
+    "CleanArkLib.Counter.compiled",
+    "CleanArkLib.Counter.language_iff",
+    "CleanArkLib.Counter.endpoints",
+    "CleanArkLib.Counter.falseStatement",
+    "CleanArkLib.Counter.perfectCompleteness",
+    "CleanArkLib.Memory.check_iff",
+    "CleanArkLib.Memory.encoded",
+    "CleanArkLib.Memory.trace_iff",
+    "CleanArkLib.CommittedTables.falseStatement",
+    "CleanArkLib.CommittedTables.perfectCompleteness",
+    "CleanArkLib.CommittedSlots.valid_iff_system",
+    "CleanArkLib.CommittedSlots.falseAcceptance_le",
+    "CleanArkLib.CommittedSlots.perfectCompleteness",
+    "CleanArkLib.TableSystem.Slots.satisfies_iff_native",
+    "CleanArkLib.TableSystem.Slots.statement_of_satisfies",
+    "CleanArkLib.TableSystem.Slots.packed_iff",
+    "CleanArkLib.TableSystem.Slots.check_iff",
+    "SP1Clean.Export.BootTables.checkAssignment_iff",
+    "SP1Clean.Export.BootTables.compileAssignment?_isSome_iff",
+    "SP1Clean.Export.BootTables.compileAssignment?_accepted",
+    "SP1Clean.Export.BootTables.slot_check_iff",
+    "SP1Clean.Export.BootTables.compiled_slots",
+    "CleanArkLib.TableSystem.Slots.language_iff",
+    "CleanArkLib.TableSystem.Slots.replace_fixed_iff",
+    "CleanArkLib.TableSystem.Slots.matches_provider",
+    "Clean.StaticTable.payload_fits_iff",
+    "Clean.StaticTable.wired_opened_iff",
+    "Clean.StaticTable.wired_iff_zero",
+    "CleanArkLib.TableSystem.Gates.exists_iff",
+    "SP1Clean.Export.BootTables.controls_iff",
+    "CleanArkLib.TableSystem.Slots.replace_external_iff",
+    "SP1Clean.FormalModel.BootClaim.BootRegisters.restore_frame",
+    "SP1Clean.FormalModel.BootClaim.BootRegisters.pc_restore",
+    "SP1Clean.FormalModel.BootClaim.TargetOpening.snapshot_realize",
+    "SP1Clean.Export.BootChangeCheck.accepts_iff",
+    "SP1Clean.Export.BootChangeCheck.release_bounds",
+    "SP1Clean.Export.BootChangeCheck.valid_iff_evaluated",
+    "SP1Clean.Export.BootChangeCheck.populated",
+    "SP1Clean.Export.BootExecution.cellCount_eq",
+    "SP1Clean.Export.BootExecution.slot_geometry_eq",
+    "SP1Clean.Export.BootExecution.compiled_slots_fit",
+    "SP1Clean.Export.BootExecution.language_iff_slots",
+    "SP1Clean.Export.BootExecution.OpenedWitness.toSlots_physical",
+    "SP1Clean.Export.BootTables.slot_satisfies_iff",
+    "SP1Clean.Export.BootTables.flags_of_constraints",
+    "SP1Clean.Export.BootTables.Declarations.block_eq",
+    "SP1Clean.Export.BootTables.Declarations.installed_iff",
+    "SP1Clean.FinalMemoryChange.read_slots",
+    "SP1Clean.Export.BootTables.Registers.matches",
+    "SP1Clean.Export.BootTables.Ram.matches",
+    "SP1Clean.Export.BootRamTarget.accepts_iff",
+    "SP1Clean.Export.BootRamCells.wired_iff_zero",
+    "SP1Clean.Export.BootRamCells.installed_iff",
+    "SP1Clean.Export.BootRamCells.withBytes_iff",
+    "SP1Clean.Export.BootRamTotals.exact_counts",
+    "SP1Clean.Export.BootRamTotals.balance",
+    "SP1Clean.Export.BootRamCharge.checked_iff",
+    "SP1Clean.Export.BootHostCheck.valid_iff",
+    "SP1Clean.Export.BootPayload.checked_iff",
+    "SP1Clean.Export.BootTotals.delta_iff",
+    "SP1Clean.Export.BootRamEdges.ledger_iff",
+    "SP1Clean.Export.BootRamEdges.ports_legal",
+    "SP1Clean.Export.BootRamEdges.canonical_iff",
+    "Gadgets.TablePadding.circuit_spec",
+    "SP1Clean.Export.BootRamEdges.total_patch",
+    "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_global_sum_of_retirements",
+    "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_global_sum_of_initializers",
+    "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileGlobalMemory?_messages_of_fresh",
+    "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_global_sum_of_fresh",
+    "SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_global_sum_of_no_hintRead",
+    "SP1Clean.Export.BootTables.physical_header_iff",
+    "SP1Clean.Export.NativeShard.SpatialReads.Payload.localMemoryRows?_handoff",
+    "SP1Clean.Export.BootTables.checked_changes_iff",
+    "SP1Clean.Export.BootTables.WithChanges.accepts",
+    "SP1Clean.Export.BootTables.Packed.check_iff",
+    "SP1Clean.Export.BootTables.Packed.compiled",
+    "SP1Clean.Export.BootTables.Packed.compile?_release_iff",
+    "SP1Clean.Export.BootTables.Packed.elf_executes_iff",
+    "SP1Clean.Export.BootTables.Packed.elf_satisfiable_iff",
+    "SP1Clean.FormalModel.BootClaim.EndpointData.opening_ofSnapshot",
+    "SP1Clean.FormalModel.BootClaim.EndpointData.snapshot_memory",
+    "SP1Clean.Export.BootChangeCheck.check_iff",
+    "SP1Clean.Export.BootChangeZero.iff_valid",
+    "SP1Clean.Export.BootExecution.EditWitness.memory",
+    "SP1Clean.Export.BootExecution.EditWitness.check_iff",
+    "Gadgets.ByteChunks.opened_pack",
+    "Gadgets.ByteChunks.weights_append_pack",
+    "Gadgets.ByteChunks.cuts_injective",
+    "Gadgets.ByteChunks.eval_weights",
+    "SP1Clean.Export.BootHintSpans.scan_iff",
+    "SP1Clean.Export.BootHintBalance.marked_iff",
+    "SP1Clean.Export.BootHintCuts.checked_iff",
+    "SP1Clean.Export.BootHintCuts.eval_ports",
+    "SP1Clean.Export.BootHintCuts.ports_legal",
+    "SP1Clean.Export.BootHintCuts.ports_length",
+    "SP1Clean.Export.BootHintCells.installed_iff",
+    "SP1Clean.Export.BootHintSuffix.installed_iff",
+    "SP1Clean.Export.BootTables.HintNodes.covers",
+    "SP1Clean.Export.BootExecution.releaseLayout_safe",
+    "Gadgets.ByteChunks.slots_pack",
+    "Gadgets.ByteChunks.window_bytes",
+    "Gadgets.PrefixMask.eval_pickExpr",
+    "Gadgets.PrefixMask.pick_eq_length",
+    "Clean.Air.Flat.PackedRows.messages_iff",
+    "Clean.Air.Flat.PackedRows.wiredOrder_iff",
+    "SP1Clean.Export.BootWordOrder.ordered_perm_iff",
+    "SP1Clean.Export.BootWordKey.compact_inj",
+    "SP1Clean.Export.BootWordScan.candidates_spec",
+    "SP1Clean.Export.BootWordCheck.check_iff",
+    "SP1Clean.Export.BootWordCells.ledger_fits",
+    "SP1Clean.Export.BootWordCells.installed_iff",
+    "SP1Clean.Export.BootExecution.releaseSlotBudget_hintWords",
+    "SP1Clean.Export.BootTables.HintWords.ordered_iff",
+    "SP1Clean.Export.BootTables.HintWords.covers",
+    "Clean.Air.Flat.ChunkRows.candidates_spec",
+    "Clean.Air.Flat.TableSlots.wired_iff",
+    "SP1Clean.Export.BootTables.provider_matches",
+    "SP1Clean.Export.BootSnapshotOrder.schedule_eq",
+    "SP1Clean.Export.BootSnapshotKey.compact_inj",
+    "SP1Clean.Export.BootSnapshotBank.ledger_fits",
+    "SP1Clean.Export.BootSnapshotBank.valid_iff",
+    "SP1Clean.Export.BootSnapshotCells.installed_iff",
+    "SP1Clean.Export.BootSnapshotFits.fits_iff",
+    "SP1Clean.Export.BootExecution.releaseSlotBudget_snapshot",
+    "SP1Clean.Export.BootTables.Snapshot.covers",
+    "SP1Clean.Export.BootRamSupport.support_patch",
+    "SP1Clean.Export.BootRamSupport.payloadCost_ram",
+    "SP1Clean.Export.BootRetirement.boot_static",
+    "SP1Clean.Export.BootRetirement.boot_mode",
+    "SP1Clean.Export.BootRetirement.boot_finalFor",
+    "SP1Clean.Export.BootRetirement.clock_of_checkRows",
+    "SP1Clean.Export.BootFrame.advanced_iff",
+    "SP1Clean.Export.BootFrame.expected_eq",
+    "SP1Clean.Export.BootQueueSeal.checked_iff",
+    "SP1Clean.Export.BootQueueSeal.constraints_eq",
+    "SP1Clean.Export.BootQueueSeal.ports_eq",
+    "SP1Clean.Export.BootQueueSeal.boundary_eq",
+    "SP1Clean.Export.BootWriteCursor.eval_cursorExpr",
+    "SP1Clean.Export.BootWriteTerminal.packed_eq",
+    "SP1Clean.Export.BootPayload.constraints_eq",
+    "SP1Clean.Export.BootPayload.ports_eq",
+    "SP1Clean.Export.BootSailGuard.packed_eq",
+    "SP1Clean.Export.BootStreamGuard.boundaryOK_eq",
+    "SP1Clean.Export.BootResourceGuard.checked_iff",
+    "SP1Clean.Export.BootGuards.checked_iff",
+    "SP1Clean.Export.BootGuards.values_eq",
+    "SP1Clean.Export.BootExecution.Registry.table_names",
+    "SP1Clean.Export.BootExecution.Registry.channels",
+    "SP1Clean.Export.BootExecution.Retained.table_eq",
+    "SP1Clean.Export.BootVerifier.constraints_eq",
+    "SP1Clean.Export.BootVerifier.interactions_eq",
+    "SP1Clean.Export.BootStreamCells.installed_iff",
+    "SP1Clean.Export.BootTables.Streams.covers",
+    "Clean.Air.Flat.PackedRows.ledger_iff",
+    "Clean.Air.Flat.PackedRows.eval_ports",
+    "Clean.Air.Flat.PackedRows.ledger_length",
+    "Clean.Air.Flat.PackedRows.installed_iff",
+    "SP1Clean.Export.BootBlockRows.selected_eq",
+    "SP1Clean.Export.BootBlockRows.nodup_blocks",
+    "SP1Clean.Export.BootBlockCells.installed_iff",
+    "SP1Clean.Export.BootBlockCells.ledger_fits",
+    "SP1Clean.Export.BootTables.Streams.blocks_match",
+    "SP1Clean.Export.BootExecution.releaseSlotBudget_blocks",
+    "SP1Clean.Export.BootExecution.Advice.unpack",
+    "SP1Clean.Export.BootExecution.Advice.valid_iff",
+    "SP1Clean.Export.BootExecution.Advice.check_iff",
+    "SP1Clean.Export.BootExecution.compiled_advice_fits",
+    "SP1Clean.Export.BootExecution.read_controls",
+    "SP1Clean.Export.BootExecution.EditWitness.header_eq",
+    "SP1Clean.Export.BootExecution.compileEdits?_source",
+    "SP1Clean.Export.BootExecution.compileEdits?_release_iff",
+    "SP1Clean.Export.BootTables.Packed.satisfies_iff",
+    "SP1Clean.Export.BootTables.Packed.providers_iff",
+    "SP1Clean.Export.BootTables.Stable.row",
+    "SP1Clean.Export.BootTables.Terminals.charged_iff",
+    "SP1Clean.Export.BootTables.Packed.boundary_of_satisfies",
+    "SP1Clean.Export.BootTables.Packed.withTerminals_iff",
+    "SP1Clean.Export.BootTables.Packed.terminals_iff",
+    "SP1Clean.Export.BootTables.Packed.withTerminals_guards",
+    "SP1Clean.Export.BootTables.Packed.withTerminals_verifier",
+    "Clean.Operations.lookups_ofFn_nil",
+    "Gadgets.IsEqual.main_lookups",
+    "Gadgets.AssocRead.main_lookups",
+    "Gadgets.TablePadding.equations_iff",
+    "Gadgets.TablePadding.equations_spec",
+    "CleanArkLib.TableSystem.Slots.Installation.Aligned.sites",
+    "CleanArkLib.TableSystem.Slots.Installation.Aligned.count",
+    "CleanArkLib.TableSystem.Slots.Installation.Aligned.holds_iff",
+    "SP1Clean.Export.BootVerifier.filter_changes",
+    "SP1Clean.Export.BootTables.RegisterGates.circuit_local",
+    "SP1Clean.Export.BootTables.EditGates.valid_iff",
+    "SP1Clean.Export.BootTables.RamGates.valid_iff",
+    "SP1Clean.Export.BootTables.Declarations.declared_iff",
+    "SP1Clean.Export.BootTables.RowInstallation.aligned",
+    "SP1Clean.Export.BootTables.Parameters.eval_expressions",
+    "SP1Clean.Export.BootTables.Parameters.bind_eq",
+    "SP1Clean.Export.BootTables.Public.holds_iff",
+    "SP1Clean.Export.BootTables.Public.satisfies_iff",
+    "SP1Clean.Export.BootTables.Public.check_iff",
+    "SP1Clean.Export.BootTables.Public.checkAssignment_iff",
+    "SP1Clean.Export.BootTables.Public.release_iff",
+    "SP1Clean.Export.BootTables.Public.compiled",
+    "SP1Clean.Export.BootTables.Public.elf_executes_iff",
+    "SP1Clean.Export.BootTables.Public.elf_satisfiable_iff",
+    "CleanArkLib.TableSystem.Slots.eval_externalLedger",
     "CleanArkLib.TableSystem.satisfies_iff_native",
     "CleanArkLib.TableSystem.compiled_satisfies",
     "CleanArkLib.TableSystem.language_iff",
@@ -530,6 +748,7 @@ EXPECTED_ROOTS = {
     "SP1Clean.Export.BootTables.elf_satisfiable_iff",
     "SP1Clean.Export.BootTables.elf_executes_iff",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfBootCore_sound",
+    "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfBootCore_authenticatedLedger",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfPublicCore_sound",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.elfMachineKey?_eq_some_iff",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfMachineCore_sound",
@@ -646,31 +865,105 @@ EXPECTED_ROOTS = {
     "SP1CleanTest.FixedRamCapacity.empty_large_ram_provider_height",
     "SP1Clean.FormalModel.Shard.AdmissibleExecution.endpoint_ram_capacity",
     "SP1CleanTest.FixedRamCapacity.empty_release_without_raw_statement",
-    "Air.Flat.Realizes",
+    "Clean.Air.Flat.Realizes",
 }
 
 
-def validate_manifest(data):
-    roots = data.get("roots", [])
-    if (data.get("version") != 1 or len(roots) != len(EXPECTED_ROOTS)
-            or set(roots) != EXPECTED_ROOTS or not data.get("declarations")):
+def fingerprint(value):
+    """The Lean probe writes unsigned decimal hashes as JSON strings."""
+    return isinstance(value, str) and value.isascii() and value.isdecimal()
+
+
+def declaration_index(data):
+    """Require a row for each listed root, including before an explicit update."""
+    if (not isinstance(data, dict) or type(data.get("version")) is not int or data["version"] != 1
+            or not isinstance(data.get("roots"), list) or not data["roots"]
+            or not all(isinstance(name, str) for name in data["roots"])
+            or len(set(data["roots"])) != len(data["roots"])
+            or not isinstance(data.get("declarations"), list)):
         raise ValueError("incomplete capstone contract manifest")
+    rows = {}
+    for row in data["declarations"]:
+        if (not isinstance(row, dict) or not isinstance(row.get("name"), str) or not row["name"]
+                or not isinstance(row.get("module"), str) or not row["module"]
+                or not isinstance(row.get("local"), bool)
+                or not fingerprint(row.get("typeFingerprint"))
+                or "bodyFingerprint" not in row
+                or (row["bodyFingerprint"] is not None and not fingerprint(row["bodyFingerprint"]))):
+            raise ValueError("incomplete capstone declaration")
+        if row["name"] in rows:
+            raise ValueError(f"duplicate capstone declaration {row['name']}")
+        rows[row["name"]] = row
+    if not set(data["roots"]).issubset(rows):
+        raise ValueError("missing capstone root declaration")
+    return rows
+
+
+def validate_manifest(data):
+    rows = declaration_index(data)
+    if set(data["roots"]) != EXPECTED_ROOTS:
+        raise ValueError("unexpected capstone roots")
+    return rows
+
+
+def report_drift(original, data, current, show_all):
+    """Compare by name only for diagnostics. The gate still compares the entire snapshot."""
+    try:
+        old = json.loads(original)
+        previous = declaration_index(old)
+    except ValueError as error:
+        print(f"Cannot index the previous snapshot ({error})")
+        return
+    roots = set(old["roots"]) | set(data["roots"])
+    if old["roots"] != data["roots"]:
+        print("The registered root list or its order changed.")
+    added = current.keys() - previous.keys()
+    removed = previous.keys() - current.keys()
+    changed = {n for n in current.keys() & previous.keys() if current[n] != previous[n]}
+    names = added | removed | changed
+    if not names:
+        print("No declaration rows changed. Check the header, row order and formatting.")
+        return
+    print(f"{len(names & roots)} registered declarations affected. "
+          f"All rows: {len(added)} added, {len(removed)} removed, {len(changed)} changed.")
+    ordered = sorted(names, key=lambda n: (n not in roots, n))
+    limit = len(ordered) if show_all else 12
+    for name in ordered[:limit]:
+        before, after = previous.get(name), current.get(name)
+        print(("root " if name in roots else "dependency ") + name)
+        if before:
+            print("  -", json.dumps(before, sort_keys=True))
+        if after:
+            print("  +", json.dumps(after, sort_keys=True))
+    if len(names) > limit:
+        print(f"Showing {limit} of {len(names)} differences. Use --show-all for every affected declaration.")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--no-build", action="store_true")
-    parser.add_argument("--update", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--update", action="store_true")
+    mode.add_argument("--show-all", action="store_true", help="show all declaration differences on drift")
     args = parser.parse_args()
-    if args.no_build:
-        lean = ["lake", "env", "lean"]
-    else:
-        lean = ["lake", "--no-cache", "--wfail", "--iofail", "--quiet", "lean"]
+    probe = "scripts/capstoneContract.lean"
+    if not args.no_build:
+        # The probe needs private imports. Build only its dependencies under the
+        # package module rules, then read their full environments as in CI.
+        targets = [name for name in imports((ROOT / probe).read_text()) if name != "Lean"]
+        if not targets:
+            raise ValueError("empty capstone import list")
+        build = subprocess.run(["lake", "--no-cache", "build", "--wfail", "--iofail", *targets],
+                               cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        if build.returncode or not build_complete(build.stdout):
+            print(build.stdout, end="")
+            print("FAIL: capstone dependency build did not complete cleanly")
+            return 1
     with tempfile.TemporaryDirectory(prefix="sp1-capstone-contract-") as temporary:
         output = Path(temporary) / "contract.json"
         environment = {**os.environ, "CAPSTONE_SURFACE_OUT": str(output)}
         result = subprocess.run(
-            [*lean, "scripts/capstoneContract.lean"],
+            ["lake", "env", "lean", probe],
             cwd=ROOT, env=environment, capture_output=True, text=True,
         )
         diagnostics = result.stdout + result.stderr
@@ -678,9 +971,9 @@ def main() -> int:
             print(diagnostics, end="")
             print("FAIL: compiled capstone contract check did not complete cleanly")
             return 1
-        data = json.loads(output.read_text())
         try:
-            validate_manifest(data)
+            data = json.loads(output.read_text())
+            rows = validate_manifest(data)
         except ValueError as error:
             print(f"FAIL: {error}")
             return 1
@@ -688,14 +981,12 @@ def main() -> int:
     if args.update:
         SNAPSHOT.write_text(fresh)
         print(f"Updated {SNAPSHOT.relative_to(ROOT)}; review all semantic/type changes")
-    elif not SNAPSHOT.is_file() or SNAPSHOT.read_text() != fresh:
+    else:
         old = SNAPSHOT.read_text() if SNAPSHOT.is_file() else ""
-        sys.stdout.writelines(difflib.unified_diff(
-            old.splitlines(keepends=True), fresh.splitlines(keepends=True),
-            fromfile=str(SNAPSHOT.relative_to(ROOT)), tofile="compiled contract",
-        ))
-        print("FAIL: capstone contract drift; review before an explicit --update")
-        return 1
+        if old != fresh:
+            report_drift(old, data, rows, args.show_all)
+            print("FAIL: capstone contract drift; review before an explicit --update")
+            return 1
     print(f"PASS: capstone target types and {len(data['declarations'])} definition dependencies")
     return 0
 

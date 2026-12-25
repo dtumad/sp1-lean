@@ -1,14 +1,15 @@
-import SP1Clean.FormalModel.Contracts.Chips
-import SP1Clean.Native.Operations.AddressOperation
-import SP1Clean.Native.Readers.CPUState
-import SP1Clean.Native.Readers.ITypeReaderImmutable
-import SP1Clean.Native.Readers.MemoryAccess
-import SP1Clean.Circuits.Channels.Channels
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
-import Clean.Gadgets.Equality
-import Clean.Utils.Tactics.ProvableStructDeriving
+module
+
+public import SP1Clean.Semantics.Specs.Chips.StoreDouble
+public import SP1Clean.Native.Operations.AddressOperation
+public import SP1Clean.Native.Readers.CPUState
+public import SP1Clean.Native.Readers.ITypeReaderImmutable
+public import SP1Clean.Native.Readers.MemoryAccess
+public import SP1Clean.Circuits.Channels.Channels
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
+public import Clean.Gadgets.Equality
 
 /-! # The `StoreDouble` chip row as a `GeneralFormalCircuit`
 
@@ -27,6 +28,10 @@ Unlike LoadDouble there is **no** chip-level `op_a_0 = 0` gate —
 op_a is a source read, and the `op_a_0` zeroing of the *read* `x0` value lives inside the immutable
 reader's `Spec`. -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.StoreDoubleChip
 
 open Circuit
@@ -34,73 +39,26 @@ open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-/-- Native StoreDouble-chip row in Rust field order. Reader, address and memory columns
-reuse the native carriers in `Circuits.Types`; the instruction export suite compares complete
-constructor rows with released SP1. -/
-structure Columns (F : Type) where
-  state : Circuits.Types.CPUState F
-  adapter : Circuits.Types.ITypeReader F
-  address_operation : Circuits.Types.AddressOperation F
-  memory_access : Circuits.Types.MemoryAccessCols F
-  is_real : F
-deriving ProvableStruct
-provable_struct_eval_lemmas Columns
-
-/-- The operand reads + threaded reader column blocks. `op_b_val` is the rs1 base-address value (the
-`op_b` register read), `op_c_imm` the sign-extended immediate; `state`/`adapter`/`memory_access` are the
-committed CPUState / I-type-adapter / memory-access columns. The stored word is the rs2 read value
-`adapter.op_a_memory.prev_value`. The `address_operation` block is the `AddressOperation` sub-circuit's
-witnessed output, not an input. -/
-structure Inputs (F : Type) where
-  is_real : F
-  state : Circuits.Types.CPUState F
-  adapter : Circuits.Types.ITypeReader F
-  memory_access : Circuits.Types.MemoryAccessCols F
-deriving ProvableStruct
-provable_struct_eval_lemmas Inputs
-
-@[reducible] def Inputs.op_b_val {F} (i : Inputs F) : Word F := i.adapter.op_b_memory.prev_value
-@[reducible] def Inputs.op_c_imm {F} (i : Inputs F) : Word F := i.adapter.op_c_imm
-
-/-- The exact argument tuple passed to SP1's gated address operation. -/
-@[reducible] def addressInput {F : Type} [OfNat F 0] (input : Inputs F) :
-    AddressOperation.Inputs F :=
-  ⟨input.op_b_val, input.op_c_imm, 0, 0, 0, input.is_real⟩
-
-theorem eval_inputs {F : Type} [FiniteField F]
-    (env : Environment F) (input : Inputs (Expression F)) :
-    Eval.eval env input =
-      ({ is_real := Eval.eval env input.is_real
-         state := Eval.eval env input.state
-         adapter := Eval.eval env input.adapter
-         memory_access := Eval.eval env input.memory_access } : Inputs F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
-
 theorem eval_addressInput {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
     Eval.eval env (addressInput input) = addressInput (Eval.eval env input) := by
   simp only [addressInput, Inputs.op_b_val, Inputs.op_c_imm, eval_inputs]
-  rw [ProvableStruct.eval_eq_eval]
+  rw [ProvableStruct.Clean.eval_eq_eval]
   simp only [ProvableStruct.structEvalLiteralProc]
   rw [Readers.evalITypeColumns]
   repeat' rw [Readers.evalRegisterAccessColumns]
   simp only [Expression.eval]
   congr
   all_goals simp
-  rw [← ProvableStruct.eval_eq_eval, eval_inputs]
-
-/-- The recombined low clock `clk_0_16 + clk_16_24 · 2^16` (matching SP1's `clk_low`). -/
-@[reducible] def clkLow (state : Circuits.Types.CPUState (ZMod p)) : ZMod p :=
-  state.clk_0_16 + state.clk_16_24 * 65536
+  rw [← ProvableStruct.Clean.eval_eq_eval, eval_inputs]
 
 /-- Compose the four column blocks as Clean sub-circuits and assemble the extracted `Columns`.
 `CPUState` advances pc by 4 / clk by 8; `AddressOperation` computes `rs1 + imm` (offset bits `0` — SD is
 8-byte aligned); `MemoryAccess` is a write (`new_value = adapter.op_a_memory.prev_value`, the rs2 word) at
 the 48-bit address; `ITypeReaderImmutable` reads op_a (rs2) / op_b (rs1) (opcode `39 = SD`). The `is_real`
 binary gate is imposed directly. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
-  let _ ← Readers.CPUState.circuit
-    ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, input.is_real⟩
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
+  let _ ← Readers.CPUState.circuit (Readers.CPUState.sequential input.state input.is_real)
   let addr_op ← AddressOperation.circuit
     ⟨input.op_b_val, input.op_c_imm, 0, 0, 0, input.is_real⟩
   let address := AddressOperation.alignedValue
@@ -109,12 +67,12 @@ def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p))
   -- via the GFC `CoeFun` (`let _ ←` discards the `unit` output). Their `Spec`s (Contracts) are unchanged.
   let _ ← Readers.MemoryAccess.circuit
     ⟨input.memory_access, input.state.clk_high,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536,
+      input.state.clkLow,
       address[0], address[1], address[2],
       input.adapter.op_a_memory.prev_value, input.is_real⟩
   let _ ← Readers.ITypeReaderImmutable.circuit
     ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536,
+      input.state.clkLow,
       input.state.pc, 39⟩
   assertZero (input.is_real * (input.is_real - 1))
   return ⟨input.state, input.adapter, addr_op, input.memory_access, input.is_real⟩
@@ -134,34 +92,5 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs Columns main := by
         ⟨⟨varFromOffset (fields 3) offset⟩, var ⟨offset + 3⟩⟩,
         input.memory_access, input.is_real⟩ :
         Var Columns (ZMod p)) := rfl
-
-/-- Component-wise evaluation of a completed StoreDouble row. -/
-theorem eval_columns {F : Type} [FiniteField F]
-    (env : Environment F) (cols : Columns (Expression F)) :
-    Eval.eval env cols =
-      ({ state := Eval.eval env cols.state
-         adapter := Eval.eval env cols.adapter
-         address_operation := Eval.eval env cols.address_operation
-         memory_access := Eval.eval env cols.memory_access
-         is_real := Eval.eval env cols.is_real } :
-        Columns F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
-
-/-- Semantic contract, composed from the sub-circuits' `Spec`s. The `AddressOperation` address identity,
-the `MemoryAccess` timestamp monotonicity (whose `new_value` is the rs2 word — the store meaning), the
-`ITypeReaderImmutable` adapter facts (op_a/op_b reads + the `op_a_0` read-zeroing), and the
-`is_real`-binary fact. -/
-def Spec (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
-  AddressOperation.RowSpec (addressInput input) cols.address_operation ∧
-  Readers.MemoryAccess.Spec
-    ⟨input.memory_access, input.state.clk_high, clkLow input.state,
-      (AddressOperation.alignedValue (addressInput input) cols.address_operation)[0],
-      (AddressOperation.alignedValue (addressInput input) cols.address_operation)[1],
-      (AddressOperation.alignedValue (addressInput input) cols.address_operation)[2],
-      input.adapter.op_a_memory.prev_value, input.is_real⟩ ∧
-  Readers.ITypeReaderImmutable.Spec
-    ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high, clkLow input.state,
-      input.state.pc, 39⟩ ∧
-  (input.is_real = 0 ∨ input.is_real = 1)
 
 end SP1Clean.StoreDoubleChip

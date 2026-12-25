@@ -1,6 +1,10 @@
-import SP1Clean.Soundness.HostLocalCorePermissions
+module
+
+public import SP1Clean.Soundness.HostLocalCorePermissions
 import SP1Clean.Soundness.HostLocalCoreMemory
 import SP1Clean.Soundness.ProtectedLocalCoreRom
+import SP1Clean.Soundness.ProtectedStoreFootprints
+public import SP1Clean.Soundness.RomWriteProtection
 
 /-! # Ordinary ROM protection with host RAM effects installed
 
@@ -9,14 +13,15 @@ ledger authenticates their byte requests, even when host tables consume addition
 The store footprints and instruction case split reuse the existing protected-core proofs.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.HostLocalCore
 
 open Circuit Air.Flat Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-
-local instance instructionLt24 : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance instructionLt17 : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 variable {image : ProgramImage} {source : ExecutionSnapshot}
   {auxiliary : List (Component (ZMod p))} {channels : List (RawChannel (ZMod p))}
@@ -59,10 +64,10 @@ private theorem instruction_write_authorized (index : Fin 25)
       WritePermissionProvider.Permitted image (eval env address)) :
     let chip := supportedChipFor (p := p) (InstructionChipId.all[index.val]'index.isLt)
     (chip.kind.view (chip.table.rowInput env) (chip.table.rowOutput env)).is_real = 1 →
-      Target.RowWriteAuthorized image (chip.kind.view (chip.table.rowInput env) (chip.table.rowOutput env)) := by
+      Soundness.RowWriteAuthorized image (chip.kind.view (chip.table.rowInput env) (chip.table.rowOutput env)) := by
   dsimp only
   intro active
-  apply ProtectedLocalCore.supported_write_property (Target.RowWriteAuthorized image)
+  apply ProtectedLocalCore.supported_write_property (Soundness.RowWriteAuthorized image)
     (fun row empty write same => by rw [empty] at same; contradiction) _ env ?_ ?_ ?_ ?_ active
   · intro identity real
     have position : index.val = 18 := by
@@ -104,7 +109,7 @@ theorem instructionRows_write_authorized
     {decoded : DecodedInstructionRow p}
     (member : decoded ∈ LocalCore.instructionRows (localWitness witness))
     (active : (decoded.toChipRow (localWitness witness).data).is_real = 1) :
-    Target.RowWriteAuthorized image (decoded.toChipRow (localWitness witness).data).view := by
+    Soundness.RowWriteAuthorized image (decoded.toChipRow (localWitness witness).data).view := by
   obtain ⟨index, same, physicalMem⟩ := instructionRows_physical witness member
   let table := witness.tables[7 + index.val]'(by
     rw [← witness.same_length]; change 7 + index.val < (tables image source auxiliary).length
@@ -138,7 +143,7 @@ theorem instructionRows_write_permitted
     {decoded : DecodedInstructionRow p}
     (member : decoded ∈ LocalCore.instructionRows (localWitness witness))
     (active : (decoded.toChipRow (localWitness witness).data).is_real = 1) :
-    Target.RowWritePermitted image (decoded.toChipRow (localWitness witness).data).view := by
+    Soundness.RowWritePermitted image (decoded.toChipRow (localWitness witness).data).view := by
   exact (instructionRows_write_authorized witness pulls members constraints balanced membershipBalance member active).permitted
 
 end SP1Clean.Soundness.HostLocalCore

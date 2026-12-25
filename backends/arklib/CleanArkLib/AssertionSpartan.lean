@@ -14,6 +14,8 @@ honest witness and the false-statement bound. -/
 
 @[expose] public section
 
+open Clean
+
 namespace CleanArkLib.AssertionR1CS
 open OracleComp OracleSpec ProtocolSpec
 open scoped NNReal ENNReal ProbabilityTheory

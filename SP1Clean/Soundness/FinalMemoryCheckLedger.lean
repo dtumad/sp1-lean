@@ -1,4 +1,7 @@
-import SP1Clean.Soundness.FinalMemoryChecks
+module
+
+public import SP1Clean.Soundness.FinalMemoryChecks
+public import SP1Clean.Soundness.FinalMemoryChangeCoverage
 
 /-! # Exact ledgers of the installed target Memory validators
 
@@ -6,6 +9,10 @@ All inventories below are decoded from registered physical tables. Activity-weig
 complete final records; changed-location interactions retain zero multiplicities. Auxiliary
 silence is a static interface of the installed components, never a witness premise.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Soundness.FinalMemoryChecks
 
@@ -259,7 +266,7 @@ theorem ram_receipts_perm (witness : EnsembleWitness (ensemble source target aux
     simp [registry]))
 
 /-- The complete physical target-check inventory retains each row's location kind and activity. -/
-def validationRows (witness : EnsembleWitness (ensemble source target auxiliary channels names channelNames registered)) :
+@[expose] def validationRows (witness : EnsembleWitness (ensemble source target auxiliary channels names channelNames registered)) :
     List (FinalMemoryChangeCoverage.PhysicalRow p) :=
   (registerPhysicalInputs witness).map (fun input => ((false, input.1), input.2)) ++
     (ramPhysicalInputs witness).map (fun input => ((true, ⟨input.1.record, input.1.selected⟩), input.2))

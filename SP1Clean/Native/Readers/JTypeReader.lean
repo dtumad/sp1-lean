@@ -1,33 +1,30 @@
-import SP1Clean.FormalModel.Contracts.Readers
-import SP1Clean.Math.Word
-import SP1Clean.Circuits.Channels.Channels
+module
+
+public import SP1Clean.FormalModel.Contracts.Readers
+public import SP1Clean.Math.Word
+public import SP1Clean.Circuits.Channels.Channels
 import ToClean.Circuit.InteractionRecovery
-import SP1Clean.Native.Readers.RegisterAccessCols
-import SP1Clean.Circuits.Types.JTypeReader
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
-import Clean.Gadgets.Equality
+public import SP1Clean.Native.Readers.RegisterAccessCols
+public import SP1Clean.Circuits.Types.JTypeReader
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
+public import Clean.Gadgets.Equality
 import Clean.Utils.Tactics.ProvableStructDeriving
-import Clean.Gadgets.Boolean
+public import Clean.Gadgets.Boolean
 
-/-! # Native `JTypeReader` reader — the J-type register-adapter per-row checks as a Clean `GeneralFormalCircuit`
+/-! # Destination access for JAL and AUIPC
 
-The register adapter for **J-type** instructions (JAL, AUIPC): a destination write `op_a` (= rd) plus
-**two immediates** `op_b_imm`/`op_c_imm` (no register reads). SP1's `JTypeReader::eval`
-(`crates/core/machine/src/adapter/register/j_type.rs`) emits
-per row:
+The adapter (`crates/core/machine/src/adapter/register/j_type.rs`) pulls
+the instruction on a trusted row. Both source operands are immediates, so
+only the destination needs a register timestamp and a previous Memory record.
+The zero selector constrains all four result limbs. The enclosing chip uses
+`RegisterWrite` to publish the new word at offset 4.
+-/
 
-- the **program** send (instruction fetch), gated by `is_trusted`, carrying `op_b_imm`/`op_c_imm` with
-  `imm_b = imm_c = 1`;
-- for op_a (rd write), two **memory** interactions, gated by `is_real`; and
-- for op_a, two **byte** timestamp checks, gated by `is_real`.
+public section
 
-The genuine per-row constraints are the single `RegisterAccessCols` timestamp check (composed as a
-`subcircuit`), the four `op_a_0 * op_a_write_value_i = 0` zeroing gates (`rd = x0 ⇒ write 0`), and the
-two selector gates emitted upstream for `is_real`/`is_trusted`. In particular, there is no standalone
-`op_a_0` boolean assertion: upstream derives that fact from the Program row on trusted rows.
-The `.program`/`.memory` interactions' meaning is the trace-level multiset balance. -/
+open Clean
 
 namespace SP1Clean.Readers.JTypeReader
 
@@ -48,21 +45,18 @@ theorem eval_cols {F : Type} [FiniteField F]
          op_a_0 := Eval.eval env cols.op_a_0,
          op_b_imm := Eval.eval env cols.op_b_imm,
          op_c_imm := Eval.eval env cols.op_c_imm } : Circuits.Types.JTypeReader F) := by
-  rw [ProvableStruct.eval_eq_eval]
+  rw [ProvableStruct.Clean.eval_eq_eval]
   rfl
 
 /-- Compose a single `RegisterAccessCols` for op_a (write at `clk_low + 4`) for the timestamp byte checks;
 impose the four zeroing gates; emit the Program bus (`imm_b = imm_c = 1`, op_b/op_c the immediate words)
 and the op_a read-prior Memory interaction. The Program guarantee supplies `op_a_0` booleanity on
 trusted rows, exactly as in the upstream AIR. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let cols := input.cols
   assertion RegisterAccessCols.circuit ⟨cols.op_a_memory, input.is_real, input.clk_low + 4⟩
-  -- W11 polarity flip: the Program-bus instruction fetch is now a **`pullIf`** (the ROM provider pushes &
-  -- proves `ProgramMsg.RowSpec`; this reader pulls & *derives* it — the decode bounds flow into the `Spec`).
-  -- Local shallow `is_trusted` boolean gate so the pull's off-gate `Requirements` are vacuous, letting
-  -- `programChannel` drop from `channelsWithRequirements`. Both operand-`b`/`c` slots carry immediate words
-  -- (`op_b_imm`/`op_c_imm`) with `imm_b = imm_c = 1`. `op_a` is the rd register index.
+  -- A binary fetch selector discharges the off-gate requirement. On trusted rows
+  -- the Program guarantee supplies the decode bounds in `Spec`.
   assertZero (input.is_trusted * (input.is_trusted - 1))
   programChannel.pullIf input.is_trusted
     (⟨input.pc[0], input.pc[1], input.pc[2], input.opcode,
@@ -72,10 +66,7 @@ def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   cols.op_a_0 * input.wv1 === 0
   cols.op_a_0 * input.wv2 === 0
   cols.op_a_0 * input.wv3 === 0
-  -- op_a (rd). **W11 polarity flip + Option B (pure read):** the *read-prior* is now a `pullIf` (the chip
-  -- *derives* `MemoryMsg.isU64` of op_a's `prev_value`). op_a's write **push** is factored OUT into
-  -- `Readers/RegisterWrite.circuit`, composed by the chip *after* its operation (so the reader owes no
-  -- `isU64 wv`; the op_a write's `isU64` flows value→push at the chip level, breaking the old circularity).
+  -- The destination pull supplies the previous word. `RegisterWrite` handles the new word.
   memoryChannel.pullIf input.is_real
     (⟨input.clk_high, cols.op_a_memory.access_timestamp.prev_low, cols.op_a, 0, 0,
       cols.op_a_memory.prev_value⟩ : MemoryMsg (Expression (ZMod p)))
@@ -89,21 +80,15 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
     channelsWithGuarantees := [byteChannel.toRaw, programChannel.toRaw, memoryChannel.toRaw]
   }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     ((elaborated (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p)))
       = [byteChannel.toRaw, programChannel.toRaw, memoryChannel.toRaw] := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma localLength_eq (x : Var Inputs (ZMod p)) :
     (elaborated (p := p)).localLength x = 0 := rfl
 
-/-- `is_real`/`is_trusted` binary — the precondition for the `is_real`-gated byte receives (threaded into
-the composed `RegisterAccessCols`) + the program-pull `is_trusted` gate. Discharged by the chip's binary
-gates. The decode bounds are NOT assumed — they are **derived** into the `Spec` (W11 flip). No `isU64 wv`
-conjunct: this reader is a **pure read** (Option B) — the op_a write **push** is factored out into
-`Readers/RegisterWrite.circuit`, which the composing chip discharges with `isU64 value` from its
-operation; so the lone memory interaction here is the op_a read-prior pull (no write to range-check). -/
-def Assumptions (input : Inputs (ZMod p)) : Prop :=
+/-- Binary selectors enable the row and the fetch independently. Only the enclosing chip
+publishes a register write, so this adapter has no read-back clock to bound. -/
+@[expose] def Assumptions (input : Inputs (ZMod p)) : Prop :=
   (input.is_real = 0 ∨ input.is_real = 1) ∧ (input.is_trusted = 0 ∨ input.is_trusted = 1)
 
 /-! ### `ProverData`-lifted forms
@@ -112,13 +97,13 @@ The reader keeps a uniform `GeneralFormalCircuit` interface, but its contract is
 membership is a global preprocessing/balance fact rather than a prover assumption of this circuit. -/
 
 /-- The soundness assumption, lifted to ignore `ProverData`. -/
-def AssumptionsD (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop := Assumptions input
+@[expose] def AssumptionsD (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop := Assumptions input
 
 /-- The soundness spec, lifted to ignore the `unit` output and `ProverData`. -/
-def SpecD (input : Inputs (ZMod p)) (_ : unit (ZMod p)) (_ : ProverData (ZMod p)) : Prop := Spec input
+@[expose] def SpecD (input : Inputs (ZMod p)) (_ : unit (ZMod p)) (_ : ProverData (ZMod p)) : Prop := Spec input
 
 /-- The row-local completeness assumption. -/
-def ProverAssumptionsD (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
+@[expose] def ProverAssumptionsD (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
     (_ : ProverHint (ZMod p)) : Prop :=
   Assumptions input ∧ Spec input
 
@@ -126,7 +111,7 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main AssumptionsD Sp
   circuit_proof_start
   -- `h_holds`: the `RegisterAccessCols` sub, the inline `is_trusted` gate `h_trust`, the **program pull's
   -- guarantee** `h_prog` (`ProgramMsg.RowSpec`, including `op_a_0` booleanity), the zeroing gates, then
-  -- the **memory pull's guarantee** `h_mem_a` (`MemoryMsg.isU64` of op_a's `prev_value`, and — G1 —
+  -- the **memory pull's guarantee** `h_mem_a` (`MemoryMsg.isU64` of op_a's `prev_value`, and
   -- `MemoryMsg.ClkBound` of its `prev_low` access clock).
   simp only [circuit_norm, AssumptionsD, SpecD, memoryChannel, MemoryMsg.isU64, MemoryMsg.ClkBound,
     programChannel] at h_holds h_assumptions ⊢
@@ -158,7 +143,7 @@ theorem completeness :
   -- `h_spec` supplies the zeroing gates `z*`, Program-derived conditional `op_a_0` binary `hbin`,
   -- the `RegisterAccessCols`
   -- sub-`Spec`, the gated decode bounds (now dropped — the program **pull** is supplied by `h_prog`'s
-  -- `ProgTruth`, not derived from the Spec), and (W11 memory) the op_a `isU64` `hisu` — discharging the
+  -- `ProgTruth`, not derived from the Spec), and the op_a `isU64` `hisu` — discharging the
   -- memory **pull** (the push does NOT appear in completeness goals).
   obtain ⟨⟨z0, z1, z2, z3⟩, hbin, hrac_a, hdec, hisu⟩ := h_spec
   -- `hbin`/`htrust` carry `{record}.field` projections; `dsimp` iota-reduces them to the destructured
@@ -178,9 +163,9 @@ theorem completeness :
 /-- The native J-type reader as a Clean `GeneralFormalCircuit`: composes a single `RegisterAccessCols`
 for op_a, imposes the zeroing gates, and emits the Program/Memory buses. `op_a_0` booleanity is obtained
 from the Program guarantee on trusted rows rather than strengthened locally. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs unit :=
-  -- `byteChannel` dropped (W11 Phase 0c); `programChannel` dropped (W11 flip — now pulled, its off-gate
-  -- requirement vacuous via the inline `is_trusted` gate). Only the Memory bus's requirements remain.
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs unit :=
+  -- The timestamp checks and the binary fetch gate discharge the Byte and
+  -- Program requirements. The enclosing chip handles Memory.
   { main, elaborated,
     Assumptions := AssumptionsD, Spec := SpecD,
     ProverAssumptions := ProverAssumptionsD, ProverSpec := fun _ _ _ => True,
@@ -191,9 +176,28 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs unit :=
         ← IsBool.iff_mul_sub_one, IsBool]
       tauto }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     circuit.localLength x = 0 := rfl
+
+/-- The destination register contributes the only timestamp checks. -/
+@[expose] def byteInteractions (input : Var Inputs (ZMod p)) :
+    List (ChannelInteraction (byteChannel (p := p))) :=
+  RegisterAccessCols.byteInteractions ⟨input.cols.op_a_memory, input.is_real, input.clk_low + 4⟩
+
+/-- The reader contributes exactly the Byte checks of its register accesses. -/
+theorem interactionsWith_byte_subcircuit (input : Var Inputs (ZMod p))
+    (offset : ℕ) (ops : Operations (ZMod p)) :
+    Operations.interactionsWith byteChannel.toRaw
+        (.subcircuit ((circuit (p := p)).toSubcircuit offset input) :: ops) =
+      (byteInteractions input).map ChannelInteraction.toRaw ++
+        Operations.interactionsWith byteChannel.toRaw ops := by
+  refine InteractionRecovery.interactionsWith_generalSubcircuit_of_main_exact_list
+    circuit byteChannel.toRaw input offset ops _ ?_
+  change ((main input).operations offset).interactionsWith byteChannel.toRaw = _
+  simp only [main, Circuit.operations, Circuit.bind_def, assertion]
+  simp only [Operations.interactionsWith_append, RegisterAccessCols.interactionsWith_byte_subcircuit]
+  simp [byteInteractions, RegisterAccessCols.byteInteractions, Gadgets.Equality.main,
+    FormalAssertion.toSubcircuit_interactions, circuit_norm]
 
 end SP1Clean.Readers.JTypeReader
 
@@ -212,7 +216,7 @@ open SP1Clean.Channels
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- J-type reader payload: both operand words are immediates. -/
-def jTypeProgramMessage (input : Var Readers.JTypeReader.Inputs (ZMod p)) :
+@[expose] def jTypeProgramMessage (input : Var Readers.JTypeReader.Inputs (ZMod p)) :
     ProgramMsg (Expression (ZMod p)) :=
   ⟨input.pc[0], input.pc[1], input.pc[2], input.opcode, input.cols.op_a,
     input.cols.op_b_imm, input.cols.op_c_imm, input.cols.op_a_0, 1, 1⟩
@@ -244,7 +248,7 @@ theorem jTypeReader_programInteractions_subcircuit
 
 /-- J-type reader raw Memory list: the lone op_a (rd) read-prior pull (both operand slots carry
 immediates; the op_a write push is factored into `Readers/RegisterWrite`). -/
-def jTypeMemoryInteractions (input : Var Readers.JTypeReader.Inputs (ZMod p)) :
+@[expose] def jTypeMemoryInteractions (input : Var Readers.JTypeReader.Inputs (ZMod p)) :
     List (AbstractInteraction (ZMod p)) :=
   [(memoryChannel.pulledIf input.is_real
       ⟨input.clk_high, input.cols.op_a_memory.access_timestamp.prev_low, input.cols.op_a, 0, 0,

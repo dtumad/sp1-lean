@@ -1,6 +1,8 @@
-import SP1Clean.Soundness.HostQueueCPUReplay
-import SP1Clean.Soundness.HostHintReadBanks
-import SP1Clean.Semantics.Host.BankReplay
+module
+
+public import SP1Clean.Soundness.HostQueueCPUReplay
+public import SP1Clean.Soundness.HostHintReadBanks
+public import SP1Clean.Semantics.Host.BankReplay
 
 /-! # Commitment histories agree with the ordered CPU tape
 
@@ -10,6 +12,10 @@ and bank chronology then identifies the lists, including repeated overwrites. Th
 fold is a projection of the existing full host interpreter.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.HostBankCPUReplay
 
 open Circuit Air.Flat Semantics HostHintReadLocal HostQueueCallProjection NativeCore
@@ -17,20 +23,18 @@ open Circuit Air.Flat Semantics HostHintReadLocal HostQueueCallProjection Native
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))} [GroundingResources extra]
 
-/-- Use Clean's field equality when projecting the original physical balance. -/
-local instance cleanBalanceDecidableEq : DecidableEq (ZMod p) := FiniteField.instDecidableEq
-local instance replayLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance replayClockBound : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
+-- Use Clean’s field equality for the active-message filters.
+attribute [local instance 2000] FiniteField.instDecidableEq
 
-def label (message : HostCallChip.Message (ZMod p)) : ℕ × (BitVec 64 × BitVec 64) :=
+@[expose] def label (message : HostCallChip.Message (ZMod p)) : ℕ × (BitVec 64 × BitVec 64) :=
   (clkNat message.clk_high message.clk_low, Word.toBitVec64 message.arg1, Word.toBitVec64 message.arg2)
 
-def stamped (deferred : Bool) (message : HostCallChip.Message (ZMod p)) :
+@[expose] def stamped (deferred : Bool) (message : HostCallChip.Message (ZMod p)) :
     Option (ℕ × (BitVec 64 × BitVec 64)) :=
   (bankCall? deferred (Word.toBitVec64 message.code) (Word.toBitVec64 message.arg1)
     (Word.toBitVec64 message.arg2)).map fun args => (clkNat message.clk_high message.clk_low, args)
 
-noncomputable def stampedCPU (deferred : Bool) (data : ProverData (ZMod p)) (row : ExecutionRow p) :
+@[expose] noncomputable def stampedCPU (deferred : Bool) (data : ProverData (ZMod p)) (row : ExecutionRow p) :
     Option (ℕ × (BitVec 64 × BitVec 64)) :=
   (bankEvent? deferred row.event).map fun args => (StateMsg.timeNat (row.edge data).1, args)
 
@@ -441,13 +445,13 @@ private theorem final_bank (deferred : Bool) (host target : HostState) :
       target.bank deferred := by
   cases deferred <;> simp [HostCommitBoundary.final, HostCommitEnsemble.sourceValues,
     HostCommitChip.State.apply, HostCommitChip.State.decode, HostState.bank,
-    Vector.map_map, Function.comp_def, Target.toBitVec64_bitVecToWord]
+    Vector.map_map, Function.comp_def, Word.toBitVec64_ofBitVec64]
 
 /-- A bank's chronological executed calls fix its value along the genuine mixed CPU replay. -/
 theorem bank_of_replay (deferred : Bool)
     {cpu : List (ExecutionRow p)} (data : ProverData (ZMod p)) {calls : List (HostCallChip.Message (ZMod p))}
     (projected : cpu.filterMap (stampedCPU deferred data) = calls.map label)
-    (policy : HostPolicy) (context : HostReadContext) (program : Target.GuestProgram)
+    (policy : HostPolicy) (context : HostReadContext) (program : Semantics.GuestProgram)
     (target : ExecutionState) (executed : calls.foldlM (HostCommitBank.executeCall deferred policy context) source.host =
       some ((HostCommitBoundary.final (HostCommitEnsemble.sourceValues (p := p) deferred bankFinal)).apply deferred source.host))
     (replay : replayEvents? policy program source.realize (cpu.map ExecutionRow.event) = some target) :
@@ -470,7 +474,7 @@ theorem replay_bank (deferred : Bool)
     (exhaustive : cpu.Perm (LocalCore.executionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness))))
     (walk : Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data)
       (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) cpu)
-    (policy : HostPolicy) (characteristic : policy.characteristic = p) (program : Target.GuestProgram)
+    (policy : HostPolicy) (characteristic : policy.characteristic = p) (program : Semantics.GuestProgram)
     (target : ExecutionState)
     (replay : replayEvents? policy program source.realize (cpu.map ExecutionRow.event) = some target) :
     target.host.bank deferred = bankFinal.bank deferred := by

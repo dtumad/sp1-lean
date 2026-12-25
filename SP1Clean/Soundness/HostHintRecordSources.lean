@@ -1,8 +1,11 @@
-import SP1Clean.Soundness.HostHintReadHandoff
-import SP1Clean.Native.Operations.HintQueueWordSource
-import SP1Clean.Semantics.Resources.ExecutionResources
-import SP1Clean.Math.SP1Field
-import ToClean.Air.Authentication
+module
+
+public import SP1Clean.Soundness.HostHintReadHandoff
+public import SP1Clean.Native.Operations.HintQueueWordSource
+public import SP1Clean.Semantics.Resources.ExecutionResources
+public import SP1Clean.Math.SP1Field
+public import ToClean.Air.Authentication
+public import SP1Clean.Native.Operations.HintQueueSource
 
 /-! # Immutable hint-record source contracts
 
@@ -13,13 +16,15 @@ which can consume prior grounding facts rather than demanding a proof from raw c
 alone. Neither current queue heads nor RAM predecessor currency is assumed here.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.HostHintRecordSources
 
 open Circuit Air.Flat Semantics Semantics.HintQueue HostHintQueue
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 /-- The existing native semantic boundary limits preserve every immutable source word.
 This is a consequence of the admitted hint and byte counts, not an extra compiler premise. -/

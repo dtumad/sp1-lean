@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Chips.FixedProgramProvider.Preprocessed
-import ToClean.Air.WeightedCounter
-import ToClean.Air.EnsembleRelabel
+module
+
+public import SP1Clean.Proofs.Chips.FixedProgramProvider.Preprocessed
+public import ToClean.Air.WeightedCounter
+public import ToClean.Air.EnsembleRelabel
 import ToClean.Circuit.InteractionRecovery
 
 /-! # Counting all fetches from the fixed Program ROM
@@ -11,6 +13,10 @@ the original component. Different occurrences of the same instruction contribute
 actual weights, including padding rows of weight zero.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.FixedProgramProvider.EventCount
 
 open Circuit Air.Flat Semantics
@@ -18,13 +24,13 @@ open Circuit Air.Flat Semantics
 variable {p : ℕ} [Fact p.Prime]
 
 /-- Every weighted Program emission contributes its exact multiplicity to the counter. -/
-def main (name : String) (image : ProgramImage) (input : Var Preprocessed.Input (ZMod p)) :
+@[expose] def main (name : String) (image : ProgramImage) (input : Var Preprocessed.Input (ZMod p)) :
     Circuit (ZMod p) Unit := do
   let _ ← Preprocessed.circuit image input
   WeightedCounter.contribute name .push input.2
 
 /-- Record the counted emission while retaining the ROM's full semantic interface. -/
-def circuit (name : String) (image : ProgramImage) :
+@[expose] def circuit (name : String) (image : ProgramImage) :
     GeneralFormalCircuit (ZMod p) Preprocessed.Input unit where
   name := (Preprocessed.circuit (p := p) image).name
   main := main name image
@@ -41,7 +47,7 @@ def circuit (name : String) (image : ProgramImage) :
     exact ⟨⟨h_assumptions,fun _ => trivial⟩,(h_env h_assumptions).2⟩
 
 /-- The same preallocated rows and fixed input authentication as the installed Program provider. -/
-def component [Fact (2 ^ 17 < p)] (name : String) (image : ProgramImage) : Component (ZMod p) where
+@[expose] def component [Fact (2 ^ 17 < p)] (name : String) (image : ProgramImage) : Component (ZMod p) where
   circuit := circuit name image
   generation := .preallocated (Preprocessed.generation image)
   Assumptions := (Preprocessed.component image).Assumptions

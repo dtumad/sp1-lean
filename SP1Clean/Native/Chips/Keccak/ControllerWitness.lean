@@ -1,22 +1,26 @@
-import SP1Clean.Native.Chips.Keccak.Controller
-import SP1Clean.Native.Chips.Keccak.PermutationTable
-import SP1Clean.FormalModel.TraceGen.Memory
-import SP1Clean.Semantics.Host.Keccak
+module
+
+public import SP1Clean.Native.Chips.Keccak.Controller
+public import SP1Clean.Native.Chips.Keccak.PermutationTable
+public import SP1Clean.FormalModel.TraceGen.Memory
+public import SP1Clean.Semantics.Host.Keccak
 
 /-! # Filling a supervisor controller row from the guest memory and prior access times -/
+
+public section
 
 namespace SP1Clean.Native.Keccak.Controller
 open Specs.Keccak256
 variable {p : ℕ} [Fact p.Prime] [large : Fact (2 ^ 24 < p)]
-local instance : Fact (2 ^ 17 < p) := ⟨by have := large.out; omega⟩
 
 local instance : Fact (2 ^ 16 < p) := ⟨by have := large.out; omega⟩
 
-private def laneWord (state : Lanes) (i : Fin 25) : ℕ :=
+/-- The linear lane index uses x as the fast coordinate of the Keccak state. -/
+def laneWord (state : Lanes) (i : Fin 25) : ℕ :=
   (state ⟨i.val % 5, by omega⟩ ⟨i.val / 5, by omega⟩).toNat
 
 /-- Read all input lanes before filling any output lane. Every write uses its own read as predecessor. -/
-def populateWords (initial finalState : Lanes) (ptr clk : ℕ) (previous : Fin 25 → ℕ) : Inputs (ZMod p) :=
+@[expose] def populateWords (initial finalState : Lanes) (ptr clk : ℕ) (previous : Fin 25 → ℕ) : Inputs (ZMod p) :=
   { clkHigh := (clk >>> 24 : ℕ)
     clkLow := (clk % 2 ^ 24 : ℕ)
     stateAddr := AddressGuard.populate (Address.ofNat ptr)
@@ -24,25 +28,25 @@ def populateWords (initial finalState : Lanes) (ptr clk : ℕ) (previous : Fin 2
     real := 1
     reads := Vector.ofFn fun i => TraceGen.memoryAccessCols (laneWord initial i) (previous i) clk
     writes := Vector.ofFn fun i => TraceGen.memoryAccessCols (laneWord initial i) clk (clk + 1)
-    finalValue := Vector.ofFn fun i => TraceGen.wordOfNat (laneWord finalState i) }
+    finalValue := Vector.ofFn fun i => Word.ofNat (laneWord finalState i) }
 
 /-- Fill a live row from guest memory, using the permutation to compute its final words. -/
-def populate (memory : Semantics.ByteMemory) (ptr clk : ℕ) (previous : Fin 25 → ℕ) : Inputs (ZMod p) :=
+@[expose] def populate (memory : Semantics.ByteMemory) (ptr clk : ℕ) (previous : Fin 25 → ℕ) : Inputs (ZMod p) :=
   let initial := Semantics.Keccak.input memory ptr
   populateWords initial (Semantics.Keccak.permute initial) ptr clk previous
 
 omit [Fact p.Prime] large in
 private theorem wordOfNat_lane (lane : BitVec 64) :
-    TraceGen.wordOfNat (p := p) lane.toNat = limbsOfLane lane := by
+    Word.ofNat (p := p) lane.toNat = limbsOfLane lane := by
   apply Vector.ext
   intro i hi
   match i, hi with
-  | 0, _ | 1, _ | 2, _ | 3, _ => simp [TraceGen.wordOfNat, limbsOfLane, Nat.shiftRight_eq_div_pow]
+  | 0, _ | 1, _ | 2, _ | 3, _ => simp [Word.ofNat, limbsOfLane, Nat.shiftRight_eq_div_pow]
   | n + 4, h => omega
 
 omit [Fact p.Prime] large in
 private theorem flatten_words (state : Lanes) :
-    (Vector.ofFn fun i => TraceGen.wordOfNat (p := p) (laneWord state i)).flatten = limbColumns state := by
+    (Vector.ofFn fun i => Word.ofNat (p := p) (laneWord state i)).flatten = limbColumns state := by
   ext i hi
   simp only [Vector.getElem_flatten, Vector.getElem_ofFn, laneWord, wordOfNat_lane, limbColumns, Nat.div_div_eq_div_mul]
 
@@ -101,8 +105,8 @@ theorem populateWords_contract (initial finalState : Lanes) (ptr clk : ℕ) (pre
     simp only [populateWords, readInput, writeInput, addressInput, AddressGuard.populate, Readers.MemoryAccess.Assumptions, SP1Clean.AddrAddOperation.Assumptions,
       Fin.getElem_fin, Vector.getElem_ofFn, TraceGen.memoryAccessCols_prev_value]
     exact ⟨⟨Address.isU64_asWord base, smallWord i, (by simp)⟩,
-      ⟨(by simp), fun _ => TraceGen.wordOfNat_isU64 _, (by rw [shifted]; exact discipline _ (by omega))⟩,
-      (by simp), fun _ => TraceGen.wordOfNat_isU64 _, discipline _ window⟩
+      ⟨(by simp), fun _ => Word.isU64_ofNat _, (by rw [shifted]; exact discipline _ (by omega))⟩,
+      (by simp), fun _ => Word.isU64_ofNat _, discipline _ window⟩
   · refine ⟨guardSpec, fun i => ?_⟩
     simp only [populateWords, readInput, writeInput, addressInput, AddressGuard.populate, Fin.getElem_fin, Vector.getElem_ofFn]
     refine ⟨SP1Clean.AddrAddOperation.spec_of_sum _ _ _ (Address.bounded_ofNat _) ?_, ?_, ?_⟩
@@ -111,7 +115,7 @@ theorem populateWords_contract (initial finalState : Lanes) (ptr clk : ℕ) (pre
         (addr0 := (Address.ofNat (p := p) (ptr + 8 * i.val))[0])
         (addr1 := (Address.ofNat (p := p) (ptr + 8 * i.val))[1])
         (addr2 := (Address.ofNat (p := p) (ptr + 8 * i.val))[2]) (is_real := 1)
-        (new_value := TraceGen.wordOfNat (laneWord initial i))
+        (new_value := Word.ofNat (laneWord initial i))
         (value := laneWord initial i) (clk := clk - 1) (prevTs := previous i)
         (by omega) (by omega) (by rw [count]; exact earlier i)
       rw [count, predHigh, ← shifted] at read
@@ -119,7 +123,7 @@ theorem populateWords_contract (initial finalState : Lanes) (ptr clk : ℕ) (pre
     · exact TraceGen.memoryAccess_spec_of_window (by omega) clock (by omega)
 
 /-- The integer Keccak ledger of a group of active controllers and arbitrary physical rounds. -/
-def RoundLedger (calls : Multiset (Inputs (ZMod p))) (rows : Multiset (Permute.Inputs (ZMod p))) : Prop :=
+@[expose] def RoundLedger (calls : Multiset (Inputs (ZMod p))) (rows : Multiset (Permute.Inputs (ZMod p))) : Prop :=
   let live := rows.filter (fun r => r.isReal = 1)
   calls.map startMsg + live.map Permute.outgoing = calls.map stopMsg + live.map Permute.incoming
 

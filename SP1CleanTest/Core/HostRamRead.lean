@@ -1,7 +1,14 @@
+module
+
+meta import Clean.Circuit.WitnessExport
+meta import SP1Clean.Proofs.Chips.HostRamReadChip.Ledger
+meta import SP1Clean.Proofs.Chips.HostRamReadChip.Populate
+meta import SP1CleanTest.Core.HostChecks
 import SP1Clean.Proofs.Chips.HostRamReadChip.Ledger
-import SP1Clean.Proofs.Chips.HostRamReadChip.Populate
-import SP1CleanTest.Core.HostChecks
-import Clean.Circuit.WitnessExport
+public import SP1Clean.Proofs.Chips.HostRamReadChip.Populate
+public import SP1CleanTest.Core.HostChecks
+public import Clean.Circuit.WitnessExport
+import SP1Clean.Math.WordEncoding
 
 /-! # Host-buffer read regressions
 
@@ -9,18 +16,20 @@ Run compiled provider rows against a WRITE span's requested cells. Physical Memo
 remain unique. Authenticating the span through an installed host-call table remains separate.
 -/
 
+public section
+
+open Clean
+
 namespace SP1CleanTest.Core.HostRamRead
 
-open Circuit SP1Clean SP1Clean.Semantics SP1Clean.Soundness.Target HostChecks
+open Circuit SP1Clean SP1Clean.Semantics HostChecks
 
-private abbrev Fp := ZMod SP1Prime
-
-private def prior (cell : ℕ) : Channels.MemoryMsg Fp :=
-  let address : Word Fp := bitVecToWord (BitVec.ofNat 64 (cell * 8))
+def prior (cell : ℕ) : Channels.MemoryMsg SP1Field :=
+  let address : Word SP1Field := Word.ofBitVec64 (BitVec.ofNat 64 (cell * 8))
   ⟨0, 16777215, address[0], address[1], address[2],
     #v[(cell % 65536 : ℕ), 65535, 257, 32768]⟩
 
-private def evaluate (input : HostRamReadChip.Inputs Fp) (corrupt : Option ℕ := none) :
+def evaluate (input : HostRamReadChip.Inputs SP1Field) (corrupt : Option ℕ := none) :
     Bool × Ledger :=
   evaluateProgram (HostRamReadChip.main (varFromOffset HostRamReadChip.Inputs 0))
     (toElements input).toList corrupt
@@ -36,18 +45,18 @@ private def balanced (ledger : Ledger) : Bool :=
     (ledger.filterMap fun (otherChannel, otherMessage, mult) =>
       if channel == otherChannel && message == otherMessage then some mult else none).sum == 0
 
-private def rows (span : MemorySpan) : List (HostRamReadChip.Inputs Fp) :=
+def rows (span : MemorySpan) : List (HostRamReadChip.Inputs SP1Field) :=
   HostRamReadChip.populateSpan span prior 1 1 0
 
-private def ledger (inputs : List (HostRamReadChip.Inputs Fp)) : Ledger :=
+private def ledger (inputs : List (HostRamReadChip.Inputs SP1Field)) : Ledger :=
   inputs.flatMap fun input => (evaluate input).2
 
-private def readBalanced (inputs : List (HostRamReadChip.Inputs Fp))
+def readBalanced (inputs : List (HostRamReadChip.Inputs SP1Field))
     (span : MemorySpan) : Bool :=
   balanced (((ledger inputs).filter fun entry => entry.1 == "sp1.native.host_ram_read") ++
     requests span)
 
-private def spansValid (span : MemorySpan) : Bool :=
+def spansValid (span : MemorySpan) : Bool :=
   let inputs := rows span
   let interactions := ledger inputs
   let memory := interactions.filter fun entry => entry.1 == "SP1Memory"

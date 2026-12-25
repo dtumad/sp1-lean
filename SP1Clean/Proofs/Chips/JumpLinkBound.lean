@@ -1,7 +1,9 @@
+module
+
 import SP1Clean.Math.SP1Field
-import SP1Clean.Proofs.Chips.JalChip.Formal
-import SP1Clean.Proofs.Chips.JalrChip.Formal
-import SP1Clean.Semantics.ISA.JumpLink
+public import SP1Clean.Proofs.Chips.JalChip.Formal
+public import SP1Clean.Proofs.Chips.JalrChip.Formal
+public import SP1Clean.Semantics.ISA.ProgramCounter
 
 /-! # Released physical link-write bounds
 
@@ -9,13 +11,17 @@ Both native jump chips constrain the high link limb to zero and use the same gat
 as the released AIR. The bound follows for every satisfying row assignment over the native range of prime characteristics, including the SP1 field.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.JumpLink
 open Circuit Semantics
 
 variable {p : ℕ} [Fact p.Prime]
 
 /-- Assemble the same word the two link additions receive from the CPU state. -/
-def pcWord (pc : Vector (ZMod p) 3) : Word (ZMod p) := #v[pc[0], pc[1], pc[2], 0]
+@[expose] def pcWord (pc : Vector (ZMod p) 3) : Word (ZMod p) := #v[pc[0], pc[1], pc[2], 0]
 
 private theorem below48 {word : Word (ZMod p)} (valid : word.isU64) (high : word[3] = 0) :
     word.toNat < 2 ^ 48 := by
@@ -34,7 +40,7 @@ private theorem bound_of_sum {pc link : Word (ZMod p)} (pcBound : pc.isU64) (pcH
   rw [show Word.toBitVec64 (#v[4, 0, 0, 0] : Word (ZMod p)) = 4#64 from by
     apply BitVec.eq_of_toNat_eq
     rw [Word.toBitVec64_toNat Word.isU64_four, Word.toNat_def]
-    have lt : 4 < p := by have := Fact.out (p := 2 ^ 17 < p); omega
+    have lt : 4 < p := lt_of_limb_bound (by decide)
     change (4 : ZMod p).val + (0 : ZMod p).val * _ + (0 : ZMod p).val * _ + (0 : ZMod p).val * _ = 4
     rw [show (4 : ZMod p) = ((4 : ℕ) : ZMod p) by norm_cast, ZMod.val_natCast_of_lt lt, ZMod.val_zero]
     decide] at sum

@@ -15,7 +15,7 @@ through `ProgramImage`. -/
 
 @[expose] public section
 
-namespace SP1Clean.Soundness.Target.GuestProgram
+namespace SP1Clean.Semantics.GuestProgram
 
 /-- The program's entry point names an actual instruction word. -/
 def EntryPointPresent (program : GuestProgram) : Prop :=
@@ -41,4 +41,4 @@ structure WellFormed (program : GuestProgram) : Prop where
   imageAddressesUnique : ImageAddressesUnique program
   imageCompatibleWithROM : ImageCompatibleWithROM program
 
-end SP1Clean.Soundness.Target.GuestProgram
+end SP1Clean.Semantics.GuestProgram

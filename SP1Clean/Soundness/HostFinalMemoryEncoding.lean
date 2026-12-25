@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.HostFinalMemoryExecution
-import SP1Clean.Soundness.InstructionReleaseLinks
+module
+
+public import SP1Clean.Soundness.HostFinalMemoryExecution
+public import SP1Clean.Soundness.InstructionReleaseLinks
 import SP1Clean.Soundness.InstructionMemoryEncoding
 import SP1Clean.Soundness.LocalCoreEventUniqueness
 
@@ -11,13 +13,13 @@ memory span and the jump link. Ordinary, HALT and syscall rows all enforce the a
 phase through their physical CPUState reader.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.HostFinalMemory
 
-open Circuit Air.Flat Channels Semantics NativeCore
+open Clean.Air.Flat Channels Semantics NativeCore
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-local instance releaseClockBound : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance releaseLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State (ZMod p)}
 

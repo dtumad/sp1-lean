@@ -1,13 +1,19 @@
-import SP1Clean.Proofs.Chips.HostHintReadChip.Ledger
-import ToClean.Circuit.Guarded
-import ToClean.Air.HintIndex
-import ToClean.Air.GuardedDemandTable
+module
+
+public import SP1Clean.Proofs.Chips.HostHintReadChip.Ledger
+public import ToClean.Circuit.Guarded
+public import ToClean.Air.HintIndex
+public import ToClean.Air.GuardedDemandTable
 
 /-! # Demand-padded HINT_READ handler
 
 An occupied row consumes the complete guest call and performs its active host effects. An inactive row retains
 all physical interaction sites with zero multiplicity and has no constraint on the active child's opcode or clock.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.HostHintReadChip
 open Circuit HostHintQueue Air.Flat
@@ -35,21 +41,21 @@ instance guardSupported : Guarded.Supported (circuit (p := p)) :=
     (by intro _ _ ch req missing _ _; exfalso; apply missing; simp_all [circuit, elaborated, circuit_norm])
 
 /-- Actual demand row circuit, with every child constraint and channel multiplicity behind the activity cell. -/
-def guardedCircuit : GeneralFormalCircuit (ZMod p) RowInput unit := Guarded.circuit circuit inferInstance
+@[expose] def guardedCircuit : GeneralFormalCircuit (ZMod p) RowInput unit := Guarded.circuit circuit inferInstance
 
 /-- The indexed hint must carry the entire actual call and have activity one. Clean's zero padding is inactive. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) RowInput :=
+@[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) RowInput :=
   Witgen.HintIndex.unitDemand (guardedCircuit (p := p)).name HostCallChip.channel .push
     (fun m => m.clk_high.val * 16777216 + m.clk_low.val) (fun input => input.1.call) (fun input => input.2)
 
 /-- Registered component accepting genuine calls and permitting silent padding. -/
-def component : Component (ZMod p) where
+@[expose] def component : Component (ZMod p) where
   circuit := guardedCircuit
   Assumptions := (guardedCircuit).Assumptions
   generation := generation
 
 /-- Generate the physical occupancy and padding rows on the canonical data of this table. -/
-def tableFor (rows : List (Inputs (ZMod p))) (data : ProverData (ZMod p))
+@[expose] def tableFor (rows : List (Inputs (ZMod p))) (data : ProverData (ZMod p))
     (fit : WitnessGeneration.demandHeight rows.length ≤ UInt64.size) : Table (ZMod p) :=
   Table.ofInputs (component) (WitnessGeneration.guardedRows rows) data
     ((WitnessGeneration.guardedRows_length rows).trans_le fit) (fun _ => trivial)

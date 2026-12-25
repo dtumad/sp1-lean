@@ -1,5 +1,8 @@
+module
+
 import SP1Clean.Export.HintOccupancyFunding
-import SP1Clean.Export.SparseHintPeakRows
+public import SP1Clean.Export.SparseHintPeakRows
+import SP1Clean.Export.SpatialProgramRegistry
 
 /-! # Funding both peak channels on the very same native compiler witness
 
@@ -8,9 +11,12 @@ allocation rows. The two new balances use the original allocator cells at slot 1
 Every previously funded channel retains its ordered ledger and the same public input.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.HintPeaks
 open Circuit Air.Flat Semantics Semantics.HintQueue Machine FormalModel.Shard TraceGen WriteEffects.Witness HintNodeOccupancy
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
 attribute [local irreducible] HostResources.assembly withCumulativeResources
@@ -22,7 +28,7 @@ private theorem prior_channels : (prior ctx).channels = (withCumulativeResources
 
 attribute [local irreducible] HostResources.withAllocationLimit assembly marked registered
 
-private theorem prefix_ledger (w : EnsembleWitness (prior ctx)) (data : ProverData F) {entries : List Entry} {fit}
+private theorem prefix_ledger (w : EnsembleWitness (prior ctx)) (data : ProverData SP1Field) {entries : List Entry} {fit}
     (cells : (w.tables.map Table.table)[114]? = some (WriteAllocation.stepTable (inputs entries).nodes data fit).table) :
     let retagged := (preserved ctx).symm.transport w
     retagged.interactionsWith nodeTicket.toRaw = HintOccupancy.tickets entries := by
@@ -30,10 +36,7 @@ private theorem prefix_ledger (w : EnsembleWitness (prior ctx)) (data : ProverDa
   let slot := markedAllocator ctx
   let t := slot.table retagged
   have actual := congrArg (fun rs => rs[114]?) ((preserved ctx).symm.arrays w)
-  have within : slot.index.val < retagged.tables.length := retagged.same_length ▸ slot.index.isLt
-  have loc : (retagged.tables.map Table.table)[slot.index.val]? = some t.table := by
-    rw [List.getElem?_map,List.getElem?_eq_getElem within,Option.map_some]
-    rfl
+  have loc := slot.rows_lookup retagged
   have original : t.table = (WriteAllocation.stepTable (inputs entries).nodes data fit).table :=
     Option.some.inj (loc.symm.trans (actual.trans cells))
   have inputsMatch : t.table.map (fun a => WriteAllocation.stepComponent.rowInput (Environment.fromArray a t.data)) =
@@ -44,7 +47,7 @@ private theorem prefix_ledger (w : EnsembleWitness (prior ctx)) (data : ProverDa
   rw [ticket_only ctx retagged]
   change t.interactionsWith _ = _
   rw [HintOccupancy.tickets,← inputsMatch]
-  let read (row : Array F) : WriteAllocation.Step F × F := WriteAllocation.stepComponent.rowInput (Environment.fromArray row t.data)
+  let read (row : Array SP1Field) : WriteAllocation.Step SP1Field × SP1Field := WriteAllocation.stepComponent.rowInput (Environment.fromArray row t.data)
   change t.interactionsWith _ = (t.table.map read).map (fun r => nodeTicket.pushedIfValue r.2 r.1.node.node)
   rw [List.map_map,List.map_eq_flatMap]
   apply List.flatMap_congr
@@ -53,26 +56,16 @@ private theorem prefix_ledger (w : EnsembleWitness (prior ctx)) (data : ProverDa
   rw [show t.component = _ from slot.table_component retagged]
   exact AllocationSource.issued _
 
-private theorem prepend_silent (w : EnsembleWitness (prior ctx)) (added : List (Table F)) (reg : added.map Table.component = extra ctx)
-    (ch : RawChannel F) (old : ch ∈ (prior ctx).channels) :
-    ((appended ctx).extend ((preserved ctx).symm.transport w) added reg).interactionsWith ch = w.interactionsWith ch := by
-  rw [(appended ctx).extend_ledger,(preserved ctx).symm.ledger _ ch (old_distinct ctx ch old).1]
-  have silent : added.flatMap (·.interactionsWith ch) = [] := by
-    apply List.flatMap_eq_nil_iff.mpr
-    intro t m
-    exact t.interactionsWith_nil_of_channel_not_mem (extra_silent ctx ch old _ (reg ▸ List.mem_map_of_mem m))
-  rw [silent,List.append_nil]
-
 /-- The compiler supplies the original named funding and both complete peak ledgers, each
 strictly below the field on this same physical witness. -/
 theorem compiled_witness {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
     ∃ w : EnsembleWitness (assembly ctx), SparseTape.compileHintPeaks? ctx events = some w ∧ CompilerFunding ctx w ∧
-      ∀ ch ∈ [nodeTicket.toRaw,channel.toRaw], (Balance.logUp (F := F)).fits (w.interactionsWith ch).length ∧ LogUpBalanced (w.interactionsWith ch) := by
-  let native := preset.trans InstalledAssembly.fixedProviderPreset_le_native
+      ∀ ch ∈ [nodeTicket.toRaw,channel.toRaw], (Balance.logUp (F := SP1Field)).fits (w.interactionsWith ch).length ∧ LogUpBalanced (w.interactionsWith ch) := by
+  let native := InstalledAssembly.nativeBounds preset
   let run := execution.1.1.mono native
-  let data := ProverData.empty F
+  let data := ProverData.empty SP1Field
   let readers := (HintQueueReaders.freshDemand run).readers
   obtain ⟨base,computed,old,entries,collected,room,cells⟩ := SparseTape.compileAllocation?_of_statement execution preset
   let final := HintQueueReaders.finalCursor run
@@ -103,7 +96,7 @@ theorem compiled_witness {events : List ExecutionEvent}
     rw [(appended ctx).extend_ledger,no_prior_occupancies ctx retagged,List.nil_append]
     simp only [added,List.flatMap_cons,List.flatMap_nil,List.append_nil]
   have original (ch) (m : ch ∈ (prior ctx).channels) : full.interactionsWith ch = base.interactionsWith ch :=
-    prepend_silent ctx base added reg ch m
+    (stage ctx).extend_ledger base added reg ch m
   have computedFull : SparseTape.compileHintPeaks? ctx events = some full :=
     SparseTape.compileHintPeaks?_of_allocation execution preset computed collected
   refine ⟨full,computedFull,⟨((appended ctx).extend_publicInput ..).trans (((preserved ctx).symm.publicInput base).trans old.header),?_,?_,?_,?_⟩,?_⟩

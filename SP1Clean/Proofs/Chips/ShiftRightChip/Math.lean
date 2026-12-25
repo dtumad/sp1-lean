@@ -1,6 +1,7 @@
-import SP1Clean.Proofs.Chips.ShiftRightChip.Core
-import SP1Clean.Math.Gate
-import SP1Clean.Semantics.ISA.RV64
+module
+
+public import SP1Clean.Proofs.Chips.ShiftRightChip.Core
+public import SP1Clean.Semantics.ISA.RV64
 
 /-! # `SP1Clean.ShiftRightChip` — bitvec/word goal-shape converters (native arithmetic)
 
@@ -18,10 +19,12 @@ we isolate that unfold into abstract-`BitVec` bridges
 to a concrete literal — the `ShiftLeftChip` discipline. All lemmas are kernel-clean and axiom-clean
 (`#print axioms` = `[propext, Classical.choice, Quot.sound]`). -/
 
+public section
+
 namespace SP1Clean.ShiftRightChip
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-local instance : NeZero p := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
+attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 /-! ### Abstract-`BitVec` RV64 shift bridges (kernel-clean isolation of the `2^64` landmine)
 
@@ -59,50 +62,39 @@ lemma sra_toNat_true (c b : BitVec 64) (h_msb : b.msb = true) :
       Nat.shiftRight_eq_div_pow, extractLsb_5_0_toNat]
 
 omit [Fact (Nat.Prime p)] in
-/-- The low-6-bit shift amount of a `Word` depends only on its bottom limb. Shared by the three
-`RV64.srl`/`RV64.sra` goal-shape conversions; every `2 ^ N` is masked to a concrete literal so the
-kernel never deep-recurses on a symbolic power. -/
-private lemma toBitVec64_toNat_mod64 {rs2 : Word (ZMod p)} (h_rs2U : Word.isU64 rs2) :
-    (Word.toBitVec64 rs2).toNat % 64 = rs2[0].val % 64 := by
-  rw [Word.toBitVec64_toNat h_rs2U, Word.toNat_def,
-      show (2:ℕ)^16 = 65536 by norm_num, show (2:ℕ)^32 = 4294967296 by norm_num,
-      show (2:ℕ)^48 = 281474976710656 by norm_num]
-  omega
-
-omit [Fact (Nat.Prime p)] in
 /-- **Goal-shape conversion for SRL.** Reduces the `RV64.srl` Spec equality to the Nat division form the
 `srl_close_su16_*` lemmas produce, with the shift count normalised to `rs2[0].val % 64`. The `2^64`
 kernel landmine is isolated in `srl_toNat`; here only `BitVec.eq_of_toNat_eq` and the clean shift-count
 bridge are used. -/
-lemma srl_div_to_bitvec (W rs1 rs2 : Word (ZMod p)) (h_rs2U : Word.isU64 rs2)
+lemma srl_div_to_bitvec (W rs1 rs2 : Word (ZMod p))
     (hdiv : (Word.toBitVec64 W).toNat
         = (Word.toBitVec64 rs1).toNat / 2 ^ (rs2[0].val % 64)) :
     Word.toBitVec64 W = RV64.srl (Word.toBitVec64 rs2) (Word.toBitVec64 rs1) := by
   apply BitVec.eq_of_toNat_eq
-  rw [srl_toNat, toBitVec64_toNat_mod64 h_rs2U]
+  rw [srl_toNat, Word.toBitVec64_toNat_mod64 rs2]
   exact hdiv
 
 omit [Fact (Nat.Prime p)] in
 /-- **SRA goal-shape conversion, MSB = 0 arm.** On a non-negative `rs1` (`toBitVec64 rs1`.msb = false),
 arithmetic shift = logical shift, so `RV64.sra` reduces to the same Nat division form as `RV64.srl`. -/
-lemma sra_div_to_bitvec_false (W rs1 rs2 : Word (ZMod p)) (h_rs2U : Word.isU64 rs2)
+lemma sra_div_to_bitvec_false (W rs1 rs2 : Word (ZMod p))
     (h_msb : (Word.toBitVec64 rs1).msb = false)
     (hdiv : (Word.toBitVec64 W).toNat = (Word.toBitVec64 rs1).toNat / 2 ^ (rs2[0].val % 64)) :
     Word.toBitVec64 W = RV64.sra (Word.toBitVec64 rs2) (Word.toBitVec64 rs1) := by
   apply BitVec.eq_of_toNat_eq
-  rw [sra_toNat_false _ _ h_msb, toBitVec64_toNat_mod64 h_rs2U]
+  rw [sra_toNat_false _ _ h_msb, Word.toBitVec64_toNat_mod64 rs2]
   exact hdiv
 
 omit [Fact (Nat.Prime p)] in
 /-- **SRA goal-shape conversion, MSB = 1 arm.** On a negative `rs1`, arithmetic shift fills the high bits
 with the sign, giving the `2^64 - 1 - (2^64 - 1 - rs1) / 2^shamt` form (`toNat_sshiftRight_of_msb_true`). -/
-lemma sra_div_to_bitvec_true (W rs1 rs2 : Word (ZMod p)) (h_rs2U : Word.isU64 rs2)
+lemma sra_div_to_bitvec_true (W rs1 rs2 : Word (ZMod p))
     (h_msb : (Word.toBitVec64 rs1).msb = true)
     (hsra : (Word.toBitVec64 W).toNat
       = 2 ^ 64 - 1 - (2 ^ 64 - 1 - (Word.toBitVec64 rs1).toNat) / 2 ^ (rs2[0].val % 64)) :
     Word.toBitVec64 W = RV64.sra (Word.toBitVec64 rs2) (Word.toBitVec64 rs1) := by
   apply BitVec.eq_of_toNat_eq
-  rw [sra_toNat_true _ _ h_msb, toBitVec64_toNat_mod64 h_rs2U]
+  rw [sra_toNat_true _ _ h_msb, Word.toBitVec64_toNat_mod64 rs2]
   exact hsra
 
 omit [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)] in
@@ -223,38 +215,5 @@ lemma sraw_div_to_bitvec_true (Wd rs1 rs2 : Word (ZMod p))
 
 Pure `ZMod p` identities/bounds on the `c_bits` shift-count columns, lifted out of the soundness
 proof's per-variant preambles (they recur verbatim across SRL/SRA/SRLW/SRAW). No circuit context. -/
-
-/-- The six-bit shift count `Σ cbᵢ·2^i` (each `cbᵢ` binary) has `val < 64` — the `is_mod_64`/`is_mod_32`
-shift-count normalisation precondition. -/
-lemma cbsum_val_lt_64 {cb0 cb1 cb2 cb3 cb4 cb5 : ZMod p}
-    (b_cb0 : cb0 = 0 ∨ cb0 = 1) (b_cb1 : cb1 = 0 ∨ cb1 = 1)
-    (b_cb2 : cb2 = 0 ∨ cb2 = 1) (b_cb3 : cb3 = 0 ∨ cb3 = 1)
-    (b_cb4 : cb4 = 0 ∨ cb4 = 1) (b_cb5 : cb5 = 0 ∨ cb5 = 1) :
-    (cb0 + cb1 * 2 + cb2 * 4 + cb3 * 8 + cb4 * 16 + cb5 * 32 : ZMod p).val < 64 := by
-  have hcv := ShiftRightMath.cb_sum_val_eq b_cb0 b_cb1 b_cb2 b_cb3 b_cb4 b_cb5
-  have e0 := bool_val_le b_cb0; have e1 := bool_val_le b_cb1; have e2 := bool_val_le b_cb2
-  have e3 := bool_val_le b_cb3; have e4 := bool_val_le b_cb4; have e5 := bool_val_le b_cb5
-  omega
-
-set_option linter.unusedSectionVars false in
-/-- Recast the four-bit byte-shift count `Σ cbᵢ·2^i` to the `((·:ℕ):ZMod p)`-cast form the
-`srl_close_su16_*` exponents expect. -/
-lemma cb4sum_natCast {cb0 cb1 cb2 cb3 : ZMod p} :
-    (cb0 * 1 + cb1 * 2 + cb2 * 4 + cb3 * 8 : ZMod p)
-      = cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p) + cb3 * 8 := by push_cast; ring
-
-set_option linter.unusedSectionVars false in
-/-- The complement form of `cb4sum_natCast` (`16 - …`), for the higher-limb range bridges. -/
-lemma cb4sum_sub_natCast {cb0 cb1 cb2 cb3 : ZMod p} :
-    (16 + -(cb0 * 1 + cb1 * 2 + cb2 * 4 + cb3 * 8) : ZMod p)
-      = 16 - (cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p) + cb3 * 8) := by push_cast; ring
-
-set_option linter.unusedSectionVars false in
-/-- The `c_bits` shift-count bridge: rewrite the `is_mod_64` quotient `(c0 - Σ cbᵢ·2^i)·64⁻¹` into the
-assert's `+ -(Σ cbᵢ·1·2^i)` form. -/
-lemma c0mod_inv_bridge {c0 cb0 cb1 cb2 cb3 cb4 cb5 : ZMod p} :
-    (c0 - (cb0 + cb1 * 2 + cb2 * 4 + cb3 * 8 + cb4 * 16 + cb5 * 32) : ZMod p) * (64 : ZMod p)⁻¹
-      = (c0 + -(cb0 * 1 + cb1 * 2 + cb2 * 4 + cb3 * 8 + cb4 * 16 + cb5 * 32)) * (64 : ZMod p)⁻¹ := by
-  ring
 
 end SP1Clean.ShiftRightChip

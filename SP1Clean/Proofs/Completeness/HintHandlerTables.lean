@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Completeness.HintHandlerHistory
+module
+
+public import SP1Clean.Proofs.Completeness.HintHandlerHistory
 import SP1Clean.Proofs.Completeness.HintReadLedger
-import SP1Clean.Soundness.HostHintReadLocalExecution
+public import SP1Clean.Soundness.HostHintReadLocalExecution
 import ToClean.Air.GuardedLedger
 
 /-! # Three guarded HINT headers and two transfer tables
@@ -10,16 +12,19 @@ word sites use the same projected queue storage and the active/disabled cells of
 original physical component.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.TraceGen.HintHandlers
 
 open Circuit Air.Flat Semantics HintQueue Machine FormalModel.Shard Soundness HostHintQueue WitnessGeneration
-private abbrev F := ZMod SP1Prime
 
 /-- Original HINT_READ headers in tape order. -/
-def readRows (rows : List Row) : List (HostHintReadChip.Inputs F) := rows.filterMap Row.read?
+@[expose] def readRows (rows : List Row) : List (HostHintReadChip.Inputs SP1Field) := rows.filterMap Row.read?
 
 /-- Original HINT_LEN headers at the registered zero-head or nonzero-head table. -/
-def lengthRows (empty : Bool) (rows : List Row) : List (HostHintLengthChip.Inputs F) := rows.filterMap fun
+@[expose] def lengthRows (empty : Bool) (rows : List Row) : List (HostHintLengthChip.Inputs SP1Field) := rows.filterMap fun
   | .length route r => if route = empty then some r else none
   | .read _ => none
 
@@ -45,20 +50,20 @@ private theorem transfer_height (last : Bool) :
   split <;> omega
 
 /-- Registered HINT_READ demand table at its canonical populated height. -/
-noncomputable def readTable (data : ProverData F) : Table F :=
-  HostHintReadChip.tableFor (readRows (history image source events)) data ((read_height run).trans (by decide))
+@[expose] noncomputable def readTable (data : ProverData SP1Field) : Table SP1Field :=
+  HostHintReadChip.tableFor (readRows (history image source events)) data (by exact (read_height run).trans (by decide))
 
 /-- Registered zero-head or nonzero-head HINT_LEN table. -/
-noncomputable def lengthTable (empty : Bool) (data : ProverData F) : Table F :=
-  HostHintLengthChip.tableFor empty (lengthRows empty (history image source events)) data ((length_height run empty).trans (by decide))
+@[expose] noncomputable def lengthTable (empty : Bool) (data : ProverData SP1Field) : Table SP1Field :=
+  HostHintLengthChip.tableFor empty (lengthRows empty (history image source events)) data (by exact (length_height run empty).trans (by decide))
 
 /-- One of the two registered transfer components, with all original mandatory last-word rows. -/
-noncomputable def transferTable (last : Bool) (data : ProverData F) : Table F :=
-  HintReadTransfers.wordTable last (HintReadTransfers.history image source events) data ((transfer_height run last).trans (by decide))
+@[expose] noncomputable def transferTable (last : Bool) (data : ProverData SP1Field) : Table SP1Field :=
+  HintReadTransfers.wordTable last (HintReadTransfers.history image source events) data (by exact (transfer_height run last).trans (by decide))
 
 /-- All three original header tables and the two original transfer tables have valid
 constraints and guarantees for these concrete generated witnesses. -/
-theorem tables_checked (data : ProverData F) :
+theorem tables_checked (data : ProverData SP1Field) :
     let r := readTable run data
     r.Constraints ∧ r.Guarantees ∧
     (∀ empty, let t := lengthTable run empty data; t.Constraints ∧ t.Guarantees) ∧
@@ -91,7 +96,7 @@ theorem tables_checked (data : ProverData F) :
     exact valid
 
 /-- Exact physical heights and bounds from paid native ticks and padded HINT_READ bytes. -/
-theorem tables_heights (data : ProverData F) :
+theorem tables_heights (data : ProverData SP1Field) :
     let hs := history image source events
     let ws := HintReadTransfers.history image source events
     (readTable run data).length = demandHeight (readRows hs).length ∧ (readTable run data).length ≤ 2^16 ∧
@@ -101,12 +106,12 @@ theorem tables_heights (data : ProverData F) :
       (transferTable run last data).length ≤ 2^28) := by
   dsimp only
   have rd : (readTable run data).length = demandHeight (readRows (history image source events)).length := by
-    exact (show (readTable run data).length = (guardedRows (F := F) (readRows (history image source events))).length
+    exact (show (readTable run data).length = (guardedRows (F := SP1Field) (readRows (history image source events))).length
       from List.length_map ..).trans (guardedRows_length _)
   have ln (empty : Bool) : (lengthTable run empty data).length = demandHeight (lengthRows empty (history image source events)).length := by
-    exact (show (lengthTable run empty data).length = (guardedRows (F := F) (lengthRows empty (history image source events))).length
+    exact (show (lengthTable run empty data).length = (guardedRows (F := SP1Field) (lengthRows empty (history image source events))).length
       from List.length_map ..).trans (guardedRows_length _)
-  have tr (last : Bool) := HintReadTransfers.wordTable_length last (HintReadTransfers.history image source events) data ((transfer_height run last).trans (by decide))
+  have tr (last : Bool) := HintReadTransfers.wordTable_length last (HintReadTransfers.history image source events) data (by exact (transfer_height run last).trans (by decide))
   exact ⟨rd, rd.le.trans (read_height run), fun e => ⟨ln e, (ln e).le.trans (length_height run e)⟩,
     fun l => ⟨tr l, (tr l).le.trans (transfer_height run l)⟩⟩
 

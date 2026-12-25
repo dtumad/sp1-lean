@@ -18,6 +18,8 @@ from byte lookups.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.BitwiseU16Operation
 
 open Circuit
@@ -49,14 +51,14 @@ over an *opaque* struct (the `toElements_result_byte` technique from the chip's 
 neither proof ever runs `whnf` through the `combinedSize'` tower on a compound literal. -/
 
 /-- The `FExpr` twin of `Math.byteOp`, branching on the field opcode (AND = 0, OR = 1, XOR = 2). -/
-def byteOpF (opcode : Expression (ZMod p)) (a b : Witgen.U64Expr (ZMod p)) :
-    Witgen.FExpr (ZMod p) :=
+def byteOpF (opcode : Expression (ZMod p)) (a b : Clean.U64Expr (ZMod p)) :
+    Clean.FExpr (ZMod p) :=
   .ite (opcode =? (0 : ZMod p)) (a &&& b).toField
     (.ite (opcode =? (1 : ZMod p)) (a ||| b).toField (a ^^^ b).toField)
 
 /-- The witness-IR twin of `populate`, over the chip's input expressions. -/
 def populateFE (b c : Word (Expression (ZMod p))) (opcode : Expression (ZMod p)) :
-    Columns (Witgen.FExpr (ZMod p)) :=
+    Columns (Clean.FExpr (ZMod p)) :=
   ⟨⟨#v[(b[0].val % 256).toField, (b[1].val % 256).toField,
        (b[2].val % 256).toField, (b[3].val % 256).toField]⟩,
    ⟨#v[(c[0].val % 256).toField, (c[1].val % 256).toField,
@@ -86,7 +88,6 @@ private lemma decomp_high_eq {x : ZMod p} {v : ℕ} (hx : x = (v : ZMod p)) :
       Nat.cast_mul, Nat.cast_ofNat, mul_comm ((256 : ZMod p)) _, mul_assoc,
       mul_inv_cancel₀ h256, mul_one]
 
-set_option linter.unusedSectionVars false in
 /-- Cell `k` (`k < 4`) of a flattened `Columns` struct is the `k`-th `b` low byte. Stated over an
 opaque `s`, so instantiating at a compound literal only pattern-matches. -/
 private lemma toElements_cell_bLow {F : Type} (s : Columns F) (k : ℕ) (hk : k < 4) :
@@ -99,7 +100,6 @@ private lemma toElements_cell_bLow {F : Type} (s : Columns F) (k : ℕ) (hk : k 
      refine (Vector.getElem_append_left ?_).trans
        ((Vector.getElem_cast ?_).trans (Vector.getElem_append_left ?_)) <;> decide)
 
-set_option linter.unusedSectionVars false in
 /-- Cell `4 + k` (`k < 4`) of a flattened `Columns` struct is the `k`-th `c` low byte. -/
 private lemma toElements_cell_cLow {F : Type} (s : Columns F) (k : ℕ) (hk : k < 4) :
     (toElements s)[4 + k]'(by have h16 : size Columns = 16 := rfl; omega)
@@ -112,7 +112,6 @@ private lemma toElements_cell_cLow {F : Type} (s : Columns F) (k : ℕ) (hk : k 
        ((Vector.getElem_append_left ?_).trans
          ((Vector.getElem_cast ?_).trans (Vector.getElem_append_left ?_))) <;> decide)
 
-set_option linter.unusedSectionVars false in
 /-- Cell `8 + k` (`k < 8`) of a flattened `Columns` struct is the `k`-th result byte (the generic-`F`
 form of the chip-side `toElements_result_byte`). -/
 private lemma toElements_cell_result {F : Type} (s : Columns F) (k : ℕ) (hk : k < 8) :
@@ -136,7 +135,7 @@ omit [Fact (2 ^ 17 < p)] in
 private lemma lowByteFE_eval (env : ProverEnvironment (ZMod p))
     (e : Expression (ZMod p)) (v : ZMod p)
     (he : Expression.eval env.toEnvironment e = v) (hv : v.val < 2 ^ 16) :
-    Witgen.FExpr.eval { env := env } ((e.val % 256).toField) = ((v.val % 256 : ℕ) : ZMod p) := by
+    Witgen.FExprOver.eval { env := env } ((e.val % 256).toField) = ((v.val % 256 : ℕ) : ZMod p) := by
   simp only [circuit_norm, he]
 
 private lemma byteOpFE_eval_lo (env : ProverEnvironment (ZMod p))
@@ -144,7 +143,7 @@ private lemma byteOpFE_eval_lo (env : ProverEnvironment (ZMod p))
     (he : Expression.eval env.toEnvironment e = v)
     (hf : Expression.eval env.toEnvironment f = w)
     (hv : v.val < 2 ^ 16) (hw : w.val < 2 ^ 16) :
-    Witgen.FExpr.eval { env := env } (byteOpF opcode (e.val % 256) (f.val % 256))
+    Witgen.FExprOver.eval { env := env } (byteOpF opcode (e.val % 256) (f.val % 256))
       = ((byteOp (Expression.eval env.toEnvironment opcode).val
           (((v.val % 256 : ℕ) : ZMod p)).val (((w.val % 256 : ℕ) : ZMod p)).val : ℕ) : ZMod p) := by
   have hp : 2 ^ 17 < p := Fact.out
@@ -164,7 +163,7 @@ private lemma byteOpFE_eval_hi (env : ProverEnvironment (ZMod p))
     (he : Expression.eval env.toEnvironment e = v)
     (hf : Expression.eval env.toEnvironment f = w)
     (hv : v.val < 2 ^ 16) (hw : w.val < 2 ^ 16) :
-    Witgen.FExpr.eval { env := env } (byteOpF opcode (e.val / 256) (f.val / 256))
+    Witgen.FExprOver.eval { env := env } (byteOpF opcode (e.val / 256) (f.val / 256))
       = ((byteOp (Expression.eval env.toEnvironment opcode).val
           ((v - ((v.val % 256 : ℕ) : ZMod p)) * (256 : ZMod p)⁻¹).val
           ((w - ((w.val % 256 : ℕ) : ZMod p)) * (256 : ZMod p)⁻¹).val : ℕ) : ZMod p) := by
@@ -187,8 +186,8 @@ omit [Fact (2 ^ 17 < p)] in
 private lemma lowByteFE_congr (env env' : ProverEnvironment (ZMod p))
     (e : Expression (ZMod p))
     (he : Expression.eval env.toEnvironment e = Expression.eval env'.toEnvironment e) :
-    Witgen.FExpr.eval { env := env } ((e.val % 256).toField)
-      = Witgen.FExpr.eval { env := env' } ((e.val % 256).toField) := by
+    Witgen.FExprOver.eval { env := env } ((e.val % 256).toField)
+      = Witgen.FExprOver.eval { env := env' } ((e.val % 256).toField) := by
   simp only [circuit_norm, -Witgen.u64Wrap, he]
 
 omit [Fact (2 ^ 17 < p)] in
@@ -197,8 +196,8 @@ private lemma byteOpFE_congr_lo (env env' : ProverEnvironment (ZMod p))
     (hop : Expression.eval env.toEnvironment opcode = Expression.eval env'.toEnvironment opcode)
     (he : Expression.eval env.toEnvironment e = Expression.eval env'.toEnvironment e)
     (hf : Expression.eval env.toEnvironment f = Expression.eval env'.toEnvironment f) :
-    Witgen.FExpr.eval { env := env } (byteOpF opcode (e.val % 256) (f.val % 256))
-      = Witgen.FExpr.eval { env := env' } (byteOpF opcode (e.val % 256) (f.val % 256)) := by
+    Witgen.FExprOver.eval { env := env } (byteOpF opcode (e.val % 256) (f.val % 256))
+      = Witgen.FExprOver.eval { env := env' } (byteOpF opcode (e.val % 256) (f.val % 256)) := by
   simp only [byteOpF, circuit_norm, -Witgen.u64Wrap, hop, he, hf]
 
 omit [Fact (2 ^ 17 < p)] in
@@ -207,8 +206,8 @@ private lemma byteOpFE_congr_hi (env env' : ProverEnvironment (ZMod p))
     (hop : Expression.eval env.toEnvironment opcode = Expression.eval env'.toEnvironment opcode)
     (he : Expression.eval env.toEnvironment e = Expression.eval env'.toEnvironment e)
     (hf : Expression.eval env.toEnvironment f = Expression.eval env'.toEnvironment f) :
-    Witgen.FExpr.eval { env := env } (byteOpF opcode (e.val / 256) (f.val / 256))
-      = Witgen.FExpr.eval { env := env' } (byteOpF opcode (e.val / 256) (f.val / 256)) := by
+    Witgen.FExprOver.eval { env := env } (byteOpF opcode (e.val / 256) (f.val / 256))
+      = Witgen.FExprOver.eval { env := env' } (byteOpF opcode (e.val / 256) (f.val / 256)) := by
   simp only [byteOpF, circuit_norm, -Witgen.u64Wrap, hop, he, hf]
 
 /-- Evaluating the witness IR is exactly `populate` on the evaluated operands (stated with the
@@ -240,7 +239,7 @@ theorem populateFE_eval (env : ProverEnvironment (ZMod p))
     omega
   rw [show (Witgen.eval { env := env } (populateFE b c opcode) : Columns (ZMod p))
         = fromElements ((toElements (populateFE b c opcode)).map
-            (Witgen.FExpr.eval { env := env })) from rfl,
+            (Witgen.FExprOver.eval { env := env })) from rfl,
     ProvableType.toElements_fromElements, Vector.getElem_map]
   interval_cases i
   · exact ((congrArg _ (toElements_cell_bLow _ 0 (by omega))).trans
@@ -285,7 +284,7 @@ theorem populateFE_eval (env : ProverEnvironment (ZMod p))
       (toElements_cell_result _ 7 (by omega)).symm
 
 /-- Elementwise corollary of `populateFE_eval`, in the exact shape the chip completeness seam's
-per-cell witness obligations arrive in (`FExpr.eval` of one `toElements` cell of the folded
+per-cell witness obligations arrive in (`FExprOver.eval` of one `toElements` cell of the folded
 `populateFE`). -/
 theorem populateFE_eval_cell (env : ProverEnvironment (ZMod p))
     (b c : Word (Expression (ZMod p))) (opcode : Expression (ZMod p)) (vb vc : Word (ZMod p))
@@ -294,7 +293,7 @@ theorem populateFE_eval_cell (env : ProverEnvironment (ZMod p))
     (hvc : #v[Expression.eval env.toEnvironment c[0], Expression.eval env.toEnvironment c[1],
               Expression.eval env.toEnvironment c[2], Expression.eval env.toEnvironment c[3]] = vc)
     (hb : vb.isU64) (hc : vc.isU64) (j : ℕ) (hj : j < 16) :
-    Witgen.FExpr.eval { env := env }
+    Witgen.FExprOver.eval { env := env }
         ((toElements (populateFE b c opcode))[j]'(by
           have h16 : size Columns = 16 := rfl
           omega))
@@ -308,7 +307,7 @@ theorem populateFE_eval_cell (env : ProverEnvironment (ZMod p))
     (populateFE_eval env b c opcode vb vc hvb hvc hb hc)
   rw [show (Witgen.eval { env := env } (populateFE b c opcode) : Columns (ZMod p))
         = fromElements ((toElements (populateFE b c opcode)).map
-            (Witgen.FExpr.eval { env := env })) from rfl,
+            (Witgen.FExprOver.eval { env := env })) from rfl,
     ProvableType.toElements_fromElements] at h
   simpa [Vector.getElem_map] using h
 
@@ -334,10 +333,10 @@ theorem populateFE_congr (env env' : ProverEnvironment (ZMod p))
     omega
   rw [show (Witgen.eval { env := env } (populateFE b c opcode) : Columns (ZMod p))
         = fromElements ((toElements (populateFE b c opcode)).map
-            (Witgen.FExpr.eval { env := env })) from rfl,
+            (Witgen.FExprOver.eval { env := env })) from rfl,
     show (Witgen.eval { env := env' } (populateFE b c opcode) : Columns (ZMod p))
         = fromElements ((toElements (populateFE b c opcode)).map
-            (Witgen.FExpr.eval { env := env' })) from rfl,
+            (Witgen.FExprOver.eval { env := env' })) from rfl,
     ProvableType.toElements_fromElements, ProvableType.toElements_fromElements,
     Vector.getElem_map, Vector.getElem_map]
   interval_cases i
@@ -400,9 +399,9 @@ quantify over. -/
     (hC : ∀ (i : ℕ) (_ : i < 4),
       Expression.eval env.toEnvironment c[i] = Expression.eval env'.toEnvironment c[i])
     (hOp : Expression.eval env.toEnvironment opcode = Expression.eval env'.toEnvironment opcode) :
-    (Witgen.WitgenIR.ofCompositeFExpr (populateFE b c opcode)).eval env
-      = (Witgen.WitgenIR.ofCompositeFExpr (populateFE b c opcode)).eval env' := by
-  rw [Witgen.WitgenIR.eval_ofCompositeFExpr, Witgen.WitgenIR.eval_ofCompositeFExpr]
+    (Clean.WitgenIR.ofCompositeFExpr (populateFE b c opcode)).eval env
+      = (Clean.WitgenIR.ofCompositeFExpr (populateFE b c opcode)).eval env' := by
+  rw [Clean.WitgenIR.eval_ofCompositeFExpr, Clean.WitgenIR.eval_ofCompositeFExpr]
   exact congrArg toElements (populateFE_congr env env' b c opcode hB hC hOp)
 
 /-- The witnessed columns `populate b c opcode` satisfy the gadget `Spec` for any `is_real`, given the
@@ -412,7 +411,7 @@ high bytes are genuine bytes, so the composed `BitwiseOperation.spec_populate` a
 theorem spec_populate {b c : Word (ZMod p)} (hb : Word.isU64 b) (hc : Word.isU64 c)
     {opcode : ZMod p} (hop : opcode.val < 3) (is_real : ZMod p) :
     Spec (⟨b, c, populate b c opcode, opcode, is_real⟩ : Inputs (ZMod p)) := by
-  have hp256 : (256 : ℕ) < p := by have := Fact.out (p := 2 ^ 17 < p); omega
+  have hp256 : (256 : ℕ) < p := lt_of_limb_bound (by decide)
   have e8 : (2 : ℕ) ^ 8 = 256 := by norm_num
   have e16 : (2 : ℕ) ^ 16 = 65536 := by norm_num
   obtain ⟨hb0, hb1, hb2, hb3⟩ := Word.lt_cases_of_isU64 hb

@@ -1,6 +1,9 @@
-import SP1Clean.Export.BootExecution
-import SP1Clean.Circuits.Channels.FinalMemoryOpening
-import ToClean.Air.SlotCircuit
+module
+
+public import SP1Clean.Export.BootGeometry
+public import SP1Clean.Circuits.Channels.FinalMemoryOpening
+public import ToClean.Air.SlotCircuit
+public import ToClean.Air.SlotCheck
 
 /-! # A boot witness with verifier-chosen table capacities
 
@@ -9,19 +12,15 @@ The private assignment contains its occupancy and all cells. The verifier reads 
 presence and native channels from the same opened rows.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.BootExecution
 open Air.Flat Semantics Machine FormalModel FormalModel.Shard
 open NativeShard.SpatialReads.Payload
 
 attribute [local irreducible] assembly
-
-/-- Transport the public registry's capacities to the installed table indices. -/
-def capacities (ctx : InstalledAssembly.Context) (caps : Vector Nat 130) :
-    Vector Nat (assembly ctx).tables.length := caps.cast (table_count ctx).symm
-
-/-- Field layout for one installation at the public physical capacities. -/
-abbrev SlotInput (ctx : InstalledAssembly.Context) (caps : Vector Nat 130) :=
-  fields (SlotEnsemble.width (assembly ctx) (capacities ctx caps))
 
 /-- The slot counts are fixed outside the prover. The underlying native provider
 installation is still specialized to private hints and the outgoing snapshot. -/
@@ -31,25 +30,31 @@ structure SlotWitness (c : BootClaim) (caps : Vector Nat 130) where
   /-- Private state and changed RAM words over the public boot image. -/
   endpoint : BootClaim.TargetOpening
   /-- The leading header and the occupancy flags and physical cells of all tables. -/
-  cells : SlotInput (context c hints (endpoint.snapshot c)) caps (ZMod SP1Prime)
+  cells : Vector (ZMod SP1Prime) (cellCount c caps)
 
 /-- Reconstruct the boot endpoint used by the native slot installation. -/
-def SlotWitness.target {c : BootClaim} {caps : Vector Nat 130} (w : SlotWitness c caps) := w.endpoint.snapshot c
+@[expose] def SlotWitness.target {c : BootClaim} {caps : Vector Nat 130} (w : SlotWitness c caps) := w.endpoint.snapshot c
+
+/-- Reindex the public-length vector for the installed equations without
+copying data. The underlying array is definitionally unchanged. -/
+@[expose] def SlotWitness.installed {c : BootClaim} {caps : Vector Nat 130} (w : SlotWitness c caps) :
+    SlotInput (context c w.hints w.target) caps (ZMod SP1Prime) :=
+  ⟨w.cells.toArray, w.cells.size_toArray.trans (cellCount_eq c caps w.hints w.target)⟩
 
 /-- The boot observations and header refer to this physical submission.
 The supplied predicate checks the physical fields of its complete installation. -/
-def SlotWitness.AcceptedUsing {c : BootClaim} {caps : Vector Nat 130} (w : SlotWitness c caps)
+@[expose] def SlotWitness.AcceptedUsing {c : BootClaim} {caps : Vector Nat 130} (w : SlotWitness c caps)
     (check : SlotInput (context c w.hints w.target) caps (ZMod SP1Prime) → Prop) : Prop :=
   let ctx := context c w.hints w.target
   let hs := capacities ctx caps
-  let env := Environment.fromArray w.cells.toArray (.empty _)
+  let env := Environment.fromArray w.installed.toArray (.empty _)
   c.image.memorySnapshot.minimalPatch w.endpoint.entries = true ∧
     SlotEnsemble.header SP1PublicIO env = ctx.header ∧
-    check w.cells ∧ ∃ calls, (SlotEnsemble.rows (assembly ctx) hs env)[58]? = some calls ∧
+    check w.installed ∧ ∃ calls, (SlotEnsemble.rows (assembly ctx) hs env)[ecallPosition]? = some calls ∧
       c.observesCalls w.target.host (NativeShard.SpatialReads.callsOfRows calls) = true
 
 /-- Check the complete native slot layout and its public boot observations. -/
-def SlotWitness.Accepted {c : BootClaim} {caps : Vector Nat 130} (w : SlotWitness c caps) : Prop :=
+@[expose] def SlotWitness.Accepted {c : BootClaim} {caps : Vector Nat 130} (w : SlotWitness c caps) : Prop :=
   let ctx := context c w.hints w.target
   w.AcceptedUsing (SlotEnsemble.Accepts (assembly ctx) (capacities ctx caps))
 
@@ -60,32 +65,97 @@ theorem SlotWitness.acceptedUsing_iff {c : BootClaim} {caps : Vector Nat 130} (w
     (built : SlotEnsemble.circuit? (assembly (context c w.hints w.target))
       (capacities (context c w.hints w.target) caps) = some a) : w.AcceptedUsing a.Spec ↔ w.Accepted := by
   unfold SlotWitness.Accepted SlotWitness.AcceptedUsing
-  rw [SlotEnsemble.circuit?_accepts_iff built w.cells]
+  rw [SlotEnsemble.circuit?_accepts_iff built w.installed]
+
+/-- Check precisely the selected rows of the submitted assignment. Evaluating
+the occupied ledger avoids materializing a zero-weight event for every vacant slot. -/
+@[expose] def SlotWitness.check {c : BootClaim} {caps : Vector Nat 130} (w : SlotWitness c caps) : Bool :=
+  let ctx := context c w.hints w.target
+  let env := Environment.fromArray w.installed.toArray (.empty _)
+  decide (ProvableType.toElements (SlotEnsemble.header SP1PublicIO env) = ProvableType.toElements ctx.header) &&
+    SlotEnsemble.checkWith (assembly ctx) (capacities ctx caps) w.installed (checkRows c w.hints w.target)
+
+/-- The early header test skips table assembly on malformed public inputs. -/
+private theorem SlotWitness.check_eq {c : BootClaim} {caps : Vector Nat 130} (w : SlotWitness c caps) :
+    let ctx := context c w.hints w.target
+    w.check = SlotEnsemble.checkWith (assembly ctx) (capacities ctx caps) w.installed
+      (checkRows c w.hints w.target) := by
+  intro ctx
+  apply Bool.eq_iff_iff.mpr
+  rw [SlotWitness.check, Bool.and_eq_true, decide_eq_true_eq, ProvableType.toElements_inj_iff]
+  refine ⟨And.right, fun valid => ⟨?_, valid⟩⟩
+  obtain ⟨_, rows, built, checked⟩ := (SlotEnsemble.checkWith_iff (assembly ctx) (capacities ctx caps)
+    w.installed (checkRows c w.hints w.target)).mp valid
+  simp only [checkRows, checkRowsOn, checkHeader, Bool.and_eq_true, decide_eq_true_eq,
+    ProvableType.toElements_inj_iff] at checked
+  exact ((WitnessGeneration.assembleCells?_eq_some_iff ..).mp built).1.symm.trans checked.1.2
+
+/-- The same header, local equations and channel balances can be combined with
+any declaration test that agrees on authenticated ECALL rows. -/
+theorem SlotWitness.check_iff {c : BootClaim} {caps : Vector Nat 130} (w : SlotWitness c caps)
+    (flags : List (Array (ZMod SP1Prime)) → Prop)
+    (agree : ∀ rows : EnsembleWitness (assembly (context c w.hints w.target)),
+      rows.publicInput = (context c w.hints w.target).header →
+      (description (context c w.hints w.target)).checkWitness rows = true →
+      let calls := (rows.tables[ecallPosition]'(by rw [← rows.same_length, table_count]; decide)).table
+      flags calls ↔ c.observesCalls w.target.host (NativeShard.SpatialReads.callsOfRows calls) = true) :
+    let ctx := context c w.hints w.target
+    let hs := capacities ctx caps
+    let env := Environment.fromArray w.installed.toArray (.empty _)
+    w.check = true ↔ SlotEnsemble.header SP1PublicIO env = ctx.header ∧
+      SlotEnsemble.Accepts (assembly ctx) hs w.installed ∧
+      ∃ calls, (SlotEnsemble.rows (assembly ctx) hs env)[ecallPosition]? = some calls ∧ flags calls := by
+  intro ctx hs env
+  have recover (rows : EnsembleWitness (assembly ctx))
+      (built : WitnessGeneration.assembleCells? (assembly ctx) (SlotEnsemble.header SP1PublicIO env)
+        (SlotEnsemble.rows (assembly ctx) hs env) = some rows)
+      (hd : SlotEnsemble.header SP1PublicIO env = ctx.header)
+      (native : (description ctx).checkWitness rows = true) :
+      (∃ calls, (SlotEnsemble.rows (assembly ctx) hs env)[ecallPosition]? = some calls ∧ flags calls) ↔
+        checkRows c w.hints w.target rows = true := by
+    obtain ⟨head, cells⟩ := (WitnessGeneration.assembleCells?_eq_some_iff ..).mp built
+    have inside : ecallPosition < rows.tables.length := by rw [← rows.same_length, table_count]; decide
+    rw [← cells, List.getElem?_map, List.getElem?_eq_getElem inside, Option.map_some]
+    simp only [Option.some.injEq, exists_eq_left', agree rows (head.trans hd) native,
+      checkRows, checkRowsOn, checkHeader, Bool.and_eq_true, decide_eq_true_eq, ProvableType.toElements_inj_iff]
+    exact ⟨fun h => ⟨⟨h, head.trans hd⟩, native⟩, fun h => h.1.1⟩
+  have ok := SlotEnsemble.accepts_iff (assembly ctx) (lookupFree ctx) hs w.installed
+  have read := SlotEnsemble.checkWith_iff (assembly ctx) hs w.installed (checkRows c w.hints w.target)
+  rw [w.check_eq]
+  refine read.trans ?_
+  constructor
+  · rintro ⟨mask, rows, built, valid⟩
+    have full := valid
+    simp only [checkRows, checkRowsOn, checkHeader, Bool.and_eq_true, decide_eq_true_eq, ProvableType.toElements_inj_iff] at full
+    have hd := ((WitnessGeneration.assembleCells?_eq_some_iff ..).mp built).1.symm.trans full.1.2
+    exact ⟨hd, ok.mpr ⟨mask, rows, built, full.2⟩, (recover rows built hd full.2).mpr valid⟩
+  · rintro ⟨hd, accepted, obs⟩
+    obtain ⟨mask, rows, built, native⟩ := ok.mp accepted
+    exact ⟨mask, rows, built, (recover rows built hd native).mp obs⟩
+
+theorem SlotWitness.accepted_iff {c : BootClaim} {caps : Vector Nat 130} (w : SlotWitness c caps) :
+    w.Accepted ↔ c.image.memorySnapshot.minimalPatch w.endpoint.entries = true ∧ w.check = true := by
+  apply and_congr_right
+  intro _
+  exact (w.check_iff (fun calls => c.observesCalls w.target.host
+    (NativeShard.SpatialReads.callsOfRows calls) = true) (fun _ _ _ => Iff.rfl)).symm
 
 /-- Decode any accepted padded submission back to the same Sail/PolyFun boot execution. -/
 theorem SlotWitness.sound {c : BootClaim} {caps : Vector Nat 130} {w : SlotWitness c caps}
-    (accepted : w.Accepted) : c.Executes w.hints := by
+    (accepted : w.check = true) : c.Executes w.hints := by
   let ctx := context c w.hints w.target
-  let hs := capacities ctx caps
-  let env := Environment.fromArray w.cells.toArray (.empty _)
-  obtain ⟨_, header, ok, calls, located, obs⟩ := accepted
-  obtain ⟨_, rows, built, native⟩ := (SlotEnsemble.accepts_iff (assembly ctx) (lookupFree ctx) hs w.cells).mp ok
-  obtain ⟨head, cells⟩ := (WitnessGeneration.assembleCells?_eq_some_iff ..).mp built
-  have inside : 58 < rows.tables.length := by rw [← rows.same_length, table_count]; decide
-  change (SlotEnsemble.rows (assembly ctx) hs env)[58]? = some calls at located
-  rw [← cells, List.getElem?_map, List.getElem?_eq_getElem inside] at located
-  cases Option.some.inj located
-  have checked : checkRows c w.hints w.target rows = true := by
-    simp only [checkRows,checkRowsOn,checkHeader,Bool.and_eq_true,decide_eq_true_eq,ProvableType.toElements_inj_iff]
-    exact ⟨⟨obs,head.trans header⟩,native⟩
+  rw [w.check_eq] at accepted
+  obtain ⟨_, _, _, checked⟩ := (SlotEnsemble.checkWith_iff (assembly ctx) (capacities ctx caps)
+    w.installed (checkRows c w.hints w.target)).mp accepted
   exact checkRows_sound checked
 
 /-- Encode the original witness into fixed capacities; the validity equivalence
 below requires that the native arrays fit without truncation. -/
-def OpenedWitness.toSlots {c : BootClaim} (w : OpenedWitness c) (caps : Vector Nat 130)
+@[expose] def OpenedWitness.toSlots {c : BootClaim} (w : OpenedWitness c) (caps : Vector Nat 130)
     (_fit : SlotEnsemble.Fits w.rows (capacities (context c w.hints (w.endpoint.snapshot c)) caps)) : SlotWitness c caps :=
   let hs := capacities (context c w.hints (w.endpoint.snapshot c)) caps
-  ⟨w.hints, w.endpoint, ⟨SlotEnsemble.assignment w.rows hs, SlotEnsemble.assignment_size w.rows hs⟩⟩
+  ⟨w.hints, w.endpoint, ⟨SlotEnsemble.assignment w.rows hs,
+    (SlotEnsemble.assignment_size w.rows hs).trans (cellCount_eq c caps w.hints (w.endpoint.snapshot c)).symm⟩⟩
 
 /-- Honest packing preserves both directions of the native boot checker. -/
 theorem OpenedWitness.toSlots_iff {c : BootClaim} (w : OpenedWitness c) (caps : Vector Nat 130)
@@ -94,65 +164,59 @@ theorem OpenedWitness.toSlots_iff {c : BootClaim} (w : OpenedWitness c) (caps : 
       checkRows c w.hints (w.endpoint.snapshot c) w.rows = true := by
   let ctx := context c w.hints (w.endpoint.snapshot c)
   let hs := capacities ctx caps
-  obtain ⟨header, cells, _⟩ := SlotEnsemble.opens_assignment w.rows hs fit
-  have ok := SlotEnsemble.accepts_assignment_iff w.rows (lookupFree ctx) hs fit
-  have inside : 58 < w.rows.tables.length := by rw [← w.rows.same_length, table_count]; decide
-  simp only [OpenedWitness.toSlots, SlotWitness.target, SlotWitness.Accepted, SlotWitness.AcceptedUsing]
-  rw [header, cells, ok, List.getElem?_map, List.getElem?_eq_getElem inside]
-  simp only [Option.map_some, Option.some.injEq, exists_eq_left', checkRows, checkRowsOn, checkHeader, Bool.and_eq_true,
-    decide_eq_true_eq, ProvableType.toElements_inj_iff, description]
-  rw [← EnsembleCheck.checkWitness]
-  tauto
+  obtain ⟨header, cells, mask⟩ := SlotEnsemble.opens_assignment w.rows hs fit
+  rw [SlotWitness.accepted_iff]
+  apply and_congr_right
+  intro _
+  rw [SlotWitness.check_eq]
+  change SlotEnsemble.checkWith (assembly ctx) hs ⟨_, SlotEnsemble.assignment_size w.rows hs⟩
+    (checkRows c w.hints (w.endpoint.snapshot c)) = true ↔ _
+  have h := SlotEnsemble.checkWith_iff (assembly ctx) hs ⟨_, SlotEnsemble.assignment_size w.rows hs⟩
+    (checkRows c w.hints (w.endpoint.snapshot c))
+  dsimp only at h
+  rw [h, and_iff_right mask, header, cells, WitnessGeneration.assembleCells?_of_witness]
+  simp
 
 /-- Execute the public claim and construct its padded field assignment. A budget
 that cannot hold the generated native rows is rejected before packing. -/
-def compileSlots? (c : BootClaim) (caps : Vector Nat 130) (hints : List Bytes) : Option (SlotWitness c caps) :=
+@[expose] def compileSlots? (c : BootClaim) (caps : Vector Nat 130) (hints : List Bytes) : Option (SlotWitness c caps) :=
   match compileOpened? c hints with
   | none => none
   | some w => if fit : SlotEnsemble.Fits w.rows (capacities (context c w.hints (w.endpoint.snapshot c)) caps)
       then some (w.toSlots caps fit) else none
 
-/-- Every successful public-capacity compilation produces a passing boot witness. -/
-theorem compileSlots?_accepted {c : BootClaim} {caps : Vector Nat 130} {hints : List Bytes}
-    {w : SlotWitness c caps} (built : compileSlots? c caps hints = some w) : w.Accepted := by
+/-- A packing has exactly the original rows and hint suffix. -/
+theorem compileSlots?_source {c : BootClaim} {caps : Vector Nat 130} {hints : List Bytes}
+    {w : SlotWitness c caps} (built : compileSlots? c caps hints = some w) :
+    ∃ (native : OpenedWitness c) (_ : compileOpened? c hints = some native)
+      (fit : SlotEnsemble.Fits native.rows (capacities (context c native.hints (native.endpoint.snapshot c)) caps)),
+      w = native.toSlots caps fit := by
   unfold compileSlots? at built
   split at built
   next => contradiction
   next native source =>
     split at built
-    next fit =>
-      cases built
-      obtain ⟨minimal,checked⟩ := compileOpened?_accepted source
-      exact (native.toSlots_iff caps fit).mpr ⟨minimal, native.native.checkRows_of_check checked⟩
+    next fit => exact ⟨native, source, fit, (Option.some.inj built).symm⟩
     next => contradiction
 
-/-- A uniform public ceiling preserving every native table's intrinsic row-index
-domain. Practical circuits can use tighter per-table bounds with `toSlots_iff`. -/
-theorem language_iff_slots (c : BootClaim) (budget : c.limits.LE InstalledAssembly.fixedProviderPreset) :
-    c.Language ↔ ∃ w : SlotWitness c (Vector.replicate 130 UInt64.size), w.Accepted := by
-  constructor
-  · rintro ⟨hints,run⟩
-    obtain ⟨w,made⟩ := Option.isSome_iff_exists.mp ((compileOpened?_isSome_iff c budget hints).mpr run)
-    obtain ⟨minimal,valid⟩ := compileOpened?_accepted made
-    let caps := Vector.replicate 130 UInt64.size
-    have fit : SlotEnsemble.Fits w.rows (capacities (context c w.hints (w.endpoint.snapshot c)) caps) := by
-      rintro ⟨t, n⟩ mem
-      have hn := (List.of_mem_zip mem).2
-      have eqn : n = UInt64.size := by simpa [capacities, caps] using hn
-      exact eqn ▸ t.length_le
-    exact ⟨w.toSlots caps fit, (w.toSlots_iff caps fit).mpr ⟨minimal, w.native.checkRows_of_check valid⟩⟩
-  · rintro ⟨w, valid⟩
-    exact ⟨w.hints, w.sound valid⟩
+/-- Every successful public-capacity compilation produces a passing boot witness. -/
+theorem compileSlots?_accepted {c : BootClaim} {caps : Vector Nat 130} {hints : List Bytes}
+    {w : SlotWitness c caps} (built : compileSlots? c caps hints = some w) :
+    w.hints = hints ∧ w.Accepted := by
+  obtain ⟨native, source, fit, rfl⟩ := compileSlots?_source built
+  obtain ⟨minimal, checked⟩ := compileOpened?_accepted source
+  exact ⟨(compileOpened?_source source).1,
+    (native.toSlots_iff caps fit).mpr ⟨minimal, native.native.checkRows_of_check checked⟩⟩
 
 /-- Extract the native final-memory producers at their original weights. The verifier
 demand is constructed separately from the sparse opening over the public boot image. -/
-def Witness.finalMemoryProducers {c : BootClaim} (w : Witness c) : List (Interaction (ZMod SP1Prime)) :=
+@[expose] def Witness.finalMemoryProducers {c : BootClaim} (w : Witness c) : List (Interaction (ZMod SP1Prime)) :=
   let ch := (FinalMemoryChange.channel (p := SP1Prime)).toRaw
   w.rows.tables.flatMap fun t => t.interactions.filter (·.channel.name == ch.name)
 
 /-- The same two public capacities select the same Clean balance circuit for every
 branch. The native encoder checks the sparse opening before populating that circuit. -/
-def Witness.finalMemoryInput? {c : BootClaim} (w : Witness c) (changes producers : Nat) := do
+@[expose] def Witness.finalMemoryInput? {c : BootClaim} (w : Witness c) (changes producers : Nat) := do
   let source := c.image.memorySnapshot
   let slots ← source.openPatch? w.target.sail.memorySnapshot changes
   FinalMemoryChange.input? source slots producers w.finalMemoryProducers

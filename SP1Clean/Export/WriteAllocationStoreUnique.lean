@@ -1,10 +1,17 @@
-import SP1Clean.Export.WriteAllocationPersistentQueue
+module
+
+public import SP1Clean.Export.WriteAllocationPersistentQueue
+import SP1Clean.Export.WriteAllocationFrontier
+import SP1Clean.Soundness.HintAllocationStore
 
 /-! # Uniqueness of the full persistent store of an accepted native segment -/
 
+public section
+
+open Clean hiding Step
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteAllocation
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
 /-- The full persistent store is unique even for popped or zero-reader dynamic nodes. The
@@ -17,7 +24,7 @@ theorem native_persistent_queue_unique (w : EnsembleWitness (native image source
   intro b hb
   let nodes := (allocationInputs (observed w)).2
   obtain ⟨paths,paired,used⟩ := native_allocation_word_walks w checked fit raw
-  have same (n : Step F) (m : n ∈ nodes) :
+  have same (n : Step SP1Field) (m : n ∈ nodes) :
       node? a (Address.toNat n.node.node.pointer) = node? b (Address.toNat n.node.node.pointer) := by
     have appears : n ∈ (nodes.zip paths).map Prod.fst := by rw [List.map_fst_zip paired.length_eq.le]; exact m
     obtain ⟨⟨n',path⟩,both,e⟩ := List.mem_map.mp appears
@@ -28,8 +35,8 @@ theorem native_persistent_queue_unique (w : EnsembleWitness (native image source
     exact Words.walk_determines_node n.contents n.node.node rfl ((List.forall₂_iff_zip.mp paired).2 both)
       (fun r h => (native_word_endpoints w checked fit raw).2 r (physical r h)) (ha.nodes n m) (hb.nodes n m)
       (fun r h => ⟨ha.words r (physical r h),hb.words r (physical r h)⟩)
-  let bytes := fun n : Step F => ((node? a (Address.toNat n.node.node.pointer)).getD default).bytes
-  have stored (n : Step F) (m : n ∈ nodes) :
+  let bytes := fun n : Step SP1Field => ((node? a (Address.toNat n.node.node.pointer)).getD default).bytes
+  have stored (n : Step SP1Field) (m : n ∈ nodes) :
       node? a (Address.toNat n.node.node.pointer) = some ⟨bytes n,Address.toNat n.node.node.tail⟩ := by
     obtain ⟨node,found,tail,_⟩ := ha.nodes n m
     cases node

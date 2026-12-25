@@ -1,5 +1,8 @@
-import SP1Clean.Soundness.LocalCoreState
-import SP1Clean.Soundness.StateChronology
+module
+
+public import SP1Clean.Soundness.LocalCoreState
+public import SP1Clean.Soundness.StateChronology
+import SP1Clean.Soundness.StatePcClass
 
 /-! # Clock ordering of the local shard assembly
 
@@ -8,15 +11,14 @@ the public endpoints. The physical StateBump rows supply canonicalization, and c
 The order retains every occurrence, including arbitrarily interleaved syscall rows.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.LocalCore
 
 open SP1Clean.Soundness.NativeCore (ExecutionRow activeSystemRows_member syscall_halt_binary halt_advancing syscall_advancing)
-open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics
+open Clean.Air.Flat SP1Clean.Channels SP1Clean.Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 private theorem instructionRows_advancing {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (ensemble (p := p) image source))

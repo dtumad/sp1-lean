@@ -14,7 +14,7 @@ which writes the same value. Width-specific reduction equations tie these action
 @[expose] public section
 
 namespace SP1Clean.Semantics.SailSnapshot
-open Sail LeanRV64D LeanRV64D.Functions Advance Soundness.Target SailMem
+open Sail LeanRV64D LeanRV64D.Functions Advance Semantics SailMem
 
 private def spanOK (address width : Nat) : Bool :=
   decide (NativeLayout.guestMemory.ContainsSpan address width ∧ address % width = 0)

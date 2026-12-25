@@ -1,4 +1,6 @@
-import SP1Clean.Export.BoundaryPayloadOriginalFunding
+module
+
+public import SP1Clean.Export.BoundaryPayloadOriginalFunding
 
 /-! # Complete signed balance of the generated 130-table witness
 
@@ -7,11 +9,14 @@ paid by the original records and the ordered tape. Each older channel retains it
 original balance on the unmodified row arrays.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat BoundaryPayload
-private abbrev F := ZMod SP1Prime
 
-private theorem privateNames (ch : RawChannel F) (ram : ch.name ≠ "sp1.native.boundary_payload_ram")
+private theorem privateNames (ch : RawChannel SP1Field) (ram : ch.name ≠ "sp1.native.boundary_payload_ram")
     (host : ch.name ≠ "sp1.native.boundary_payload_host") : ch ≠ ramChannel.toRaw ∧ ch ≠ headerChannel.toRaw :=
   ⟨fun h => ram (congrArg RawChannel.name h),fun h => host (congrArg RawChannel.name h)⟩
 
@@ -35,7 +40,7 @@ theorem compiled_balanced (w : EnsembleWitness (prior ctx)) (old : w.Balanced .l
   intro ch member
   rw [registered] at member
   rcases List.mem_append.mp member with added | existing
-  · have internal (ch : RawChannel F) (m : ch ∈ channels) (one : ch ≠ ramChannel.toRaw ∧ ch ≠ headerChannel.toRaw)
+  · have internal (ch : RawChannel SP1Field) (m : ch ∈ channels) (one : ch ≠ ramChannel.toRaw ∧ ch ≠ headerChannel.toRaw)
         (paid : LogUpBalanced (input.encoded.ledger (ctx.source.resources .boundaryBytes) (ctx.target.resources .boundaryBytes) ch)) :
         LogUpBalanced ((extendWitness ctx w input fit).interactionsWith ch) := by
       rw [compiled_internal ctx w input fit valid ch m one]

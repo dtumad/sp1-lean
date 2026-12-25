@@ -1,6 +1,9 @@
-import SP1Clean.Soundness.HostHintQueueBoundary
-import SP1Clean.Soundness.HostLocalCoreMemoryBounds
-import SP1Clean.Soundness.HostRamTouches
+module
+
+public import SP1Clean.Soundness.HostHintQueueBoundary
+public import SP1Clean.Soundness.HostLocalCoreMemoryBounds
+public import SP1Clean.Soundness.HostRamTouches
+import ToClean.Circuit.SubcircuitProjection
 
 /-! # Full Memory balance of the installed hint handlers
 
@@ -10,15 +13,16 @@ ledger. Source and pushed-record clock bounds transfer through that permutation 
 record, proving strict order for installed word writes. Predecessor value currency remains open.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.HostHintReadLocal
 
 open Circuit Air.Flat Channels Semantics HostHintReadHandoff
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))} [GroundingResources extra]
-
-local instance memoryLt24 : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance memoryLt17 : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 private theorem word_access (last : Bool) (input : Var HintReadWordChip.Inputs (ZMod p))
     (offset : ℕ) (env : Environment (ZMod p))
@@ -28,7 +32,7 @@ private theorem word_access (last : Bool) (input : Var HintReadWordChip.Inputs (
   have retained : ⟨offset, HostRamAccessChip.circuit.toSubcircuit offset input.ram⟩ ∈
       ((HintReadWordChip.main last input).operations offset).subcircuits := by
     simp only [HintReadWordChip.main, circuit_norm, Operations.subcircuits]
-  have checked := constraintsHold_generalSubcircuit_of_mem env _ HostRamAccessChip.circuit
+  have checked := Operations.constraintsHold_generalSubcircuit_of_mem env _ HostRamAccessChip.circuit
     input.ram offset retained constraints
   have guarantees := (channelGuarantees_toSubcircuit_generalFormalCircuit byteChannel.toRaw env
     HostRamAccessChip.circuit offset input.ram).mp
@@ -136,8 +140,9 @@ theorem word_memory_sublist {image : ProgramImage} {source : ExecutionSnapshot}
        memoryChannel.pushedIfValue (HintReadCoverage.rowActivity row) (HintReadCoverage.rowInput row).ram.pushed])).Sublist
       ((HostLocalCore.memoryInterior witness).map TypedInteraction.raw) := by
   rw [HostLocalCore.memoryInterior_raw, ← HintReadWriteLedger.memory_ledger _ (wordTables_aligned witness)]
-  have suffix : (witness.tables.drop 63).Sublist (witness.tables.drop 6) := by
-    simpa only [List.drop_drop] using List.drop_sublist 57 (witness.tables.drop 6)
+  have suffix : (HostLocalCore.auxiliaryTables witness).Sublist (witness.tables.drop 6) := by
+    rw [HostLocalCore.auxiliaryTables_eq]
+    exact List.drop_sublist_drop_left _ (by rw [ProtectedLocalCore.tables_length]; decide)
   have physical : (wordTables witness).Sublist (witness.tables.drop 6) :=
     ((List.take_sublist 2 _).trans (List.drop_sublist _ _)).trans suffix
   exact physical.flatMap _
@@ -268,7 +273,6 @@ theorem source_boundary_silent (source : ExecutionSnapshot)
 
 variable {image : ProgramImage} {source : ExecutionSnapshot} {final : HostHintQueue.State (ZMod p)} {bankFinal : HostState}
   {channels : List (RawChannel (ZMod p))}
-
 
 variable [sourceRegistration : HostFinalMemory.Registration image source extra HostCallReceivers.available
     (HostHintReadLocal.sourceResources source.host.io.hints) channels]

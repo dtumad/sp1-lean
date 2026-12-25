@@ -1,5 +1,8 @@
+module
+
 import SP1Clean.Export.SpatialGapExclusion
-import SP1Clean.Export.SpatialWriteTape
+public import SP1Clean.Export.SpatialWriteTape
+import SP1Clean.Export.WriteQuietReplay
 
 /-! # Physical read receipts on one realized spatial memory history
 
@@ -9,34 +12,36 @@ Its signed read receipt therefore identifies the word at the requested key and c
 on the same replay used throughout the host tape.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteProbe WriteObservationAssembly WriteEffects
 
-private abbrev F := ZMod SP1Prime
-private abbrev versions := (versionChannel (p := SP1Prime)).toRaw
 variable (ctx : InstalledAssembly.Context)
 
 private theorem version_ledger (w : EnsembleWitness (withCumulativeResources ctx)) :
-    w.interactionsWith versions = (observed (hostObserver ctx w)).interactionsWith versions ++
-      ((openingSlot ctx).table w).interactionsWith versions := by
-  let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
-  have reg := protocol_installed ctx.image ctx.source ctx.target final versions List.mem_cons_self
-  have old : versions ∈ (observer ctx).channels := List.mem_append_left _ reg
-  have preprocessing := observed_ledger (hostObserver ctx w) versions reg (of_decide_eq_true rfl)
-  have observer := observer_ledger ctx (projectNative ctx w) versions old (ne_of_apply_ne RawChannel.name (by decide))
-  exact (projectNative_with_opening ctx w versions (endpoint_version_registered ctx)).trans
-    (congrArg (· ++ ((openingSlot ctx).table w).interactionsWith versions) (preprocessing.trans observer).symm)
+    w.interactionsWith versionChannel.toRaw = (observed (hostObserver ctx w)).interactionsWith versionChannel.toRaw ++
+      ((openingSlot ctx).table w).interactionsWith versionChannel.toRaw := by
+  let final := ctx.rebasedHintQueue
+  have reg := protocol_installed ctx.image ctx.source ctx.target final versionChannel.toRaw List.mem_cons_self
+  have old : versionChannel.toRaw ∈ (observer ctx).channels := List.mem_append_left _ reg
+  have preprocessing := observed_ledger (hostObserver ctx w) versionChannel.toRaw reg (of_decide_eq_true rfl)
+  have observer := observer_ledger ctx (projectNative ctx w) versionChannel.toRaw old (ne_of_apply_ne RawChannel.name (by decide))
+  exact (projectNative_with_opening ctx w versionChannel.toRaw (endpoint_version_registered ctx)).trans
+    (congrArg (· ++ ((openingSlot ctx).table w).interactionsWith versionChannel.toRaw) (preprocessing.trans observer).symm)
 
 /-- A unit version requested on the projected physical probe ledger serves reads on
 the shared memory history, whether the matched occurrence is temporal or spatial. -/
 theorem version_serves_replay (w : EnsembleWitness (withCumulativeResources ctx)) (checked : w.Constraints)
     (fit : w.InteractionsFit .logUp) (balance : w.Balanced .logUp) {paths : MemoryPaths}
-    (replay : RealizedMemoryReplay (hostObserver ctx w) paths) (v : Version F)
-    (pulled : versionChannel.pulledValue v ∈ (observed (hostObserver ctx w)).interactionsWith versions) :
+    (replay : RealizedMemoryReplay (hostObserver ctx w) paths) (v : Version SP1Field)
+    (pulled : versionChannel.pulledValue v ∈ (observed (hostObserver ctx w)).interactionsWith versionChannel.toRaw) :
     v.Serves (paths.Reads ctx.source) := by
   have reg := endpoint_version_registered ctx
-  have signed : w.BalancedChannel versions := EnsembleWitness.balancedChannels_of_balanced fit balance _
+  have signed : w.BalancedChannel versionChannel.toRaw := EnsembleWitness.balancedChannels_of_balanced fit balance _
     (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ reg)))))
   have ledger := version_ledger ctx w
   obtain ⟨i,member,payload,push⟩ := signed.exists_push_of_pull (versionChannel.pulledValue v)
@@ -60,7 +65,7 @@ theorem authentic_receipts (w : EnsembleWitness (withCumulativeResources ctx)) (
     (fit : w.InteractionsFit .logUp) (balance : w.Balanced .logUp) {paths : MemoryPaths}
     (replay : RealizedMemoryReplay (hostObserver ctx w) paths) : ReceiptsAuthentic (hostObserver ctx w) paths := by
   let obs := hostObserver ctx w
-  let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let final := ctx.rebasedHintQueue
   have reg := protocol_installed ctx.image ctx.source ctx.target final (readChannel (p := SP1Prime)).toRaw
     (List.mem_cons_of_mem _ List.mem_cons_self)
   obtain ⟨ok,room,funded⟩ := host_observer_funded ctx w checked fit balance
@@ -72,7 +77,7 @@ theorem authentic_receipts (w : EnsembleWitness (withCumulativeResources ctx)) (
 
 /-- Raw spatial acceptance yields a single CPU memory history for every WRITE input
 and the stdout, stderr and public-values bytes of the complete chronological tape. -/
-theorem realized_write_tape_of_statement {header : SP1PublicIO F} {heights : List ℕ}
+theorem realized_write_tape_of_statement {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (accepted : (withCumulativeResources ctx).Statement .logUp header heights) :
     ∃ (w : EnsembleWitness (withCumulativeResources ctx)) (paths : MemoryPaths),
       w.publicInput = header ∧ w.heights = heights ∧ w.Constraints ∧ w.InteractionsFit .logUp ∧

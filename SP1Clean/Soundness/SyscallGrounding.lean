@@ -1,6 +1,8 @@
-import SP1Clean.Soundness.SyscallRowSemantics
-import SP1Clean.Soundness.GenericWalk
-import SP1Clean.Soundness.GroundingAdapter
+module
+
+public import SP1Clean.Soundness.SyscallRowSemantics
+public import SP1Clean.Soundness.GenericWalk
+public import SP1Clean.Soundness.GroundingAdapter
 
 /-! # Ordinary and syscall row facts on one trajectory
 
@@ -14,13 +16,14 @@ host-call grounding consumes. Its effect comes from the concrete host interprete
 `try_step`. Every duration is a multiple of eight (`264 = 8·33`), so a host call leaves every later
 row's `align8` residue unchanged. -/
 
+public section
+
 open LeanRV64D
 
 namespace SP1Clean.Soundness
 
 open SP1Clean.Machine
 open SP1Clean.Semantics
-open SP1Clean.Soundness.Target
 open SP1Clean.Channels (StateMsg MemoryMsg)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
@@ -51,11 +54,11 @@ itself needs only the state. -/
 `tl.start n`. -/
 theorem RowWiring.advance_at {kind : ChipKind p}
     {inp : kind.Inputs (ZMod p)} {cols : kind.Cols (ZMod p)} {rf : Semantics.RowFacts p}
-    (wiring : RowWiring (kind.view inp cols) rf) (advance : kind.AdvancePayload)
+    (wiring : RowWiring (kind.view inp cols) rf)
     {data : ProverData (ZMod p)} {program : GuestProgram}
     (real : (kind.view inp cols).is_real = 1)
     (spec : kind.chipSpec inp cols data)
-    (decode : Target.decodedInROM program (programAccess (kind.view inp cols)).toRow)
+    (decode : Semantics.decodedInROM program (programAccess (kind.view inp cols)).toRow)
     (ready : ∀ s : SailState, ValueOperandsBound (kind.view inp cols) s →
       SourceAValueBound (kind.view inp cols) s → MemoryPullsBound rf s →
         kind.advanceReady inp cols program s)
@@ -91,7 +94,7 @@ theorem RowWiring.advance_at {kind : ChipKind p}
     rw [wiring.readTime mp hmp, htime] at hc
     exact (TimedGrounding.localValueAt_stepStart_iff htraj).mp hc
   rw [wiring.statePull_eq, pcBits_statePullOfView] at hpc
-  exact advance inp cols data program state real spec hcfg hrom hpc operands decode
+  exact kind.advance inp cols data program state real spec hcfg hrom hpc operands decode
     (ready state operands sourceA pulls)
 
 /-! ## Reading a step back out of the trajectory
@@ -104,11 +107,11 @@ ordinary chip's actual step when the trajectory's successor at a row is Sail's `
 The proof uses the registered `advance` payload and the actual Memory pulls and pushes. -/
 theorem ordinaryStepFact_of_rowEffect {kind : ChipKind p}
     {inp : kind.Inputs (ZMod p)} {cols : kind.Cols (ZMod p)} {rf : Semantics.RowFacts p}
-    (wiring : RowWiring (kind.view inp cols) rf) (advance : kind.AdvancePayload)
+    (wiring : RowWiring (kind.view inp cols) rf)
     {data : ProverData (ZMod p)} {program : GuestProgram}
     (real : (kind.view inp cols).is_real = 1)
     (spec : kind.chipSpec inp cols data)
-    (decode : Target.decodedInROM program (programAccess (kind.view inp cols)).toRow)
+    (decode : Semantics.decodedInROM program (programAccess (kind.view inp cols)).toRow)
     (ready : ∀ s : SailState, ValueOperandsBound (kind.view inp cols) s →
       SourceAValueBound (kind.view inp cols) s → MemoryPullsBound rf s →
         kind.advanceReady inp cols program s)
@@ -125,7 +128,7 @@ theorem ordinaryStepFact_of_rowEffect {kind : ChipKind p}
   intro hpull hcurr
   obtain ⟨n, state, htraj, htime, hpc, hrom, hcfg⟩ := hpull
   have hstartSucc := timeStep n htime
-  obtain ⟨s', hstep, heff⟩ := wiring.advance_at advance real spec decode ready htraj htime
+  obtain ⟨s', hstep, heff⟩ := wiring.advance_at (kind := kind) real spec decode ready htraj htime
     hpc hrom hcfg (fun mp hmp => ⟨(hcurr mp hmp).1, (hcurr mp hmp).2.2⟩)
   -- The selected trajectory agrees with Sail at this row's position.
   have hsucc : trajectory (n + 1) = some s' := by
@@ -227,11 +230,11 @@ theorem ordinaryStepFact_of_rowEffect {kind : ChipKind p}
 this row's successor equation and eight-tick duration are needed. -/
 theorem ordinaryFrameFact_of_advanceOnTrajectory {kind : ChipKind p}
     {inp : kind.Inputs (ZMod p)} {cols : kind.Cols (ZMod p)} {rf : Semantics.RowFacts p}
-    (wiring : RowWiring (kind.view inp cols) rf) (advance : kind.AdvancePayload)
+    (wiring : RowWiring (kind.view inp cols) rf)
     {data : ProverData (ZMod p)} {program : GuestProgram}
     (real : (kind.view inp cols).is_real = 1)
     (spec : kind.chipSpec inp cols data)
-    (decode : Target.decodedInROM program (programAccess (kind.view inp cols)).toRow)
+    (decode : Semantics.decodedInROM program (programAccess (kind.view inp cols)).toRow)
     (ready : ∀ s : SailState, ValueOperandsBound (kind.view inp cols) s →
       SourceAValueBound (kind.view inp cols) s → MemoryPullsBound rf s →
         kind.advanceReady inp cols program s)
@@ -245,7 +248,7 @@ theorem ordinaryFrameFact_of_advanceOnTrajectory {kind : ChipKind p}
   intro hpull hcurr loc v hpush hvalAt
   obtain ⟨n, state, htraj, htime, hpc, hrom, hcfg⟩ := hpull
   have hstartSucc := timeStep n htime
-  obtain ⟨s', hstep, heff⟩ := wiring.advance_at advance real spec decode ready htraj htime
+  obtain ⟨s', hstep, heff⟩ := wiring.advance_at (kind := kind) real spec decode ready htraj htime
     hpc hrom hcfg (fun mp hmp => ⟨(hcurr mp hmp).1, (hcurr mp hmp).2.2⟩)
   have hsucc : trajectory (n + 1) = some s' := by
     rw [step n htime, htraj, Option.bind_some]
@@ -295,7 +298,7 @@ their pushes carry the prior word, so they take the *first* disjunct, which dema
 `MemoryMsg.timeNat push = mp.2` — fixing their read times at `t + 3` and `t + 2`, the clocks SP1
 gives those two accesses. `ordinaryRowFacts` can use one uniform read time precisely because no
 instruction row mixes the two disjuncts this way. -/
-noncomputable def syscallRowFacts (r : SyscallInstrsChip.Inputs (ZMod p)) : RowFacts p :=
+@[expose] noncomputable def syscallRowFacts (r : SyscallInstrsChip.Inputs (ZMod p)) : RowFacts p :=
   { statePull := SyscallInstrsChip.statePulledMessage r
     statePush := SyscallInstrsChip.statePushedMessage r
     fetch := SyscallInstrsChip.programMessage r

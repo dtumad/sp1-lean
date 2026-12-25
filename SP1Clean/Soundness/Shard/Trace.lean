@@ -1,7 +1,9 @@
-import SP1Clean.Soundness.HostObservedDynamic
-import SP1Clean.Soundness.HostFinalMemoryExit
-import SP1Clean.Soundness.HostFinalMemoryEncoding
-import SP1Clean.FormalModel.ShardMachine
+module
+
+public import SP1Clean.Soundness.HostObservedDynamic
+public import SP1Clean.Soundness.HostFinalMemoryExit
+public import SP1Clean.Soundness.HostFinalMemoryEncoding
+public import SP1Clean.FormalModel.ShardMachine
 
 /-! # Raw acceptance of the exported native circuit as a Sail machine trace
 
@@ -31,9 +33,11 @@ WRITE, VERIFY and the full resource-bounded compiler remain part of `SoundnessTa
 `CompilerTarget` (#12).
 -/
 
+public section
+
 namespace SP1Clean.Soundness.Shard
 
-open Circuit Air.Flat Channels Machine Semantics FormalModel.Shard
+open Clean.Air.Flat Channels Machine Semantics FormalModel.Shard
 open LeanRV64D (Register)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
@@ -94,7 +98,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot}
 endpoint, the commitment statement is well formed, and the SP1 Sail machine has a trace from the
 source whose ordinary writes respect ROM protection, whose declarations agree with the statement,
 and whose ordinary history binds the supplied dynamic Sail bookkeeping, outgoing registers and RAM. -/
-def SailTrace (commitments : CommitmentStatement) (image : ProgramImage)
+@[expose] def SailTrace (commitments : CommitmentStatement) (image : ProgramImage)
     (source target : ExecutionSnapshot) (final : HostHintQueue.State (ZMod p))
     (header : SP1PublicIO (ZMod p)) : Prop :=
   ExecutionSourceValid image source ∧ header.SourceFor source ∧ SailBoundary.Spec source target header ∧
@@ -127,7 +131,9 @@ theorem trace_of_witness
   obtain ⟨events, actual, hints, path, clock, pc, registers, ram, runtime, nextPC,
     ⟨increment, retired⟩, ⟨interrupts, eventIndex⟩, preserved, decoded, host, exit, profile, order, declared⟩ :=
     HostFinalMemory.source_execution valid witness constraints balanced
-  exact ⟨contract.2.1, contract.2.2.1, events, actual, trace_iff_executionPath.mpr (by rwa [image.program_eq valid]),
+  have stepTrace := path
+  rw [← image.program_eq valid] at stepTrace
+  exact ⟨contract.2.1, contract.2.2.1, events, actual, stepTrace,
     { clock, pc, nextPC, increment, retired, interrupts, eventIndex, preserved, runtime, registers, ram
       host := ⟨hints, decoded, host⟩
       limbs := contract.1
@@ -154,7 +160,6 @@ theorem sail_trace {image : ProgramImage} {source target : ExecutionSnapshot}
       (installed image source target final) fresh
       (declarationsRegistered image source target final)).Statement .logUp header heights) :
     SailTrace commitments image source target final header := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
   obtain ⟨fit, witness, rfl, rfl, constraints, rawBalance⟩ := accepted
   have balanced := EnsembleWitness.balancedChannels_of_balanced
     (witness.interactionsFit_of_heights fit) rawBalance

@@ -1,6 +1,10 @@
-import SP1Clean.Export.NativeProgramCounter
-import SP1Clean.Export.NativeShardSourceCells
-import SP1Clean.Proofs.Completeness.MixedProgramFetches
+module
+
+public import SP1Clean.Export.NativeProgramCounter
+public import SP1Clean.Export.NativeShardSourceCells
+public import SP1Clean.Proofs.Completeness.MixedProgramFetches
+import SP1Clean.FormalModel.ShardHeader
+import ToClean.Air.TableEvaluation
 
 /-! # Counting the canonical mixed compiler's actual events on the public shard
 
@@ -10,10 +14,13 @@ on the funded public witness counts the routed execution. This funds the 119th t
 the actual advertised ceiling using only the semantic execution.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard
 open Circuit Air.Flat Semantics Machine Soundness TraceGen FormalModel.Shard Channels
   WriteObservationAssembly WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 local instance : Fact (2 < SP1Prime) := ⟨by decide⟩
 
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
@@ -21,23 +28,16 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
   (bounds : ctx.limits.LE (.native SP1Prime))
   {rows : List MixedCompiledRow}
   (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some rows)
-  (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-  {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
+  (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+  {entries : List WriteEffects.Witness.Entry} {suffix : List (Table SP1Field)}
   (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
 attribute [local irreducible] WriteSourceRegistry.base WriteSourceRegistry.withSources WriteObservationAssembly.preprocessing
   WriteObservationAssembly.withCursors WriteObservationAssembly.assembly HostLocalCore.tables LocalCore.tables
   SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
 
-private theorem cells_of_at {P : TypeMap} [ProvableType P] {e : Ensemble F P} {c : Component F}
-    (slot : TableSlot e.tables c) (w : EnsembleWitness e) {cells : List (Array F)}
-    (found : (w.tables.map Table.table)[slot.index.val]? = some cells) : (slot.table w).table = cells := by
-  have inside : slot.index.val < w.tables.length := w.same_length ▸ slot.index.isLt
-  rw [List.getElem?_map, List.getElem?_eq_getElem inside, Option.map_some] at found
-  exact Option.some.inj found
-
 private theorem original_at (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
-    (last : HostHintQueue.State F) (input : List (Interaction F)) (typed : WriteByteConsumers.Reads input) :
+    (last : HostHintQueue.State SP1Field) (input : List (Interaction SP1Field)) (typed : WriteByteConsumers.Reads input) :
     ((supervisorFromReads run routed last data hint ctx.header packets input typed).tables.map Table.table)[6]? =
       some (MixedProgramFetches.table run.1 routed data).table := by
   let bank := WriteByteProviderInstallation.ofReaders ctx.image ctx.source ctx.target last data input (fun i m => (typed i m).2)
@@ -53,8 +53,8 @@ theorem fundedWitness_program_arrays :
       (w.tables.map Table.table)[57]? = some (MixedHaltPadding.table ctx.source ctx.target data).table := by
   intro w rom
   let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-    ⟨execution.1.1.mono bounds,execution.1.2⟩
-  let last := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+    execution.1.mono bounds
+  let last := ctx.rebasedHintQueue
   let input := WriteGeneratedByteClients.demand run routed last data hint ctx.header packets suffix
   have limbs := ((releaseStatementExecution_iff ctx.commitments).mp execution).1.headerSpecs.1
   let typed := WriteGeneratedByteClients.reads run routed last data hint ctx.header packets limbs suffix prepared.byteReads
@@ -70,11 +70,11 @@ theorem fundedWitness_program_arrays :
 /-- The populated ROM column of the final public witness counts its real mixed event tape. -/
 theorem fundedWitness_event_weight :
     (ProgramCounterInstallation.weights _ _ (programSlot ctx)
-      (fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared)).sum = (events.length : F) := by
+      (fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared)).sum = (events.length : SP1Field) := by
   let full := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
   let rom := MixedProgramFetches.table (execution.1.1.mono bounds) routed data
   have atSlot := (fundedWitness_program_arrays (ctx := ctx) execution bounds routed data hint packets prepared).1
-  have cells := cells_of_at (programSlot ctx) full atSlot
+  have cells := Option.some.inj (((programSlot ctx).rows_lookup full).symm.trans atSlot)
   have ledger := Table.interactionsWith_eq_of_rows ((programSlot ctx).table full) rom programChannel.toRaw cells (by
     rw [(programSlot ctx).table_component full]; rfl)
   rw [ProgramCounterInstallation.weights_eq]
@@ -100,11 +100,11 @@ theorem fundedWitness_event_statement
   rw [← same]
   exact withEventCounter_compile ctx _ valid fit raw (fundedWitness_events execution bounds routed data hint packets prepared)
 
-private theorem from_observer {ch : RawChannel F} (registered : ch ∈ (observer ctx).channels) : ch ∈ (assembly ctx).channels :=
+private theorem from_observer {ch : RawChannel SP1Field} (registered : ch ∈ (observer ctx).channels) : ch ∈ (assembly ctx).channels :=
   List.mem_append_left _ (List.mem_append_left _ registered)
 
 private theorem byte_in_assembly : (byteChannel (p := SP1Prime)).toRaw ∈ (assembly ctx).channels := by
-  let last := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let last := ctx.rebasedHintQueue
   let seen := preprocessing ctx.image ctx.source ctx.target last
   let span : TableSlot seen.tables WriteBuffer.spanComponent := slot ctx.image ctx.source ctx.target last 3
   have reg := seen.tables_channels _ (span.component_eq ▸ List.getElem_mem span.index.isLt)
@@ -122,19 +122,20 @@ theorem compiled_event_rows
     ∃ w : EnsembleWitness (withEventCounter ctx), w.publicInput = ctx.header ∧ w.Constraints ∧
       LogUpBalanced (w.interactionsWith byteChannel.toRaw) ∧
       CheckedLedger (w.interactionsWith CommitmentDeclaration.channel.toRaw) (CommitmentReaders.sites execution.1.1) ∧
-      LogUpBalanced (w.interactionsWith (WeightedCounter.channel F (ProgramCounterInstallation.name (assembly ctx)))) := by
-  let data := ProverData.empty F
-  let hint := ProverHint.empty F
+      LogUpBalanced (w.interactionsWith (WeightedCounter.channel SP1Field (ProgramCounterInstallation.name (assembly ctx)))) := by
+  let data := ProverData.empty SP1Field
+  let hint := ProverHint.empty SP1Field
   obtain ⟨rows, routed, packets, _, front, _, _, entries, _, _, _, _, alloc, _, _, cap, _, plan, _, _, _, _, _, _, _, _,
     prepared, _⟩ :=
     native_observation_allocation (ctx := ctx) execution preset data hint
-  let allowed := preset.trans InstalledAssembly.fixedProviderPreset_le_native
+  let allowed := InstalledAssembly.nativeBounds preset
   let old := fundedWitness (ctx := ctx) execution allowed routed data hint packets prepared
   let compile := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) old ctx.limits.events
   obtain ⟨header,checked⟩ := fundedWitness_rows (ctx := ctx) execution allowed routed data hint packets prepared
   have within := fundedWitness_events execution allowed routed data hint packets prepared
   let prior := ProgramCounterInstallation.prior_ledger (assembly ctx) ctx.image (programSlot ctx) old ctx.limits.events
-  refine ⟨compile,header,ProgramCounterInstallation.compile_constraints _ _ _ old _ (endpoint_lookup_free ctx) checked within,?_,?_,
+  refine ⟨compile,(ProgramCounterInstallation.compile_publicInput _ _ _ old _).trans header,
+    ProgramCounterInstallation.compile_constraints _ _ _ old _ (endpoint_lookup_free ctx) checked within,?_,?_,
     ProgramCounterInstallation.compile_counter_balance _ _ _ old _⟩
   · exact Eq.mpr (congrArg LogUpBalanced (prior _ (byte_in_assembly (ctx := ctx))))
       (fundedWitness_byte (ctx := ctx) execution allowed routed data hint packets prepared).1

@@ -1,9 +1,12 @@
+module
+
+import Mathlib.Tactic.IntervalCases
 import ToClean.Circuit.ComputableWitnesses
 import ToClean.Circuit.WitgenEval
-import SP1Clean.Math.Word
-import SP1Clean.FormalModel.Contracts.Operations
+public import SP1Clean.Math.Word
+public import SP1Clean.FormalModel.Contracts.Operations
 import SP1Clean.Native.Operations.SubOperation.Populate
-import Clean.Circuit.Basic
+public import Clean.Circuit.Basic
 
 /-! # `SubwOperation` — `populate` (the witness generator, borrow-form analog of `AddwOperation`)
 
@@ -11,6 +14,10 @@ SP1's `SubwOperation::populate` ported natively: the low two u16 limbs of `(a-b)
 two's-complement borrow form (`subwValueWitness`, carry init `1`, complement `65535 - b[i]`) and bit 15
 of the high result limb (`subwMsbWitness`), packaged into the native `Columns` struct.
 The composing `SubwChip` witnesses the columns with this; `spec_populate` lives in `Formal`. -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.SubwOperation
 
@@ -20,17 +27,17 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Native witness function ported from SP1's `SubwOperation::populate`: the low two u16 limbs of
 `(a-b) mod 2^32` in two's-complement borrow form (carry init `1`). -/
-def subwValueWitness (a b : Word (ZMod p)) : Vector (ZMod p) 2 :=
+@[expose] def subwValueWitness (a b : Word (ZMod p)) : Vector (ZMod p) 2 :=
   let s0 := a[0].val + (65535 - b[0].val) + 1
   let s1 := a[1].val + (65535 - b[1].val) + s0 / 65536
   #v[((s0 % 65536 : ℕ) : ZMod p), ((s1 % 65536 : ℕ) : ZMod p)]
 
 /-- The `msb` column SP1's `populate` writes: bit 15 of `value[1]`. -/
-def subwMsbWitness (a b : Word (ZMod p)) : ZMod p :=
+@[expose] def subwMsbWitness (a b : Word (ZMod p)) : ZMod p :=
   (((subwValueWitness a b)[1].val / 32768 : ℕ) : ZMod p)
 
 /-- The witnessed column struct: the two low result limbs `value` and the sign bit `msb`. -/
-def populate (a b : Word (ZMod p)) : Columns (ZMod p) :=
+@[expose] def populate (a b : Word (ZMod p)) : Columns (ZMod p) :=
   ⟨subwValueWitness a b, ⟨subwMsbWitness a b⟩⟩
 
 /-! ## Witness IR
@@ -41,13 +48,13 @@ subtraction) and bridged by `SubOperation.val_complement`. -/
 
 /-- The two low base-2^16 limbs of the W result, as inline witness IR (running sums are ordinary
 Lean `let`s — see `AddOperation.populateIR`). -/
-def valueIR (a b : Word (Expression (ZMod p))) : WitgenIR (ZMod p) 2 :=
+@[expose] def valueIR (a b : Word (Expression (ZMod p))) : WitgenIR (ZMod p) 2 :=
   let s0 : U64Expr (ZMod p) := a[0].val + ((65535 : Expression (ZMod p)) - b[0]).val + 1
   let s1 : U64Expr (ZMod p) := a[1].val + ((65535 : Expression (ZMod p)) - b[1]).val + s0 / 65536
   .ofCompositeFExpr (value := fields _) #v[(s0 % 65536).toField, (s1 % 65536).toField]
 
 /-- Bit 15 of the high result limb, re-derived from the same carry chain. -/
-def msbIR (a b : Word (Expression (ZMod p))) : WitgenIR (ZMod p) 1 :=
+@[expose] def msbIR (a b : Word (Expression (ZMod p))) : WitgenIR (ZMod p) 1 :=
   let s0 : U64Expr (ZMod p) := a[0].val + ((65535 : Expression (ZMod p)) - b[0]).val + 1
   let s1 : U64Expr (ZMod p) := a[1].val + ((65535 : Expression (ZMod p)) - b[1]).val + s0 / 65536
   .ofCompositeFExpr (value := fields _) #v[(s1 % 65536 / 32768).toField]

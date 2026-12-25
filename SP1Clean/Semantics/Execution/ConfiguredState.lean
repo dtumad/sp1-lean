@@ -16,7 +16,7 @@ non-vacuity examples; keeping it in the Model layer lets the execution model own
 @[expose] public section
 
 open LeanRV64D
-namespace SP1Clean.Soundness.Target
+namespace SP1Clean.Semantics
 
 open Sail LeanRV64D LeanRV64D.Functions SP1Clean.SailMem
 
@@ -185,4 +185,4 @@ theorem registersZero_configuredState (pc : BitVec 64) :
     rw [cfgState_get?_other pc _ hne.1 hne.2.1 hne.2.2.1 hne.2.2.2]
     exact regDefault_reg_idx idx
 
-end SP1Clean.Soundness.Target
+end SP1Clean.Semantics

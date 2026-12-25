@@ -1,6 +1,8 @@
-import SP1Clean.Math.Word
-import SP1Clean.Circuits.Types.MemoryAccess
-import SP1Clean.FormalModel.Contracts.Readers
+module
+
+public import SP1Clean.Math.Word
+public import SP1Clean.Circuits.Types.MemoryAccess
+public import SP1Clean.FormalModel.Contracts.Readers
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # System-table chip contracts: StateBump and MemoryBump (W3, external report Finding 2)
@@ -29,6 +31,8 @@ consequences — `canon (pull) = canon (push)` for the state trail, the lexicogr
 increase for the memory refresh — are **conditional on the pulled side being in range** (a pulled
 limb can a priori be the huge representative `p - 1`), which is exactly what the W3 goodness-filter
 pass establishes globally; they are derived where consumed (`Soundness/`), never claimed here. -/
+
+public section
 
 namespace SP1Clean
 
@@ -66,7 +70,7 @@ limbs are canonical (`next_clk_0_16 ≡ 1 (mod 8)` scaled 13-bit, the two middle
 limb 16-bit — SP1's clock is `≡ 1 (mod 8)` because it starts at 1 and steps by 8/264), the pushed pc
 limbs are 16-bit, and the pulled clock equals the pushed clock plus the `is_clk · 2^24` carry moved
 between the limbs. -/
-def Spec (r : Inputs (ZMod p)) : Prop :=
+@[expose] def Spec (r : Inputs (ZMod p)) : Prop :=
   (r.is_real = 0 ∨ r.is_real = 1) ∧
   (r.is_clk = 0 ∨ r.is_clk = 1) ∧
   (∃ b0 b1 : ZMod p, (b0 = 0 ∨ b0 = 1) ∧ (b1 = 0 ∨ b1 = 1) ∧
@@ -110,7 +114,7 @@ exceeding the selected pulled limb by exactly `1 + diff` with `diff` range-check
 ℕ-level lexicographic increase `(prev_high, prev_low) < (clk_high', clk_low')` follows only once the
 pulled `prev_high` is known 24-bit — the global fact W3 derives at the trail from the per-location
 Memory balance (`pushGood`/`pullGood` in `Soundness/AIR.lean`), not a row-local claim. -/
-def Spec (r : Inputs (ZMod p)) : Prop :=
+@[expose] def Spec (r : Inputs (ZMod p)) : Prop :=
   (r.is_real = 0 ∨ r.is_real = 1) ∧
   (r.is_real = 1 →
     Word.isU64 r.access.prev_value ∧
@@ -147,9 +151,9 @@ halting shard. One real row per halting shard:
   `x10` (`a0`, the exit-code word), and `x11` (`a1`) through the standard register-access
   pull/push-back pairs at clock offsets `+4/+3/+2`; and
 - it pushes the **reduced** `x10` word on the Exit bus when real (all three upper limbs pinned zero,
-  restricting the exit code to 16 bits), and the zero code when padding; the state-boundary verifier's ungated
-  `⟨exit_code⟩` pull balances against exactly one of them, forcing `exit_code = reduce(a0)` on
-  halting shards and `exit_code = 0` on ordinary shards (see `Channels.ExitMsg`).
+  restricting the exit code to 16 bits), and zero when padding. If the Halt table is
+  nonempty, its one row supplies the verifier's full demand. The empty-table case allows
+  a syscall HALT to supply the exit code (see `Channels.ExitMsg`).
 
 The row struct: the `CPUState` block, the three register-access blocks, and the selector. -/
 structure Inputs (F : Type) where
@@ -172,7 +176,7 @@ are u64, and the three pulled prior records' access clocks are 24-bit. The exit-
 value is exactly `w0 < 2^16`; the cross-row binding to the committed `exit_code` is
 ensemble balance, not a row-local claim. This legacy restriction is stronger than the stateful
 host's canonical below-characteristic, 32-bit exit range. -/
-def Spec (r : Inputs (ZMod p)) : Prop :=
+@[expose] def Spec (r : Inputs (ZMod p)) : Prop :=
   (r.is_real = 0 ∨ r.is_real = 1) ∧
   Readers.CPUState.Spec
     { cols := r.state, next_pc := #v[1, 0, 0], clk_inc := 264, is_real := r.is_real } ∧

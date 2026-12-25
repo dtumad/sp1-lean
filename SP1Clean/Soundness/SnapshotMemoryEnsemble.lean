@@ -1,7 +1,9 @@
-import SP1Clean.Soundness.OrderedMemoryEnsemble
+module
+
+public import SP1Clean.Soundness.OrderedMemoryEnsemble
 import ToClean.Air.ChannelClosure
 import ToClean.Air.ComponentOutput
-import SP1Clean.Proofs.Chips.OrderedSnapshotProvider
+public import SP1Clean.Proofs.Chips.OrderedSnapshotProvider
 
 /-! # Physical source inventory for an arbitrary local snapshot
 
@@ -11,30 +13,34 @@ locations and the exact Memory ledger; no separate lookup list or witness-select
 is introduced. Complete machine-state binding and source-time admissibility belong to grounding.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.SnapshotMemoryEnsemble
 
 open Circuit Air.Flat SP1Clean.Semantics SP1Clean.Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-def channelName : String := "SP1NativeMemoryInitOrder"
+@[expose] def channelName : String := "SP1NativeMemoryInitOrder"
 
 /-- All 32 source registers authenticate sparse requests through verifier-fixed columns.
 This table is separate from the ordered Memory providers and contributes no Memory records. -/
-def registerMembership (snapshot : MemorySnapshot) : Component (ZMod p) :=
+@[expose] def registerMembership (snapshot : MemorySnapshot) : Component (ZMod p) :=
   snapshot.registerTable.component (SnapshotRegisterProvider.membership_height_lt_uint64 snapshot)
 
 /-- The normalized source intervals authenticate every byte of sparse RAM requests. -/
-def ramMembership (snapshot : MemorySnapshot) : Component (ZMod p) :=
+@[expose] def ramMembership (snapshot : MemorySnapshot) : Component (ZMod p) :=
   (InitialMemoryLookup.membership snapshot.memory (2 ^ 48) "sp1.native.initial_memory").component
       (InitialMemoryLookup.membership_height_lt_uint64 snapshot.memory "sp1.native.initial_memory")
 
 /-- Both fixed membership ledgers are private to this source snapshot. -/
-def membershipChannels (snapshot : MemorySnapshot) : List (RawChannel (ZMod p)) :=
+@[expose] def membershipChannels (snapshot : MemorySnapshot) : List (RawChannel (ZMod p)) :=
   [snapshot.registerTable.channel.toRaw,
    (InitialMemoryLookup.membership snapshot.memory (2 ^ 48) "sp1.native.initial_memory").channel.toRaw]
 
-def registerView (snapshot : MemorySnapshot) :
+@[expose] def registerView (snapshot : MemorySnapshot) :
     TransitionView (OrderedBoundary.channel (p := p) channelName) :=
   OrderedMemoryEnsemble.providerView channelName (by decide)
     (MemoryBoundary.SnapshotSpec snapshot) (SnapshotRegisterProvider.circuit snapshot)
@@ -43,7 +49,7 @@ def registerView (snapshot : MemorySnapshot) :
         OrderedBoundary.channel, channelName, memoryChannel, StaticTable.channel,
         MemorySnapshot.registerTable, StaticTable.ofRows])
 
-def ramView (snapshot : MemorySnapshot) :
+@[expose] def ramView (snapshot : MemorySnapshot) :
     TransitionView (OrderedBoundary.channel (p := p) channelName) :=
   OrderedMemoryEnsemble.providerView channelName (by decide)
     (MemoryBoundary.SnapshotSpec snapshot) (SnapshotRamProvider.circuit snapshot)
@@ -51,26 +57,26 @@ def ramView (snapshot : MemorySnapshot) :
       simp [GeneralFormalCircuit.channels, SnapshotRamProvider.circuit, circuit_norm,
         OrderedBoundary.channel, channelName, memoryChannel, byteChannel])
 
-def terminalView : TransitionView (OrderedBoundary.channel (p := p) channelName) :=
+@[expose] def terminalView : TransitionView (OrderedBoundary.channel (p := p) channelName) :=
   OrderedMemoryEnsemble.terminalView channelName (by decide)
 
 inductive TableId where
   | registers | ram | terminal
 deriving DecidableEq
 
-def viewFor (snapshot : MemorySnapshot) : TableId →
+@[expose] def viewFor (snapshot : MemorySnapshot) : TableId →
     TransitionView (OrderedBoundary.channel (p := p) channelName)
   | .registers => registerView snapshot
   | .ram => ramView snapshot
   | .terminal => terminalView
 
-def recordFor (snapshot : MemorySnapshot) : TableId → Environment (ZMod p) → Option (MemoryMsg (ZMod p))
+@[expose] def recordFor (snapshot : MemorySnapshot) : TableId → Environment (ZMod p) → Option (MemoryMsg (ZMod p))
   | .registers, env => some ((registerView snapshot).component.rowOutput env)
   | .ram, env => some ((ramView snapshot).component.rowOutput env)
   | .terminal, _ => none
 
 /-- All inventory obligations are proved from the actual components and their output decoders. -/
-def inventory (snapshot : MemorySnapshot) :
+@[expose] def inventory (snapshot : MemorySnapshot) :
     OrderedMemoryEnsemble.Inventory channelName (MemoryBoundary.SnapshotSpec (p := p) snapshot) where
   Index := TableId
   tableIds := [.registers, .ram, .terminal]

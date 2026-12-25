@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Operations.HintSnapshotPositions
-import SP1Clean.Soundness.HintSnapshotOrder
+module
+
+public import SP1Clean.Proofs.Operations.HintSnapshotPositions
+public import SP1Clean.Soundness.HintSnapshotOrder
 
 /-! # Recovering outgoing hint bytes from the ordered immutable reads
 
@@ -8,9 +10,13 @@ at each interior position. The first node lookup and every word lookup, includin
 final padded word, therefore identify the exact buffer in the persistent store.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.HostHintSnapshot
 
-open Circuit Air.Flat Semantics Semantics.HintQueue Soundness Soundness.Target
+open Circuit Air.Flat Semantics Semantics.HintQueue
 variable {p : ℕ} [Fact p.Prime]
 
 private theorem first_cursor {R V : Type*} {edge : R → V × V} {start stop : V} {rows : List R}
@@ -35,10 +41,10 @@ private theorem next_cursor {R V : Type*} {edge : R → V × V} {start stop : V}
       by_cases more : i + 1 < rest.length <;> simpa [more] using previous
 
 /-- The incoming and outgoing cursor messages carried by decoded row cells. -/
-def inputEdge (r : Inputs (ZMod p)) : Cursor (ZMod p) × Cursor (ZMod p) := (r.1.before r.2.1, r.1.after r.2.1)
+@[expose] def inputEdge (r : Inputs (ZMod p)) : Cursor (ZMod p) × Cursor (ZMod p) := (r.1.before r.2.1, r.1.after r.2.1)
 
 /-- Exactly the immutable lookups demanded by this row and their shared persistent store. -/
-def BoundReads (store : Store) (r : Inputs (ZMod p)) : Prop :=
+@[expose] def BoundReads (store : Store) (r : Inputs (ZMod p)) : Prop :=
   (r.1.first = 1 → (r.1.node r.2.1).Valid ∧ (r.1.node r.2.1).Binds store) ∧
     (r.1.active = 1 → (r.1.word r.2.1).Binds store)
 
@@ -93,7 +99,7 @@ private theorem buffer_reads [Fact (2 ^ 17 < p)] (store : Store) (start : ℕ) (
   have backHead := congrArg Cursor.head back
   simp only [position, ite_true] at backHead
   have metadata := (auth first (List.getElem_mem positive)).1 (by simp [first, entry 0 positive, shape])
-  have firstRecord : first.1.node links = (⟨links.head, links.tail, bitVecToWord (BitVec.ofNat 64 bytes.length)⟩ : NodeRecord (ZMod p)) := by
+  have firstRecord : first.1.node links = (⟨links.head, links.tail, Word.ofBitVec64 (BitVec.ofNat 64 bytes.length)⟩ : NodeRecord (ZMod p)) := by
     unfold Shape.node
     simp [first, entry 0 positive, shape]
   change links.head = init.head at frontHead

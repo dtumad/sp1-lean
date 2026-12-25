@@ -1,15 +1,18 @@
 # Import boundaries
 
 [`scripts/layering.txt`](../scripts/layering.txt) assigns modules to ordered strata.
-[`scripts/check_layering.sh`](../scripts/check_layering.sh) enforces the map in CI and the
-release audit. Responsibilities and the migration direction are in [architecture](architecture.md).
+[`scripts/check_modules.py`](../scripts/check_modules.py) enforces the map in CI and the
+release audit. Run it with `python3 scripts/check_modules.py`. It reads the Lean header with the
+[same parser](../scripts/ci/validation.py) used for CI selection and the independent default roots.
+Nested comments and multiline imports are supported. An unreadable import stops the check.
+Responsibilities and the migration direction are in [architecture](architecture.md).
 
 ## Enforced rules
 
 1. A module imports from its own stratum or a lower one. Every project module must have a
    mapping; the longest matching path/glob wins.
 2. Pillar namespaces agree with their mapped responsibility, subject to the named exceptions.
-3. `SP1Clean/Core.lean` indexes all handwritten modules in strata 0–6. The separate root-index
+3. `SP1Clean/Core.lean` indexes all handwritten modules in strata 0–6. The root-index
    check verifies complete library coverage and rejects dangling or duplicate imports.
 4. Native core modules cannot reintroduce the retired reverse-extraction dependency.
    Semantic commit contracts and shared column types are native-owned; Rust comparison fixtures
@@ -25,16 +28,19 @@ exceptions are migration work, not a requirement to preserve the current API or 
 |---|---|
 | 0 | To-Upstream additions, independent of SP1 |
 | 1 | Arithmetic and word foundations |
-| 2 | Pure semantic Specs, execution/model vocabulary and native column types |
-| 4 | Semantic contracts and row views |
+| 2 | Arithmetic specifications, execution semantics and shared native column types |
+| 4 | Semantic contracts, row views and instruction steps in Sail |
 | 5 | Readers, operation gadgets and their proofs |
 | 6 | Instruction chips, local proofs and event-to-row builders |
 | 8 | Registration, machine grounding and soundness |
 | 9 | Physical table construction, completeness assembly and the production export facade |
 
-Some directories straddle strata: chip `Bridge`/`Contracts` files depend on machine grounding.
-The map describes those dependencies
-explicitly. Directory cleanup should preserve the ordering while improving the names.
+The [ADD bridge](../SP1Clean/Alignment/Chips/AddChip/Bridge.lean) interprets a row
+satisfying the [ADD specification](../SP1Clean/Semantics/Specs/Chips/Add.lean).
+All 25 instruction bridges live at stratum 4. They can import semantic contracts
+and the Sail step lemmas. The map rules out imports of native readers, gadgets
+and circuit proofs. In the same directory `Grounding` and physical `Contracts`
+belong to stratum 8. They can use the actual circuit and its verified operations.
 
 ## Representation ownership
 

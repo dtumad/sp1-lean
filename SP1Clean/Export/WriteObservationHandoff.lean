@@ -1,25 +1,30 @@
+module
+
+public import ToClean.Air.TableLedgerSlices
 import ToClean.Air.AppendedAuthentication
-import SP1Clean.Export.WriteObservationSources
+public import SP1Clean.Export.WriteObservationSources
 
 /-! # Exact physical handoff ledgers for chronological host-call decoding -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Export.WriteObservationAssembly
 
 open Circuit Air.Flat Semantics Soundness WriteProbe WriteSourceRegistry
 
-private abbrev F := ZMod SP1Prime
-
-variable (image : ProgramImage) (source target : ExecutionSnapshot) (final : HostHintQueue.State F)
+variable (image : ProgramImage) (source target : ExecutionSnapshot) (final : HostHintQueue.State SP1Field)
 
 /-- The eighth handler receives WRITE calls at this physical packet slot. -/
-def packetSlot : TableSlot (preprocessing image source target final).tables WritePacket.component :=
+@[expose] def packetSlot : TableSlot (preprocessing image source target final).tables WritePacket.component :=
   slot image source target final 2
 
 variable {image source target final}
 
 /-- Original host channels outside the three outgoing Memory protocols and the two
 ordinary observation protocols retain their complete ledger, including the public endpoints. -/
-theorem host_boundary_ledger (w : EnsembleWitness (HostObserved.ensemble image source target final)) (ch : RawChannel F)
+theorem host_boundary_ledger (w : EnsembleWitness (HostObserved.ensemble image source target final)) (ch : RawChannel SP1Field)
     (reg : ch ∈ HostLocalCore.registry image source (HintReadWordChip.stateChannel.toRaw ::
       HostFinalMemory.sourceChannels (p := SP1Prime) target.sail.memorySnapshot))
     (apart : ch.name ∉ [(FinalMemoryValue.channel (p := SP1Prime) false).name,(FinalMemoryValue.channel (p := SP1Prime) true).name,
@@ -46,7 +51,7 @@ theorem bank_boundary_ledger (w : EnsembleWitness (HostObserved.ensemble image s
 attribute [local irreducible] base withSources preprocessing
 
 /-- A channel unused by the observer suffix retains its exact original signed ledger. -/
-theorem unchanged_ledger (w : EnsembleWitness (preprocessing image source target final)) (ch : RawChannel F)
+theorem unchanged_ledger (w : EnsembleWitness (preprocessing image source target final)) (ch : RawChannel SP1Field)
     (original : ch ≠ readbackChannel.toRaw)
     (unused : ch.name ∉ (tables source target).flatMap (fun c => c.circuit.channels.map RawChannel.name)) :
     w.interactionsWith ch = (supervisor w).interactionsWith ch := by
@@ -61,81 +66,45 @@ theorem hintCursor_ledger (w : EnsembleWitness (preprocessing image source targe
   unchanged_ledger w _ (fun eq => Bool.noConfusion (congrArg (fun c => c.name == "sp1.native.write_readback") eq))
     (of_decide_eq_true rfl)
 
-private theorem silent {cs : List (Component F)} {ch : RawChannel F}
+private theorem silent {cs : List (Component SP1Field)} {ch : RawChannel SP1Field}
     (absent : ch.name ∉ cs.flatMap (fun c => c.circuit.channels.map RawChannel.name)) :
     ∀ c ∈ cs, ch ∉ c.circuit.channels :=
   fun c member used => absent (List.mem_flatMap.mpr ⟨c, member, List.mem_map_of_mem used⟩)
 
-private theorem flatMap_selected {α β : Type} (xs : List α) (used : α → Bool) (ledger : α → List β)
-    (absent : ∀ x ∈ xs, used x = false → ledger x = []) :
-    xs.flatMap ledger = (xs.filter used).flatMap ledger := by
-  induction xs with
-  | nil => rfl
-  | cons x xs ih =>
-    have tail := ih (fun y member => absent y (List.mem_cons_of_mem x member))
-    cases enabled : used x <;> simp [enabled, tail, absent x List.mem_cons_self]
-
 /-- Physical suffix slots declaring a channel, in installation order. -/
-def selectedSlots (source target : ExecutionSnapshot) (ch : RawChannel F) : List (Fin 19) :=
-  (List.finRange 19).filter fun i => ((tables source target)[i.val].circuit.channels.map RawChannel.name).contains ch.name
+@[expose] def selectedSlots (source target : ExecutionSnapshot) (ch : RawChannel SP1Field) : List (Fin 19) :=
+  Component.declaringSlots (tables source target) rfl ch
 
 /-- Evaluate a generated observer suffix at every declaring slot in registry order.
 The selection preserves repeated and zero-weight row occurrences. -/
-theorem selected_suffix_ledger {source target : ExecutionSnapshot} (xs : List (Table F))
-    (registry : xs.map Table.component = tables source target) (ch : RawChannel F) :
+theorem selected_suffix_ledger {source target : ExecutionSnapshot} (xs : List (Table SP1Field))
+    (registry : xs.map Table.component = tables source target) (ch : RawChannel SP1Field) :
     xs.flatMap (·.interactionsWith ch) = (selectedSlots source target ch).flatMap
       (fun i => (xs[i.val]?.toList).flatMap (·.interactionsWith ch)) := by
+  refine (Table.interactionsWith_declaringSlots xs registry (n := 19) rfl ch).trans ?_
+  apply List.flatMap_congr
+  intro i _
   have size : xs.length = 19 := (List.length_map ..).symm.trans (congrArg List.length registry)
-  let row (i : Fin 19) := xs[i.val]'(size.symm ▸ i.isLt)
-  have rows : (List.finRange 19).map row = xs := by
-    apply List.ext_getElem
-    · rw [List.length_map,List.length_finRange,size]
-    · intro i left right
-      simp only [List.getElem_map,List.getElem_finRange,row,Fin.val_cast]
-  have slots (i : Fin 19) : xs[i.val]? = some (row i) := List.getElem?_eq_getElem (size.symm ▸ i.isLt)
-  have component (i : Fin 19) : (row i).component = (tables source target)[i.val] := by
-    have eq := congrArg (fun cs : List (Component F) => cs[i.val]?) registry
-    simpa only [List.getElem?_map,slots,Option.map_some,List.getElem?_eq_getElem (show i.val < (tables source target).length from i.isLt),Option.some.injEq] using eq
-  calc
-    _ = (List.finRange 19).flatMap (fun i => (row i).interactionsWith ch) := by
-      conv_lhs => rw [← rows]
-      rw [List.flatMap_map]
-    _ = (selectedSlots source target ch).flatMap (fun i => (row i).interactionsWith ch) := by
-      apply flatMap_selected
-      intro i _ missing
-      apply Table.interactionsWith_nil_of_channel_not_mem
-      rw [component]
-      intro present
-      exact Bool.noConfusion ((List.contains_iff_mem.mpr (List.mem_map_of_mem (f := RawChannel.name) present)).symm.trans missing)
-    _ = _ := by simp only [slots,Option.toList_some,List.flatMap_singleton]
+  rw [List.getElem?_eq_getElem (size.symm ▸ i.isLt)]
+  simp only [Option.toList_some, List.flatMap_singleton]
 
 /-- The complete original supervisor ledger followed by all participating physical suffix tables. -/
-theorem selected_ledger (w : EnsembleWitness (preprocessing image source target final)) (ch : RawChannel F)
+theorem selected_ledger (w : EnsembleWitness (preprocessing image source target final)) (ch : RawChannel SP1Field)
     (distinct : ch ≠ readbackChannel.toRaw) :
     w.interactionsWith ch = (supervisor w).interactionsWith ch ++
       (selectedSlots source target ch).flatMap (fun i => ((slot image source target final i).table w).interactionsWith ch) := by
   let install := appended image source target final
-  let physical := fun i => (slot image source target final i).table w
-  have size := congrArg List.length (install.suffix_components w)
-  rw [List.length_map] at size
-  have rows : w.tables.drop (withSources image source target final).tables.length = (List.finRange 19).map physical := by
-    apply List.ext_getElem
-    · rw [size, List.length_map, List.length_finRange]; rfl
-    · intro i hi hj
-      simp only [List.getElem_drop, List.getElem_map, List.getElem_finRange]
-      rfl
-  rw [install.ledger, rows, List.flatMap_map]
+  rw [install.ledger, selected_suffix_ledger _ (install.suffix_components w) ch]
   apply congrArg₂ List.append (project_ledger _ ch distinct).symm
-  apply flatMap_selected
-  intro i _ missing
-  apply Table.interactionsWith_nil_of_channel_not_mem
-  rw [(slot image source target final i).table_component w]
-  intro present
-  exact Bool.noConfusion ((List.contains_iff_mem.mpr (List.mem_map_of_mem (f := RawChannel.name) present)).symm.trans missing)
+  apply List.flatMap_congr
+  intro i _
+  have found : w.tables[(withSources image source target final).tables.length + i.val]? =
+      some ((slot image source target final i).table w) := (slot image source target final i).table_lookup w
+  rw [List.getElem?_drop, found, Option.toList_some, List.flatMap_singleton]
 
 /-- A fresh protocol is funded entirely inside its own declared physical suffix slots.
 The equality includes disabled interactions, repeated messages and both directions. -/
-theorem fresh_slots_ledger (w : EnsembleWitness (preprocessing image source target final)) (ch : RawChannel F)
+theorem fresh_slots_ledger (w : EnsembleWitness (preprocessing image source target final)) (ch : RawChannel SP1Field)
     (registered : ch ∈ channels) (distinct : ch ≠ readbackChannel.toRaw) :
     w.interactionsWith ch = (selectedSlots source target ch).flatMap
       (fun i => ((slot image source target final i).table w).interactionsWith ch) := by

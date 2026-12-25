@@ -1,7 +1,10 @@
-import SP1Clean.FormalModel.Contracts.CoreSyscall
+module
+
+public import SP1Clean.FormalModel.Contracts.CoreSyscall
 import ToClean.Circuit.SubcircuitProjection
-import Clean.Gadgets.Equality
+public import Clean.Gadgets.Equality
 import Clean.Utils.Tactics
+import Mathlib.Tactic.IntervalCases
 
 /-! # Canonical native syscall words without a lookup
 
@@ -10,6 +13,10 @@ constraint at degree at most three, and active rows must have zero upper limbs. 
 leaves padding unconstrained. Clean supplies witness generation and Rust lowering directly;
 there is no fixed provider or channel assumption at this boundary.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.SyscallCodeGuard
 
@@ -27,11 +34,11 @@ private theorem canonical_iff (word : Word (ZMod p)) :
     ext i hi
     interval_cases i <;> rfl
   rw [eta]
-  simp [SyscallKind.all, SyscallKind.encode, SyscallKind.code, Soundness.Target.bitVecToWord,
+  simp [SyscallKind.all, SyscallKind.encode, SyscallKind.code, Word.ofBitVec64_eq_limbs,
     Array.mk.injEq]
   tauto
 
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertZero (input.is_real * (input.is_real - 1))
   let x := input.code[0]
   let p2 <== x * (x - 2)
@@ -83,7 +90,7 @@ theorem completeness : FormalAssertion.Completeness (ZMod p) main (fun _ => True
     simp only [one, sub_self, mul_zero, one_mul, mul_eq_zero, sub_eq_zero]
     tauto
 
-def circuit : FormalAssertion (ZMod p) Inputs :=
+@[expose] def circuit : FormalAssertion (ZMod p) Inputs :=
   { main, elaborated, Assumptions := fun _ => True, Spec, soundness, completeness }
 
 end SP1Clean.SyscallCodeGuard

@@ -16,7 +16,7 @@ Unused endpoints, including stopped identities, have no active-window or fetch o
 @[expose] public section
 
 namespace SP1Clean.Semantics
-open Machine Soundness.Target LeanRV64D Semantics
+open Machine LeanRV64D Semantics
 
 /-- A decoded native memory instruction uses a width-aligned span wholly inside guest memory. -/
 def instructionMemoryEncoded (register : BitVec 5 → Option (BitVec 64)) : instruction → Prop

@@ -1,6 +1,8 @@
-import SP1Clean.Soundness.CoreMemoryBalance
-import SP1Clean.Soundness.LocalCoreFinalBoundary
-import SP1Clean.Soundness.LocalCoreSourceGrounding
+module
+
+public import SP1Clean.Soundness.CoreMemoryBalance
+public import SP1Clean.Soundness.LocalCoreFinalBoundary
+public import SP1Clean.Soundness.LocalCoreSourceGrounding
 
 /-! # Actual Memory balance of a local shard with a complete source
 
@@ -11,6 +13,10 @@ per-location equation with unique authenticated boundary records. No Memory guar
 execution-order premise is used to establish this equation.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.LocalCore
 
 open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics
@@ -18,10 +24,8 @@ open TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
-
 /-- The unchanged physical Memory ledger after the two three-table inventories. -/
-noncomputable def memoryInterior {image : ProgramImage} {source : ExecutionSnapshot}
+@[expose] noncomputable def memoryInterior {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (ensemble (p := p) image source)) : List (TypedInteraction (memoryChannel (p := p))) :=
   (witness.tables.drop 6).flatMap (typedTableInteractionsWith · memoryChannel)
 
@@ -138,7 +142,7 @@ theorem memory_records_perm {image : ProgramImage} {source : ExecutionSnapshot}
   exact balanced _ (by simp [ensemble, baseEnsemble, PublicVerifier.install, sp1Ensemble_channels])
 
 /-- The unique final record at each finalized location, without assuming its value is current. -/
-noncomputable def memoryFinalFrontier {image : ProgramImage} {source : ExecutionSnapshot}
+@[expose] noncomputable def memoryFinalFrontier {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (ensemble (p := p) image source)) (loc : MemLoc) : Option (MemoryMsg (ZMod p)) :=
   ((FinalMemoryEnsemble.records (finalWitness witness)).filter
     (fun message => decide (MemoryMsg.locOf message = loc))).head?

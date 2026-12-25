@@ -24,12 +24,10 @@ variable {p : ℕ}
 
 /-! ## `256` as a field constant (`ZMod p`, `Fact (2 ^ 17 < p)`) -/
 
-@[simp] lemma val_256_zmod_p [NeZero p] [Fact (2 ^ 17 < p)] :
-    (256 : ZMod p).val = 256 := by
-  have : (131072 : ℕ) < p := by have := Fact.out (p := 2 ^ 17 < p); omega
-  exact ZMod.val_natCast_of_lt (show (256 : ℕ) < p by omega)
+@[simp] lemma val_256_zmod_p [Fact (2 ^ 17 < p)] : (256 : ZMod p).val = 256 :=
+  ZMod.val_natCast_of_lt (lt_of_limb_bound (k := 256) (by decide))
 
-lemma val_256_ne_zero [NeZero p] [Fact (2 ^ 17 < p)] : (256 : ZMod p) ≠ 0 := by
+lemma val_256_ne_zero [Fact (2 ^ 17 < p)] : (256 : ZMod p) ≠ 0 := by
   simp [← ZMod.val_eq_zero, val_256_zmod_p]
 
 /-! ## The byte operation (AND=0, OR=1, XOR=2) -/
@@ -177,7 +175,7 @@ lemma toBitVec64_asm8 [NeZero p] (w : Word (ZMod p)) (b0 b1 b2 b3 b4 b5 b6 b7 : 
   ring
 
 /-- Value of a byte-pair limb: `(lo + hi·256).val = lo.val + hi.val·256` for bytes. -/
-lemma val_lo_add_hi [NeZero p] [Fact (2 ^ 17 < p)] {lo hi : ZMod p}
+lemma val_lo_add_hi [Fact (2 ^ 17 < p)] {lo hi : ZMod p}
     (hlo : lo.val < 256) (hhi : hi.val < 256) :
     (lo + hi * 256).val = lo.val + hi.val * 256 := by
   have hp : 2 ^ 17 < p := Fact.out

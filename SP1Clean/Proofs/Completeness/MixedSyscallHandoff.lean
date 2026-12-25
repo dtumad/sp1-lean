@@ -1,24 +1,27 @@
-import SP1Clean.Proofs.Completeness.MixedSyscallCoordinates
-import SP1Clean.Proofs.Chips.HostControlPopulate
+module
+
+public import SP1Clean.Proofs.Completeness.MixedSyscallCoordinates
+public import SP1Clean.Proofs.Chips.HostControlPopulate
 
 /-! # The released instruction-to-host message of every populated ECALL -/
 
+public section
+
 namespace SP1Clean.TraceGen
-open Circuit Machine Semantics Soundness.Target
+open Machine Semantics
 
 variable {p : Nat} [Fact p.Prime] [Fact (2^25 < p)]
 
 private theorem encodeWord (value : BitVec 64) :
-    wordOfNat (p := p) value.toNat = bitVecToWord value := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-  apply Word.eq_of_toBitVec64_eq (wordOfNat_isU64 _) (isU64_bitVecToWord _)
-  rw [toBitVec64_wordOfNat, toBitVec64_bitVecToWord, BitVec.ofNat_toNat]
+    Word.ofNat (p := p) value.toNat = Word.ofBitVec64 value := by
+  apply Word.eq_of_toBitVec64_eq (Word.isU64_ofNat _) (Word.isU64_ofBitVec64 _)
+  rw [Word.toBitVec64_ofNat, Word.toBitVec64_ofBitVec64, BitVec.ofNat_toNat]
   rfl
 
 /-- Time, full code, register inputs and x5 result taken directly from a mixed tape event. -/
-def eventHostMessage (call : CoreSyscallEvent) : HostCallChip.Message (ZMod p) :=
-  ⟨(call.clock / 2^24 : Nat), (call.clock % 2^24 : Nat), bitVecToWord call.rawCode,
-    bitVecToWord call.arg1, bitVecToWord call.arg2, bitVecToWord call.result⟩
+@[expose] def eventHostMessage (call : CoreSyscallEvent) : HostCallChip.Message (ZMod p) :=
+  ⟨(call.clock / 2^24 : Nat), (call.clock % 2^24 : Nat), Word.ofBitVec64 call.rawCode,
+    Word.ofBitVec64 call.arg1, Word.ofBitVec64 call.arg2, Word.ofBitVec64 call.result⟩
 
 /-- Reading the full host handoff from any populated instruction yields its exact tape payload,
 independently of the predecessor timestamps in its register columns. -/

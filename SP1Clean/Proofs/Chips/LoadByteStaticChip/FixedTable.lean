@@ -1,11 +1,17 @@
-import SP1Clean.Native.Chips.LoadByteStaticChip.Defs
-import ToClean.Air.FiniteLookup
+module
+
+public import Clean.Gadgets.ByteLookup
+public import ToClean.Air.FiniteLookup
 
 /-! # Authentication of the upstream fixed byte table
 
 These lemmas realize the existing `Gadgets.ByteTable`; no new table predicate is introduced.
 Its finite contents and membership are independent of prover-supplied table data.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.LoadByteStaticChip
 
@@ -20,7 +26,7 @@ theorem fixedByte_contains_iff (data : Array (ZMod p)) (value : ZMod p) :
     Gadgets.ByteTable.implied_by_completeness data value⟩
 
 /-- The fixed lookup is authenticated by its complete, existing 256-element enumeration. -/
-def fixedByteLookup : Air.Flat.FiniteLookup (ZMod p) where
+@[expose] def fixedByteLookup : Air.Flat.FiniteLookup (ZMod p) where
   table := (Gadgets.ByteTable (p := p)).toRaw
   rows := List.ofFn (fun i : Fin 256 => #v[Gadgets.fromByte (p := p) i])
   realizes := by

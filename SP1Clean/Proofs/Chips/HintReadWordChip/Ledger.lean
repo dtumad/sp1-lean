@@ -1,7 +1,10 @@
-import SP1Clean.Proofs.Chips.HintReadWordChip.Formal
+module
+
+public import SP1Clean.Proofs.Chips.HintReadWordChip.Formal
 import SP1Clean.Proofs.Chips.HostRamAccessChip.Ledger
 import SP1Clean.Proofs.Operations.HintReadStepLedger
-import Clean.Air.Balance
+public import Clean.Air.Balance
+import ToClean.Circuit.InteractionRecovery
 
 /-! # Physical hint word ledgers
 
@@ -11,6 +14,10 @@ The internal access-coordination pair cancels for every environment.
 The coverage proof consumes these equations for actual circuit operations.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.HintReadWordChip
 
 open Circuit Channels
@@ -18,12 +25,10 @@ open scoped Classical
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 private theorem ram_main : (HostRamAccessChip.circuit (p := p)).main = HostRamAccessChip.main := rfl
 private theorem step_main (last : Bool) : (HintReadStep.circuit (p := p) last).main = HintReadStep.main last := rfl
 
-theorem main_state_interactions (last : Bool) (input : Var Inputs (ZMod p)) (offset : ℕ) :
+private theorem main_state_interactions (last : Bool) (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((main last input).operations offset).interactionsWith stateChannel.toRaw =
       [(stateChannel.pulled input.previous).toRaw, (stateChannel.pushed input.next).toRaw] := by
   have ram (n : ℕ) := InteractionRecovery.interactionsWith_main_eq_nil
@@ -41,7 +46,7 @@ theorem main_state_interactions (last : Bool) (input : Var Inputs (ZMod p)) (off
     WritePermissionProvider.channel, Circuit.forEach.operations_eq,
     List.ofFn_succ, List.ofFn_zero]
 
-theorem main_word_interactions (last : Bool) (input : Var Inputs (ZMod p)) (offset : ℕ) :
+private theorem main_word_interactions (last : Bool) (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((main last input).operations offset).interactionsWith HostHintQueue.wordChannel.toRaw =
       [(HostHintQueue.wordChannel.pulled (input.step last).word).toRaw] := by
   have ram (n : ℕ) := InteractionRecovery.interactionsWith_main_eq_nil
@@ -59,7 +64,7 @@ theorem main_word_interactions (last : Bool) (input : Var Inputs (ZMod p)) (offs
     WritePermissionProvider.channel, Circuit.forEach.operations_eq,
     List.ofFn_succ, List.ofFn_zero]
 
-theorem main_memory_interactions (last : Bool) (input : Var Inputs (ZMod p)) (offset : ℕ) :
+private theorem main_memory_interactions (last : Bool) (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((main last input).operations offset).interactionsWith memoryChannel.toRaw =
       [(memoryChannel.pulled input.ram.prior).toRaw, (memoryChannel.pushed input.ram.pushed).toRaw] := by
   have ram := HostRamAccessChip.main_memory_interactions (p := p)
@@ -73,7 +78,7 @@ theorem main_memory_interactions (last : Bool) (input : Var Inputs (ZMod p)) (of
     WritePermissionProvider.channel, memoryChannel, Circuit.forEach.operations_eq,
     List.ofFn_succ, List.ofFn_zero]
 
-theorem main_access_interactions (last : Bool) (input : Var Inputs (ZMod p)) (offset : ℕ) :
+private theorem main_access_interactions (last : Bool) (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((main last input).operations offset).interactionsWith HostRamAccessChip.channel.toRaw =
       [(HostRamAccessChip.channel.pushed input.ram.message).toRaw,
        (HostRamAccessChip.channel.pulled input.ram.message).toRaw] := by
@@ -88,7 +93,7 @@ theorem main_access_interactions (last : Bool) (input : Var Inputs (ZMod p)) (of
     WritePermissionProvider.channel, Circuit.forEach.operations_eq,
     List.ofFn_succ, List.ofFn_zero]
 
-theorem main_permission_interactions (last : Bool) (input : Var Inputs (ZMod p)) (offset : ℕ) :
+private theorem main_permission_interactions (last : Bool) (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((main last input).operations offset).interactionsWith WritePermissionProvider.channel.toRaw =
       List.ofFn (fun index : Fin 8 =>
         (WritePermissionProvider.channel.pulled (Address.offset input.address (.const (index.val : ZMod p)))).toRaw) := by
@@ -107,14 +112,14 @@ theorem main_permission_interactions (last : Bool) (input : Var Inputs (ZMod p))
     WritePermissionProvider.channel, Circuit.forEach.operations_eq,
     List.ofFn_succ, List.ofFn_zero]
 
-theorem state_values (last : Bool) (input : Var Inputs (ZMod p)) (offset : ℕ) (env : Environment (ZMod p)) :
+private theorem state_values (last : Bool) (input : Var Inputs (ZMod p)) (offset : ℕ) (env : Environment (ZMod p)) :
     ((main last input).operations offset).interactionValuesWith stateChannel.toRaw env =
       [stateChannel.pulledValue (Eval.eval env input.previous),
        stateChannel.pushedValue (Eval.eval env input.next)] := by
   simp only [Operations.interactionValuesWith, main_state_interactions,
     List.map_cons, List.map_nil, Channel.eval_pulled, Channel.eval_pushed]
 
-theorem word_values (last : Bool) (input : Var Inputs (ZMod p)) (offset : ℕ) (env : Environment (ZMod p)) :
+private theorem word_values (last : Bool) (input : Var Inputs (ZMod p)) (offset : ℕ) (env : Environment (ZMod p)) :
     ((main last input).operations offset).interactionValuesWith HostHintQueue.wordChannel.toRaw env =
       [HostHintQueue.wordChannel.pulledValue (Eval.eval env (input.step last).word)] := by
   simp only [Operations.interactionValuesWith, main_word_interactions,
@@ -127,7 +132,7 @@ theorem memory_values (last : Bool) (input : Var Inputs (ZMod p)) (offset : ℕ)
   simp only [Operations.interactionValuesWith, main_memory_interactions,
     List.map_cons, List.map_nil, Channel.eval_pulled, Channel.eval_pushed]
 
-theorem access_values (last : Bool) (input : Var Inputs (ZMod p)) (offset : ℕ) (env : Environment (ZMod p)) :
+private theorem access_values (last : Bool) (input : Var Inputs (ZMod p)) (offset : ℕ) (env : Environment (ZMod p)) :
     ((main last input).operations offset).interactionValuesWith HostRamAccessChip.channel.toRaw env =
       [HostRamAccessChip.channel.pushedValue (Eval.eval env input.ram.message),
        HostRamAccessChip.channel.pulledValue (Eval.eval env input.ram.message)] := by

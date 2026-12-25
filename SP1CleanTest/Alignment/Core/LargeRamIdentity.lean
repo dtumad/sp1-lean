@@ -1,6 +1,8 @@
-import SP1Clean.FormalModel.ShardRelease
-import SP1Clean.Math.SP1Field
-import SP1Clean.Semantics.Memory.MemoryIntervals
+module
+
+public import SP1Clean.FormalModel.ShardRelease
+public import SP1Clean.Math.SP1Field
+public import SP1Clean.Semantics.Memory.MemoryIntervals
 
 /-! # Native release identities with large finite RAM boundaries
 
@@ -9,8 +11,10 @@ regions in the same valid release profile give different numbers of neighboring 
 All bounds are proved on finite ranges without evaluating the large memories.
 -/
 
+public section
+
 namespace SP1CleanTest.FixedRamCapacity
-open SP1Clean SP1Clean.Semantics SP1Clean.FormalModel.Shard SP1Clean.Soundness.Target
+open SP1Clean SP1Clean.Semantics SP1Clean.FormalModel.Shard
 open LeanRV64D
 
 private def image : ProgramImage := ⟨[(65536, 0x23232323)], 65536, []⟩

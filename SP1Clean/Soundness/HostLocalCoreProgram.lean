@@ -1,6 +1,8 @@
-import SP1Clean.Soundness.HostLocalCore
+module
+
+public import SP1Clean.Soundness.HostLocalCore
 import SP1Clean.Soundness.LocalCoreProgram
-import SP1Clean.Soundness.SyscallGrounding
+public import SP1Clean.Soundness.SyscallGrounding
 import SP1Clean.Soundness.CoreTouches
 import SP1Clean.Soundness.SyscallInputs
 
@@ -12,14 +14,15 @@ ECALL operand indices. At a grounded prefix, the three register touches then rea
 code and arguments emitted by that physical wrapper. Memory balance remains in the extended AIR.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.HostLocalCore
 
 open Circuit Air.Flat Channels Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-
-local instance programLt24 : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance programLt17 : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 variable {image : ProgramImage} {source : ExecutionSnapshot}
   {auxiliary : List (Component (ZMod p))} {channels : List (RawChannel (ZMod p))}
@@ -35,7 +38,7 @@ theorem program_pull_committed (valid : image.Valid)
     (message : ProgramMsg (ZMod p)) (interaction : Interaction (ZMod p))
     (member : interaction ∈ witness.interactionsWith programChannel.toRaw)
     (active : interaction.Pull) (payload : interaction.msg = (toElements message).toArray) :
-    Target.committedInROM (image.toGuestProgram valid) (rowOfMsg message) := by
+    Semantics.committedInROM (image.toGuestProgram valid) (rowOfMsg message) := by
   apply LocalCore.program_pull_committed_of_balance valid (localWitness witness)
     (localWitness_constraints witness constraints) ?_
     message interaction ?_ active payload
@@ -67,7 +70,7 @@ theorem hostCall_program_committed (valid : image.Valid)
     (silent : ∀ component ∈ auxiliary, programChannel.toRaw ∉ component.circuit.channels)
     (constraints : witness.Constraints) (balanced : witness.BalancedChannel programChannel.toRaw)
     (env : Environment (ZMod p)) (member : env ∈ HostCallLedger.activeRows (hostCallTable witness) witness.data) :
-    Target.committedInROM (image.toGuestProgram valid)
+    Semantics.committedInROM (image.toGuestProgram valid)
       (rowOfMsg (SyscallInstrsChip.programMessage (HostCallLedger.input env))) := by
   have real := HostCallLedger.activeRows_is_real _ _ _ member
   obtain ⟨mapped, _⟩ := List.mem_filter.mp member

@@ -1,8 +1,10 @@
-import SP1Clean.Proofs.Completeness.HintReadTables
-import SP1Clean.Proofs.Completeness.HintSnapshotTables
+module
+
+public import SP1Clean.Proofs.Completeness.HintReadTables
+public import SP1Clean.Proofs.Completeness.HintSnapshotTables
 import SP1Clean.Proofs.Completeness.HintQueueSnapshot
-import SP1Clean.Proofs.Chips.HostHintLengthChip.Populate
-import SP1Clean.Proofs.Chips.HostHintReadChip.Populate
+public import SP1Clean.Proofs.Chips.HostHintLengthChip.Populate
+public import SP1Clean.Proofs.Chips.HostHintReadChip.Populate
 
 /-! # Immutable queue readers throughout one admitted execution
 
@@ -11,27 +13,29 @@ and its terminal padded word, followed by every transfer word before popping it.
 of every surviving node. Queries retain both their full typed payload and their occurrence order.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.HintQueueReaders
-open Semantics HintQueue Machine FormalModel.Shard Soundness.Target
-private abbrev F := ZMod SP1Prime
+open Semantics HintQueue Machine FormalModel.Shard
 
 /-- Node metadata and aligned hint-word requests, including repeats. -/
 structure Demand where
   /-- Nonempty head observations and outgoing snapshot nodes. -/
-  nodes : List (NodeRecord F)
+  nodes : List (NodeRecord SP1Field)
   /-- Every observed padded word, including the extra terminal word of an aligned or empty node. -/
-  words : List (WordRecord F)
+  words : List (WordRecord SP1Field)
 
 /-- Every demanded field word is canonical and remains readable in the common immutable store. -/
-def Demand.Binds (q : Demand) (store : Store) : Prop :=
+@[expose] def Demand.Binds (q : Demand) (store : Store) : Prop :=
   (∀ r ∈ q.nodes, r.Valid ∧ r.Binds store) ∧ (∀ r ∈ q.words, r.Valid ∧ r.Binds store)
 
-private def one (pointer : Nat) (node : Node) (words : Bool) : Demand :=
+/-- Demand for one live node. Only HINT_READ also requests its padded words. -/
+def one (pointer : Nat) (node : Node) (words : Bool) : Demand :=
   ⟨[NodeRecord.encode pointer node],if words then
     WordRecord.encode pointer node.bytes (node.bytes.length / 8) :: (List.range (wordCount node.bytes)).map (WordRecord.encode pointer node.bytes) else []⟩
 
 /-- Immutable input messages at one genuine tape cut, using the actual persistent head before the call. -/
-def atCursor (cursor : Store × Nat) : ExecutionEvent → Demand
+@[expose] def atCursor (cursor : Store × Nat) : ExecutionEvent → Demand
   | .ordinary => ⟨[],[]⟩
   | .syscall call =>
     if call.rawCode = SyscallKind.hintLength.code ∨ call.rawCode = SyscallKind.hintRead.code then
@@ -74,17 +78,17 @@ theorem read_demand (cursor : Store × Nat) (call : CoreSyscallEvent) (code : ca
       HostRamAccessChip.populate,WordRecord.encode]
 
 /-- Look up the current queue after exactly the given prefix of mixed execution. -/
-noncomputable def at? (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent) (i : Nat) : Option Demand := do
+@[expose] noncomputable def at? (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent) (i : Nat) : Option Demand := do
   let e ← events[i]?
   let cursor ← storeAfter? (policy SP1Prime image) image.program source.realize (events.take i) (ofList source.host.io.hints)
   pure (atCursor cursor e)
 
 /-- Replay every original guest cut in order when counting readers. -/
-noncomputable def history (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent) : List Demand :=
+@[expose] noncomputable def history (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent) : List Demand :=
   (List.finRange events.length).filterMap (fun i => at? image source events i.val)
 
 /-- Concatenate the chronological calls and the endpoint without deduplicating payloads. -/
-def collect (events : List Demand) (outgoing : Demand) : Demand :=
+@[expose] def collect (events : List Demand) (outgoing : Demand) : Demand :=
   ⟨events.flatMap Demand.nodes ++ outgoing.nodes, events.flatMap Demand.words ++ outgoing.words⟩
 
 private theorem empty_binds (store : Store) : (Demand.mk [] []).Binds store := by simp [Demand.Binds]
@@ -138,7 +142,7 @@ theorem history_binds {image : ProgramImage} {source target : ExecutionSnapshot}
   exact Option.some.inj (found.symm.trans got) ▸ verified
 
 /-- The outgoing walk consumes the exact records selected by its occupied fixed shapes. -/
-def snapshot (store : Store) (head : Nat) (hints : List Bytes) : Demand :=
+@[expose] def snapshot (store : Store) (head : Nat) (hints : List Bytes) : Demand :=
   let rows := HostHintSnapshot.liveInputs (p := SP1Prime) store 0 head hints
   ⟨rows.filterMap (fun r => if r.1.first = 1 then some (r.1.node r.2.1) else none), rows.map (fun r => r.1.word r.2.1)⟩
 

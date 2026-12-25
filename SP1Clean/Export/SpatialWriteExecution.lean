@@ -1,5 +1,7 @@
-import SP1Clean.Export.SpatialWriteTape
-import SP1Clean.Export.NativeWriteHookReplay
+module
+
+public import SP1Clean.Export.SpatialWriteTape
+public import SP1Clean.Export.NativeWriteHookReplay
 
 /-! # Host interpreter WRITE steps on the spatial CPU walk
 
@@ -8,8 +10,10 @@ traffic. At every reached WRITE position, the same realized memory used by the t
 serves the Sail x12 and RAM reads and the host interpreter performs its released effect.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
-open Circuit Air.Flat Semantics Semantics.HintQueue Soundness HostHintReadCPU WriteObservationAssembly
+open Clean.Air.Flat Semantics Semantics.HintQueue Soundness HostHintReadCPU WriteObservationAssembly
 
 variable (ctx : InstalledAssembly.Context)
 

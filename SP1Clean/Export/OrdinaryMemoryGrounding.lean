@@ -1,5 +1,7 @@
+module
+
 import SP1Clean.Export.OrdinaryMemoryTransfers
-import SP1Clean.Proofs.Completeness.GeneratedInstructionEffect
+public import SP1Clean.Proofs.Completeness.GeneratedInstructionEffect
 import SP1Clean.Semantics.Transition.OrdinaryAccessValues
 
 /-! # The genuine instruction row recovers the Sail successor
@@ -9,12 +11,12 @@ registered chip. The complete native address encoding and the sequential executi
 its access plan therefore supply the incoming register and byte-addressed RAM contents.
 -/
 
+public section
+
 namespace SP1Clean.Export.OrdinaryMemoryTransfers
 
-open Circuit Air.Flat Channels Semantics Soundness Soundness.Target Machine TraceGen FormalModel.Shard
+open Clean.Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
 open TraceGen.OrdinaryMemory
-private abbrev F := ZMod SP1Prime
-private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)
 
 /-- Encoding a legal tagged register or aligned RAM cell as a Memory message decodes back
 to its original location. This includes RAM above the first 32 address slots. -/
@@ -51,9 +53,9 @@ theorem pulls_source {program : GuestProgram} {located : LocatedTransition} {vie
     (canonical : ∀ t ∈ result.stamped, t.touch.loc.CanonicalAddress)
     (valid : result.routed.id.Valid result.routed.event)
     (runs : result.plan.RunsFrom (locContent located.source) (locContent located.transition.target))
-    (data evaluation : ProverData F) (hint : ProverHint F) :
+    (data evaluation : ProverData SP1Field) (hint : ProverHint SP1Field) :
     let id := result.routed.id
-    let cells := (installed id).buildRow (InstalledInstructionTables.activeInput id result.routed.event) data hint
+    let cells := (installedInstruction id).buildRow (InstalledInstructionTables.activeInput id result.routed.event) data hint
     let row : DecodedInstructionRow SP1Prime := ⟨supportedChipFor id, cells⟩
     MemoryPullsBound (row.ordinaryRowFacts evaluation) located.source := by
   intro id cells row pair member
@@ -64,8 +66,8 @@ theorem pulls_source {program : GuestProgram} {located : LocatedTransition} {vie
   have member : t.touch ∈ result.plan := (compileInstructionEvent?_stamped_touches made) ▸ List.mem_map_of_mem used
   have source := (runs.ordinary_words (instructionAccessPlan_wellFormed plan) member).1
   change locContent located.source (MemoryMsg.locOf (operandPredecessor t).toMemoryMsg) =
-    some (Word.toBitVec64 (wordOfNat t.touch.pulled.toNat : Word F))
-  rw [entry_location _ t.touch.loc rfl (canonical _ used), toBitVec64_wordOfNat, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+    some (Word.toBitVec64 (Word.ofNat t.touch.pulled.toNat : Word SP1Field))
+  rw [entry_location _ t.touch.loc rfl (canonical _ used), Word.toBitVec64_ofNat, BitVec.ofNat_toNat, BitVec.setWidth_eq]
   exact source
 
 end SP1Clean.Export.OrdinaryMemoryTransfers

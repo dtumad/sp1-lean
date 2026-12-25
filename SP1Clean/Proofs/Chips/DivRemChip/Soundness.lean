@@ -1,5 +1,9 @@
+module
+
+import SP1ToMathlib.BitVec
+import SP1Clean.Math.Gate
 import SP1Clean.Proofs.Chips.DivRemChip.Math
-import SP1Clean.Math.Word
+public import SP1Clean.Math.Word
 
 /-! # `DivRemChip` — soundness bridge lemmas
 
@@ -7,20 +11,15 @@ Carry-chain → ℕ/Int reassembly lemmas bridging the chip's composed sub-circu
 to the pure-arithmetic consumers in `Math.lean`. Kept separate so each bridge lemma is independently
 checkable and `Formal.lean` reads as a thin assembly. -/
 
+public section
+
 namespace SP1Clean.DivRemChip
 
 open SP1Clean
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-local instance neZeroP_soundness : NeZero p := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
-
-/-- A boolean field element has `val ≤ 1`. A file-local copy of `SP1Clean.bool_val_le`: importing
-`Math/Gate.lean` for it would drag that module's blanket `Mathlib.Tactic` import into this
-(DivRem-class, import-cost-sensitive) module's closure. -/
-private lemma bool_val_le_aux {x : ZMod p} (h : x = 0 ∨ x = 1) : x.val ≤ 1 := by
-  have : Fact (1 < p) := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
-  rcases h with h | h <;> simp [h, ZMod.val_one]
+attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 /-- **Unsigned carry-chain reassembly.** The chip pins `c·quotient + remainder = b` through an
 eight-limb base-`2^16` carry chain. On the unsigned, non-overflow branch the high four limbs carry no
@@ -76,14 +75,14 @@ lemma euclid_identity_unsigned
   have H7 := limb_lift ctq[7] 0 0 carry[6] carry[7] hv7 (by simp) (by simp) hc6 hc7
     (by rw [add_zero, zero_add]; exact hh7)
   simp only [ZMod.val_zero] at L0 H4 H5 H6 H7
-  have C0 : (carry[0]).val ≤ 1 := bool_val_le_aux hc0
-  have C1 : (carry[1]).val ≤ 1 := bool_val_le_aux hc1
-  have C2 : (carry[2]).val ≤ 1 := bool_val_le_aux hc2
-  have C3 : (carry[3]).val ≤ 1 := bool_val_le_aux hc3
-  have C4 : (carry[4]).val ≤ 1 := bool_val_le_aux hc4
-  have C5 : (carry[5]).val ≤ 1 := bool_val_le_aux hc5
-  have C6 : (carry[6]).val ≤ 1 := bool_val_le_aux hc6
-  have C7 : (carry[7]).val ≤ 1 := bool_val_le_aux hc7
+  have C0 : (carry[0]).val ≤ 1 := bool_val_le hc0
+  have C1 : (carry[1]).val ≤ 1 := bool_val_le hc1
+  have C2 : (carry[2]).val ≤ 1 := bool_val_le hc2
+  have C3 : (carry[3]).val ≤ 1 := bool_val_le hc3
+  have C4 : (carry[4]).val ≤ 1 := bool_val_le hc4
+  have C5 : (carry[5]).val ≤ 1 := bool_val_le hc5
+  have C6 : (carry[6]).val ≤ 1 := bool_val_le hc6
+  have C7 : (carry[7]).val ≤ 1 := bool_val_le hc7
   -- the product is bounded by `(2^64-1)^2`, ruling out the top carry.
   have hpb : cn * qn ≤ (2 ^ 64 - 1) * (2 ^ 64 - 1) := Nat.mul_le_mul (by omega) (by omega)
   rw [Word.toNat_def, Word.toNat_def]
@@ -163,33 +162,6 @@ lemma hid_of_carry_chain
     l0 l1 l2 l3 g0 g1 g2 g3 hrU hbU hc0 hc1 hc2 hc3 hc4 hc5 hc6 hc7
     hl0 hl1 hl2 hl3 hh4 hh5 hh6 hh7 hprod (toNat_lt_2_64 hqU) (toNat_lt_2_64 hcU)
 
-/-- **One-hot flag sum.** The eight boolean variant flags summing to `1` in `ZMod p` means their `.val`s
-sum to `1` over `ℕ` (no wraparound, since `8 < p`). Combined with a known active flag (`.val = 1`) this
-forces every other flag to `0` — the lever that collapses the cross-variant terms in soundness. -/
-lemma flags_val_sum {f0 f1 f2 f3 f4 f5 f6 f7 : ZMod p}
-    (b0 : f0 = 0 ∨ f0 = 1) (b1 : f1 = 0 ∨ f1 = 1) (b2 : f2 = 0 ∨ f2 = 1) (b3 : f3 = 0 ∨ f3 = 1)
-    (b4 : f4 = 0 ∨ f4 = 1) (b5 : f5 = 0 ∨ f5 = 1) (b6 : f6 = 0 ∨ f6 = 1) (b7 : f7 = 0 ∨ f7 = 1)
-    (hsum : f0 + f1 + f2 + f3 + f4 + f5 + f6 + f7 = 1) :
-    f0.val + f1.val + f2.val + f3.val + f4.val + f5.val + f6.val + f7.val = 1 := by
-  have : Fact (1 < p) := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
-  have hp : 8 < p := by have := Fact.out (p := 2 ^ 17 < p); omega
-  have e0 : f0.val ≤ 1 := bool_val_le_aux b0
-  have e1 : f1.val ≤ 1 := bool_val_le_aux b1
-  have e2 : f2.val ≤ 1 := bool_val_le_aux b2
-  have e3 : f3.val ≤ 1 := bool_val_le_aux b3
-  have e4 : f4.val ≤ 1 := bool_val_le_aux b4
-  have e5 : f5.val ≤ 1 := bool_val_le_aux b5
-  have e6 : f6.val ≤ 1 := bool_val_le_aux b6
-  have e7 : f7.val ≤ 1 := bool_val_le_aux b7
-  have hlt : f0.val + f1.val + f2.val + f3.val + f4.val + f5.val + f6.val + f7.val < p := by omega
-  have key : ((f0.val + f1.val + f2.val + f3.val + f4.val + f5.val + f6.val + f7.val : ℕ) : ZMod p)
-      = 1 := by push_cast [ZMod.natCast_zmod_val]; linear_combination hsum
-  calc f0.val + f1.val + f2.val + f3.val + f4.val + f5.val + f6.val + f7.val
-      = (((f0.val + f1.val + f2.val + f3.val + f4.val + f5.val + f6.val + f7.val : ℕ) : ZMod p)).val :=
-        (ZMod.val_natCast_of_lt hlt).symm
-    _ = (1 : ZMod p).val := by rw [key]
-    _ = 1 := ZMod.val_one p
-
 /-! ## Signed `DIV`/`REM` bridges
 
 The signed variants need the operands' `toInt` (truncated division): abs columns give `|·|` (range),
@@ -232,15 +204,6 @@ lemma signed_prod_toInt (x y : BitVec 64) :
   apply Int.bmod_eq_of_le_mul_two <;> push_cast <;> omega
 
 omit [Fact p.Prime] in
-private lemma setWidth_signExtend_self (x : BitVec 64) : (x.signExtend 128).setWidth 64 = x := by
-  apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_setWidth, BitVec.toNat_signExtend]
-  have hx : x.toNat < 2 ^ 64 := x.isLt
-  rcases Bool.eq_false_or_eq_true x.msb with h | h
-  · rw [h]; simp; omega
-  · rw [h]; simp
-
-omit [Fact p.Prime] in
 /-- **Signed 128-bit product, low/high `toNat` split.** The chip's `MUL`/`MULH` result words `rwlo`/
 `rwhi` are the low/high 64 bits of the signed product `P = quotient · c`; concatenating recovers
 `P.toNat = rwlo.toNat + rwhi.toNat · 2^64`. With `signed_prod_toInt` this gives the `toInt` product the
@@ -257,36 +220,13 @@ lemma prod128_toNat_split {q c rwlo rwhi : Word (ZMod p)}
       = (q.toBitVec64.signExtend 128 * c.toBitVec64.signExtend 128).toNat % 2 ^ 64 := by
     have heq : rwlo.toBitVec64
         = (q.toBitVec64.signExtend 128 * c.toBitVec64.signExtend 128).setWidth 64 := by
-      rw [hlo]; simp [BitVec.setWidth_mul, setWidth_signExtend_self]
+      rw [hlo]; simp [BitVec.setWidth_mul, BitVec.setWidth_signExtend_eq_self (by decide : 64 ≤ 128)]
     rw [heq, BitVec.toNat_setWidth]
   have hhin : rwhi.toBitVec64.toNat
       = (q.toBitVec64.signExtend 128 * c.toBitVec64.signExtend 128).toNat / 2 ^ 64 := by
     rw [hhi, BitVec.toNat_setWidth, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow,
         Nat.mod_eq_of_lt (Nat.div_lt_of_lt_mul (by rw [← pow_add]; exact hPlt))]
   rw [hlon, hhin]; omega
-
-omit [Fact p.Prime] in
-private lemma toInt_eq_toNat_sub64 (x : BitVec 64) :
-    x.toInt = (x.toNat : ℤ) - (if x.msb then 2 ^ 64 else 0) := by
-  rw [BitVec.toInt_eq_toNat_cond, BitVec.msb_eq_decide]
-  have hlt : x.toNat < 2 ^ 64 := x.isLt
-  split <;> rename_i h <;> simp only [decide_eq_true_eq] at * <;> split <;> omega
-
-omit [Fact p.Prime] in
-private lemma toInt_eq_toNat_sub128 (x : BitVec 128) :
-    x.toInt = (x.toNat : ℤ) - (if x.msb then 2 ^ 128 else 0) := by
-  rw [BitVec.toInt_eq_toNat_cond, BitVec.msb_eq_decide]
-  have hlt : x.toNat < 2 ^ 128 := x.isLt
-  split <;> rename_i h <;> simp only [decide_eq_true_eq] at * <;> split <;> omega
-
-omit [Fact p.Prime] in
-private lemma toNat_eq_toInt_add128 (x : BitVec 128) :
-    (x.toNat : ℤ) = x.toInt + (if x.toInt < 0 then 2 ^ 128 else 0) := by
-  by_cases hm : x.msb = true
-  · have h1 : x.toInt < 0 := by rw [BitVec.msb_eq_toInt] at hm; simpa using hm
-    rw [ite_eq_left h1, toInt_eq_toNat_sub128, ite_eq_left hm]; ring
-  · have h1 : ¬ x.toInt < 0 := by rw [BitVec.msb_eq_toInt] at hm; simpa using hm
-    rw [ite_eq_right h1, toInt_eq_toNat_sub128, ite_eq_right hm]; ring
 
 /-- **Signed Euclidean identity from the carry chain.** The signed analogue of
 `euclid_identity_unsigned`: the eight carry-chain limb equations carry the `b_neg`/`rem_neg` sign fills
@@ -345,16 +285,16 @@ lemma euclid_identity_signed
   have hbnv : (b_neg*65535 : ZMod p).val = b_neg.val * 65535 := by
     rcases hbn_bin with h | h <;> rw [h] <;> simp [val_65535_zmod_p, ZMod.val_one]
   rw [hrnv, hbnv] at H4 H5 H6 H7
-  have C0 : carry[0].val ≤ 1 := bool_val_le_aux hc0
-  have C1 : carry[1].val ≤ 1 := bool_val_le_aux hc1
-  have C2 : carry[2].val ≤ 1 := bool_val_le_aux hc2
-  have C3 : carry[3].val ≤ 1 := bool_val_le_aux hc3
-  have C4 : carry[4].val ≤ 1 := bool_val_le_aux hc4
-  have C5 : carry[5].val ≤ 1 := bool_val_le_aux hc5
-  have C6 : carry[6].val ≤ 1 := bool_val_le_aux hc6
-  have C7 : carry[7].val ≤ 1 := bool_val_le_aux hc7
-  have BN : b_neg.val ≤ 1 := bool_val_le_aux hbn_bin
-  have RN : rem_neg.val ≤ 1 := bool_val_le_aux hrn_bin
+  have C0 : carry[0].val ≤ 1 := bool_val_le hc0
+  have C1 : carry[1].val ≤ 1 := bool_val_le hc1
+  have C2 : carry[2].val ≤ 1 := bool_val_le hc2
+  have C3 : carry[3].val ≤ 1 := bool_val_le hc3
+  have C4 : carry[4].val ≤ 1 := bool_val_le hc4
+  have C5 : carry[5].val ≤ 1 := bool_val_le hc5
+  have C6 : carry[6].val ≤ 1 := bool_val_le hc6
+  have C7 : carry[7].val ≤ 1 := bool_val_le hc7
+  have BN : b_neg.val ≤ 1 := bool_val_le hbn_bin
+  have RN : rem_neg.val ≤ 1 := bool_val_le hrn_bin
   have hsplit := prod128_toNat_split hlo hhi
   rw [Word.toBitVec64_toNat hloU, Word.toBitVec64_toNat hhiU] at hsplit
   -- **Heavy telescoping in pure ℕ** (the unsigned-style step that omega handles without the kernel
@@ -370,10 +310,10 @@ lemma euclid_identity_signed
     lo0 lo1 lo2 lo3 hi0 hi1 hi2 hi3 rc0 rc1 rc2 rc3 bb0 bb1 bb2 bb3
     hc0 hc1 hc2 hc3 hc4 hc5 hc6 C0 C1 C2 C3 C4 C5 C6
   -- The `toInt`/`toNat` bridges (atoms, NOT expanded into limbs) and the product magnitude bound.
-  have hpn := toNat_eq_toInt_add128 (quotient.toBitVec64.signExtend 128 * c.toBitVec64.signExtend 128)
+  have hpn := BitVec.toNat_eq_toInt_add_cond (quotient.toBitVec64.signExtend 128 * c.toBitVec64.signExtend 128)
   rw [signed_prod_toInt] at hpn
-  have hbif := toInt_eq_toNat_sub64 b.toBitVec64
-  have hrif := toInt_eq_toNat_sub64 remc.toBitVec64
+  have hbif := BitVec.toInt_eq_toNat_sub_msb b.toBitVec64
+  have hrif := BitVec.toInt_eq_toNat_sub_msb remc.toBitVec64
   rw [Word.toBitVec64_toNat hbU] at hbif
   rw [Word.toBitVec64_toNat hremcU] at hrif
   have hbif2 : (if b.toBitVec64.msb then (2:ℤ)^64 else 0) = (b_neg.val:ℤ) * 2^64 := by
@@ -634,7 +574,7 @@ lemma euclid_identity_word_unsigned
     (by rw [hb2]; simp [ZMod.val_zero]) hcb1 hcb2 hl2
   have L3 := limb_lift ctqlo[3] rem[3] b[3] carry[2] carry[3] l3 (by rw [hr3]; simp [ZMod.val_zero])
     (by rw [hb3]; simp [ZMod.val_zero]) hcb2 hcb3 hl3
-  have C3 : carry[3].val ≤ 1 := bool_val_le_aux hcb3
+  have C3 : carry[3].val ≤ 1 := bool_val_le hcb3
   have hbv2 : b[2].val = 0 := by rw [hb2, ZMod.val_zero]
   have hbv3 : b[3].val = 0 := by rw [hb3, ZMod.val_zero]
   have hrv2 : rem[2].val = 0 := by rw [hr2, ZMod.val_zero]
@@ -645,17 +585,6 @@ lemma euclid_identity_word_unsigned
     rw [← Word.toNat_def, hprod]; exact Nat.mul_le_mul (by omega) (by omega)
   rw [mul_comm c.toNat qc.toNat, ← hprod, Word.toNat_def, Word.toNat_def, Word.toNat_def]
   omega
-
-omit [Fact p.Prime] in
-/-- `toNat ↔ toInt` for a 64-bit `BitVec`: the unsigned value is the signed value plus a `2^64`
-correction when negative (the 64-bit analogue of `toNat_eq_toInt_add128`). -/
-private lemma toNat_eq_toInt_add64 (x : BitVec 64) :
-    (x.toNat : ℤ) = x.toInt + (if x.toInt < 0 then 2 ^ 64 else 0) := by
-  by_cases hm : x.msb = true
-  · have h1 : x.toInt < 0 := by rw [BitVec.msb_eq_toInt] at hm; simpa using hm
-    rw [ite_eq_left h1, toInt_eq_toNat_sub64, ite_eq_left hm]; ring
-  · have h1 : ¬ x.toInt < 0 := by rw [BitVec.msb_eq_toInt] at hm; simpa using hm
-    rw [ite_eq_right h1, toInt_eq_toNat_sub64, ite_eq_right hm]; ring
 
 omit [Fact p.Prime] in
 /-- `toInt` of a 64-bit product whose integer value fits in `[-2^62, 2^62]` is bmod-free (the 64-bit,
@@ -733,14 +662,14 @@ lemma euclid_identity_word_signed
     rw [Word.toNat_def, Word.toNat_def, Word.toNat_def]; omega
   -- `toNat ↔ toInt` bridges (the sign corrections are multiples of `2^64`); the product `toInt` is
   -- bmod-free by `hctqloInt`.
-  have eQ := toNat_eq_toInt_add64 ctqlo.toBitVec64
+  have eQ := BitVec.toNat_eq_toInt_add_cond ctqlo.toBitVec64
   rw [Word.toBitVec64_toNat hloU, hctqloInt] at eQ
-  have eB := toNat_eq_toInt_add64 b.toBitVec64
+  have eB := BitVec.toNat_eq_toInt_add_cond b.toBitVec64
   rw [Word.toBitVec64_toNat hbU] at eB
-  have eR := toNat_eq_toInt_add64 remc.toBitVec64
+  have eR := BitVec.toNat_eq_toInt_add_cond remc.toBitVec64
   rw [Word.toBitVec64_toNat hrU] at eR
   have hc3v : (carry[3].val : ℤ) = 0 ∨ (carry[3].val : ℤ) = 1 := by
-    have := bool_val_le_aux hcb3; omega
+    have := bool_val_le hcb3; omega
   zify at hT
   rw [eQ, eB, eR] at hT
   -- clear the carry-chain / sign-fill clutter so the integrality `omega` runs in a minimal context

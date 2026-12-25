@@ -1,10 +1,12 @@
-import SP1Clean.Soundness.WriteReadbackSources
-import SP1Clean.Soundness.SnapshotMemoryEnsemble
-import SP1Clean.Proofs.Chips.OrderedSnapshotProvider
-import SP1Clean.Proofs.Completeness.WriteAccessIntervals
+module
+
+public import SP1Clean.Soundness.WriteReadbackSources
+public import SP1Clean.Soundness.SnapshotMemoryEnsemble
+public import SP1Clean.Proofs.Chips.OrderedSnapshotProvider
+public import SP1Clean.Proofs.Completeness.WriteAccessIntervals
 import ToClean.Air.TableBuild
-import Mathlib.Data.Finset.Sort
-import Std.Data.HashSet.Lemmas
+public import Mathlib.Data.Finset.Sort
+public import Std.Data.HashSet.Lemmas
 
 /-! # Queried sparse keys in both authenticated Memory boundaries
 
@@ -13,12 +15,16 @@ stream uses the actual source circuit's zero-time output as the input to the ins
 Consequently the new initial push and final pull agree, even on an empty access history.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.WriteProbe.SparseBoundary
 
 open Circuit Air.Flat Semantics Soundness TraceGen Channels
 
 /-- Include all prior Memory keys and every representable x12 or aligned RAM request. -/
-def keys (touched requested : List ℕ) : List ℕ :=
+@[expose] def keys (touched requested : List ℕ) : List ℕ :=
   let queries := requested.filter fun key => key == 12 ||
     (decide (2 ^ 16 ≤ key ∧ key < 2 ^ 48) && key % 8 == 0)
   (touched.toFinset ∪ queries.toFinset).sort
@@ -30,10 +36,10 @@ theorem mem_keys {touched requested : List ℕ} {key : ℕ} :
 theorem ordered_keys (touched requested : List ℕ) : (keys touched requested).SortedLT := Finset.sortedLT_sort _
 
 /-- The preceding ordered cursor, including the zero sentinel before the first physical key. -/
-def previousKey (ks : List ℕ) (i : Fin ks.length) : ℕ :=
+@[expose] def previousKey (ks : List ℕ) (i : Fin ks.length) : ℕ :=
   if positive : 0 < i.val then ks[i.val - 1]'(by omega) + 1 else 0
 
-theorem previousKey_lt {ks : List ℕ} (ordered : ks.SortedLT) (i : Fin ks.length) :
+private theorem previousKey_lt {ks : List ℕ} (ordered : ks.SortedLT) (i : Fin ks.length) :
     previousKey ks i < ks[i.val] + 1 := by
   unfold previousKey
   split
@@ -44,7 +50,7 @@ theorem previousKey_lt {ks : List ℕ} (ordered : ks.SortedLT) (i : Fin ks.lengt
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The original physical source component selected by the queried address space. -/
-def source (snapshot : MemorySnapshot) (ram : Bool) : Component (ZMod p) :=
+@[expose] def source (snapshot : MemorySnapshot) (ram : Bool) : Component (ZMod p) :=
   if ram then (SnapshotMemoryEnsemble.ramView snapshot).component else (SnapshotMemoryEnsemble.registerView snapshot).component
 
 omit [Fact (2 ^ 17 < p)] in
@@ -59,10 +65,10 @@ theorem eval_gate {Payload : TypeMap} [ProvableType Payload] (env : Environment 
     env (varFromOffset (OrderedMemoryProvider.RowInput Payload) 0).2 =
       (valueFromOffset (OrderedMemoryProvider.RowInput Payload) 0 env).2 := by
   rw [← eval_varFromOffset_valueFromOffset, eval_pair (α := OrderedMemoryProvider.Inputs Payload) (β := field)]
-  simp only [ProvableType.eval_field]
+  simp only [ProvableType.Clean.eval_field]
 
 /-- The original physical source word as returned by the two installed source components. -/
-def sourceRecord (snapshot : MemorySnapshot) (ram : Bool) (env : Environment (ZMod p)) : MemoryMsg (ZMod p) :=
+@[expose] def sourceRecord (snapshot : MemorySnapshot) (ram : Bool) (env : Environment (ZMod p)) : MemoryMsg (ZMod p) :=
   if ram then (SnapshotMemoryEnsemble.ramView snapshot).component.rowOutput env
   else (SnapshotMemoryEnsemble.registerView snapshot).component.rowOutput env
 
@@ -100,7 +106,7 @@ theorem source_live (snapshot : MemorySnapshot) (ram : Bool) (env : Environment 
   source_with_weight snapshot ram env 1 enabled
 
 /-- Select the real source circuit's active ordered input for an extra probe key. -/
-def sourceInput? (snapshot : MemorySnapshot) (ram : Bool) (previous key : ℕ) :
+@[expose] def sourceInput? (snapshot : MemorySnapshot) (ram : Bool) (previous key : ℕ) :
     Option ((source (p := p) snapshot ram).Input (ZMod p)) :=
   match ram with
   | true => OrderedSnapshotProvider.populateRam? previous key
@@ -136,8 +142,8 @@ private theorem registerSource (snapshot : MemorySnapshot) (previous : ℕ) (ord
   have result := sound.2 rfl
   apply snapshotKey result.1
   have same := result.2.2
-  change Word.toNat (Target.bitVecToWord (BitVec.ofNat 64 (12 + 1))) = _ at same
-  simpa only [← Word.toBitVec64_toNat (Target.isU64_bitVecToWord _), Target.toBitVec64_bitVecToWord,
+  change Word.toNat (Word.ofBitVec64 (BitVec.ofNat 64 (12 + 1))) = _ at same
+  simpa only [← Word.toBitVec64_toNat (Word.isU64_ofBitVec64 _), Word.toBitVec64_ofBitVec64,
     BitVec.toNat_ofNat] using same
 
 private theorem ramSource (snapshot : MemorySnapshot) (previous key : ℕ) (ordered : previous < key + 1)
@@ -175,10 +181,9 @@ private theorem ramSource (snapshot : MemorySnapshot) (previous key : ℕ) (orde
   apply snapshotKey result.1
   have bound : key + 1 < 2 ^ 64 := by omega
   have same := result.2.2
-  change Word.toNat (Target.bitVecToWord (BitVec.ofNat 64 (key + 1))) = _ at same
-  simpa only [← Word.toBitVec64_toNat (Target.isU64_bitVecToWord _), Target.toBitVec64_bitVecToWord,
+  change Word.toNat (Word.ofBitVec64 (BitVec.ofNat 64 (key + 1))) = _ at same
+  simpa only [← Word.toBitVec64_toNat (Word.isU64_ofBitVec64 _), Word.toBitVec64_ofBitVec64,
     BitVec.toNat_ofNat, Nat.mod_eq_of_lt bound] using same
-
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem registerDomain {snapshot : MemorySnapshot} {record : MemoryMsg (ZMod p)}
@@ -278,9 +283,17 @@ def build? (snapshot : MemorySnapshot) (previous key : ℕ) (data : ProverData (
   let ram := decide (key ≠ 12)
   (sourceInput? snapshot ram previous key).map fun input => buildFrom snapshot ram previous key input data hint
 
+/-- The sparse register slot is x12. All other sparse keys use the RAM circuits. -/
+theorem build?_ram {snapshot : MemorySnapshot} {previous key : ℕ} {data : ProverData (ZMod p)}
+    {hint : ProverHint (ZMod p)} {rows : Rows (ZMod p)}
+    (made : build? snapshot previous key data hint = some rows) :
+    rows.ram = decide (rows.key ≠ 12) := by
+  obtain ⟨input, _, rfl⟩ := Option.map_eq_some_iff.mp made
+  rfl
+
 /-- Both raw environments satisfy their constraints, cancel the same original Memory record, and
 supply its closed private version. The original source circuit fixes the actual timestamp and word. -/
-def Rows.Checked (rows : Rows (ZMod p)) (snapshot : MemorySnapshot) (data : ProverData (ZMod p)) : Prop :=
+@[expose] def Rows.Checked (rows : Rows (ZMod p)) (snapshot : MemorySnapshot) (data : ProverData (ZMod p)) : Prop :=
   let sourceEnv := Environment.fromArray rows.initial data
   let record := sourceRecord snapshot rows.ram sourceEnv
   let finalEnv := Environment.fromArray rows.final data

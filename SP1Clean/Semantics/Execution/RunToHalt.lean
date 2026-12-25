@@ -14,7 +14,7 @@ namespace SP1Clean.Semantics
 
 /-- Execute canonical boot using sparse memory throughout. -/
 def ProgramImage.sparseBoot (image : ProgramImage) (input : HostInputs) : ExecutionSnapshot :=
-  ⟨SailSnapshot.capture (Soundness.Target.configuredState image.entry) image.initialMemory, input.initialHost, 1⟩
+  ⟨SailSnapshot.capture (Semantics.configuredState image.entry) image.initialMemory, input.initialHost, 1⟩
 
 theorem ProgramImage.executionBootSnapshot_eq_sparseBoot :
     ProgramImage.executionBootSnapshot = ProgramImage.sparseBoot := by
@@ -24,7 +24,7 @@ theorem ProgramImage.executionBootSnapshot_eq_sparseBoot :
 
 namespace ExecutionSnapshot
 
-open Machine Soundness.Target LeanRV64D
+open Machine Semantics LeanRV64D
 
 variable (policy : HostPolicy) (program : GuestProgram)
 

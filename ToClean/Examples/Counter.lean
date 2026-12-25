@@ -6,18 +6,18 @@ public import ToClean.Air.PublicVerifier
 public import SP1ToMathlib.RankedGrounding
 public import Clean.Utils.Tactics.CircuitProofStart
 public import Mathlib.Data.ZMod.Basic
+import ToClean.PolyFun.Trace
 
 /-! # A complete, executable counter arithmetization
 
-This example closes Clean's raw `Ensemble.Statement` against PolyFun's labeled trace
-semantics. It is deliberately independent of RISC-V and of SP1 faithfulness. The single
-event increments a natural number below 15. A fixed lookup prevents modular wraparound;
+This example connects Clean's raw `Ensemble.Statement` to a labeled PolyFun trace. A single
+event increments a natural number below 15. A fixed lookup prevents modular wraparound.
 State balance and a strict rank recover every physical transition occurrence.
 -/
 
 @[expose] public section
 
-namespace Air.Flat.CounterExample
+namespace Clean.Air.Flat.CounterExample
 
 open Air.Flat Circuit PFunctor PFunctor.DynSystem
 open scoped BigOperators
@@ -52,21 +52,15 @@ def boundary (input : fieldPair F) : machine.State × machine.State :=
 def admissible (input : fieldPair F) (events : List Event) : Prop :=
   input.1.val ≤ 15 ∧ input.2.val ≤ 15 ∧ events.length ≤ 15
 
-private theorem prefix_last {n count : ℕ} (orbit : machine.toDynSystem.Prefix n count) :
-    orbit.last = n + count := by
-  induction orbit with
-  | nil => rfl
-  | @step n count direction tail ih =>
-    change tail.last = n + (count + 1)
-    change tail.last = n + 1 + count at ih
-    omega
-
 /-- Every semantic event increments the natural state exactly once. -/
 theorem trace_length {initial final : ℕ} {events : List Event}
     (trace : machine.Trace initial events final) : final = initial + events.length := by
-  obtain ⟨count, orbit, rfl, rfl⟩ := trace
-  rw [orbit.length_events machine.event]
-  exact prefix_last orbit
+  induction events generalizing initial with
+  | nil => exact (Labeled.Trace.nil_iff.mp trace).symm
+  | cons event rest ih =>
+    obtain ⟨_, _, tail⟩ := Labeled.Trace.cons_iff.mp trace
+    rw [List.length_cons, Nat.add_comm rest.length, ← Nat.add_assoc]
+    exact ih (initial := initial + 1) tail
 
 private theorem trace_of_length (initial : ℕ) (events : List Event)
     (bound : initial + events.length ≤ 15) :
@@ -75,15 +69,10 @@ private theorem trace_of_length (initial : ℕ) (events : List Event)
   | nil => exact Labeled.Trace.nil (m := machine) initial
   | cons event rest ih =>
     cases event
-    have stepBound : initial < 15 := by simp only [List.length_cons] at bound; omega
-    have tailBound : initial + 1 + rest.length ≤ 15 := by
-      simp only [List.length_cons] at bound; omega
-    obtain ⟨count, orbit, labels, last⟩ := ih (initial + 1) tailBound
-    refine ⟨count + 1, .step ⟨stepBound⟩ orbit, ?_, ?_⟩
-    · change Event.increment :: orbit.events machine.event = Event.increment :: rest
-      rw [labels]
-    · change orbit.last = initial + (Event.increment :: rest).length
-      exact last.trans (by change initial + 1 + rest.length = initial + (rest.length + 1); omega)
+    rw [List.length_cons, Nat.add_comm rest.length, ← Nat.add_assoc] at bound ⊢
+    have enabled : initial < 15 := by omega
+    exact (Labeled.Trace.cons_iff (m := machine)).mpr
+      ⟨⟨enabled⟩, rfl, ih (initial + 1) bound⟩
 
 /-- A genuinely fixed, finite lookup, including an explicit enumeration. -/
 def rangeTable (limit : ℕ) (small : limit ≤ 97) : StaticTable F field where
@@ -366,12 +355,8 @@ theorem trace_of_statement {input : fieldPair F} {hs : List ℕ}
   change BalancedInteractions (witness.interactionsWith state.toRaw) at stateBalance
   rw [witness_ledger witness table tables component] at stateBalance
   have permutation := (state.transitionLedger_balanced_iff _ _ _ _).mp stateBalance
-  have endpointBalance : Multiset.RankedGrounding.EndpointBalanced (table.table : Multiset (Array F))
-      (fun row => ((decodeRow row).1.val, (decodeRow row).2.val))
-      witness.publicInput.1.val witness.publicInput.2.val := by
-    have projected := permutation.map ZMod.val
-    simpa only [Multiset.RankedGrounding.EndpointBalanced, Multiset.map_coe, List.map_cons,
-      List.map_map, Function.comp_def, Multiset.cons_coe] using Multiset.coe_eq_coe.mpr projected
+  have fieldBalance := (Multiset.RankedGrounding.endpointBalanced_coe_iff table.table decodeRow _ _).mpr permutation
+  have endpointBalance := Multiset.RankedGrounding.EndpointBalanced.map _ _ _ _ fieldBalance ZMod.val
   obtain ⟨path, walk, exhaustive⟩ := Multiset.RankedGrounding.exists_exhaustiveTrail_of_endpointBalanced
     (table.table : Multiset (Array F))
     (fun row => ((decodeRow row).1.val, (decodeRow row).2.val)) id
@@ -485,8 +470,7 @@ private theorem consecutiveRows_valid (input : fieldPair F) (count : ℕ)
     have walk := consecutiveRows_walk input.1.val count
     rw [← length, ZMod.natCast_zmod_val, ZMod.natCast_zmod_val] at walk
     have endpoints := Multiset.RankedGrounding.endpointBalanced_of_isWalk (fun row : fieldPair F => row) walk
-    exact Multiset.coe_eq_coe.mp (by
-      simpa only [Multiset.RankedGrounding.EndpointBalanced, Multiset.map_coe, Multiset.cons_coe, id_eq] using endpoints)
+    exact (Multiset.RankedGrounding.endpointBalanced_coe_iff _ _ _ _).mp endpoints
   have fits : witness.InteractionsFit Balance.logUp := by
     intro channel member
     change channel ∈ [state.toRaw] ++ [boundaryChecks.channel baseEnsemble] at member
@@ -576,4 +560,4 @@ theorem compiled_interaction_bound (input : fieldPair F) (events : List Event)
   rw [witnessOfRows_interaction_count, consecutiveRows_length]
   exact ⟨rfl, by have bound := admitted.2.2; omega, by decide⟩
 
-end Air.Flat.CounterExample
+end Clean.Air.Flat.CounterExample

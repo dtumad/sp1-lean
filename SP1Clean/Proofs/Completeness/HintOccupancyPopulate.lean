@@ -1,6 +1,9 @@
-import SP1Clean.Proofs.Operations.HintOccupancyInduction
-import SP1Clean.Proofs.Completeness.HintQueueFundedAllocations
+module
+
+public import SP1Clean.Proofs.Operations.HintOccupancyInduction
+public import SP1Clean.Proofs.Completeness.HintQueueFundedAllocations
 import SP1Clean.Soundness.HintAllocationStore
+import SP1Clean.Proofs.Completeness.HintQueuePublishedHistory
 
 /-! # Constructing suffix totals at chronological native WRITE allocations
 
@@ -10,13 +13,10 @@ ordered allocator rows supply the tickets, and their parent pointers supply the
 actual lookup multiplicities.
 -/
 
+public section
+
 namespace SP1Clean.HintNodeOccupancy
-open Air.Flat Circuit Semantics Semantics.HintQueue Machine FormalModel.Shard TraceGen WriteEffects.Witness
-
-private abbrev F := ZMod SP1Prime
-
-/-- A forward evaluation over all original pointers, shared by every fresh row. -/
-def storedTotals (store : Store) : Array Occupancy := (occupancies store).getD #[]
+open Clean.Air.Flat Semantics Semantics.HintQueue Machine FormalModel.Shard TraceGen WriteEffects.Witness
 
 /-- Represented roots have the exact canonical values in the shared array. -/
 theorem storedTotals_at {store : Store} (well : WellFormed store) {i : ℕ} {queue : List Bytes}
@@ -24,23 +24,24 @@ theorem storedTotals_at {store : Store} (well : WellFormed store) {i : ℕ} {que
   obtain ⟨values,built,_,known⟩ := occupancies_of_wellFormed well
   simpa only [storedTotals,built,Option.getD_some] using known i queue rep
 
-private def atPointer (values : Array Occupancy) (ptr : fields 3 F) : Totals F :=
+/-- Read the encoded totals at a physical queue pointer. -/
+@[expose] def atPointer (values : Array Occupancy) (ptr : fields 3 SP1Field) : Totals SP1Field :=
   Totals.encode ((values[Address.toNat ptr]?).getD ⟨0,0⟩)
 
 /-- An occupancy lookup at the unmodified three pointer cells of the original node. -/
-def receiptAt (values : Array Occupancy) (ptr : fields 3 F) : Receipt F := ⟨ptr,atPointer values ptr⟩
+@[expose] def receiptAt (values : Array Occupancy) (ptr : fields 3 SP1Field) : Receipt SP1Field := ⟨ptr,atPointer values ptr⟩
 
 /-- Populate real allocator tickets and tally repeated requests by their full typed payload. -/
-def populateSteps (store : Store) (allocations : List (WriteAllocation.Step F)) : List (Step F) :=
+@[expose] def populateSteps (store : Store) (allocations : List (WriteAllocation.Step SP1Field)) : List (Step SP1Field) :=
   let values := storedTotals store
   let parents := allocations.map (fun r => receiptAt values r.node.node.tail)
   let counts := ReaderCounts.byPayload channel parents
   allocations.map fun r =>
     let child := receiptAt values r.node.node.pointer
-    ⟨r.node.node,atPointer values r.node.node.tail,child.totals,(counts child : F)⟩
+    ⟨r.node.node,atPointer values r.node.node.tail,child.totals,(counts child : SP1Field)⟩
 
 /-- All tickets remain in the original physical order regardless of the actual fanout. -/
-theorem populateSteps_tickets (store : Store) (allocations : List (WriteAllocation.Step F)) :
+theorem populateSteps_tickets (store : Store) (allocations : List (WriteAllocation.Step SP1Field)) :
     (populateSteps store allocations).map Step.node = allocations.map (·.node.node) := by
   simp [populateSteps,List.map_map,Function.comp_def]
 
@@ -58,9 +59,9 @@ theorem native_node_records {image : ProgramImage} {src dst : ExecutionSnapshot}
 
 private theorem good_step {limits : ResourceLimits} (native : limits.LE (.native SP1Prime))
     (store : Store) (well : WellFormed store) (fits : StoreFits limits store)
-    (r : WriteAllocation.Step F) (valid : r.Valid) {i : ℕ} (inside : i < store.size) (width : store.size < 2^48)
-    (record : r.node.node = HintQueueReaders.nodeAt store i) (readers : F) :
-    (⟨r.node.node,atPointer (storedTotals store) r.node.node.tail,atPointer (storedTotals store) r.node.node.pointer,readers⟩ : Step F).Valid limits := by
+    (r : WriteAllocation.Step SP1Field) (valid : r.Valid) {i : ℕ} (inside : i < store.size) (width : store.size < 2^48)
+    (record : r.node.node = HintQueueReaders.nodeAt store i) (readers : SP1Field) :
+    (⟨r.node.node,atPointer (storedTotals store) r.node.node.tail,atPointer (storedTotals store) r.node.node.pointer,readers⟩ : Step SP1Field).Valid limits := by
   let node := store[i]
   have read : node? store (i+1) = some node := Array.getElem?_eq_getElem inside
   have descending := well _ _ read
@@ -77,8 +78,8 @@ private theorem good_step {limits : ResourceLimits} (native : limits.LE (.native
     omega
   have encoded := WriteAllocation.length_bits valid
   rw [enc] at encoded
-  change Word.toBitVec64 (Soundness.Target.bitVecToWord (BitVec.ofNat 64 node.bytes.length)) = _ at encoded
-  rw [Soundness.Target.toBitVec64_bitVecToWord] at encoded
+  change Word.toBitVec64 (Word.ofBitVec64 (BitVec.ofNat 64 node.bytes.length)) = _ at encoded
+  rw [Word.toBitVec64_ofBitVec64] at encoded
   have eq := congrArg BitVec.toNat encoded
   have lenSmall := Address.toNat_lt (step_length_bounded valid)
   have lenWidth' : Address.toNat r.length < 2^64 := by omega
@@ -110,7 +111,7 @@ theorem native_steps_valid {limits : ResourceLimits} {image : ProgramImage} {src
   obtain rfl := Option.some.inj (collected.symm.trans built)
   intro row appeared
   obtain ⟨r,used,rfl⟩ := List.mem_map.mp appeared
-  have written := (native_node_records released readers collected finish) ▸ List.mem_map_of_mem (f := fun s : WriteAllocation.Step F => s.node.node) used
+  have written := (native_node_records released readers collected finish) ▸ List.mem_map_of_mem (f := fun s : WriteAllocation.Step SP1Field => s.node.node) used
   obtain ⟨i,index,record⟩ := List.mem_map.mp written
   obtain ⟨lo,hi⟩ := List.mem_range'_1.mp index
   apply good_step native _ well fits r (correct.nodes _ used) (by omega : i < last.1.size) width record.symm

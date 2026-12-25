@@ -2,6 +2,7 @@ module
 
 public import Mathlib.Data.List.Sort
 public import Mathlib.Data.List.Perm.Basic
+import SP1ToMathlib.ListFilterMap
 
 /-! # Recovering prefixes from strictly ordered keys
 
@@ -59,17 +60,10 @@ theorem flatMap_filter_key_perm {κ : Type*} [DecidableEq κ] (keys : List κ) (
       keys.flatMap (fun k => if key item = k then [item] else []) = [item] := by
     have selected : keys.flatMap (fun k => if key item = k then [item] else []) =
         (keys.filter (fun k => decide (k = key item))).map (fun _ => item) := by
-      clear unique covered member
-      induction keys with
-      | nil => rfl
-      | cons k ks ih =>
-        simp only [flatMap_cons, ih, filter_cons]
-        by_cases same : key item = k
-        · rw [ite_eq_left same, ite_eq_left (decide_eq_true same.symm)]
-          rfl
-        · rw [ite_eq_right same, ite_eq_right (show ¬decide (k = key item) = true by
-            simpa only [decide_eq_true_eq] using Ne.symm same)]
-          rfl
+      rw [map_eq_flatMap, flatMap_filter]
+      apply flatMap_congr
+      intro k _
+      simp only [decide_eq_true_eq, eq_comm (a := key item) (b := k)]
     rw [selected, filter_eq, count_eq_one_of_mem unique member]
     rfl
   induction items with

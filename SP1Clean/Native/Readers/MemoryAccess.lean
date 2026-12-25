@@ -1,92 +1,45 @@
-import SP1Clean.Math.Word
-import SP1Clean.Circuits.Channels.ByteTable
-import SP1Clean.Circuits.Channels.Channels
-import SP1Clean.Circuits.Types.MemoryAccess
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
-import Clean.Gadgets.Equality
-import Clean.Utils.Tactics.ProvableStructDeriving
-import Clean.Gadgets.Boolean
+module
 
-/-! # Native `MemoryAccess` primitive — one true-address memory read/write as a Clean `GeneralFormalCircuit`
+public import SP1Clean.Math.Word
+public import SP1Clean.Circuits.Channels.ByteTable
+public import SP1Clean.Circuits.Channels.Channels
+public import SP1Clean.FormalModel.Contracts.MemoryAccess
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
+public import Clean.Gadgets.Equality
+public import Clean.Gadgets.Boolean
 
-SP1's `eval_memory_access_read` / `eval_memory_access_write` + `eval_memory_access_timestamp`
-(`crates/core/machine/src/air/memory.rs`), compared through the released load/store AIRs in Rust. The Memory bus operates at a *real* 48-bit address
-(`addr0/1/2 ≠ register-index shape`); the read/write distinction is carried by the `new_value`
-parameter (read: `new = prev_value`; write: `new = store_value`).
+/-! # One memory access at a 48-bit address
 
-Per real row it imposes the **48-bit timestamp monotonicity** machinery — `compare_low` selects whether the
-high clock limbs match (then compare the low limbs) or differ (compare the high limbs); the gap
-`selected_cur − selected_prev − 1` is a 24-bit value `diff_low + diff_high·2^16` (range-checked 16 + 8 on the
-Byte bus) — and emits the two Memory interactions. **W11 polarity flip:** the prior value at the
-previous timestamp is a `pullIf` (mult `−is_real`, deriving its `isU64 ∧ ClkBound`), and `new_value`
-at the current timestamp `(clk_high, clk_low + 1)` is a `pushIf` (`+is_real`, proving the guarantee) —
-SP1's Rust *sends* the prior (`+`) and *receives* the new (`−`), matched up to the per-channel
-multiplicity negation used by the Rust comparison adapters.
-The bus's cross-row meaning (offline-memory, last-write-wins) is derived by
-`Soundness/TypedMemory.lean`; this primitive supplies the per-row monotonicity + emission. -/
+The load or store supplies the address and the next word. This reader pulls
+the prior Memory record and pushes its successor at clock offset 1. Reads
+use the prior word again. The enclosing chip proves the next word is bounded.
+
+The selector chooses a comparison of the low or high clock limbs. A low-limb
+comparison requires equal high limbs.
+Two Byte pulls check the 16-bit and 8-bit parts of the selected difference
+minus one. See `crates/core/machine/src/air/memory.rs`.
+-/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Readers.MemoryAccess
 
 open Circuit
 open SP1Clean.Channels (byteChannel memoryChannel MemoryMsg)
 
-variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
+variable {p : ℕ} [Fact p.Prime]
 
-local instance : NeZero p := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
-
-/-- The cross-block inputs. `mem` is the chip-owned `MemoryAccessCols` (`prev_value` + the 5 timestamp
-columns); `clk_high`/`clk_low` are the current clock limbs; `addr0/1/2` the 3-limb memory address (from
-`AddressOperation`); `new_value` the value placed at the current timestamp (`= prev_value` for a read,
-`= store_value` for a write); `is_real` the row selector. -/
-structure Inputs (F : Type) where
-  mem : Circuits.Types.MemoryAccessCols F
-  clk_high : F
-  clk_low : F
-  addr0 : F
-  addr1 : F
-  addr2 : F
-  new_value : (Word F)
-  is_real : F
-deriving ProvableStruct
-provable_struct_eval_lemmas Inputs
-
-/-- The previous-timestamp representative `compare_low · prev_low + (1 − compare_low) · prev_high`. -/
-@[reducible] def selPrev (ts : Circuits.Types.MemoryAccessTimestamp (ZMod p)) : ZMod p :=
-  ts.compare_low * ts.prev_low + (1 - ts.compare_low) * ts.prev_high
-
-/-- The current-timestamp representative `compare_low · (clk_low + 1) + (1 − compare_low) · clk_high`. -/
-@[reducible] def selCur (ts : Circuits.Types.MemoryAccessTimestamp (ZMod p)) (clk_high clk_low : ZMod p) : ZMod p :=
-  ts.compare_low * (clk_low + 1) + (1 - ts.compare_low) * clk_high
-
-/-- Semantic contract (`is_real`-gated): on a real row the timestamp columns are well-formed — `compare_low`
-boolean, the high clock limbs equal when comparing the low parts, and the gap
-`selected_cur − selected_prev − 1` is the 24-bit value `diff_low + diff_high·2^16` (with the two limbs
-genuinely 16/8-bit). Together these witness `(prev_high, prev_low) < (clk_high, clk_low + 1)` (timestamp
-monotonicity), which the offline-memory trace argument consumes. -/
-def Spec (input : Inputs (ZMod p)) : Prop :=
-  input.is_real = 1 →
-    (input.mem.access_timestamp.compare_low = 0 ∨ input.mem.access_timestamp.compare_low = 1) ∧
-    input.mem.access_timestamp.compare_low * (input.clk_high - input.mem.access_timestamp.prev_high) = 0 ∧
-    selCur input.mem.access_timestamp input.clk_high input.clk_low - selPrev input.mem.access_timestamp - 1
-      = input.mem.access_timestamp.diff_low_limb + input.mem.access_timestamp.diff_high_limb * 65536 ∧
-    input.mem.access_timestamp.diff_low_limb.val < 2 ^ 16 ∧
-    input.mem.access_timestamp.diff_high_limb.val < 2 ^ 8 ∧
-    -- (W11 memory flip) the read prior `prev_value` is `isU64`, derived from the memory read-prior pull,
-    -- and — G1 — that prior record's low access clock is 24-bit (`Channels.MemoryMsg.ClkBound`, the clock
-    -- half of the memory channel's `Guarantees`). Unlike the register readers the pulled key here is the
-    -- *previous* timestamp pair `(prev_high, prev_low)`, so the bound lands on `prev_low` directly. It is
-    -- what upgrades the field-level gap decomposition above to a genuine ℕ-level timestamp ordering
-    -- (`Soundness/TimeExtraction.lean`).
-    Word.isU64 input.mem.prev_value ∧
-    input.mem.access_timestamp.prev_low.val < 2 ^ 24
+attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 /-- Impose the three `is_real`-gated timestamp asserts (`compare_low` boolean, the high-limb-equality gate,
 the diff decomposition), the two `is_real`-gated byte range checks (`diff_low < 2^16`, `diff_high < 2^8`),
 and emit the two Memory interactions (send prior value at prev timestamp `+is_real`, receive `new_value` at
 `(clk_high, clk_low + 1)` `−is_real`). -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let ts := input.mem.access_timestamp
   -- Local, shallow `is_real` boolean gate (faithful — SP1's memory-access `assert_bool`); kept inline
   -- (`assertZero`, not `=== 0`) so it is visible to `ConstraintsHold.Shallow`, discharging the off-gate
@@ -102,10 +55,7 @@ def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
       ByteRow (Expression (ZMod p)))
   byteChannel.pullIf input.is_real
     (⟨3, 0, ts.diff_high_limb, 0⟩ : ByteRow (Expression (ZMod p)))
-  -- **W11 polarity flip:** the *send* of the prior value is now a `pullIf` (the chip *derives*
-  -- `MemoryMsg.isU64` of `prev_value`) and the *receive* of `new_value` a `pushIf` (the chip *proves*
-  -- `isU64` of the pushed `new_value` — from the `isU64 new_value` `Assumptions` conjunct: a read pins
-  -- `new = prev_value` (from the pull), a write supplies the store value's range-check).
+  -- The pull supplies the previous word bound. The push requires a bounded successor.
   memoryChannel.pullIf input.is_real
     (⟨ts.prev_high, ts.prev_low, input.addr0, input.addr1, input.addr2,
       input.mem.prev_value⟩ : MemoryMsg (Expression (ZMod p)))
@@ -120,43 +70,13 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
     channelsWithGuarantees := [byteChannel.toRaw, memoryChannel.toRaw]
   }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     ((elaborated (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p)))
       = [byteChannel.toRaw, memoryChannel.toRaw] := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma localLength_eq (x : Var Inputs (ZMod p)) :
     (elaborated (p := p)).localLength x = 0 := rfl
 
-/-- `is_real` is binary — the precondition for the `is_real`-gated byte receives + asserts. The `isU64
-new_value` conjunct (W11 memory flip): the value placed at the current timestamp is `U64` (a read pins it to
-the just-pulled `prev_value`; a write supplies its store value's range-check) — needed to prove the
-`new_value` **push**'s `MemoryMsg.isU64`. -/
-def Assumptions (input : Inputs (ZMod p)) : Prop :=
-  (input.is_real = 0 ∨ input.is_real = 1) ∧ (input.is_real = 1 → Word.isU64 input.new_value) ∧
-    -- G1: the **push** places `new_value` at the current timestamp `(clk_high, clk_low + 1)`, so the memory
-    -- channel's `MemoryMsg.ClkBound` requirement lands on `clk_low + 1` — the RAM `+1` effect slot, vs the
-    -- register readers' `+4/+3/+2` operand slots. `clk_low` is a raw cross-block input here (**unshifted**:
-    -- the `+ 1` is applied inside this circuit), so the assumption is the same named `Readers.ClkDiscipline`
-    -- every register reader takes, and soundness picks the `+ 1` slot out of it with `ClkDiscipline.at_one`.
-    ClkDiscipline input.clk_low input.is_real
-
-/-! ### `ProverData`-lifted forms (SC Phase 2pre)
-
-The reader upgrades `FormalAssertion → GeneralFormalCircuit` (Output = `unit`) so its `Spec` can, in a
-later phase, re-export the data-relative pull guarantees. Content UNCHANGED: `AssumptionsD`/`SpecD` ignore
-the extra `ProverData`/`output`, so the soundness/completeness bodies are the old ones (modulo the
-`AssumptionsD`/`SpecD` folds and any `dsimp`/`show` reductions the record reassembly needs). -/
-
-/-- The soundness assumption, lifted to ignore `ProverData`. -/
-def AssumptionsD (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop := Assumptions input
-
-/-- The soundness spec, lifted to ignore the `unit` output and `ProverData`. -/
-def SpecD (input : Inputs (ZMod p)) (_ : unit (ZMod p)) (_ : ProverData (ZMod p)) : Prop := Spec input
-
-/-- The completeness assumption (an assertion assumes both `Assumptions` and `Spec`). -/
-def ProverAssumptionsD (input : Inputs (ZMod p)) (_ : ProverData (ZMod p))
-    (_ : ProverHint (ZMod p)) : Prop := Assumptions input ∧ Spec input
+variable [Fact (2 ^ 17 < p)]
 
 theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main AssumptionsD SpecD := by
   circuit_proof_start
@@ -165,7 +85,7 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main AssumptionsD Sp
   -- the leading `_` is the inline `is_real` boolean gate (unused in soundness — `Assumptions` already gives
   -- `is_real ∈ {0,1}`); `a1 a2 a3` the three timestamp asserts, `b4 b5` the two byte-pull guarantees, and
   -- `h_mem` the memory read-prior pull's guarantee — now a PAIR: `Word.isU64` of the whole `prev_value`
-  -- word and — G1 — the pulled record's `prev_low` 24-bit clock bound.
+  -- word and the pulled record's `prev_low` 24-bit clock bound.
   obtain ⟨_, a1, a2, a3, b4, b5, h_mem⟩ := h_holds
   -- The byte-pull off-gate `Requirements` + the memory pull off-gate are vacuous; the memory **push** owes
   -- `Word.isU64` of `new_value` and the `ClkBound` of its `clk_low + 1` push clock — exactly the two gated
@@ -201,7 +121,7 @@ theorem completeness :
       fun h => absurd h (by rw [h0]; exact zero_ne_one)
     refine ⟨?_, ?_, ?_, ?_, hne, hne, hne⟩ <;> simp only [h0, zero_mul]
   · -- real row (`is_real = 1`): the asserts come from the `Spec` facts, the byte pulls from its ranges, the
-    -- memory pull from its `isU64 prev_value` + G1 `prev_low` clock-bound conjuncts.
+    -- memory pull from its `isU64 prev_value` + `prev_low` clock-bound conjuncts.
     obtain ⟨hcl, ha2, ha3, hd_low, hd_high, hisu, hclk⟩ := h_spec h1
     -- the `Spec`-derived facts carry the reassembled `{record}.field` projections; `dsimp only` reduces
     -- them to atoms (`selCur`/`selPrev` stay folded) so the `rw`/`linear_combination`s below match.
@@ -218,11 +138,8 @@ theorem completeness :
 
 /-- The native memory-access primitive as a Clean `GeneralFormalCircuit`: timestamp monotonicity columns +
 the two Memory-bus interactions at a real 48-bit address, parameterised by the written `new_value`. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs unit :=
-  -- `byteChannel` dropped (W11 Phase 0c): the off-gate byte-pull `Requirements` are now discharged by the
-  -- inline `is_real` boolean gate in `main`, so only the Memory bus stays in `channelsWithRequirements`
-  -- (it carries the real send/receive emits). Byte soundness is recovered globally from the plain
-  -- `sp1Ensemble` balance against its complete provider family.
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs unit :=
+  -- The local selector check discharges the off-gate Byte requirements.
   { main, elaborated,
     Assumptions := AssumptionsD, Spec := SpecD,
     ProverAssumptions := ProverAssumptionsD, ProverSpec := fun _ _ _ => True,
@@ -232,7 +149,6 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs unit :=
       simp only [circuit_norm, seval, main, ← IsBool.iff_mul_sub_one, IsBool]
       tauto }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     circuit.localLength x = 0 := rfl
 

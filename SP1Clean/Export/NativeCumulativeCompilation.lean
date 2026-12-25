@@ -1,5 +1,7 @@
-import SP1Clean.Export.NativeCumulativeSoundness
-import SP1Clean.Export.CumulativeStatement
+module
+
+public import SP1Clean.Export.NativeCumulativeSoundness
+public import SP1Clean.Export.CumulativeStatement
 import SP1Clean.Semantics.Execution.ClockDeterminacy
 
 /-! # Lifting the funded event-counted native shard to the physical read verifier
@@ -10,9 +12,11 @@ the complete initial state and final clock identifies the physical witness's rec
 tape with the intended execution, which supplies the arbitrary public read ceiling.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard
-open Circuit Air.Flat CumulativeBudget Semantics Machine Soundness FormalModel.Shard WriteEffects WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
+open Clean.Air.Flat CumulativeBudget Semantics Machine Soundness FormalModel.Shard WriteEffects WriteObservationAssembly
+
 local instance : Fact (2 < SP1Prime) := ⟨by decide⟩
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable {ctx : InstalledAssembly.Context}

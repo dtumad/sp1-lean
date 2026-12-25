@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.BoundaryPayloadGrouping
-import SP1Clean.Soundness.BoundaryPayloadCutSources
+module
+
+public import SP1Clean.Proofs.Completeness.BoundaryPayloadGrouping
+public import SP1Clean.Soundness.BoundaryPayloadCutSources
 
 /-! # Correctness of the chronological payload scan
 
@@ -8,16 +10,15 @@ sizes. The admissible cut bound applies after collecting every receipt at that
 clock, even when the order of receipts inside the group is arbitrary.
 -/
 
+public section
+
 namespace SP1Clean.BoundaryPayload
-open Circuit
-private abbrev F := ZMod SP1Prime
-private abbrev Receipt := Contribution F
 
 /-- Unpadded removals issued by a list of real physical receipts. -/
-def removed (xs : List Receipt) : ℕ := (xs.map (fun c => Address.toNat c.consumed)).sum
+@[expose] def removed (xs : List Receipt) : ℕ := (xs.map (fun c => Address.toNat c.consumed)).sum
 
 /-- Unpadded additions issued by a list of real physical receipts. -/
-def added (xs : List Receipt) : ℕ := (xs.map (fun c => Address.toNat c.produced)).sum
+@[expose] def added (xs : List Receipt) : ℕ := (xs.map (fun c => Address.toNat c.produced)).sum
 
 private def earlier (t : ℕ) (xs : List Receipt) : ℤ := (xs.map (Contribution.beforeCut t)).sum
 

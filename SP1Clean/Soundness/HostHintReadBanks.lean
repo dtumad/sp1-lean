@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.HostTableRegistry
+module
+
+public import SP1Clean.Soundness.HostTableRegistry
 
 /-! # Commitment histories in the installed local machine
 
@@ -8,14 +10,17 @@ metadata. Verifier-owned endpoints therefore let the existing bank history theor
 without an auxiliary balance, provider, or semantic boundary premise.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.HostHintReadBanks
 
 open Circuit Air.Flat Semantics HostHintReadLocal HostHintReadHandoff HostCommitBank
+open HostTableRegistry (bankStart bankPosition)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))}
-
-local instance bankLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 variable {image : ProgramImage} {source : ExecutionSnapshot} {final : HostHintQueue.State (ZMod p)}
   {bankFinal : HostState} {channels : List (RawChannel (ZMod p))}
@@ -25,61 +30,52 @@ variable [sourceRegistration : HostFinalMemory.Registration image source extra H
   {sourceNames : HostFinalMemory.UniqueNames image source extra HostCallReceivers.available
     (HostHintReadLocal.sourceResources source.host.io.hints)}
 
-private def start (deferred : Bool) : ℕ := if deferred then 11 else 3
-private def gap (deferred : Bool) : ℕ := if deferred then 7 else 14
+private def gap (deferred : Bool) : ℕ :=
+  bankPosition deferred none - (bankStart deferred + 8)
 
 private def selected {α : Type*} (deferred : Bool) (tables : List α) : List α :=
-  (tables.drop (start deferred)).take 8 ++
-    (tables.drop (start deferred + 8 + gap deferred)).take 1
+  (tables.drop (bankStart deferred)).take 8 ++
+    (tables.drop (bankStart deferred + 8 + gap deferred)).take 1
 
 private def outside {α : Type*} (deferred : Bool) (tables : List α) : List α :=
-  tables.take (start deferred) ++ (tables.drop (start deferred + 8)).take (gap deferred) ++
-    tables.drop (start deferred + 8 + gap deferred + 1)
+  tables.take (bankStart deferred) ++ (tables.drop (bankStart deferred + 8)).take (gap deferred) ++
+    tables.drop (bankStart deferred + 8 + gap deferred + 1)
 
 /-- The physical COMMIT or deferred tables, followed by that bank's physical terminal. -/
-def bankTables (deferred : Bool) (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames) : List (Table (ZMod p)) :=
+@[expose] def bankTables (deferred : Bool) (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames) : List (Table (ZMod p)) :=
   indices.map fun index =>
     (HostTableRegistry.installedBankSlot image source final bankFinal extra channels deferred index).table witness
 
-private theorem auxiliary_length
+/-- The eight typed references recover the contiguous handler block in order. -/
+private theorem slot_tables (deferred : Bool)
     (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames) :
-    (witness.tables.drop 63).length = 31 + extra.length := by
-  have size := congrArg List.length (HostTableRegistry.auxiliary_components witness)
-  simp only [List.length_map] at size
-  exact size.trans (HostTableRegistry.auxiliary_length _ _)
+    (List.finRange 8).map (fun slot =>
+      (HostTableRegistry.installedBankSlot image source final bankFinal extra channels deferred (some slot)).table witness) =
+      ((HostLocalCore.auxiliaryTables (HostHintQueueBoundary.projected witness)).drop
+        (bankStart deferred)).take 8 := by
+  rw [← List.ofFn_eq_map]
+  apply List.ext_getElem?
+  intro i
+  rw [List.getElem?_ofFn, List.getElem?_take, List.getElem?_drop]
+  by_cases inside : i < 8
+  · rw [dite_eq_left inside, ite_eq_left inside]
+    exact (HostTableRegistry.install_lookup image source final bankFinal extra channels
+      (HostTableRegistry.bankSlot source.host.io.hints extra deferred (some ⟨i, inside⟩)) witness).symm
+  · rw [dite_eq_right inside, ite_eq_right inside]
 
-private theorem slice_eq_ofFn {α : Type*} (rows : List α) (offset count : ℕ)
-    (bound : offset + count ≤ rows.length) :
-    (rows.drop offset).take count =
-      List.ofFn (fun index : Fin count => rows[offset + index.val]'(by have := index.isLt; omega)) := by
-  apply List.ext_getElem
-  · simp only [List.length_take, List.length_drop, List.length_ofFn]
-    omega
-  · intro index left right
-    simp only [List.getElem_take, List.getElem_drop, List.getElem_ofFn]
-
-/-- The registered references select exactly the retained receiver/terminal inventory. -/
+/-- The registered references select exactly the handlers followed by their terminal. -/
 private theorem bankTables_eq (deferred : Bool)
     (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames) :
-    bankTables deferred witness = selected deferred (witness.tables.drop 63) := by
-  have size := auxiliary_length witness
+    bankTables deferred witness =
+      selected deferred (HostLocalCore.auxiliaryTables (HostHintQueueBoundary.projected witness)) := by
   simp only [bankTables, indices, List.map_append, List.map_map, List.map_cons, List.map_nil,
-    Function.comp_def, TableSlot.table, HostTableRegistry.installedBankSlot_index]
-  rw [← List.ofFn_eq_map]
-  cases deferred <;>
-    simp only [selected, start, gap, Bool.false_eq_true, ite_false, ite_true, Nat.reduceAdd] <;>
-    rw [slice_eq_ofFn _ _ 8 (by omega), slice_eq_ofFn _ _ 1 (by omega)] <;>
-    simp only [List.ofFn_succ, List.ofFn_zero, List.getElem_drop, HostTableRegistry.bankPosition,
-      Bool.false_eq_true, ite_false, ite_true, Fin.val_zero, Fin.val_succ, Nat.add_zero, Nat.reduceAdd,
-      Nat.add_assoc]
-
-/-- The original physical receiver prefix is retained under verifier projection. -/
-theorem receiver_tables
-    (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames) :
-    HostLocalHandoff.receiverTables (HostHintQueueBoundary.projected witness) =
-      (witness.tables.drop 63).take 21 := by
-  change ((HostHintQueueBoundary.projected witness).tables.drop 63).take 21 = _
-  rw [HostHintQueueBoundary.projected_drop witness 63 (by decide)]
+    Function.comp_def, selected]
+  refine congrArg₂ List.append (slot_tables deferred witness) ?_
+  have terminal : bankStart deferred + 8 + gap deferred = bankPosition deferred none := by
+    cases deferred <;> rfl
+  rw [List.take_one, List.head?_drop, terminal]
+  exact congrArg Option.toList (HostTableRegistry.install_lookup image source final bankFinal extra channels
+    (HostTableRegistry.bankSlot source.host.io.hints extra deferred none) witness).symm
 
 private theorem read_calls (deferred : Bool) (slots : List (Fin 8))
     (tables terminal : List (Table (ZMod p))) (size : slots.length = tables.length) :
@@ -108,21 +104,17 @@ theorem calls_eq_slot_tables (deferred : Bool)
       ReceiverView.messages (List.ofFn fun slot => HostCallReceivers.commit deferred slot)
         (((HostLocalHandoff.receiverTables (HostHintQueueBoundary.projected witness)).drop
           (if deferred then 11 else 3)).take 8) := by
-  have size := auxiliary_length witness
-  have slotsSize : (List.finRange 8).length =
-      (((witness.tables.drop 63).drop (start deferred)).take 8).length := by
-    simp only [List.length_drop] at size
-    cases deferred <;> simp [start, List.length_take, List.length_drop] <;> omega
-  have read := read_calls deferred (List.finRange 8)
-    (((witness.tables.drop 63).drop (start deferred)).take 8)
-    (((witness.tables.drop 63).drop (start deferred + 8 + gap deferred)).take 1) slotsSize
-  rw [receiver_tables]
-  simp only [List.drop_take, List.take_take]
-  cases deferred <;> simpa only [bankTables_eq, selected, start, indices, Bool.false_eq_true,
+  have slotsSize := congrArg List.length (slot_tables deferred witness)
+  rw [List.length_map] at slotsSize
+  have read := read_calls deferred (List.finRange 8) _
+    (((HostLocalCore.auxiliaryTables (HostHintQueueBoundary.projected witness)).drop
+      (bankStart deferred + 8 + gap deferred)).take 1) slotsSize
+  rw [HostLocalHandoff.receiverTables, HostTableRegistry.receivers_length, List.drop_take, List.take_take]
+  cases deferred <;> simpa only [bankTables_eq, selected, bankStart, indices, Bool.false_eq_true,
     ite_false, ite_true, Nat.reduceSub, min_eq_left (by decide : 8 ≤ 18),
     min_eq_left (by decide : 8 ≤ 10), List.ofFn_eq_map] using read
 
-theorem tables_aligned (deferred : Bool)
+private theorem tables_aligned (deferred : Bool)
     (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames) :
     List.Forall₂ (fun index table => (view deferred index).component = table.component)
       indices (bankTables deferred witness) := by
@@ -139,23 +131,20 @@ private theorem bank_mem (deferred : Bool)
     (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames)
     (table : Table (ZMod p)) (member : table ∈ bankTables deferred witness) :
     table ∈ (HostHintQueueBoundary.projected witness).tables := by
-  have within : table ∈ witness.tables.drop 63 := by
-    rw [bankTables_eq] at member
-    rcases List.mem_append.mp member with member | member <;>
-      exact List.mem_of_mem_drop (List.mem_of_mem_take member)
-  apply List.mem_of_mem_drop (i := 63)
-  rw [HostHintQueueBoundary.projected_drop witness 63 (by decide)]
-  exact within
+  obtain ⟨index, _, rfl⟩ := List.mem_map.mp member
+  have found := HostTableRegistry.install_lookup image source final bankFinal extra channels
+    (HostTableRegistry.bankSlot source.host.io.hints extra deferred index) witness
+  exact List.mem_of_mem_drop (List.mem_of_getElem? found)
 
 private theorem flatMap_selected {α β : Type*} (deferred : Bool) (tables : List α) (f : α → List β)
     (silent : ∀ item ∈ outside deferred tables, f item = []) :
     tables.flatMap f = (selected deferred tables).flatMap f := by
-  have first := congrArg (List.flatMap f) (List.take_append_drop (start deferred) tables).symm
-  have slots := congrArg (List.flatMap f) (List.take_append_drop 8 (tables.drop (start deferred))).symm
+  have first := congrArg (List.flatMap f) (List.take_append_drop (bankStart deferred) tables).symm
+  have slots := congrArg (List.flatMap f) (List.take_append_drop 8 (tables.drop (bankStart deferred))).symm
   have middle := congrArg (List.flatMap f)
-    (List.take_append_drop (gap deferred) (tables.drop (start deferred + 8))).symm
+    (List.take_append_drop (gap deferred) (tables.drop (bankStart deferred + 8))).symm
   have terminal := congrArg (List.flatMap f)
-    (List.take_append_drop 1 (tables.drop (start deferred + 8 + gap deferred))).symm
+    (List.take_append_drop 1 (tables.drop (bankStart deferred + 8 + gap deferred))).symm
   have empty : (outside deferred tables).flatMap f = [] := List.flatMap_eq_nil_iff.mpr silent
   simp only [outside, List.flatMap_append, List.append_eq_nil_iff] at empty
   simp only [List.flatMap_append, List.drop_drop] at first slots middle terminal
@@ -198,10 +187,12 @@ private theorem auxiliary_flatMap (deferred : Bool) (hints : List Bytes)
 
 private theorem auxiliary_interactions (deferred : Bool)
     (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames) :
-    (witness.tables.drop 63).flatMap (·.interactionsWith (HostCommitChip.stateChannel deferred).toRaw) =
+    (HostLocalCore.auxiliaryTables (HostHintQueueBoundary.projected witness)).flatMap
+        (·.interactionsWith (HostCommitChip.stateChannel deferred).toRaw) =
       (bankTables deferred witness).flatMap (·.interactionsWith (HostCommitChip.stateChannel deferred).toRaw) := by
   rw [bankTables_eq deferred witness]
-  exact auxiliary_flatMap deferred source.host.io.hints _ (HostTableRegistry.auxiliary_components witness)
+  exact auxiliary_flatMap (extra := extra) deferred source.host.io.hints _
+    (HostLocalCore.auxiliaryTables_components (HostHintQueueBoundary.projected witness))
 
 private theorem bank_fresh (deferred : Bool) :
     (HostCommitChip.stateChannel deferred).toRaw ∉
@@ -236,9 +227,7 @@ theorem interactions (deferred : Bool)
     (by cases deferred <;> simp [HostCommitChip.stateChannel, WritePermissionProvider.channel, Channel.toRaw])
     (by cases deferred <;> simp [HostCommitChip.stateChannel, StaticTable.channel, ProgramImage.writePermissionTable, StaticTable.ofRows, Channel.toRaw])
   rw [wrapper, List.nil_append] at split
-  have tail : HostLocalCore.auxiliaryTables (HostHintQueueBoundary.projected witness) =
-      witness.tables.drop 63 := HostHintQueueBoundary.projected_drop witness 63 (by decide)
-  rw [tail, auxiliary_interactions] at split
+  rw [auxiliary_interactions] at split
   have ledger := HostHintQueueBoundary.interactions_split witness (HostCommitChip.stateChannel deferred).toRaw
     (List.mem_append_left _ (sourceRegistration.boundary (by cases deferred <;> simp)))
   rw [split, ClosedVerifier.interactionsWith, ClosedVerifier.operations, HostBoundary.closed_main,
@@ -371,7 +360,7 @@ theorem active_slot_of_byte (deferred : Bool)
     exact List.mem_singleton_self _
   obtain ⟨table, tableMem, emitted⟩ := List.mem_flatMap.mp banked
   have physical : table ∈ witness.tables := by
-    rw [bankTables_eq] at tableMem
+    rw [bankTables_eq, HostHintQueueBoundary.projected_auxiliaryTables] at tableMem
     rcases List.mem_append.mp tableMem with within | within <;>
       exact List.mem_of_mem_drop (List.mem_of_mem_drop (List.mem_of_mem_take within))
   exact EnsembleWitness.mem_interactionsWith.mpr (Or.inr ⟨table, physical, emitted⟩)

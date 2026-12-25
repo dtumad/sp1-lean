@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.TimedGrounding
-import SP1Clean.FormalModel.Contracts.MemoryBoundary
+module
+
+public import SP1Clean.Soundness.TimedGrounding
+public import SP1Clean.FormalModel.Contracts.MemoryBoundary
 
 /-! # The aligned `RowFacts` carrier (Phase B1)
 
@@ -19,6 +21,8 @@ then follow generically here.
 The constructor is location-generic; register-only callers retain a compatibility wrapper while
 load/store rows use the RAM read window directly. -/
 
+public section
+
 open SP1Clean.Soundness.TimedGrounding
 open SP1Clean.Semantics
 open SP1Clean.Channels (StateMsg MemoryMsg)
@@ -28,7 +32,7 @@ namespace SP1Clean.Soundness.TimedGrounding
 variable {p : ℕ}
 
 /-- Every paired physical access retains all three raw address limbs. -/
-def PreservesAddresses (touches : List (Touch p)) : Prop :=
+@[expose] def PreservesAddresses (touches : List (Touch p)) : Prop :=
   ∀ t ∈ touches, MemoryBoundary.address t.1.1 = MemoryBoundary.address t.2
 
 /-- An empty physical sequence preserves addresses. -/
@@ -48,7 +52,7 @@ variable [Fact p.Prime] [Fact (2 ^ 17 < p)]
 /-- The aligned carrier: same state edge and fetch as the ordinary row; pull/push lists read off the
 touch list (`memPulls` = the aligned priors with their read micro-times, `memPushes` = the produced
 pushes, in `touches` order). -/
-def alignedOf (r_ord : RowFacts p) (touches : List (Touch p)) : RowFacts p :=
+@[expose] def alignedOf (r_ord : RowFacts p) (touches : List (Touch p)) : RowFacts p :=
   { statePull := r_ord.statePull
     statePush := r_ord.statePush
     fetch := r_ord.fetch
@@ -60,13 +64,6 @@ omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
 private lemma zip_map_fst_snd (L : List (Touch p)) :
     (L.map Prod.fst).zip (L.map Prod.snd) = L := by
   simp [List.zip_map']
-
-omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
-/-- `Forall₂ (TouchOK t)` over the split lists reduces to a per-entry membership fact. -/
-private lemma forall₂_touchOK_map {t : ℕ} (L : List (Touch p))
-    (h : ∀ tc ∈ L, TouchOK t tc.1 tc.2) :
-    List.Forall₂ (TouchOK t) (L.map Prod.fst) (L.map Prod.snd) :=
-  List.forall₂_map_left_iff.mpr (List.forall₂_map_right_iff.mpr (List.forall₂_same.mpr h))
 
 omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
 /-- The aligned carrier's per-key touches are exactly the touch list filtered at the key. -/

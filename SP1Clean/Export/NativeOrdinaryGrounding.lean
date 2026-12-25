@@ -1,11 +1,18 @@
-import SP1Clean.Export.NativeCpuPermissions
-import SP1Clean.Soundness.HostHintReadInstructionExecution
+module
+
+public import SP1Clean.Export.NativeCpuPermissions
+public import SP1Clean.Soundness.HostHintReadInstructionExecution
+import SP1Clean.Export.NativeCpuStepInputs
 
 /-! # Native CPU grounding and normal retirement for every ordinary instruction -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore TimedGrounding HostHintReadCPU WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
+
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables
@@ -45,7 +52,7 @@ theorem native_instruction_step (valid : image.Valid) (c : GroundingCarrier (cpu
       LocalValueAt (c.trajectory valid) source.sail.realize c.timeline (MemoryMsg.locOf mp.1) mp.2 mp.1.value) :
     ∃ next, c.pairedTrajectory valid (i.val + 1) = some next ∧
       ExecutionStep (FormalModel.Shard.policy SP1Prime image) (image.toGuestProgram valid) current .ordinary next ∧
-      Target.RowEffect (image.toGuestProgram valid) (row.toChipRow (cpuBoundary w).data).view current.sail next.sail := by
+      Soundness.RowEffect (image.toGuestProgram valid) (row.toChipRow (cpuBoundary w).data).view current.sail next.sail := by
   have member := c.exhaustive.mem_iff.mp (atRow ▸ List.getElem_mem i.isLt)
   have time := native_carrier_clock (w := w) c i
   rw [atRow] at time

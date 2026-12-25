@@ -5,21 +5,20 @@ comparisons answer different questions. No one check substitutes for the others.
 
 ## Logical trust
 
-[trust_policy.json](../scripts/trust_policy.json) is the reviewed authority. It permits:
+The [trust policy](../scripts/trust_policy.json) permits Lean's three logical axioms
+(`propext`, `Classical.choice` and `Quot.sound`) in each scope. The native SP1 library may
+also depend on the listed external operations in the generated Sail interface. Those are
+model inputs. Their presence in the interpreter does not mean that a supported execution
+invokes them. The standalone ArkLib package gets only the logical baseline.
 
-- Lean's logical baseline: propext, Classical.choice and Quot.sound.
-- Named external operations in the generated Sail interface. These are model inputs; occurrence
-  in the interpreter relation does not imply a supported execution invokes the operation.
-- Named existing bv_decide proof owners, including those inherited from pinned Clean. Their
-  native certificate evaluation adds compiled-computation trust.
-- Test-scope native_decide/bv_decide only; production may not acquire test-native dependencies.
-
-sorryAx and unknown axioms fail in both scopes. There is no automatic policy update.
-Generated axiom counter suffixes are normalized, but a new proof owner requires explicit review.
+The compiled audit follows private proofs and dependencies. It rejects `sorryAx`, unknown
+axioms and all compiler certificates in production, including those from `bv_decide`.
+Only the test scope admits `native_decide` and `bv_decide` certificates. The scanner
+normalizes generated counter suffixes. No part of the policy updates automatically.
 
 ```sh
 python3 scripts/prepare_sail.py
-python3 scripts/run_bounded.py build SP1Clean BootTables BootR1CS SP1CleanTest ToClean SP1ToMathlib
+python3 scripts/run_bounded.py build SP1Clean BootTables BootR1CS CleanArkLib.CommittedCounter CleanArkLib.CommittedSlots CleanArkLib.Memory SP1CleanTest ToClean SP1ToMathlib
 python3 scripts/check_trust.py
 lake env python3 scripts/test_trust_integration.py
 scripts/run_audit.sh
@@ -34,7 +33,10 @@ defaults, and cannot make stale oleans current. Source guards and a fresh build 
 
 Both boot clients are main-scope audit roots. The [CI policy](contributing.md#choose-a-validation-run)
 selects expensive executable comparisons by changed imports. Code changes always receive both
-compiled trust scans and the semantic contract check. Native suites require a complete, ordered
+compiled trust scans and the semantic contract check. The [standalone adapter workflow](../.github/workflows/clean-arklib.yml)
+also scans every module in `CleanArkLib` and `CleanArkLibTest`, including private
+declarations. It permits only the three standard logical axioms. That scope has no Sail or
+native decision exception. Native suites require a complete, ordered
 list of named results against a reviewed inventory, including the final zero-failure summary.
 
 ## Semantic review
@@ -49,15 +51,22 @@ quantifiers at these boundaries:
 | [Jump-link row soundness](../SP1Clean/Proofs/Chips/JumpLinkBound.lean) | Does an arbitrary assignment satisfying the enabled physical addition and its high-limb constraint imply the same bound? |
 | [Commitment statement](../SP1Clean/Semantics/Execution/CommitmentStatement.lean) | Every actual declaration agrees with one immutable digest; raw host overwrites remain operational and flags imply no coverage? |
 | [Native Sail trace](../SP1Clean/Soundness/Shard/Trace.lean) | Raw committed acceptance yields the complete machine trace, with full RAM/register endpoints, clock and host obligations; no additional readiness premise? |
-| [Production export](../SP1Clean/Export/InstalledAssembly.lean) | Does raw acceptance give one trace between the supplied complete states, with their commitments and the seven installed handlers? Do consecutive statements compose across equal realized boundaries? Does adding private generation inputs preserve acceptance for every header and height vector? |
-| [Registered host calls](../SP1Clean/Soundness/HostRegisteredCalls.lean) | In the production seven-call assembly, do ENTER and VERIFY share one physical receiver, with one receipt per row and distinct instruction clocks? Does every instruction-produced call have an admitted full code and either an authenticated HINT_READ row or a successful host dispatch with the observed result? |
+| [Seven-call subassembly](../SP1Clean/Export/InstalledAssembly.lean) | Does raw acceptance give one trace between the supplied complete states, with their commitments and the seven installed handlers? Do consecutive statements compose across equal realized boundaries? Does adding private generation inputs preserve acceptance for every header and height vector? |
+| [Registered host calls](../SP1Clean/Soundness/HostRegisteredCalls.lean) | In the seven-call subassembly, do ENTER and VERIFY share one physical receiver, with one receipt per row and distinct instruction clocks? Does every instruction-produced call have an admitted full code and either an authenticated HINT_READ row or a successful host dispatch with the observed result? |
 | [130-table native equivalence](../SP1Clean/Export/NativeShardRealization.lean) | Does acceptance at an arbitrary header and physical heights recover the release execution? Within the installed shard preset, does the data-only compiler generate rows accepted on the exact submitted tape? |
+| [ArkLib boot](../backends/arklib/BootTables.lean) | Do accepted field assignments recover the same private suffix? Do the public checks agree with the decoded installation on every assignment, including malformed openings? |
+| [Boot advice](../SP1Clean/Export/BootAdvice.lean) | Do empty and unread hints survive decoding? Are every queue length, output capacity and reply position justified by the original execution bounds? |
+| [Shared RAM edits](../SP1Clean/Export/BootRamCells.lean) | What rules out a split zero run, a forged eligibility bit, missing padding and a changed row whose count is zero? |
+| [Core memory handoff](../SP1Clean/Export/ShardMemoryFreshness.lean) | Where is first-use consistency required? What fails if a hint overwrites a loaded word? Which checks remain after message cancellation? |
+| [Public capacity relation](../backends/arklib/CleanArkLib/Slots.lean) | Are the prefix flags, fixed cells and channel polynomials evaluated on the same fields? Does each occupied site count even at zero weight? |
+| [Committed counter](../backends/arklib/CleanArkLib/CommittedCounter.lean) | Which challenge degree, loss and opening assumptions appear in the false-statement theorem? |
+| [Keccak rows](../SP1Clean/Native/Chips/Keccak/PhysicalRounds.lean) | Does the permutation use exactly the physical round ledger? What still needs to connect the precompile to the supervisor assembly? |
 | [Complete-boundary accounting](../SP1Clean/Export/BoundaryPayloadCuts.lean) | Does the signed change from the original RAM and host publishers equal the payload of the complete reached state at every cut, including an empty segment? |
 | [Constructive shard chains](../SP1Clean/Export/BoundaryPayloadChainCompleteness.lean) | Are local witnesses independently generated at their own heights, joined at equal realized states, and tied to the exact concatenated labels through the final HALT? |
 | [Shard composition](../SP1Clean/Export/ShardChain.lean) | Is each local statement checked at its own header and physical heights? Does the boot-to-HALT conclusion identify the last call on the same trace? |
 | [Observation construction](../SP1Clean/Proofs/Completeness/ExecutionObservationEndpoint.lean) | Does semantic admissibility supply the padded consumer and all three terminal tables, with constraints, guarantees and signed ledgers tied to the 25 routed instruction families and the supplied endpoints? |
 | [Shard targets](../SP1Clean/Soundness/Shard/Contract.lean) | Raw acceptance on the AIR side, total data-only construction on the semantic side, no hidden readiness premises? |
-| [Chip contracts](../SP1Clean/FormalModel/Contracts/Chips.lean) | Semantic arithmetic and architectural effects rather than copied constraint equations? |
+| [ADD contract](../SP1Clean/Semantics/Specs/Chips/Add.lean) and [register inputs](../SP1Clean/FormalModel/Contracts/RegisterInputs.lean) | Which facts does an accepted row imply? Which bounds must the witness builder supply? |
 | [Reader contracts](../SP1Clean/FormalModel/Contracts/Readers.lean) | Live operand/address/clock observations, explicit assumptions and channel requirements? |
 | [Complete execution](../SP1Clean/Semantics/Execution/Execution.lean) | One evolving complete Sail/host/clock state? |
 | [Memory snapshots](../SP1Clean/Semantics/Memory/MemorySnapshot.lean) | Untouched locations, absent keys and full boundary changes covered? |
@@ -74,8 +83,17 @@ of the accepted execution through the ordered physical CPU rows and the committe
 
 `python3 scripts/check_capstone_contract.py` builds the checked roots and compares their types
 and semantic definition dependencies with the [reviewed manifest](snapshots/capstone-contract.json).
-An intentional semantic change needs review before `--update`; changing trust policy does not
-update this record. Declaration-name presence in prose is not a semantic check.
+The [traversal](../scripts/capstoneContract.lean) follows local types, definition bodies
+and constructors, including private dependencies. It uses the owning module to identify
+local declarations. It rejects unsafe or partial declarations reached this way.
+The separate axiom scan also follows theorem proofs.
+
+The gate compares the entire serialized manifest, including row order. On a mismatch it
+lists up to twelve changed declarations, starting with registered roots. Run
+`python3 scripts/check_capstone_contract.py --show-all` to inspect every affected declaration.
+Review the semantic changes before running `--update`. Even an explicit update requires a
+complete record for each root and unique declaration names. Trust policy changes leave
+this record untouched.
 
 ## Provenance and executable evidence
 

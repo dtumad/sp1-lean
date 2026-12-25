@@ -1,5 +1,8 @@
-import SP1Clean.Proofs.Completeness.WriteAllocationBatch
-import SP1Clean.Proofs.Completeness.WriteDispatchRows
+module
+
+public import SP1Clean.Proofs.Completeness.WriteAllocationBatch
+public import SP1Clean.Proofs.Completeness.WriteDispatchRows
+import Mathlib.Tactic.IntervalCases
 
 /-! # Allocation authority in the mixed WRITE dispatcher
 
@@ -7,28 +10,28 @@ The descriptor and the actual consumed hook reply determine whether a WRITE allo
 The ticket is the same message emitted on the dispatch row's queue-effect channel.
 -/
 
+public section
+
 namespace SP1Clean.WriteAllocation
 
 open Semantics Machine FormalModel.Shard TraceGen WriteEffects
 
-private abbrev F := ZMod SP1Prime
-
 /-- All queue work authorized by the descriptor, including hooks returning zero buffers. -/
-def batchAt (route : WriteRoute) (hookIndex : Nat) (host : HostState) (bytes : Bytes) : Option Batch :=
+@[expose] def batchAt (route : WriteRoute) (hookIndex : Nat) (host : HostState) (bytes : Bytes) : Option Batch :=
   match route with
   | .hint => some (.direct bytes)
   | .hook _ => some (.hook hookIndex bytes.length (route.allocations host bytes))
   | _ => none
 
 /-- Characterization of an allocating WRITE using its actual preceding host transcript. -/
-def batchFor (route : WriteRoute) (earlier : WriteStreams) (host : HostState) (bytes : Bytes) : Option Batch :=
+@[expose] def batchFor (route : WriteRoute) (earlier : WriteStreams) (host : HostState) (bytes : Bytes) : Option Batch :=
   batchAt route earlier.hooks.length host bytes
 
 /-- The dispatch gate is active exactly once for each allocating call, including an empty hook reply. -/
 theorem dispatch_allocation_gate (fd address len : BitVec 64) (clk previous : Nat) (earlier : WriteStreams)
     (host : HostState) (store : HintQueue.Store) (bytes : Bytes) :
     let row := dispatchRow fd address len clk previous earlier host store
-    row.flags.direct + row.flags.hook = if (batchFor (WriteRoute.ofDescriptor fd) earlier host bytes).isSome then (1 : F) else 0 := by
+    row.flags.direct + row.flags.hook = if (batchFor (WriteRoute.ofDescriptor fd) earlier host bytes).isSome then (1 : SP1Field) else 0 := by
   cases route : WriteRoute.ofDescriptor fd <;> simp [dispatchRow,dispatchColumns,route,routeFlags,DispatchFlags.hook,batchFor,batchAt]
 
 /-- Every open row consumes the actual call's ticket and prepends precisely the semantic buffers. -/
@@ -39,7 +42,7 @@ theorem dispatch_allocation_ticket (fd address len : BitVec 64) (clk previous : 
     row.ticket row.flags = batch.ticket clk store.size ∧ batch.buffers = (WriteRoute.ofDescriptor fd).allocations host bytes := by
   let row := dispatchRow fd address len clk previous earlier host store
   have length : row.length = Address.ofNat len.toNat := dispatchRow_length fd address len clk previous earlier host store
-  have three (a : fields 3 F) : #v[a[0],a[1],a[2]] = a := by
+  have three (a : fields 3 SP1Field) : #v[a[0],a[1],a[2]] = a := by
     ext i hi
     interval_cases i <;> rfl
   have returns : ((host.replies.head?.map (·.hints.length)).getD 0) =
@@ -51,7 +54,7 @@ theorem dispatch_allocation_ticket (fd address len : BitVec 64) (clk previous : 
   all_goals simp only [Dispatch.ticket,length]
   all_goals simp [Dispatch.owner,row,dispatchRow,dispatchColumns,route,routeFlags,DispatchFlags.hook,
     Batch.ticket,Batch.buffers,WriteRoute.allocations,threeLimbs,three,size,returns,finalCursor]
-  all_goals first | exact ⟨rfl, rfl⟩ | rfl
+  all_goals first | exact ⟨rfl, congrArg Vector.toArray Address.zero_limbs⟩ | rfl
 
 /-- Recover the allocation authority from the actual WRITE row at any cut of a mixed execution.
 Its direct bytes come from the guest memory read and its hook ordinal comes from the host prefix. -/

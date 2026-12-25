@@ -1,5 +1,7 @@
-import SP1Clean.Export.CumulativeProjection
-import SP1Clean.Proofs.Operations.CumulativeFunding
+module
+
+public import SP1Clean.Export.CumulativeProjection
+public import SP1Clean.Proofs.Operations.CumulativeFunding
 
 /-! # A public natural read ceiling from one original dispatcher's physical rows
 
@@ -8,6 +10,10 @@ The public limit bounds the sum of its actual active payload lengths. Both share
 use their complete LogUp occurrence bounds and the very same projected witness.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.CumulativeInstallation
 open Circuit Air.Flat CumulativeBudget WriteEffects
 attribute [local instance 2000] FiniteField.instDecidableEq
@@ -15,7 +21,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)] {P : TypeMap} [ProvableType 
   (base : Ensemble (ZMod p) P) (slot : TableSlot base.tables dispatchComponent)
 
 /-- The exact gated inputs published by the original dispatcher. -/
-def readSource (w : EnsembleWitness base) : List (Source p) :=
+@[expose] def readSource (w : EnsembleWitness base) : List (Source p) :=
   (sourceRows base slot w).map fun r => (ReadSource.receipt r.1,r.2)
 
 attribute [local irreducible] valueFromOffset ReadSource.receipt
@@ -113,6 +119,6 @@ theorem project_read_bound (limit : ℕ) (w : EnsembleWitness (assembly base slo
   change BalancedInteractions (w.interactionsWith state.toRaw) at sealed
   rw [lay.ledger,parts,List.flatMap_cons,List.flatMap_cons,List.flatMap_nil,terminalSilent,List.append_nil,List.append_nil,born,debit] at paid
   rw [lay.ledger,parts,List.flatMap_cons,List.flatMap_cons,List.flatMap_nil,List.append_nil,marked_state,List.nil_append,moves,stop] at sealed
-  exact (charged_total name 0 last work rs (source_bits base slot old (project_constraints base slot w free checked)) localRows paid sealed).trans_le cap.2
+  exact (charged_total name 0 last work rs (source_bits base slot old ((stage base slot).constraints w free checked)) localRows paid sealed).trans_le cap.2
 
 end SP1Clean.Export.CumulativeInstallation

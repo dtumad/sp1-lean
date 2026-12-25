@@ -15,6 +15,8 @@ equality gadgets. It is independent of the choice of commitment protocol.
 
 @[expose] public section
 
+open Clean
+
 namespace CleanArkLib.TableSystem
 open Air.Flat EnsembleWiring
 
@@ -24,7 +26,7 @@ variable {F : Type} [FiniteField F]
 noncomputable def value (r : Array F) (e : Expression F) : F :=
   MvPolynomial.eval (Environment.fromArray r (.empty F)).get e.toMvPolynomial
 
-private theorem value_eq (r : Array F) :
+theorem value_eq (r : Array F) :
     value r = Expression.eval (Environment.fromArray r (.empty F)) := by
   funext e
   exact e.eval_toMvPolynomial _

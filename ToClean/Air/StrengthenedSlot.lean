@@ -6,31 +6,33 @@ public import ToClean.Air.LookupFreeBuild
 /-! # Widen a registered component with local assertions
 
 A strengthened component can append private witness cells to the original row. The narrow
-row must satisfy its original constraints at the freshly derived data, and every signed
-channel occurrence must still evaluate to the same message. These conditions lift one
+row must satisfy its original constraints at the freshly derived data, and each retained
+signed channel occurrence must still evaluate to the same message. These conditions lift one
 physical replacement to a projection of the full witness, with its original public input,
 heights and ordered ledgers. This addition belongs beside Clean's physical prefix projection.
 -/
 
 @[expose] public section
-namespace Air.Flat
+
+namespace Clean.Air.Flat
 open Circuit
 variable {F : Type} [FiniteField F] {Public : TypeMap} [ProvableType Public]
 
 /-- Physical obligations for erasing local assertion cells from the end of a row. -/
-structure Component.Strengthening (before after : Component F) : Prop where
+structure Component.Strengthening (before after : Component F)
+    (keep : RawChannel F → Prop := fun _ => True) : Prop where
   width : before.width ≤ after.width
   fixed : before.FixedRowsMatch = after.FixedRowsMatch
   constraints : ∀ (row : Array F) (data data' : ProverData F), row.size = after.width →
     after.operations.ConstraintsHold (Environment.fromArray row data) →
     before.operations.ConstraintsHold (Environment.fromArray (row.extract 0 before.width) data')
-  interactions : ∀ (ch : RawChannel F) (row : Array F) (data data' : ProverData F), row.size = after.width →
+  interactions : ∀ (ch : RawChannel F), keep ch → ∀ (row : Array F) (data data' : ProverData F), row.size = after.width →
     before.operations.interactionValuesWith ch (Environment.fromArray (row.extract 0 before.width) data') =
       after.operations.interactionValuesWith ch (Environment.fromArray row data)
 
 theorem Component.Strengthening.refl (c : Component F) (free : c.operations.lookups = []) : c.Strengthening c :=
   ⟨le_rfl,rfl,fun row _ _ width checked => by rw [← width,Array.extract_size]; exact c.constraintsHold_setData free checked,
-    fun _ row _ _ width => by rw [← width,Array.extract_size]; exact Operations.interactionValuesWith_congr rfl⟩
+    fun _ _ row _ _ width => by rw [← width,Array.extract_size]; exact Operations.interactionValuesWith_congr rfl⟩
 
 namespace TableSlot
 variable {ens : Ensemble F Public} {before after : Component F} (slot : TableSlot ens.tables before)
@@ -72,7 +74,7 @@ theorem eraseStrengthening_constraints (w : EnsembleWitness (ens.replaceComponen
 theorem eraseStrengthening_ledger (w : EnsembleWitness (ens.replaceComponent slot after name registered)) (ch : RawChannel F) :
     (eraseStrengthening slot name registered free strong w).interactionsWith ch = w.interactionsWith ch := by
   apply w.projectPrefix_interactions (target := ens) _ _ _ rfl ch
-  · exact fun i row width => (strengthens slot name registered free strong i).interactions ch row _ _ width
+  · exact fun i row width => (strengthens slot name registered free strong i).interactions ch trivial row _ _ width
   · have eq : ens.tables.length = w.tables.length := (List.length_set ..).symm.trans w.same_length
     simp [eq]
 
@@ -122,4 +124,4 @@ theorem installTable_ledger (w : EnsembleWitness ens) (table : Table F) (compone
   · simpa only [List.length_map] using bound
 
 end TableSlot
-end Air.Flat
+end Clean.Air.Flat

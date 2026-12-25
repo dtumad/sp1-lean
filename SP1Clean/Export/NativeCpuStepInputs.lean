@@ -1,12 +1,19 @@
-import SP1Clean.Export.NativeCpuInduction
+module
+
+public import SP1Clean.Export.NativeCpuInduction
 import SP1Clean.Soundness.HostHintReadSyscallExecution
+import SP1Clean.Soundness.HostLocalCoreProgram
+import SP1Clean.Soundness.SyscallInputs
 
 /-! # Clock, running-state and instruction evidence at an original native CPU step -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore TimedGrounding HostHintReadCPU WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 variable {w : EnsembleWitness (assembly image source target final)}
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   LocalCore.tables HostLocalCore.tables
@@ -52,7 +59,7 @@ theorem native_source_running (h : ReplayInputs w) (c : GroundingCarrier (cpuBou
 
 /-- The genuine active syscall instruction satisfies its operand, clock and next-PC laws
 from its own local constraints, actual Byte lookups and the original program ROM. -/
-theorem native_syscall_contract (h : ReplayInputs w) (row : SyscallInstrsChip.Inputs F)
+theorem native_syscall_contract (h : ReplayInputs w) (row : SyscallInstrsChip.Inputs SP1Field)
     (member : ExecutionRow.syscall row ∈ LocalCore.executionRows (cpuCore w))
     (currency : ∀ mp ∈ (syscallRowFacts row).memPulls, MemoryMsg.isU64 mp.1 ∧ MemoryMsg.ClkBound mp.1) :
     SyscallInstrsChip.Spec row ∧ SyscallInstrsChip.PulledFacts row := by
@@ -72,7 +79,7 @@ theorem native_syscall_contract (h : ReplayInputs w) (row : SyscallInstrsChip.In
 
 /-- The full physical syscall event satisfies the released row law and has the
 same clock as its incoming State message, including the two low-clock limbs. -/
-theorem native_syscall_event_law (h : ReplayInputs w) (row : SyscallInstrsChip.Inputs F)
+theorem native_syscall_event_law (h : ReplayInputs w) (row : SyscallInstrsChip.Inputs SP1Field)
     (live : ExecutionRow.syscall row ∈ LocalCore.executionRows (cpuCore w))
     (currency : ∀ mp ∈ (syscallRowFacts row).memPulls, MemoryMsg.isU64 mp.1 ∧ MemoryMsg.ClkBound mp.1) :
     (syscallEventOfRow row).RowLaw ∧ (syscallEventOfRow row).clock = StateMsg.timeNat (SyscallInstrsChip.statePulledMessage row) := by
@@ -86,11 +93,11 @@ theorem native_syscall_event_law (h : ReplayInputs w) (row : SyscallInstrsChip.I
 /-- An actual ECALL row fetches ECALL from the committed image. At its genuine incoming
 cut, the native Memory receipts give precisely the registers the host interpreter reads. -/
 theorem native_syscall_registers (h : ReplayInputs w) (c : GroundingCarrier (cpuBoundary w)) (valid : image.Valid)
-    (i : Fin c.ordered.length) (row : SyscallInstrsChip.Inputs F) (atRow : c.ordered[i.val] = .syscall row)
+    (i : Fin c.ordered.length) (row : SyscallInstrsChip.Inputs SP1Field) (atRow : c.ordered[i.val] = .syscall row)
     {current : ExecutionState} (atState : c.pairedTrajectory valid i.val = some current)
     (currency : ∀ mp ∈ (syscallRowFacts row).memPulls,
       LocalValueAt (c.trajectory valid) source.sail.realize c.timeline (MemoryMsg.locOf mp.1) mp.2 mp.1.value) :
-    (image.toGuestProgram valid).fetchWord (StateMsg.pcBits (SyscallInstrsChip.statePulledMessage row)) = some Target.ECALL_ENC ∧
+    (image.toGuestProgram valid).fetchWord (StateMsg.pcBits (SyscallInstrsChip.statePulledMessage row)) = some Semantics.ECALL_ENC ∧
       (HostReadContext.ofSail current.sail).register 5 = some (Word.toBitVec64 (HostCallChip.message row).code) ∧
       (HostReadContext.ofSail current.sail).register 10 = some (Word.toBitVec64 (HostCallChip.message row).arg1) ∧
       (HostReadContext.ofSail current.sail).register 11 = some (Word.toBitVec64 (HostCallChip.message row).arg2) := by

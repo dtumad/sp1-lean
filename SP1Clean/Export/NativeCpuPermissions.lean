@@ -1,17 +1,26 @@
-import SP1Clean.Export.NativeWriteGrounding
+module
+
+public import SP1Clean.Export.NativeWriteGrounding
+public import SP1Clean.Export.NativeHostReadContracts
+import SP1Clean.Soundness.HostHintReadLocalPermissions
+import SP1Clean.Soundness.HostLocalCoreRom
+import SP1Clean.Soundness.HostQueueCurrent
 
 /-! # Authentic write permission for original CPU rows in the complete native ensemble -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore HostHintReadCPU WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables
 
 /-- The full native assembly balances both original physical permission channels. -/
 theorem native_permission_balance (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
-    (ch : RawChannel F) (which : ch = WritePermissionProvider.channel.toRaw ∨ ch = image.writePermissionTable.channel.toRaw) :
+    (ch : RawChannel SP1Field) (which : ch = WritePermissionProvider.channel.toRaw ∨ ch = image.writePermissionTable.channel.toRaw) :
     (nativeHost w).BalancedChannel ch := by
   let old := supervisor (observed w)
   have reg : ch ∈ HostLocalCore.registry image source (HintReadWordChip.stateChannel.toRaw ::
@@ -32,7 +41,7 @@ theorem native_permission_balance (fit : w.InteractionsFit .logUp) (raw : Extern
 each active instruction. Its write set belongs to the committed image's writable intervals. -/
 theorem native_instruction_authorization (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     {row : DecodedInstructionRow SP1Prime} (live : ExecutionRow.instruction row ∈ LocalCore.executionRows (cpuCore w)) :
-    Target.RowWriteAuthorized image (row.toChipRow (cpuBoundary w).data).view := by
+    Soundness.RowWriteAuthorized image (row.toChipRow (cpuBoundary w).data).view := by
   let host := nativeHost w
   have seen := supervisor_constraints _ ((observed_constraints w).mp checked)
   have localOK := HostHintQueueBoundary.projected_constraints _ (HostFinalMemory.baseWitness_constraints _

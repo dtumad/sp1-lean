@@ -1,7 +1,11 @@
-import SP1Clean.Export.ElfMachineKey
-import Lean.Data.Json.FromToJson.Basic
+module
+
+public import SP1Clean.Export.ElfMachineKey
+public import Lean.Data.Json.FromToJson.Basic
 
 /-! # Released supervisor key, polynomial evaluations and Merkle openings -/
+
+public section
 
 namespace SP1CleanTest.Integration.StockPreprocessing
 

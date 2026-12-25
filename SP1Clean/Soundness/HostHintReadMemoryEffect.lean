@@ -1,6 +1,9 @@
-import SP1Clean.Soundness.HostHintReadTrajectory
+module
+
+public import SP1Clean.Soundness.HostHintReadTrajectory
 import SP1Clean.Soundness.HostFootprint
 import SP1Clean.Soundness.HostExecutionEffect
+import SP1Clean.Soundness.HostLocalCoreProgram
 
 /-! # Hint execution and complete grounding effects
 
@@ -12,6 +15,10 @@ HINT_LEN observes the actual queue and has a proved empty added-word footprint. 
 the timed grounding argument, retaining the instruction's registers and all host RAM accesses.
 Complete outgoing snapshot agreement remains a separate whole-shard obligation.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness.HostHintReadCPU
 
@@ -75,8 +82,6 @@ private theorem hint_write_frame {execution : HostExecution} {address : ℕ} {by
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))} [GroundingResources extra]
-
-local instance effectLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem word_cell (row : HintReadCoverage.Row (p := p))
@@ -249,7 +254,7 @@ private theorem source_memory_effect
 /-- The physical HINT_READ executes at its exact position on paired replay. Its semantic
 successor realizes all grouped RAM pushes and preserves every other RAM cell. The only semantic
 antecedents are the incoming State and operand currency supplied by timed grounding. -/
-theorem GroundingCarrier.hintRead_step (valid : image.Valid)
+private theorem GroundingCarrier.hintRead_step (valid : image.Valid)
     {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness)
     (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
     (event : ExecutionRow p)
@@ -336,7 +341,7 @@ theorem GroundingCarrier.hintRead_step (valid : image.Valid)
   have fetched := (committed.ecall_of_opcode rfl).1
   change (image.toGuestProgram valid).fetchWord
     (StateMsg.pcBits (SyscallInstrsChip.statePulledMessage (HostCallLedger.input physical))) =
-      some Target.ECALL_ENC at fetched
+      some Semantics.ECALL_ENC at fetched
   change current.sail.regs.get? LeanRV64D.Register.PC =
     some (StateMsg.pcBits (event.facts witness.data).statePull) at atPc
   have sourcePc : StateMsg.pcBits (event.facts witness.data).statePull =
@@ -375,7 +380,7 @@ private theorem length_not_read (event : ExecutionRow p) (wrapper : SyscallInstr
 
 /-- The physical HINT_LEN executes at its paired-replay position and preserves RAM. Its empty
 added-word footprint follows from authenticated HINT_READ ownership and CPU clock uniqueness. -/
-theorem GroundingCarrier.hintLength_step (valid : image.Valid)
+private theorem GroundingCarrier.hintLength_step (valid : image.Valid)
     {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness)
     (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
     (event : ExecutionRow p)
@@ -456,7 +461,7 @@ theorem GroundingCarrier.hintLength_step (valid : image.Valid)
   have fetched := (committed.ecall_of_opcode rfl).1
   change (image.toGuestProgram valid).fetchWord
     (StateMsg.pcBits (SyscallInstrsChip.statePulledMessage (HostCallLedger.input physical))) =
-      some Target.ECALL_ENC at fetched
+      some Semantics.ECALL_ENC at fetched
   change current.sail.regs.get? LeanRV64D.Register.PC =
     some (StateMsg.pcBits (event.facts witness.data).statePull) at atPc
   have sourcePc : StateMsg.pcBits (event.facts witness.data).statePull =
@@ -587,11 +592,11 @@ private theorem hint_frame [Fact (2 ^ 17 < p)]
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem syscall_state_push (row : SyscallInstrsChip.Inputs (ZMod p))
-    (program : Target.GuestProgram) (trajectory : Trajectory) (next : SailState) (timeline : Timeline) (n : ℕ)
+    (program : Semantics.GuestProgram) (trajectory : Trajectory) (next : SailState) (timeline : Timeline) (n : ℕ)
     (after : trajectory (n + 1) = some next)
     (time : StateMsg.timeNat (syscallRowFacts row).statePush = timeline.start (n + 1))
     (pc : next.regs.get? LeanRV64D.Register.PC = some (syscallEventOfRow row).nextPc)
-    (loaded : Target.RomLoaded program next) (configured : Target.SailConfigured next) :
+    (loaded : Semantics.RomLoaded program next) (configured : Semantics.SailConfigured next) :
     LocalStateTruth program trajectory timeline (syscallRowFacts row).statePush :=
   ⟨n + 1, next, after, time, pc, loaded, configured⟩
 
@@ -800,7 +805,6 @@ theorem GroundingCarrier.hintRead_engineFacts (valid : image.Valid)
     (fun pull currency => carrier.hintRead_step valid constraints balanced event member env handler clock pull currency)
   apply (handler_mem_queue (HostHintQueueBoundary.projected witness) env).mpr
   rwa [HostHintQueueBoundary.projected_data]
-
 
 /-- Both physical HINT_LEN variants supply the existing timed engine's complete step and
 frame obligations on paired replay. Register, RAM, ROM, and configuration effects are derived

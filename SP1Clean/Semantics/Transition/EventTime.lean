@@ -20,7 +20,7 @@ field provable for every `n`, so a finite transcript still yields a total timeli
 namespace SP1Clean.Semantics
 
 open SP1Clean.Machine
-open SP1Clean.Soundness.Target (GuestProgram)
+open SP1Clean.Semantics (GuestProgram)
 
 /-! ## The transcript's own timeline -/
 

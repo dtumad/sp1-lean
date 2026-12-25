@@ -133,7 +133,7 @@
         "rust/sp1-comparison/tests/assembly_enter_export.rs",
         "rust/sp1-comparison/tests/assembly_payload_export.rs"
       ],
-      "limit": "The 100-table assembly covers HALT, ENTER_UNCONSTRAINED, COMMIT, COMMIT_DEFERRED_PROOFS, HINT_LEN, HINT_READ and VERIFY_SP1_PROOF. ENTER and VERIFY use two distinct receipts in the same physical slot of the constrained replay fixture. It compares their full syscall words and x5 results with released execution. The 130-table native assembly also installs WRITE observation. Its mixed fixture sends one guest buffer to a direct hint, a hook and stdout. Full-word code checks, weighted public queries and all control/hint handlers compare released supervisor rows, effects and complete ledgers. Complete assemblies cover active HALT, repeated declarations, partial and full commit-to-HALT programs, 16/24-byte HINT_READ, repeated queue observations with overlapping empty/aligned/byte-tail reads, and constrained ENTER replay. The immutable statement fixes sixteen declaration payloads, canonical public bytes/deferred elements and flags; mutable bank histories remain distinct. Repeated identical declarations are valid; conflicting words execute but are outside the proof statement. Guarded commitment and hint-word rows retain inactive physical occurrences. Full-word coverage and call occurrence do not follow from a flag. Native ROM permission tests do not implement runtime mprotect. The complete event-to-row compiler runs in Lean. The Rust scheduler requires a separate private-input encoder for arbitrary mixed tapes."
+      "limit": "The 100-table assembly covers HALT, ENTER_UNCONSTRAINED, COMMIT, COMMIT_DEFERRED_PROOFS, HINT_LEN, HINT_READ and VERIFY_SP1_PROOF. ENTER and VERIFY use two distinct receipts in the same physical slot of the constrained replay fixture. It compares their full syscall words and x5 results with released execution. The 130-table native assembly also installs WRITE observation. A boot fixture compares all eight constrained calls on one path against an independently programmed released supervisor run. It checks syscall AIR rows, both ends of each host receipt and output bytes from a hint buffer. A separate mixed fixture sends one guest buffer to a direct hint, a supplied hook and stdout. The released default hook rejects the short request. Full-word code checks, weighted public queries and all control/hint handlers compare released supervisor rows, effects and complete ledgers. Complete assemblies cover active HALT, repeated declarations, partial and full commit-to-HALT programs, 16/24-byte HINT_READ, repeated queue observations with overlapping empty/aligned/byte-tail reads, and constrained ENTER replay. The immutable statement fixes sixteen declaration payloads, canonical public bytes/deferred elements and flags; mutable bank histories remain distinct. Repeated identical declarations are valid; conflicting words execute but are outside the proof statement. Guarded commitment and hint-word rows retain inactive physical occurrences. Full-word coverage and call occurrence do not follow from a flag. Native ROM permission tests do not implement runtime mprotect. The complete event-to-row compiler runs in Lean. The Rust scheduler requires a separate private-input encoder for arbitrary mixed tapes."
     },
     "halt": {
       "lean": [
@@ -188,7 +188,7 @@
         "rust/sp1-comparison/tests/assembly_enter_export.rs",
         "rust/sp1-comparison/tests/assembly_payload_export.rs"
       ],
-      "limit": "The 100-table assembly exports arithmetic/branch/RAM programs and local cuts, empty/stopped segments, HALT, repeated/partial/full commitments, HINT_READ/length programs and constrained ENTER replay. Every public verifier occurrence is retained. The 58-cell header binds canonical commitment bytes, deferred words and flags to the fixed declaration provider; stopped segments reject changed digest fields. Fresh proofs test public mutations, missing/fabricated terminals, changed provider counts and padding; fixed declarations are independently checked against released public values. The 130-table payload fixtures use Clean to lower the original AIRs and use Lean to construct physical rows. Rust checks their constraints, fixed cells and signed ledgers for mixed and empty tapes. The pinned Plonky3 backend proves and verifies both fixtures under FRI testing parameters and rejects a fresh proof attempt for a changed terminal rank. Cryptographic verifier soundness and verified lowering are separate claims."
+      "limit": "The 100-table assembly exports arithmetic/branch/RAM programs and local cuts, empty/stopped segments, HALT, repeated/partial/full commitments, HINT_READ/length programs and constrained ENTER replay. Every public verifier occurrence is retained. The 58-cell header binds canonical commitment bytes, deferred words and flags to the fixed declaration provider; stopped segments reject changed digest fields. Fresh proofs test public mutations, missing/fabricated terminals, changed provider counts and padding; fixed declarations are independently checked against released public values. The 130-table payload fixtures use Clean to lower the original AIRs and use Lean to construct physical rows. Rust checks their constraints, fixed cells and signed ledgers for boot, mixed and empty tapes. The pinned Plonky3 backend proves and verifies all three fixtures with test FRI parameters. It rejects fresh proof attempts for changed terminal ranks on the mixed and empty tapes. Cryptographic verifier soundness and verified lowering are separate claims."
     },
     "nativeAccounting": {
       "lean": [
@@ -200,7 +200,7 @@
       "comparison": [
         "rust/sp1-comparison/tests/assembly_payload_export.rs"
       ],
-      "limit": "Native event counts, resource charges and boundary payload bookkeeping. The mixed and empty native witnesses exercise the exported AIRs."
+      "limit": "Native event counts, resource charges and boundary payload bookkeeping. The boot, mixed and empty native witnesses exercise the exported AIRs."
     },
     "nativeHostWitness": {
       "lean": [
@@ -211,7 +211,7 @@
       "comparison": [
         "rust/sp1-comparison/tests/assembly_payload_export.rs"
       ],
-      "limit": "Native WRITE and hint witness tables. Backend checks cover the mixed and empty compiled fixtures."
+      "limit": "Native WRITE and hint witness tables. Backend checks cover the boot, mixed and empty compiled fixtures. The boot fixture compares one HINT_READ memory word and one WRITE public output against the released executor."
     }
   },
   "released": {

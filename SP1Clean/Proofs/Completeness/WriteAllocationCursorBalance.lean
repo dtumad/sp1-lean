@@ -1,6 +1,11 @@
-import SP1Clean.Proofs.Completeness.WriteAllocationCursorTables
-import SP1Clean.Proofs.Completeness.WriteAllocationStoredWords
-import SP1ToMathlib.RankedGrounding
+module
+
+import ToClean.Air.MessageFilter
+public import SP1Clean.Proofs.Completeness.WriteAllocationCursorTables
+public import SP1Clean.Proofs.Completeness.WriteAllocationStoredWords
+public import SP1ToMathlib.RankedGrounding
+import ToClean.Air.GuardedLedger
+import ToClean.Air.WalkLedger
 
 /-! # Closing allocation cursor channels over the constructed physical tables
 
@@ -9,14 +14,16 @@ own padded words form a second traversal ending on the first partially occupied 
 Both equalities survive batching and Clean's independent demand padding.
 -/
 
-namespace SP1Clean.WriteAllocation
-open Air.Flat Semantics HintQueue Soundness
+public section
 
-private abbrev F := ZMod SP1Prime
+open Clean
+
+namespace SP1Clean.WriteAllocation
+open Air.Flat Semantics HintQueue
 
 /-- The actual fresh-node constructor emits one occupied input per allocated buffer. -/
 theorem Batch.steps_length (batch : Batch) (clock : Nat) (store : Store) (head : Nat)
-    (readers : NodeRecord F → F) : (batch.steps clock store head readers).length = batch.buffers.length := by
+    (readers : NodeRecord SP1Field → SP1Field) : (batch.steps clock store head readers).length = batch.buffers.length := by
   simp [Batch.steps, HintNodeAllocate.compilePrepend_length]
 
 private theorem indexed_walk {A V : Type} (edge : A → V × V) (rows : List A) (pt : Nat → V)
@@ -33,8 +40,8 @@ private theorem indexed_walk {A V : Type} (edge : A → V × V) (rows : List A) 
 /-- Stored node publications connect the first and terminal call cursors in allocation order.
 This includes a hook with no returned buffers, where the first cursor already equals the last. -/
 theorem Batch.steps_walk (batch : Batch) (clock : Nat) (before : Store × Nat) (after : Store)
-    (issued : batch.Publishes clock before after) (readers : NodeRecord F → F) :
-    Multiset.Walk.IsWalk (fun r : Step F => (r.before,r.after))
+    (issued : batch.Publishes clock before after) (readers : NodeRecord SP1Field → SP1Field) :
+    Multiset.Walk.IsWalk (fun r : Step SP1Field => (r.before,r.after))
       (batch.cursorAt clock before.2 before.1.size 0) (batch.cursorAt clock before.2 before.1.size batch.buffers.length)
       (batch.steps clock before.1 before.2 readers) := by
   have size := batch.steps_length clock before.1 before.2 readers
@@ -46,30 +53,18 @@ theorem Batch.steps_walk (batch : Batch) (clock : Nat) (before : Store × Nat) (
   have value : (batch.steps clock before.1 before.2 readers)[i] = row := Option.some.inj found
   rw [value,first,last]
 
-private theorem one_batch (r : Open F) (steps : List (Step F)) (msg : Array F)
-    (walk : Multiset.Walk.IsWalk (fun n : Step F => (n.before,n.after)) r.first r.last steps) :
+private theorem one_batch (r : Open SP1Field) (steps : List (Step SP1Field)) (msg : Array SP1Field)
+    (walk : Multiset.Walk.IsWalk (fun n : Step SP1Field => (n.before,n.after)) r.first r.last steps) :
     balanceOf (openCursors (r,1)) msg + balanceOf (steps.flatMap (fun n => stepCursors (n,1))) msg = 0 := by
-  let edge := fun n : Step F => (n.before,n.after)
-  have ends := Multiset.RankedGrounding.endpointBalanced_of_isWalk edge walk
-  have paired : (r.first :: steps.map Step.after).Perm (r.last :: steps.map Step.before) := by
-    simpa only [Multiset.RankedGrounding.EndpointBalanced,Multiset.map_coe,Multiset.cons_coe,Multiset.coe_eq_coe,edge] using ends
-  have balance := (cursorChannel.transitionLedger_balanced_iff r.first r.last steps edge).mpr paired
-  have unit : ∀ i ∈ cursorChannel.transitionLedger r.first r.last steps edge, IsBool i.mult := by
-    intro i member
-    have perm := (cursorChannel.transitionLedger_perm r.first r.last steps edge).mem_iff.mp member
-    rcases List.mem_append.mp perm with put | get
-    · obtain ⟨_,_,rfl⟩ := List.mem_map.mp put
-      exact Or.inr rfl
-    · obtain ⟨_,_,rfl⟩ := List.mem_map.mp get
-      exact Or.inr rfl
+  let edge := fun n : Step SP1Field => (n.before,n.after)
   rw [← balanceOf_append]
-  exact balance.logUp_of_isBool unit msg
+  exact Multiset.Walk.transition_logUp cursorChannel edge walk msg
 
 /-- The actual call and node tables close their shared cursor at every payload. All batches
 share one independently padded table of each kind; equal cursors may occur repeatedly. -/
-theorem batch_cursor {A : Type} (batch : List A) (call : A → Open F) (nodes : A → List (Step F))
-    (walk : ∀ a ∈ batch, Multiset.Walk.IsWalk (fun n : Step F => (n.before,n.after)) (call a).first (call a).last (nodes a))
-    (data : ProverData F) (hc hn) :
+theorem batch_cursor {A : Type} (batch : List A) (call : A → Open SP1Field) (nodes : A → List (Step SP1Field))
+    (walk : ∀ a ∈ batch, Multiset.Walk.IsWalk (fun n : Step SP1Field => (n.before,n.after)) (call a).first (call a).last (nodes a))
+    (data : ProverData SP1Field) (hc hn) :
     LogUpBalanced ((openTable (batch.map call) data hc).interactionsWith cursorChannel.toRaw ++
       (stepTable (batch.flatMap nodes) data hn).interactionsWith cursorChannel.toRaw) := by
   intro msg
@@ -92,10 +87,10 @@ theorem batch_cursor {A : Type} (batch : List A) (call : A → Open F) (nodes : 
 namespace Words
 
 /-- A unit-weight contribution of a typed cursor to one raw message sum. -/
-private def atMessage (c : Cursor F) (msg : Array F) : F :=
+private def atMessage (c : Cursor SP1Field) (msg : Array SP1Field) : SP1Field :=
   if (cursorChannel.pushedValue c).msg = msg then 1 else 0
 
-private theorem word_delta (r : Row F) (msg : Array F) :
+private theorem word_delta (r : Row SP1Field) (msg : Array SP1Field) :
     balanceOf (wordCursors (r,1)) msg = r.payload.more * atMessage r.next msg - atMessage r.prior msg := by
   by_cases prior : (cursorChannel.pushedValue r.prior).msg = msg <;>
     by_cases next : (cursorChannel.pushedValue r.next).msg = msg <;>
@@ -103,13 +98,13 @@ private theorem word_delta (r : Row F) (msg : Array F) :
       Channel.pushedIfValue, Channel.pulledIfValue, Interaction.signedMult]
   ring
 
-private theorem seed_credit (c : Contents F) (msg : Array F) :
+private theorem seed_credit (c : Contents SP1Field) (msg : Array SP1Field) :
     balanceOf (seedCursors (c,1)) msg = atMessage (start c) msg := by
   simp only [seedCursors,balanceOf_cons]
   by_cases same : (toElements (start c)).toArray = msg <;>
     simp [atMessage,balanceOf,Channel.pushedValue,Channel.pushedIfValue,Interaction.signedMult,same]
 
-private theorem one_walk (c : Contents F) (bytes : Bytes) (br wr : Nat → F) (msg : Array F)
+private theorem one_walk (c : Contents SP1Field) (bytes : Bytes) (br wr : Nat → SP1Field) (msg : Array SP1Field)
     (length : c.length = Address.ofNat bytes.length) :
     balanceOf (seedCursors (c,1)) msg + balanceOf ((walk c bytes br wr).flatMap (fun r => wordCursors (r,1))) msg = 0 := by
   let row := fun i => populate c bytes i (br i) (wr i)
@@ -150,9 +145,9 @@ private theorem one_walk (c : Contents F) (bytes : Bytes) (br wr : Nat → F) (m
 /-- Seed and padded word tables close their private cursor for every allocated node.
 Read multiplicities may depend on both node and position. Empty and aligned nodes include
 their canonical last word. There is one demand padding operation per physical table. -/
-theorem batch_cursor {A : Type} (nodes : List A) (contents : A → Contents F) (bytes : A → Bytes)
-    (br wr : A → Nat → F) (lengths : ∀ a ∈ nodes, (contents a).length = Address.ofNat (bytes a).length)
-    (data : ProverData F) (hs hw) :
+theorem batch_cursor {A : Type} (nodes : List A) (contents : A → Contents SP1Field) (bytes : A → Bytes)
+    (br wr : A → Nat → SP1Field) (lengths : ∀ a ∈ nodes, (contents a).length = Address.ofNat (bytes a).length)
+    (data : ProverData SP1Field) (hs hw) :
     LogUpBalanced ((seedTable (nodes.map contents) data hs).interactionsWith cursorChannel.toRaw ++
       (wordTable (nodes.flatMap fun a => walk (contents a) (bytes a) (br a) (wr a)) data hw).interactionsWith cursorChannel.toRaw) := by
   intro msg

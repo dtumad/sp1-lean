@@ -1,8 +1,10 @@
-import SP1CleanTest.Alignment.Support.SharedAssemblyExport
-import SP1CleanTest.Alignment.Support.InstalledAssemblyReference
-import SP1CleanTest.Alignment.Support.OrdinaryAssemblyFixture
-import SP1CleanTest.Alignment.Support.HintProgramFixture
-import SP1CleanTest.Alignment.Support.EnterAssemblyFixture
+module
+
+public import SP1CleanTest.Alignment.Support.SharedAssemblyExport
+public import SP1CleanTest.Alignment.Support.InstalledAssemblyReference
+public import SP1CleanTest.Alignment.Support.OrdinaryAssemblyFixture
+public import SP1CleanTest.Alignment.Support.HintProgramFixture
+public import SP1CleanTest.Alignment.Support.EnterAssemblyFixture
 
 /-! # Finite mixed-program export instances
 
@@ -10,12 +12,14 @@ Ordinary local cuts, repeated queue observations and constrained ENTER replay us
 installed inventory and native reference format. Rust independently executes their programs.
 -/
 
+public section
+
 namespace SP1CleanTest.Alignment.MixedAssemblyExport
 
-open Lean Circuit SP1Clean SP1Clean.Export.InstalledAssembly InstalledAssembly InstalledAssemblyReference
+open Lean SP1Clean SP1Clean.Export.InstalledAssembly InstalledAssembly InstalledAssemblyReference
 
 /-- Independently located finite cuts and host programs, with complete boundary observations. -/
-def instances : List (String × Except String (Context × List Seed × SP1PublicIO Fp)) :=
+@[expose] def instances : List (String × Except String (Context × List Seed × SP1PublicIO SP1Field)) :=
   [("installed_ordinary", OrdinaryAssembly.prepare),
    ("installed_ordinary_prefix", OrdinaryAssembly.prepare 0 2),
    ("installed_ordinary_suffix", OrdinaryAssembly.prepare 2 7),
@@ -27,12 +31,12 @@ def instances : List (String × Except String (Context × List Seed × SP1Public
    ("installed_enter_once", EnterAssembly.prepare 0)]
 
 /-- Native rows and the full physical ledger; endpoint and terminal mutations must reject. -/
-def reference (context : Context) (consumers : List Seed) (header : SP1PublicIO Fp) : IO Json := do
+@[expose] def reference (context : Context) (consumers : List Seed) (header : SP1PublicIO SP1Field) : IO Json := do
   let prepared ← match InstalledAssemblyExport.prepare context consumers with
     | .ok value => pure value
     | .error message => throw (IO.userError message)
   let input := prepared.data
-  let base : fields input.size Fp := ⟨input, rfl⟩
+  let base : fields input.size SP1Field := ⟨input, rfl⟩
   let some terminal := prepared.samples[88]?
     | throw (IO.userError "missing bank terminal")
   let changed := Vector.ofFn fun index : Fin input.size =>
@@ -46,7 +50,7 @@ def reference (context : Context) (consumers : List Seed) (header : SP1PublicIO 
   return Json.mkObj [("cases", toJson cases), ("inventory", installedInventory context)]
 
 /-- Emit only through Clean's built-in backend and record the checked Lean witness. -/
-def write (state : IO.Ref SharedAssemblyExport.State) (out : System.FilePath) : IO Unit := do
+@[expose] def write (state : IO.Ref SharedAssemblyExport.State) (out : System.FilePath) : IO Unit := do
   for (name, prepared) in instances do
     let (context, consumers, header) ← match prepared with
       | .ok value => pure value

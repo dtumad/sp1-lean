@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.MixedAccessFrontier
+module
+
+public import SP1Clean.Proofs.Completeness.MixedAccessFrontier
 import SP1Clean.Soundness.Grounding.MemoryCell
 
 /-! # Values at an untouched Memory frontier
@@ -8,8 +10,10 @@ still holding the authenticated source value. The proof uses the official ordina
 the decoded store width, and the full padded HINT_READ write.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen
-open Semantics Machine FormalModel.Shard Soundness Soundness.Target LeanRV64D
+open Semantics Machine FormalModel.Shard Soundness LeanRV64D
 
 private theorem aligned_store_cell {base : BitVec 64} {imm : BitVec 12} {width : word_width}
     (valid : storeWidthOK width = true) (aligned : (memoryEffectiveAddress base imm).toNat % width.toNat = 0)

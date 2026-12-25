@@ -14,6 +14,8 @@ claim agreement with data derived from its selected rows. The intended upstream 
 
 @[expose] public section
 
+open Clean
+
 variable {F : Type}
 
 section Balance
@@ -44,7 +46,7 @@ theorem balanceOf_filter_nonzero [DecidableEq F] (rows : List (Interaction F)) (
 
 /-- Appending a terminal transition changes the boundary pull from its source to its target.
 Equal messages and repeated interior occurrences contribute their ordinary signed weights. -/
-theorem Channel.logUp_append_terminal {M : TypeMap} [ProvableType M] (ch : Channel F M)
+theorem Clean.Channel.logUp_append_terminal {M : TypeMap} [ProvableType M] (ch : Channel F M)
     (start held outgoing : M F) (rows : List (Interaction F))
     (balanced : LogUpBalanced ([ch.pushedValue start, ch.pulledValue held] ++ rows)) :
     LogUpBalanced (([ch.pushedValue start, ch.pulledValue outgoing] ++ rows) ++
@@ -79,7 +81,7 @@ theorem balanceOf_filter_messages (interactions : List (Interaction F)) (keep : 
 
 /-- Global abstract balance restricts to complete payload classes. Physical count bounds
 remain obligations of the original witness and its chosen balance check. -/
-theorem BalancedInteractions.filter_messages {interactions : List (Interaction F)}
+theorem Clean.BalancedInteractions.filter_messages {interactions : List (Interaction F)}
     (balanced : BalancedInteractions interactions) (keep : Array F → Bool) :
     BalancedInteractions (interactions.filter fun interaction => keep interaction.msg) := by
   have counts (direction : Channel.Direction) (message : Array F) :
@@ -110,7 +112,7 @@ theorem BalancedInteractions.filter_messages {interactions : List (Interaction F
     · rfl
 
 /-- Message selection also preserves the concrete signed field-sum relation. -/
-theorem LogUpBalanced.filter_messages {interactions : List (Interaction F)}
+theorem Clean.LogUpBalanced.filter_messages {interactions : List (Interaction F)}
     (balanced : LogUpBalanced interactions) (keep : Array F → Bool) :
     LogUpBalanced (interactions.filter fun interaction => keep interaction.msg) := by
   intro message
@@ -134,7 +136,7 @@ theorem selectMessage_toElements (keep : Message F → Bool) (message : Message 
 
 end ProvableType
 
-namespace Air.Flat
+namespace Clean.Air.Flat
 
 variable [FiniteField F]
 
@@ -198,4 +200,4 @@ theorem selectRows_interactions_sublist (indices : List Index) (tables : List (T
   exact (selectRows_sublist indices tables keep).flatMap _
 
 end TransitionView
-end Air.Flat
+end Clean.Air.Flat

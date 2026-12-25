@@ -1,4 +1,6 @@
-import SP1Clean.Export.OrderedMemoryGapInstallation
+module
+
+public import SP1Clean.Export.OrderedMemoryGapInstallation
 import SP1Clean.Proofs.Completeness.WriteQuietOpeningTable
 import SP1Clean.Proofs.Completeness.WordIntervalReads
 
@@ -9,60 +11,51 @@ and one opening component attach to that registry. The five temporal and packet 
 occupy their original observer positions.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Air.Flat Circuit Semantics Soundness TraceGen WriteProbe WriteObservationAssembly
 open OrderedMemoryGapProviders SnapshotMemoryEnsemble
-private abbrev F := ZMod SP1Prime
 private abbrev wordName := "sp1.native.write_source_words"
 variable (ctx : InstalledAssembly.Context)
-private abbrev mem := ctx.source.sail.memory
-private abbrev source := QuietOpening.source (p := SP1Prime) (mem ctx)
+
+/-- The source of quiet reads is fixed by the incoming memory snapshot. -/
+abbrev wordSource := QuietOpening.source (p := SP1Prime) ctx.source.sail.memory
 
 /-- The opening table and its snapshot-owned fixed word source. -/
-def extra : List (Component F) :=
-  [QuietOpening.component (mem ctx), (source ctx).component (WordIntervalReads.index_bound (mem ctx) _)]
+@[expose] def extra : List (Component SP1Field) :=
+  let memory := ctx.source.sail.memory
+  [QuietOpening.component memory,
+    (wordSource ctx).component (WordIntervalReads.index_bound memory _)]
 
-private theorem source_name : (source ctx).name = wordName := by
-  simp only [source,QuietOpening.source,ByteMemory.wordTable,StaticTable.ofRows,wordName]
+private theorem source_name : (wordSource ctx).name = wordName := by
+  simp only [wordSource,QuietOpening.source,ByteMemory.wordTable,StaticTable.ofRows,wordName]
 
 private theorem extra_names : (extra ctx).map (·.circuit.name) =
     ["sp1.native.write_quiet_opening","sp1.native.write_source_words.provider"] := by
-  change ["sp1.native.write_quiet_opening",(source ctx).name ++ ".provider"] = _
+  change ["sp1.native.write_quiet_opening",(wordSource ctx).name ++ ".provider"] = _
   rw [source_name]
   rfl
 
-private theorem verifier_name (stem : String) (ens : Ensemble F SP1PublicIO) :
-    wordName ≠ (VerifierChannel.channel stem ens).name := by
-  intro equal
-  have ending := congrArg (fun n : String => n.toList.getLast?) equal
-  change (some 's' : Option Char) = _ at ending
-  change (some 's' : Option Char) = (VerifierChannel.channelName stem ens).toList.getLast? at ending
-  simp [VerifierChannel.channelName,List.replicate_succ'] at ending
-
 /-- The new protocol has no verifier, table or registered channel in the old shard. -/
 private theorem wordChannelFresh : wordName ∉ (NativeShard.assembly ctx).channels.map RawChannel.name := by
-  let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
-  have original := WriteSourceRegistry.fresh_of_registry ctx.image ctx.source ctx.target final wordName
-    (by decide) (by
-      simp only [HostLocalCore.registry,LocalCore.baseEnsemble,sp1Ensemble_channels,
-        HostFinalMemory.sourceChannels,HostFinalMemory.receiptChannels,HostFinalMemory.externalChannels,
-        List.map_cons,List.map_nil,List.cons_append,List.nil_append,StaticTable.channel,StaticTable.ofRows,
-        MemorySnapshot.registerTable,ProgramImage.writePermissionTable,InitialMemoryLookup.membership,
-        FinalRegisterValue.membership,Channel.toRaw_name]
-      exact of_decide_eq_true rfl)
-  simp only [NativeShard.assembly,ResourceEnsemble.install,CommitmentEnsemble.install,
-    CommitmentEnsemble.withSource,NativeShard.observer,WriteObservationAssembly.native,WriteObservationAssembly.assembly,
-    WriteObservationAssembly.withCursors,WriteObservationAssembly.preprocessing,PublicVerifier.install,
-    ClosedVerifier.withInteractions,WriteSourceRegistry.channels_eq,List.map_append,List.map_cons,List.map_nil,
-    List.mem_append,List.mem_cons,List.not_mem_nil,or_false,not_or]
-  exact ⟨⟨⟨⟨by decide,by decide,original⟩,verifier_name _ _⟩,verifier_name _ _⟩,verifier_name _ _⟩
-
+  apply NativeShard.channel_fresh ctx wordName
+    (by decide) (by decide) (by decide)
+  simp only [HostLocalCore.registry,LocalCore.baseEnsemble,sp1Ensemble_channels,
+    HostFinalMemory.sourceChannels,HostFinalMemory.receiptChannels,HostFinalMemory.externalChannels,
+    List.map_cons,List.map_nil,List.cons_append,List.nil_append,StaticTable.channel,StaticTable.ofRows,
+    MemorySnapshot.registerTable,ProgramImage.writePermissionTable,InitialMemoryLookup.membership,
+    FinalRegisterValue.membership,Channel.toRaw_name]
+  exact of_decide_eq_true rfl
 
 /-- The aligned-word snapshot channel is genuinely fresh in the ordered shard. -/
-theorem word_channel_absent : (source ctx).channel.toRaw ∉ (OrderedGaps.assembly ctx).channels := by
+theorem word_channel_absent :
+    (QuietOpening.source (p := SP1Prime) ctx.source.sail.memory).channel.toRaw ∉ (OrderedGaps.assembly ctx).channels := by
   intro listed
   have name := List.mem_map_of_mem (f := RawChannel.name) listed
-  change (source ctx).name ∈ (OrderedMemoryGap.channel (p := SP1Prime)).name :: (NativeShard.assembly ctx).channels.map RawChannel.name at name
+  change (wordSource ctx).name ∈ (OrderedMemoryGap.channel (p := SP1Prime)).name :: (NativeShard.assembly ctx).channels.map RawChannel.name at name
   rw [source_name,List.mem_cons] at name
   exact name.elim (by decide : wordName ≠ (OrderedMemoryGap.channel (p := SP1Prime)).name) (wordChannelFresh ctx)
 
@@ -75,7 +68,7 @@ private theorem names_unchanged :
 
 private abbrev newNames := ["sp1.native.write_quiet_opening","sp1.native.write_source_words.provider"]
 
-private theorem supervisor_fresh (image : ProgramImage) (initial target : ExecutionSnapshot) (last : HostHintQueue.State F) :
+private theorem supervisor_fresh (image : ProgramImage) (initial target : ExecutionSnapshot) (last : HostHintQueue.State SP1Field) :
     List.Disjoint ((WriteSourceRegistry.base image initial target last).tables.map (·.circuit.name)) newNames := by
   rw [WriteSourceRegistry.base,HostObserved.table_names]
   simp only [HostFinalMemory.Installed,HostFinalMemory.ensemble,ClosedVerifier.install,HostFinalMemory.withReceipts,
@@ -108,7 +101,7 @@ private theorem observer_fresh (a b : ExecutionSnapshot) :
 private theorem freshTables : List.Disjoint ((OrderedGaps.assembly ctx).tables.map (·.circuit.name))
     ((extra ctx).map (·.circuit.name)) := by
   rw [names_unchanged,NativeShard.tables_eq,List.map_append,extra_names]
-  let last := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let last := ctx.rebasedHintQueue
   have observerNames : (NativeShard.observer ctx).tables.map (·.circuit.name) =
       (WriteSourceRegistry.withSources ctx.image ctx.source ctx.target last).tables.map (·.circuit.name) ++
         (WriteObservationAssembly.tables ctx.source ctx.target).map (·.circuit.name) := List.map_append ..
@@ -120,38 +113,38 @@ private theorem freshTables : List.Disjoint ((OrderedGaps.assembly ctx).tables.m
 
 /-- The native WRITE version channel belongs to the original endpoint registry. -/
 theorem endpoint_version_registered : (versionChannel (p := SP1Prime)).toRaw ∈ (NativeShard.assembly ctx).channels := by
-  let last := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let last := ctx.rebasedHintQueue
   have registered : versionChannel.toRaw ∈ (preprocessing ctx.image ctx.source ctx.target last).channels :=
     List.mem_append_left _ (show versionChannel.toRaw ∈ WriteObservationAssembly.channels from List.mem_cons_self)
   exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ registered))
 
 private theorem extra_channels :
-    ∀ c ∈ extra ctx, c.circuit.channels ⊆ (source ctx).channel.toRaw :: (OrderedGaps.assembly ctx).channels := by
+    ∀ c ∈ extra ctx, c.circuit.channels ⊆ (wordSource ctx).channel.toRaw :: (OrderedGaps.assembly ctx).channels := by
   intro c listed ch used
   change ch ∈ _ :: OrderedMemoryGap.channel.toRaw :: (NativeShard.assembly ctx).channels
   simp only [extra,List.mem_cons,List.not_mem_nil,or_false] at listed
   rcases listed with rfl | rfl
-  · change ch ∈ [(source ctx).channel.toRaw,OrderedMemoryGap.channel.toRaw,versionChannel.toRaw] at used
+  · change ch ∈ [(wordSource ctx).channel.toRaw,OrderedMemoryGap.channel.toRaw,versionChannel.toRaw] at used
     simp only [List.mem_cons,List.not_mem_nil,or_false] at used
     rcases used with rfl | rfl | rfl
     · exact List.mem_cons_self
     · exact List.mem_cons_of_mem _ List.mem_cons_self
     · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (endpoint_version_registered ctx))
-  · change ch ∈ [(source ctx).channel.toRaw] at used
+  · change ch ∈ [(wordSource ctx).channel.toRaw] at used
     exact List.mem_singleton.mp used ▸ List.mem_cons_self
 
 /-- The full 120-table spatial endpoint registry. The existing ROM can independently
 receive the one-table public event counter after the spatial rows have been installed. -/
-def assembly : Ensemble F SP1PublicIO :=
+@[expose] def assembly : Ensemble SP1Field SP1PublicIO :=
   let old := OrderedGaps.assembly ctx
   { old with
     tables := old.tables ++ extra ctx
-    channels := (source ctx).channel.toRaw :: old.channels
+    channels := (wordSource ctx).channel.toRaw :: old.channels
     unique_names := by
       rw [List.map_append,List.nodup_append']
       exact ⟨old.unique_names,by rw [extra_names]; decide,freshTables ctx⟩
     unique_channel_names := List.nodup_cons.mpr ⟨by
-      change (source ctx).name ∉ (OrderedMemoryGap.channel (p := SP1Prime)).name :: (NativeShard.assembly ctx).channels.map RawChannel.name
+      change (wordSource ctx).name ∉ (OrderedMemoryGap.channel (p := SP1Prime)).name :: (NativeShard.assembly ctx).channels.map RawChannel.name
       rw [source_name]
       rw [List.mem_cons,not_or]
       exact ⟨by decide,wordChannelFresh ctx⟩,old.unique_channel_names⟩
@@ -161,6 +154,11 @@ def assembly : Ensemble F SP1PublicIO :=
       rcases List.mem_append.mp listed with prior | added
       · exact List.mem_cons_of_mem _ (old.tables_channels _ prior used)
       · exact extra_channels ctx c added used }
+
+/-- Adding the gap and quiet-read channels preserves the entire native registry. -/
+theorem channel_of_native {ch : RawChannel SP1Field} (present : ch ∈ (NativeShard.assembly ctx).channels) :
+    ch ∈ (assembly ctx).channels :=
+  List.mem_cons_of_mem _ (List.mem_cons_of_mem _ present)
 
 theorem appended : Ensemble.AppendedTables (OrderedGaps.assembly ctx) (assembly ctx) (extra ctx) := ⟨rfl,rfl⟩
 

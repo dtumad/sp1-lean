@@ -1,15 +1,19 @@
-import SP1Clean.Soundness.TypedMemorySelectors
-import SP1Clean.Soundness.SP1Ensemble
-import SP1Clean.Soundness.TypedInteractions
+module
+
+public import SP1Clean.Soundness.TypedMemorySelectors
+public import SP1Clean.Soundness.SP1Ensemble
+public import ToClean.Air.TypedInteractions
 import SP1Clean.Soundness.TypedState
 import SP1Clean.Semantics.Transition.Truth
-import SP1Clean.FormalModel.Contracts.PublicValues
+public import SP1Clean.FormalModel.Contracts.StateBoundary
 import SP1Clean.Semantics.Execution.Syscall
-import Mathlib.Data.Set.Basic
+public import Mathlib.Data.Set.Basic
 import SP1Clean.Semantics.Execution.EventExecution
 import SP1Clean.Semantics.Transition.MicroTime
 import SP1Clean.Semantics.Execution.SailStep
-import SP1Clean.Soundness.BumpDecode
+import SP1Clean.Soundness.SystemDecode
+import SP1Clean.Soundness.TypedSelectors
+import ToClean.Circuit.InteractionRecovery
 
 /-! # Memory-channel structure of the supported ensemble
 
@@ -21,42 +25,16 @@ shape sweep. The init and finalize provider tables only push and only pull, one 
 interaction per row, and a constrained padding row has no active Memory message. The byte, range
 and program providers do not declare the Memory channel. -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness
 
 open Air.Flat Circuit
 open SP1Clean.Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
-
-/-- Use the field instance consistently when filtering physical interaction counts. -/
-local instance memoryBalanceDecidableEq : DecidableEq (ZMod p) := FiniteField.instDecidableEq
-
-/-! ## Generic distribution of produced/consumed messages over `flatMap` -/
-
-section Distribution
-
-variable {Message : TypeMap} [ProvableType Message] {channel : Channel (ZMod p) Message}
-
-omit [Fact (2 ^ 24 < p)] in
-/-- Active produced messages distribute over a `flatMap`: the produced messages of a concatenated
-family are the concatenation of each block's produced messages. -/
-theorem producedMessages_flatMap {α : Type*} (l : List α)
-    (f : α → List (TypedInteraction channel)) :
-    producedMessages (l.flatMap f) = l.flatMap fun x => producedMessages (f x) := by
-  induction l with
-  | nil => rfl
-  | cons x l ih => rw [List.flatMap_cons, producedMessages_append, ih, List.flatMap_cons]
-
-omit [Fact (2 ^ 24 < p)] in
-/-- Active consumed messages distribute over a `flatMap`. -/
-theorem consumedMessages_flatMap {α : Type*} (l : List α)
-    (f : α → List (TypedInteraction channel)) :
-    consumedMessages (l.flatMap f) = l.flatMap fun x => consumedMessages (f x) := by
-  induction l with
-  | nil => rfl
-  | cons x l ih => rw [List.flatMap_cons, consumedMessages_append, ih, List.flatMap_cons]
-
-end Distribution
 
 /-! ## The boundary verifier contributes nothing to the Memory channel -/
 
@@ -133,10 +111,10 @@ theorem memoryInitProvider_memoryInteractions
 explicit multiplicity input. -/
 theorem memoryInitProvider_typedShape (env : Environment (ZMod p))
     (i : TypedInteraction (memoryChannel (p := p)))
-    (hi : i ∈ typedInteractionValuesWith ({ circuit := MemoryProviderChip.circuit, Assumptions := (MemoryProviderChip.circuit).Assumptions, generation := MemoryProviderChip.generation } : Component (ZMod p)).operations
+    (hi : i ∈ typedInteractionValuesWith (MemoryProviderChip.component (p := p)).operations
       memoryChannel env) :
     i.mult = env.get (size MemoryMsg) ∧ i.raw.direction = .push := by
-  have hint : ({ circuit := MemoryProviderChip.circuit, Assumptions := (MemoryProviderChip.circuit).Assumptions, generation := MemoryProviderChip.generation } : Component (ZMod p)).operations.interactionsWith
+  have hint : (MemoryProviderChip.component (p := p)).operations.interactionsWith
       memoryChannel.toRaw =
       [(pushedIf (channel := memoryChannel)
         (varFromOffset MemoryProviderChip.Inputs 0).multiplicity
@@ -145,7 +123,7 @@ theorem memoryInitProvider_typedShape (env : Environment (ZMod p))
     exact memoryInitProvider_memoryInteractions (varFromOffset MemoryProviderChip.Inputs 0)
       (size MemoryProviderChip.Inputs)
   have hraw : i.raw ∈ (typedInteractionValuesWith
-      ({ circuit := MemoryProviderChip.circuit, Assumptions := (MemoryProviderChip.circuit).Assumptions, generation := MemoryProviderChip.generation } : Component (ZMod p)).operations memoryChannel env).map
+      (MemoryProviderChip.component (p := p)).operations memoryChannel env).map
       TypedInteraction.raw := List.mem_map_of_mem hi
   rw [typedInteractionValuesWith_raw, Operations.interactionValuesWith_eq_map, hint] at hraw
   simp only [List.map_cons, List.map_nil, List.mem_singleton] at hraw
@@ -158,9 +136,9 @@ theorem memoryInitProvider_typedShape (env : Environment (ZMod p))
 
 /-- Every init-provider Memory interaction has a boolean count. -/
 theorem memoryInitProvider_isBool (env : Environment (ZMod p))
-    (constraints : ({ circuit := MemoryProviderChip.circuit, Assumptions := (MemoryProviderChip.circuit).Assumptions, generation := MemoryProviderChip.generation } : Component (ZMod p)).operations.ConstraintsHold env)
+    (constraints : (MemoryProviderChip.component (p := p)).operations.ConstraintsHold env)
     (i : TypedInteraction (memoryChannel (p := p)))
-    (hi : i ∈ typedInteractionValuesWith ({ circuit := MemoryProviderChip.circuit, Assumptions := (MemoryProviderChip.circuit).Assumptions, generation := MemoryProviderChip.generation } : Component (ZMod p)).operations
+    (hi : i ∈ typedInteractionValuesWith (MemoryProviderChip.component (p := p)).operations
       memoryChannel env) :
     IsBool i.mult := by
   have hmult := memoryInitProvider_typedShape env i hi
@@ -199,10 +177,10 @@ omit [Fact (2 ^ 24 < p)] in
 /-- Every typed Memory interaction the finalize-provider component emits has its explicit nonnegative selector count and pull direction. -/
 theorem memoryFinalizeProvider_typedShape (env : Environment (ZMod p))
     (i : TypedInteraction (memoryChannel (p := p)))
-    (hi : i ∈ typedInteractionValuesWith ({ circuit := MemoryFinalizeChip.circuit, Assumptions := (MemoryFinalizeChip.circuit).Assumptions, generation := MemoryFinalizeChip.generation } : Component (ZMod p)).operations
+    (hi : i ∈ typedInteractionValuesWith (MemoryFinalizeChip.component (p := p)).operations
       memoryChannel env) :
     i.mult = env.get (size MemoryMsg) ∧ i.raw.direction = .pull := by
-  have hint : ({ circuit := MemoryFinalizeChip.circuit, Assumptions := (MemoryFinalizeChip.circuit).Assumptions, generation := MemoryFinalizeChip.generation } : Component (ZMod p)).operations.interactionsWith
+  have hint : (MemoryFinalizeChip.component (p := p)).operations.interactionsWith
       memoryChannel.toRaw =
       [(pulledIf (channel := memoryChannel)
         (varFromOffset MemoryFinalizeChip.Inputs 0).multiplicity
@@ -211,7 +189,7 @@ theorem memoryFinalizeProvider_typedShape (env : Environment (ZMod p))
     exact memoryFinalizeProvider_memoryInteractions (varFromOffset MemoryFinalizeChip.Inputs 0)
       (size MemoryFinalizeChip.Inputs)
   have hraw : i.raw ∈ (typedInteractionValuesWith
-      ({ circuit := MemoryFinalizeChip.circuit, Assumptions := (MemoryFinalizeChip.circuit).Assumptions, generation := MemoryFinalizeChip.generation } : Component (ZMod p)).operations memoryChannel env).map
+      (MemoryFinalizeChip.component (p := p)).operations memoryChannel env).map
       TypedInteraction.raw := List.mem_map_of_mem hi
   rw [typedInteractionValuesWith_raw, Operations.interactionValuesWith_eq_map, hint] at hraw
   simp only [List.map_cons, List.map_nil, List.mem_singleton] at hraw
@@ -225,9 +203,9 @@ theorem memoryFinalizeProvider_typedShape (env : Environment (ZMod p))
 omit [Fact (2 ^ 24 < p)] in
 /-- Every finalize-provider Memory interaction has a boolean count. -/
 theorem memoryFinalizeProvider_isBool (env : Environment (ZMod p))
-    (constraints : ({ circuit := MemoryFinalizeChip.circuit, Assumptions := (MemoryFinalizeChip.circuit).Assumptions, generation := MemoryFinalizeChip.generation } : Component (ZMod p)).operations.ConstraintsHold env)
+    (constraints : (MemoryFinalizeChip.component (p := p)).operations.ConstraintsHold env)
     (i : TypedInteraction (memoryChannel (p := p)))
-    (hi : i ∈ typedInteractionValuesWith ({ circuit := MemoryFinalizeChip.circuit, Assumptions := (MemoryFinalizeChip.circuit).Assumptions, generation := MemoryFinalizeChip.generation } : Component (ZMod p)).operations
+    (hi : i ∈ typedInteractionValuesWith (MemoryFinalizeChip.component (p := p)).operations
       memoryChannel env) :
     IsBool i.mult := by
   have hmult := memoryFinalizeProvider_typedShape env i hi
@@ -241,118 +219,6 @@ theorem memoryFinalizeProvider_isBool (env : Environment (ZMod p))
   exact hbool
 
 /-! ## Witness-level structural Memory obligations -/
-
-omit [Fact (2 ^ 24 < p)] in
-/-- The MemoryBump circuit's inline boolean gate, extracted from the shallow constraint list. -/
-private theorem memoryBump_gate_binary [Fact (2 ^ 17 < p)]
-    (r : Var MemoryBumpChip.Inputs (ZMod p)) (offset : ℕ) (env : Environment (ZMod p))
-    (constraints : ConstraintsHold.Shallow env ((MemoryBumpChip.main r).operations offset)) :
-    (ProvableStruct.eval env r).is_real = 0 ∨ (ProvableStruct.eval env r).is_real = 1 := by
-  simpa only [circuit_norm] using MemoryBumpChip.selectorBinary_of_shallow r offset env constraints
-
-/-- Every MemoryBump row's selector is boolean, from its table constraints alone (the inline gate
-is an ungated assert — no channel guarantee is needed, so this is non-circular for the memory
-balance). -/
-private theorem memoryBumpTable_is_real_binary
-    (witness : EnsembleWitness (sp1Ensemble (p := p))) (constraints : witness.Constraints) :
-    ∀ row ∈ (memoryBumpTable witness).table,
-      (memoryBumpRow witness.data row).is_real = 0 ∨
-        (memoryBumpRow witness.data row).is_real = 1 := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
-  intro row rowMem
-  have tableConstraints : (memoryBumpTable witness).Constraints :=
-    constraints _ (List.getElem_mem (memoryBumpIndex_lt_tablesLength witness))
-  have rowConstraints := tableConstraints row rowMem
-  rw [Table.environment, memoryBumpTable_data, memoryBumpTable_component witness] at rowConstraints
-  have shallow := shallowConstraints_of_componentConstraints MemoryBumpChip.circuit
-    (Environment.fromArray row witness.data) rowConstraints
-  have hbool := memoryBump_gate_binary (varFromOffset MemoryBumpChip.Inputs 0)
-    (size MemoryBumpChip.Inputs) (Environment.fromArray row witness.data) shallow
-  rw [show (memoryBumpRow witness.data row).is_real =
-      (ProvableStruct.eval (Environment.fromArray row witness.data)
-        (varFromOffset MemoryBumpChip.Inputs 0 :
-          Var MemoryBumpChip.Inputs (ZMod p))).is_real from by
-    rw [memoryBumpRow_eq, ProvableStruct.eval_eq_eval]]
-  exact hbool
-
-/-- Every typed Memory interaction of the MemoryBump table is boolean-gated, with direction stored separately. -/
-private theorem memoryBumpTable_isBool
-    (witness : EnsembleWitness (sp1Ensemble (p := p))) (constraints : witness.Constraints)
-    (i : TypedInteraction (memoryChannel (p := p)))
-    (hi : i ∈ typedTableInteractionsWith (memoryBumpTable witness) memoryChannel) :
-    IsBool i.mult := by
-  rw [memoryBumpTable_typedMemory] at hi
-  obtain ⟨row, rowMem, hi⟩ := List.mem_flatMap.mp hi
-  have hbool := memoryBumpTable_is_real_binary witness constraints row rowMem
-  rcases List.mem_cons.mp hi with rfl | hi
-  · rw [TypedInteraction.pulledIfValue_mult]
-    exact hbool
-  · rw [List.mem_singleton.mp hi, TypedInteraction.pushedIfValue_mult]
-    exact hbool
-
-private theorem haltTable_memory_isBool
-    (witness : EnsembleWitness (sp1Ensemble (p := p))) (constraints : witness.Constraints)
-    (i : TypedInteraction (memoryChannel (p := p)))
-    (hi : i ∈ typedTableInteractionsWith (haltTable witness) memoryChannel) :
-    IsBool i.mult := by
-  rw [haltTable_typedMemory] at hi
-  obtain ⟨row, rowMem, hi⟩ := List.mem_flatMap.mp hi
-  have hbool := witness_haltRows_selectorBinary witness constraints row rowMem
-  have pullCase : ∀ msg : MemoryMsg (ZMod p),
-      i = TypedInteraction.pulledIfValue memoryChannel
-        (haltRow witness.data row).is_real msg →
-      IsBool i.mult := by
-    rintro msg rfl
-    rw [TypedInteraction.pulledIfValue_mult]
-    exact hbool
-  have pushCase : ∀ msg : MemoryMsg (ZMod p),
-      i = TypedInteraction.pushedIfValue memoryChannel
-        (haltRow witness.data row).is_real msg →
-      IsBool i.mult := by
-    rintro msg rfl
-    rw [TypedInteraction.pushedIfValue_mult]
-    exact hbool
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
-  rcases hi with rfl | rfl | rfl | rfl | rfl | rfl
-  · exact pullCase _ rfl
-  · exact pushCase _ rfl
-  · exact pullCase _ rfl
-  · exact pushCase _ rfl
-  · exact pullCase _ rfl
-  · exact pushCase _ rfl
-
-/-- The `SyscallInstrs` table's Memory multiplicities are `{0, 1}` — the same argument as the
-Halt table's, since both gate all six register interactions on the row's single boolean selector. -/
-private theorem syscallInstrsTable_memory_isBool
-    (witness : EnsembleWitness (sp1Ensemble (p := p))) (constraints : witness.Constraints)
-    (i : TypedInteraction (memoryChannel (p := p)))
-    (hi : i ∈ typedTableInteractionsWith (syscallInstrsTable witness) memoryChannel) :
-    IsBool i.mult := by
-  rw [syscallInstrsTable_typedMemory] at hi
-  obtain ⟨row, rowMem, hi⟩ := List.mem_flatMap.mp hi
-  have hbool := witness_syscallInstrsRows_selectorBinary witness constraints row rowMem
-  have pullCase : ∀ msg : MemoryMsg (ZMod p),
-      i = TypedInteraction.pulledIfValue memoryChannel
-        (syscallInstrsRow witness.data row).is_real msg →
-      IsBool i.mult := by
-    rintro msg rfl
-    rw [TypedInteraction.pulledIfValue_mult]
-    exact hbool
-  have pushCase : ∀ msg : MemoryMsg (ZMod p),
-      i = TypedInteraction.pushedIfValue memoryChannel
-        (syscallInstrsRow witness.data row).is_real msg →
-      IsBool i.mult := by
-    rintro msg rfl
-    rw [TypedInteraction.pushedIfValue_mult]
-    exact hbool
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hi
-  rcases hi with rfl | rfl | rfl | rfl | rfl | rfl
-  · exact pullCase _ rfl
-  · exact pushCase _ rfl
-  · exact pullCase _ rfl
-  · exact pushCase _ rfl
-  · exact pullCase _ rfl
-  · exact pushCase _ rfl
 
 /-- A constrained padding instruction row has no active Memory message.  This is a direct
 consequence of selector booleanity and the fact that every retained Memory interaction is gated by

@@ -1,7 +1,13 @@
-import SP1Clean.Proofs.Operations.HostRamBytes
+module
+
+meta import Clean.Circuit.WitnessExport
+meta import SP1Clean.Proofs.Chips.HostRamReadChip.Populate
+meta import SP1Clean.Proofs.Operations.HostRamBytes
+meta import SP1CleanTest.Core.HostChecks
+public import SP1Clean.Proofs.Operations.HostRamBytes
 import SP1Clean.Proofs.Chips.HostRamReadChip.Populate
-import SP1CleanTest.Core.HostChecks
-import Clean.Circuit.WitnessExport
+public import SP1CleanTest.Core.HostChecks
+public import Clean.Circuit.WitnessExport
 
 /-! # Host-word byte decoding and read-ledger regressions
 
@@ -10,35 +16,37 @@ retain complete read keys and the single physical Memory pair. Span queries rema
 these tests do not claim that a host call has selected the complete buffer footprint.
 -/
 
+public section
+
+open Clean
+
 namespace SP1CleanTest.Core.HostRamBytes
 
 open Circuit SP1Clean SP1Clean.Semantics HostChecks
 
-private abbrev Fp := ZMod SP1Prime
+def expected : Vector SP1Field 8 := #v[0, 255, 1, 128, 255, 0, 254, 127]
 
-private def expected : Vector Fp 8 := #v[0, 255, 1, 128, 255, 0, 254, 127]
-
-private def prior : Channels.MemoryMsg Fp :=
+private def prior : Channels.MemoryMsg SP1Field :=
   ⟨0, 16777215, 0, 1, 0, #v[65280, 32769, 255, 32766]⟩
 
-private def provider : HostRamReadChip.Inputs Fp :=
+private def provider : HostRamReadChip.Inputs SP1Field :=
   HostRamReadChip.populate prior 1 1 0
 
-private def evaluate (input : SP1Clean.HostRamBytes.Inputs Fp)
-    (output : Vector Fp 8 := expected) : Bool × Ledger :=
+def evaluate (input : SP1Clean.HostRamBytes.Inputs SP1Field)
+    (output : Vector SP1Field 8 := expected) : Bool × Ledger :=
   evaluateProgram (do
     let actual ← SP1Clean.HostRamBytes.circuit (varFromOffset SP1Clean.HostRamBytes.Inputs 0)
     assertion (Gadgets.Equality.circuit (fields 8)) ⟨actual, const output⟩)
     (toElements input).toList
 
-private def consumer : SP1Clean.HostRamBytes.Inputs Fp :=
+def consumer : SP1Clean.HostRamBytes.Inputs SP1Field :=
   SP1Clean.HostRamBytes.populate provider.message
 
-private def produced : Bool × Ledger :=
+def produced : Bool × Ledger :=
   evaluateProgram (HostRamReadChip.main (varFromOffset HostRamReadChip.Inputs 0))
     (toElements provider).toList
 
-private def readBalanced (ledger : Ledger) : Bool :=
+def readBalanced (ledger : Ledger) : Bool :=
   let reads := ledger.filter fun entry => entry.1 == "sp1.native.host_ram_read"
   reads.length < SP1Prime && reads.all fun (_, message, _) =>
     (reads.filterMap fun (_, other, mult) => if message == other then some mult else none).sum == 0
@@ -73,18 +81,18 @@ theorem rejectsWrongReadKey :
       { consumer.read with addr0 := 8 }, { consumer.read with value := #v[0, 0, 0, 0] }].all
       (fun read =>
         let changed := SP1Clean.HostRamBytes.populate read
-        let output := SP1Clean.HostRamBytes.bytes (256 : Fp)⁻¹ changed
+        let output := SP1Clean.HostRamBytes.bytes (256 : SP1Field)⁻¹ changed
         let checked := evaluate changed output
         checked.1 && !readBalanced (produced.2 ++ checked.2)) = true := by
   native_decide
 
-private def context : HostReadContext where
+def context : HostReadContext where
   register _ := none
   byte address := some (BitVec.ofNat 8 address)
 
-private def policy : HostMemoryPolicy := { readOnly := fun _ => false }
+def policy : HostMemoryPolicy := { readOnly := fun _ => false }
 
-private def words (cell : ℕ) : BitVec 64 :=
+def words (cell : ℕ) : BitVec 64 :=
   Word.bytesValue (Vector.ofFn fun index => BitVec.ofNat 8 (cell * 8 + index.val))
 
 /-- Unaligned reads preserve exactly 32 bytes; the empty upper endpoint reads no cell. -/

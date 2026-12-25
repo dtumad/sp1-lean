@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.SystemMemoryRows
-import SP1Clean.Soundness.SystemTouches
+module
+
+public import SP1Clean.Soundness.SystemMemoryRows
+public import SP1Clean.Soundness.SystemTouches
 
 /-! # HALT step and frame facts
 
@@ -8,14 +10,15 @@ the incoming register values at the constrained access clocks. This proof works 
 with that successor and does not execute ECALL through Sail or assume global Memory truth.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness
 
 open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics TimedGrounding LeanRV64D
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-
-local instance haltFieldLowerBound : Fact (2 ^ 17 < p) :=
-  ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 private theorem halt_code_assert_mem (input : Var HaltChip.Inputs (ZMod p)) (offset : ℕ)
     (idx : Fin 4) : input.is_real * input.x5_memory.prev_value[idx.val] ∈
@@ -87,8 +90,8 @@ private theorem pcPark_content (state : SailState) (loc : MemLoc) :
   | reg idx => exact SailState.get_reg?_insert_of_ne (by revert idx; decide)
   | ram cell => rfl
 
-private theorem pcPark_configured (state : SailState) (configured : Target.SailConfigured state) :
-    Target.SailConfigured { state with regs := state.regs.insert Register.PC Machine.haltPc } := by
+private theorem pcPark_configured (state : SailState) (configured : Semantics.SailConfigured state) :
+    Semantics.SailConfigured { state with regs := state.regs.insert Register.PC Machine.haltPc } := by
   refine SP1Clean.Advance.SailConfigured.congr configured
     (SailState.isInitialized_insert state configured.init _ _) ?_
   intro reg member
@@ -162,7 +165,7 @@ The three prior records' hygiene and values enter only through the engine's inco
 theorem halt_engineFacts_of_currencyStep (row : HaltChip.Inputs (ZMod p))
     (clock : ((row.state.clk_0_16 - 1) * (8 : ZMod p)⁻¹).val < 2 ^ 13 ∧
       row.state.clk_16_24.val < 2 ^ 8)
-    (program : Target.GuestProgram) (trajectory : Trajectory) (initial : SailState) (timeline : Timeline)
+    (program : Semantics.GuestProgram) (trajectory : Trajectory) (initial : SailState) (timeline : Timeline)
     (timeStep : ∀ n, StateMsg.timeNat (HaltChip.statePulledMessage row) = timeline.start n →
       StateMsg.timeNat (HaltChip.statePushedMessage row) = timeline.start (n + 1))
     (step : LocalStateTruth program trajectory timeline (haltRowFacts row).statePull →
@@ -182,7 +185,7 @@ theorem halt_engineFacts_of_currencyStep (row : HaltChip.Inputs (ZMod p))
     refine ⟨⟨n + 1, _, after, timeStep n time, ?_, rom, pcPark_configured source configured⟩, ?_⟩
     · change (source.regs.insert Register.PC Machine.haltPc).get? Register.PC =
         some (pcBits (1 : ZMod p) 0 0)
-      simp only [Std.ExtDHashMap.get?_insert_self, pcBits, ZMod.val_one, ZMod.val_zero,
+      simp only [Std.ExtDHashMap.get?_insert_self, pcBits, pcBitsOfVals, ZMod.val_one, ZMod.val_zero,
         zero_mul, add_zero]
       rfl
     · have a := currency _ (show (HaltChip.memPulledMessage row row.x5_memory 5,

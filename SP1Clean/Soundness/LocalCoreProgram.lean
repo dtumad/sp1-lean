@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.LocalCoreBoundaries
-import SP1Clean.Soundness.CoreProgramBalance
+module
+
+public import SP1Clean.Soundness.LocalCoreBoundaries
+public import SP1Clean.Soundness.CoreProgramBalance
 
 /-! # Committed Program fetches in local shards
 
@@ -8,13 +10,15 @@ one possible producer, the fixed decoded image. Count-bounded balance therefore 
 all active ordinary, HALT, and syscall fetches independently of execution ordering and host effects.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.LocalCore
 
 open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
-
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
 
 /-- The fixed image is the only Program producer, including across both local boundaries. -/
 theorem component_program_source (image : ProgramImage) (source : ExecutionSnapshot)
@@ -82,7 +86,7 @@ theorem program_pull_committed_of_balance {image : ProgramImage} (valid : image.
     (member : interaction ∈ witness.interactionsWith programChannel.toRaw)
     (active : interaction.Pull)
     (payload : interaction.msg = (toElements message).toArray) :
-    Target.committedInROM (image.toGuestProgram valid) (rowOfMsg message) :=
+    Semantics.committedInROM (image.toGuestProgram valid) (rowOfMsg message) :=
   NativeCore.program_pull_committed_of_sources valid witness constraints
     balanced
     (by intro data emitted member
@@ -99,7 +103,7 @@ theorem program_pull_committed {image : ProgramImage} (valid : image.Valid) {sou
     (member : interaction ∈ witness.interactionsWith programChannel.toRaw)
     (active : interaction.Pull)
     (payload : interaction.msg = (toElements message).toArray) :
-    Target.committedInROM (image.toGuestProgram valid) (rowOfMsg message) :=
+    Semantics.committedInROM (image.toGuestProgram valid) (rowOfMsg message) :=
   program_pull_committed_of_balance valid witness constraints
     (balanced _ (by simp [ensemble, PublicVerifier.install, baseEnsemble, sp1Ensemble_channels])) message interaction member active payload
 
@@ -111,8 +115,8 @@ private theorem programIndex_bound {image : ProgramImage} {source : ExecutionSna
   decide
 
 /-- The sole Program provider in the combined assembly. -/
-def programTable {image : ProgramImage} {source : ExecutionSnapshot} (witness : EnsembleWitness (ensemble (p := p) image source)) : Table (ZMod p) :=
-  witness.tables[6]'(programIndex_bound witness)
+@[expose] def programTable {image : ProgramImage} {source : ExecutionSnapshot} (witness : EnsembleWitness (ensemble (p := p) image source)) : Table (ZMod p) :=
+  witness.tables[6]'(by exact programIndex_bound witness)
 
 theorem programTable_component {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (ensemble (p := p) image source)) :
@@ -126,7 +130,7 @@ theorem program_row_committed {image : ProgramImage} {source : ExecutionSnapshot
     (row : Array (ZMod p)) (member : row ∈ (programTable witness).table)
     (active : (valueFromOffset FixedProgramProvider.Preprocessed.Input 0
       (Environment.fromArray row witness.data)).2 ≠ 0) :
-    Target.committedInROM (image.toGuestProgram valid)
+    Semantics.committedInROM (image.toGuestProgram valid)
       (rowOfMsg (valueFromOffset FixedProgramProvider.Preprocessed.Input 0
         (Environment.fromArray row witness.data)).1) := by
   have tableMem := List.getElem_mem (programIndex_bound witness)

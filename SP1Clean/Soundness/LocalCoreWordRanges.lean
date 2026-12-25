@@ -1,4 +1,7 @@
-import SP1Clean.Soundness.LocalCoreTouches
+module
+
+public import SP1Clean.Soundness.LocalCoreTouches
+import SP1Clean.Soundness.FetchDiscriminant
 
 /-! # Row-local word ranges from the physical Memory and Byte ledgers
 
@@ -7,14 +10,13 @@ ECALL independently range-checks the fresh x5 result. Its two remaining pushes a
 all legacy HALT pushes carry original register words.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.LocalCore
 
-open Circuit Air.Flat Channels Semantics NativeCore
+open Clean.Air.Flat Channels Semantics NativeCore
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)] {image : ProgramImage} {source : ExecutionSnapshot}
-
-local instance wordRangeGt17 : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance wordRangeGt24 : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 /-- The decoded instruction inherits its original component constraints, Byte and Program guarantees. -/
 theorem instruction_staticInputs

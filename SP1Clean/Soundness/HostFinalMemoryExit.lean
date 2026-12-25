@@ -1,15 +1,19 @@
-import SP1Clean.Soundness.HostFinalMemoryExecution
+module
+
+public import SP1Clean.Soundness.HostFinalMemoryExecution
 import SP1Clean.Soundness.LocalCoreExitEvent
 import SP1Clean.Semantics.Execution.ParkedSyscall
-import SP1Clean.FormalModel.Contracts.ShardHeader
+public import SP1Clean.FormalModel.Contracts.ShardHeader
+import SP1Clean.Soundness.HostHintReadExit
 
 /-! # The physical Exit ledger determines the segment's public exit code -/
 
+public section
+
 namespace SP1Clean.Soundness.HostFinalMemory
-open Circuit Air.Flat Channels Semantics Machine
+open Clean.Air.Flat Channels Semantics Machine
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-local instance exitClockBound : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State (ZMod p)}
 

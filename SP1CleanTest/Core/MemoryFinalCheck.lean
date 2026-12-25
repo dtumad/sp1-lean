@@ -1,4 +1,7 @@
-import SP1Clean.Semantics.Memory.MemoryFinalCheck
+module
+
+meta import SP1Clean.Semantics.Memory.MemoryFinalCheck
+public import SP1Clean.Semantics.Memory.MemoryFinalCheck
 
 /-! # Complete finite Memory endpoint checks
 
@@ -6,19 +9,21 @@ These exercise the data-only boundary check, not an installed AIR verifier. It m
 equivalent sparse histories while rejecting both forged final values and unrecorded changes.
 -/
 
+public section
+
 namespace SP1CleanTest.Core.MemoryFinalCheck
 
 open SP1Clean SP1Clean.Semantics
 
-private def source : MemorySnapshot where
+def source : MemorySnapshot where
   registers := (Vector.replicate 32 0).set 1 17 |>.set 2 23
   memory := ⟨[(65536, 9), (65539, 10), (80000, 27), (0, 5), (2 ^ 48 - 1, 19)]⟩
 
-private def target : MemorySnapshot where
+def target : MemorySnapshot where
   registers := source.registers.set 1 123
   memory := source.memory.write 65539 0
 
-private def records : List (MemLoc × BitVec 64) :=
+def records : List (MemLoc × BitVec 64) :=
   [(.reg 1, 123), (.ram (BitVec.ofNat 61 (65536 / 8)), target.memory.readWord 65536)]
 
 /-- Record order, repeated consistent records, and obsolete sparse entries do not affect equality.

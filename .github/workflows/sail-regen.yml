@@ -36,9 +36,7 @@ jobs:
           PY
 
       - name: System packages
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y opam cmake z3 libgmp-dev pkg-config zlib1g-dev m4
+        run: bash .github/actions/prepare-sail/install-deps.sh
 
       - name: Restore the Sail toolchain (opam root with the built compiler)
         id: sail-cache
@@ -114,4 +112,4 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: .lake/generated/sail
-          key: sail-source-${{ steps.pins.outputs.MODEL_SHA }}
+          key: sail-source-${{ steps.pins.outputs.MODEL_SHA }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}

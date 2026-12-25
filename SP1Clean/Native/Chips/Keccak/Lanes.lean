@@ -10,6 +10,8 @@ Both the 64 bit cells and the four 16-bit limbs of a lane are stored least-signi
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.Native.Keccak
 
 open Specs.Keccak256

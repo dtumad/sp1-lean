@@ -1,6 +1,9 @@
-import SP1Clean.Export.BoundaryPayloadReceiverCapacity
-import SP1Clean.Export.BoundaryPayloadOriginalFunding
+module
+
+public import SP1Clean.Export.BoundaryPayloadReceiverCapacity
+public import SP1Clean.Export.BoundaryPayloadOriginalFunding
 import SP1Clean.Proofs.Completeness.BoundaryPayloadCapacity
+import SP1Clean.Export.BoundaryPayloadPublisherLedgers
 
 /-! # Field capacity of every channel on the constructed 130-table witness
 
@@ -9,9 +12,12 @@ channels use the independently padded RAM, host, grouping and retirement tables.
 All 64 earlier channel sizes are preserved on the installed witness.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat WitnessGeneration Semantics Machine TraceGen FormalModel.Shard BoundaryPayload
-private abbrev F := ZMod SP1Prime
 
 private theorem registered (ctx : InstalledAssembly.Context) : (assembly ctx).channels = channels ++ (prior ctx).channels := rfl
 
@@ -23,8 +29,8 @@ private theorem double_rows {A B : Type*} (xs : List A) (f g : A → B) :
   | nil => rfl
   | cons a as ih => simp only [List.flatMap_cons,List.length_append,List.length_cons,List.length_nil,ih]; omega
 
-private theorem fits_field {xs : List (Interaction F)} (small : xs.length < SP1Prime) :
-    (Balance.logUp (F := F)).fits xs.length := by
+private theorem fits_field {xs : List (Interaction SP1Field)} (small : xs.length < SP1Prime) :
+    (Balance.logUp (F := SP1Field)).fits xs.length := by
   simpa only [Balance.logUp,decide_eq_true_eq,ComputableRingChar.char_eq,ZMod.ringChar_zmod_n] using small
 
 private theorem fit_all (ctx : InstalledAssembly.Context) (w : EnsembleWitness (prior ctx)) (oldFit : w.InteractionsFit .logUp)
@@ -40,7 +46,7 @@ private theorem fit_all (ctx : InstalledAssembly.Context) (w : EnsembleWitness (
   rw [registered] at member
   rcases List.mem_append.mp member with fresh | prior
   · apply fits_field
-    have privateEq (channel : RawChannel F) (new : channel ∈ channels)
+    have privateEq (channel : RawChannel SP1Field) (new : channel ∈ channels)
         (r : channel.name ≠ (ramChannel (p := SP1Prime)).toRaw.name) (h : channel.name ≠ (headerChannel (p := SP1Prime)).toRaw.name) :=
       compiled_internal ctx w input fit valid channel new ⟨ne_of_apply_ne RawChannel.name r,ne_of_apply_ne RawChannel.name h⟩
     have present := fresh
@@ -88,13 +94,13 @@ theorem compiled_field_fit {ctx : InstalledAssembly.Context} {events : List Exec
     rs.length hs.length gs.length eventsFit bytesFit ordinary paid read write activeRam activeHost count
   let input := receiverInputs ctx w gs
   have r : input.encoded.ram.length = demandHeight rs.length := by
-    simp only [input,Inputs.encoded,receiverInputs,List.length_map,padded_length,rs]
+    simp only [input,Inputs.encoded,receiverInputs,List.length_map,demandRows_length,rs]
   have h : input.encoded.host.length = demandHeight hs.length := by
-    simp only [input,Inputs.encoded,receiverInputs,padded_length,List.length_map,hs]
+    simp only [input,Inputs.encoded,receiverInputs,demandRows_length,List.length_map,hs]
   have p : input.encoded.parts.length = demandHeight (rs.length + hs.length) := by
-    simp only [input,Inputs.encoded,Inputs.parts,receiverInputs,padded_length,parts]
+    simp only [input,Inputs.encoded,Inputs.parts,receiverInputs,demandRows_length,parts]
   have t : input.encoded.retirements.length = demandHeight gs.length := by
-    simp only [input,Inputs.encoded,receiverInputs,padded_length,compileRetirements_length]
+    simp only [input,Inputs.encoded,receiverInputs,demandRows_length,compileRetirements_length]
   apply fit_all ctx w oldFit input fit valid
   · rwa [r]
   · rwa [h]

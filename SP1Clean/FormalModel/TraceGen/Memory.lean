@@ -1,5 +1,7 @@
-import SP1Clean.FormalModel.TraceGen.Readers
-import SP1Clean.Native.Readers.MemoryAccess
+module
+
+public import SP1Clean.FormalModel.TraceGen.Readers
+public import SP1Clean.Native.Readers.MemoryAccess
 
 /-! # Trace generation — the RAM access block's contract
 
@@ -23,6 +25,8 @@ commits both halves plus a `compare_low` selector and really does subtract high 
 whole reason `MemoryEvent.WellFormed` carries `clk_lt` and the register families' records carry no
 clock bound at all. -/
 
+public section
+
 namespace SP1Clean.TraceGen
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
@@ -37,10 +41,10 @@ address bit 0). So the limb index, the limb itself, and the four-way selection f
 /-- The index of the u16 RAM limb an address selects: bits 1 and 2 of the address, read as a
 half-word index. The chips commit it as two bits — `memLimbIndex addr % 2` (address bit 1) and
 `memLimbIndex addr / 2` (address bit 2). -/
-def memLimbIndex (addr : ℕ) : ℕ := addr % 8 / 2
+@[expose] def memLimbIndex (addr : ℕ) : ℕ := addr % 8 / 2
 
 /-- The selected u16 limb of the RAM cell, as an `ℕ`. -/
-def memLimb (mem addr : ℕ) : ℕ := mem / 2 ^ (16 * memLimbIndex addr) % 2 ^ 16
+@[expose] def memLimb (mem addr : ℕ) : ℕ := mem / 2 ^ (16 * memLimbIndex addr) % 2 ^ 16
 
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 /-- The selected limb is a u16, by construction. -/
@@ -58,16 +62,16 @@ which is what makes the chips' four selection gates hold (an equality in the sel
 zero factor in each of the other three). -/
 theorem memLimb_cases (mem addr : ℕ) :
     (((memLimbIndex addr % 2 : ℕ) : ZMod p) = 0 ∧ ((memLimbIndex addr / 2 : ℕ) : ZMod p) = 0
-        ∧ ((memLimb mem addr : ℕ) : ZMod p) = (wordOfNat (p := p) mem)[0])
+        ∧ ((memLimb mem addr : ℕ) : ZMod p) = (Word.ofNat (p := p) mem)[0])
       ∨ (((memLimbIndex addr % 2 : ℕ) : ZMod p) = 1 ∧ ((memLimbIndex addr / 2 : ℕ) : ZMod p) = 0
-        ∧ ((memLimb mem addr : ℕ) : ZMod p) = (wordOfNat (p := p) mem)[1])
+        ∧ ((memLimb mem addr : ℕ) : ZMod p) = (Word.ofNat (p := p) mem)[1])
       ∨ (((memLimbIndex addr % 2 : ℕ) : ZMod p) = 0 ∧ ((memLimbIndex addr / 2 : ℕ) : ZMod p) = 1
-        ∧ ((memLimb mem addr : ℕ) : ZMod p) = (wordOfNat (p := p) mem)[2])
+        ∧ ((memLimb mem addr : ℕ) : ZMod p) = (Word.ofNat (p := p) mem)[2])
       ∨ (((memLimbIndex addr % 2 : ℕ) : ZMod p) = 1 ∧ ((memLimbIndex addr / 2 : ℕ) : ZMod p) = 1
-        ∧ ((memLimb mem addr : ℕ) : ZMod p) = (wordOfNat (p := p) mem)[3]) := by
+        ∧ ((memLimb mem addr : ℕ) : ZMod p) = (Word.ofNat (p := p) mem)[3]) := by
   have h4 : memLimbIndex addr = 0 ∨ memLimbIndex addr = 1 ∨ memLimbIndex addr = 2
       ∨ memLimbIndex addr = 3 := by have := memLimbIndex_lt addr; omega
-  rw [memLimb, wordOfNat_zero, wordOfNat_one, wordOfNat_two, wordOfNat_three]
+  rw [memLimb, Word.ofNat_limb0, Word.ofNat_limb1, Word.ofNat_limb2, Word.ofNat_limb3]
   rcases h4 with hI | hI | hI | hI
   · exact Or.inl ⟨by simp [hI], by simp [hI], by simp [hI]⟩
   · exact Or.inr (Or.inl ⟨by simp [hI], by simp [hI], by simp [hI]⟩)
@@ -84,40 +88,40 @@ byte store replaces one of its two bytes), so the merged word and its case analy
 
 /-- The RAM word a sub-word store writes: the cell `mem` with its address-selected u16 limb
 replaced by `v`. This is the `store_value` column SP1's `event_to_row` computes. -/
-def storeLimb (mem v addr : ℕ) : Word (ZMod p) :=
+@[expose] def storeLimb (mem v addr : ℕ) : Word (ZMod p) :=
   #v[if memLimbIndex addr = 0 then ((v : ℕ) : ZMod p) else ((mem % 2 ^ 16 : ℕ) : ZMod p),
      if memLimbIndex addr = 1 then ((v : ℕ) : ZMod p) else ((mem / 2 ^ 16 % 2 ^ 16 : ℕ) : ZMod p),
      if memLimbIndex addr = 2 then ((v : ℕ) : ZMod p) else ((mem / 2 ^ 32 % 2 ^ 16 : ℕ) : ZMod p),
      if memLimbIndex addr = 3 then ((v : ℕ) : ZMod p) else ((mem / 2 ^ 48 % 2 ^ 16 : ℕ) : ZMod p)]
 
--- The four limb projections as `rfl`-lemmas, deliberately not `@[simp]` — as for `wordOfNat`, the
+-- The four limb projections as `rfl`-lemmas, deliberately not `@[simp]` — as for `Word.ofNat`, the
 -- merge gates cite one of these rather than normalizing the word.
 omit [Fact (2 ^ 24 < p)] in
-lemma storeLimb_zero (mem v addr : ℕ) :
+private lemma storeLimb_zero (mem v addr : ℕ) :
     (storeLimb (p := p) mem v addr)[0]
       = if memLimbIndex addr = 0 then ((v : ℕ) : ZMod p)
         else ((mem % 2 ^ 16 : ℕ) : ZMod p) := rfl
 
 omit [Fact (2 ^ 24 < p)] in
-lemma storeLimb_one (mem v addr : ℕ) :
+private lemma storeLimb_one (mem v addr : ℕ) :
     (storeLimb (p := p) mem v addr)[1]
       = if memLimbIndex addr = 1 then ((v : ℕ) : ZMod p)
         else ((mem / 2 ^ 16 % 2 ^ 16 : ℕ) : ZMod p) := rfl
 
 omit [Fact (2 ^ 24 < p)] in
-lemma storeLimb_two (mem v addr : ℕ) :
+private lemma storeLimb_two (mem v addr : ℕ) :
     (storeLimb (p := p) mem v addr)[2]
       = if memLimbIndex addr = 2 then ((v : ℕ) : ZMod p)
         else ((mem / 2 ^ 32 % 2 ^ 16 : ℕ) : ZMod p) := rfl
 
 omit [Fact (2 ^ 24 < p)] in
-lemma storeLimb_three (mem v addr : ℕ) :
+private lemma storeLimb_three (mem v addr : ℕ) :
     (storeLimb (p := p) mem v addr)[3]
       = if memLimbIndex addr = 3 then ((v : ℕ) : ZMod p)
         else ((mem / 2 ^ 48 % 2 ^ 16 : ℕ) : ZMod p) := rfl
 
 /-- The merged word is a valid u64 as soon as the new limb is a u16 — the other three limbs are
-residues by construction, exactly as for `wordOfNat`. -/
+residues by construction, exactly as for `Word.ofNat`. -/
 lemma storeLimb_isU64 {v : ℕ} (mem addr : ℕ) (hv : v < 2 ^ 16) :
     Word.isU64 (storeLimb (p := p) mem v addr) := by
   have hp : 2 ^ 24 < p := Fact.out
@@ -135,33 +139,33 @@ need), and the merged word is that word with the selected limb replaced by `v` a
 untouched (which is what every sub-word store's four read-modify-write gates need). -/
 theorem storeLimb_cases (mem v addr : ℕ) :
     (((memLimbIndex addr % 2 : ℕ) : ZMod p) = 0 ∧ ((memLimbIndex addr / 2 : ℕ) : ZMod p) = 0
-        ∧ ((memLimb mem addr : ℕ) : ZMod p) = (wordOfNat (p := p) mem)[0]
+        ∧ ((memLimb mem addr : ℕ) : ZMod p) = (Word.ofNat (p := p) mem)[0]
         ∧ (storeLimb (p := p) mem v addr)[0] = ((v : ℕ) : ZMod p)
-        ∧ (storeLimb (p := p) mem v addr)[1] = (wordOfNat (p := p) mem)[1]
-        ∧ (storeLimb (p := p) mem v addr)[2] = (wordOfNat (p := p) mem)[2]
-        ∧ (storeLimb (p := p) mem v addr)[3] = (wordOfNat (p := p) mem)[3])
+        ∧ (storeLimb (p := p) mem v addr)[1] = (Word.ofNat (p := p) mem)[1]
+        ∧ (storeLimb (p := p) mem v addr)[2] = (Word.ofNat (p := p) mem)[2]
+        ∧ (storeLimb (p := p) mem v addr)[3] = (Word.ofNat (p := p) mem)[3])
       ∨ (((memLimbIndex addr % 2 : ℕ) : ZMod p) = 1 ∧ ((memLimbIndex addr / 2 : ℕ) : ZMod p) = 0
-        ∧ ((memLimb mem addr : ℕ) : ZMod p) = (wordOfNat (p := p) mem)[1]
-        ∧ (storeLimb (p := p) mem v addr)[0] = (wordOfNat (p := p) mem)[0]
+        ∧ ((memLimb mem addr : ℕ) : ZMod p) = (Word.ofNat (p := p) mem)[1]
+        ∧ (storeLimb (p := p) mem v addr)[0] = (Word.ofNat (p := p) mem)[0]
         ∧ (storeLimb (p := p) mem v addr)[1] = ((v : ℕ) : ZMod p)
-        ∧ (storeLimb (p := p) mem v addr)[2] = (wordOfNat (p := p) mem)[2]
-        ∧ (storeLimb (p := p) mem v addr)[3] = (wordOfNat (p := p) mem)[3])
+        ∧ (storeLimb (p := p) mem v addr)[2] = (Word.ofNat (p := p) mem)[2]
+        ∧ (storeLimb (p := p) mem v addr)[3] = (Word.ofNat (p := p) mem)[3])
       ∨ (((memLimbIndex addr % 2 : ℕ) : ZMod p) = 0 ∧ ((memLimbIndex addr / 2 : ℕ) : ZMod p) = 1
-        ∧ ((memLimb mem addr : ℕ) : ZMod p) = (wordOfNat (p := p) mem)[2]
-        ∧ (storeLimb (p := p) mem v addr)[0] = (wordOfNat (p := p) mem)[0]
-        ∧ (storeLimb (p := p) mem v addr)[1] = (wordOfNat (p := p) mem)[1]
+        ∧ ((memLimb mem addr : ℕ) : ZMod p) = (Word.ofNat (p := p) mem)[2]
+        ∧ (storeLimb (p := p) mem v addr)[0] = (Word.ofNat (p := p) mem)[0]
+        ∧ (storeLimb (p := p) mem v addr)[1] = (Word.ofNat (p := p) mem)[1]
         ∧ (storeLimb (p := p) mem v addr)[2] = ((v : ℕ) : ZMod p)
-        ∧ (storeLimb (p := p) mem v addr)[3] = (wordOfNat (p := p) mem)[3])
+        ∧ (storeLimb (p := p) mem v addr)[3] = (Word.ofNat (p := p) mem)[3])
       ∨ (((memLimbIndex addr % 2 : ℕ) : ZMod p) = 1 ∧ ((memLimbIndex addr / 2 : ℕ) : ZMod p) = 1
-        ∧ ((memLimb mem addr : ℕ) : ZMod p) = (wordOfNat (p := p) mem)[3]
-        ∧ (storeLimb (p := p) mem v addr)[0] = (wordOfNat (p := p) mem)[0]
-        ∧ (storeLimb (p := p) mem v addr)[1] = (wordOfNat (p := p) mem)[1]
-        ∧ (storeLimb (p := p) mem v addr)[2] = (wordOfNat (p := p) mem)[2]
+        ∧ ((memLimb mem addr : ℕ) : ZMod p) = (Word.ofNat (p := p) mem)[3]
+        ∧ (storeLimb (p := p) mem v addr)[0] = (Word.ofNat (p := p) mem)[0]
+        ∧ (storeLimb (p := p) mem v addr)[1] = (Word.ofNat (p := p) mem)[1]
+        ∧ (storeLimb (p := p) mem v addr)[2] = (Word.ofNat (p := p) mem)[2]
         ∧ (storeLimb (p := p) mem v addr)[3] = ((v : ℕ) : ZMod p)) := by
   have h4 : memLimbIndex addr = 0 ∨ memLimbIndex addr = 1 ∨ memLimbIndex addr = 2
       ∨ memLimbIndex addr = 3 := by have := memLimbIndex_lt addr; omega
   rw [memLimb, storeLimb_zero, storeLimb_one, storeLimb_two, storeLimb_three,
-    wordOfNat_zero, wordOfNat_one, wordOfNat_two, wordOfNat_three]
+    Word.ofNat_limb0, Word.ofNat_limb1, Word.ofNat_limb2, Word.ofNat_limb3]
   rcases h4 with hI | hI | hI | hI
   · exact Or.inl ⟨by simp [hI], by simp [hI], by simp [hI], by simp [hI], by simp [hI],
       by simp [hI], by simp [hI]⟩
@@ -220,7 +224,7 @@ theorem memoryAccess_spec_of_window {value prevTs clk : ℕ} {addr0 addr1 addr2 
       ring
     rw [hc]
     refine ⟨Or.inr rfl, by rw [hheq, sub_self, mul_zero], by linear_combination hcast, ?_, ?_,
-      wordOfNat_isU64 _, ?_⟩
+      Word.isU64_ofNat _, ?_⟩
     · rw [ZMod.val_natCast_of_lt (by omega)]; omega
     · rw [ZMod.val_natCast_of_lt (by omega)]; omega
     · rw [ZMod.val_natCast_of_lt (by omega)]; omega
@@ -241,7 +245,7 @@ theorem memoryAccess_spec_of_window {value prevTs clk : ℕ} {addr0 addr1 addr2 
       ring
     rw [hc]
     refine ⟨Or.inl rfl, by rw [zero_mul], by linear_combination hcast, ?_, ?_,
-      wordOfNat_isU64 _, ?_⟩
+      Word.isU64_ofNat _, ?_⟩
     · rw [ZMod.val_natCast_of_lt (by omega)]; omega
     · rw [ZMod.val_natCast_of_lt (by omega)]; omega
     · rw [ZMod.val_natCast_of_lt (by omega)]; omega

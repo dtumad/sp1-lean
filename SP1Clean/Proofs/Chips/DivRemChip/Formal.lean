@@ -1,13 +1,16 @@
+module
+
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Congr
-import SP1Clean.Native.Witgen.StateDemand
-import SP1Clean.FormalModel.TraceGen.Inputs
-import Clean.Air.FlatComponent
+public import SP1Clean.Native.Witgen.StateDemand
+public import SP1Clean.FormalModel.TraceGen.Inputs
+public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
-import SP1Clean.Proofs.Chips.DivRemChip.Defs
-import SP1Clean.Proofs.Chips.DivRemChip.Cases
+public import SP1Clean.Proofs.Chips.DivRemChip.Defs
+public import SP1Clean.Proofs.Chips.DivRemChip.Cases
 import SP1Clean.Proofs.Chips.DivRemChip.Evidence
-import SP1Clean.Proofs.Chips.DivRemChip.Completeness.Driver
-import Clean.Air.Circuit
+public import SP1Clean.Proofs.Chips.DivRemChip.Completeness.Driver
+public import Clean.Air.Circuit
+import ToClean.Circuit.InteractionRecovery
 
 /-! # `SP1Clean.DivRemChip` — contract: `Assumptions` / soundness / completeness / `circuit`
 
@@ -22,6 +25,10 @@ per-op circuit proofs were retired; their reusable arithmetic was retained in `M
 and `Assembly.lean`, while `Cases.lean` is now the isolated proof-development interface. Completeness
 is proved in `Completeness/Driver.lean` (relocated there for proof isolation, not deferred). -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.DivRemChip
 
 open Circuit
@@ -33,19 +40,18 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 /-- Strong, proof-oriented chip contract.  Unlike the public `Spec`, this exposes the arithmetic
 evidence that must be extracted from the generated constraints before the lightweight case layer
 turns it into ISA semantics. -/
-def EvidenceContract (input : Inputs (ZMod p)) (cols : Columns (ZMod p))
+@[expose] def EvidenceContract (input : Inputs (ZMod p)) (cols : Columns (ZMod p))
     (_ : ProverData (ZMod p)) : Prop :=
   Readers.RTypeReader.Spec
     { cols := cols.adapter, is_real := input.is_real, is_trusted := input.is_real,
       clk_high := cols.state.clk_high,
-      clk_low := cols.state.clk_0_16 + cols.state.clk_16_24 * 65536,
+      clk_low := cols.state.clkLow,
       pc := cols.state.pc,
       opcode := DivRemContract.encodedOpcode cols,
       wv0 := cols.a[0], wv1 := cols.a[1], wv2 := cols.a[2], wv3 := cols.a[3] } ∧
   Cases.RowEvidence input.is_real input.op_b_val input.op_c_val cols.a cols
 
 omit [Fact (2 ^ 24 < p)] in
-set_option linter.unusedSectionVars false in
 /-- Evaluation commutes with the comparison cluster's projection from the committed chip row. -/
 private theorem eval_compareInput_ofCols (env : Environment (ZMod p))
     (cols : Var Columns (ZMod p)) :
@@ -61,7 +67,7 @@ private def readerInputExpr (input : Var Inputs (ZMod p))
     (cols : Var Columns (ZMod p)) : Var Readers.RTypeReader.Inputs (ZMod p) :=
   { cols := input.adapter, is_real := input.is_real, is_trusted := input.is_real,
     clk_high := input.state.clk_high,
-    clk_low := input.state.clk_0_16 + input.state.clk_16_24 * 65536,
+    clk_low := input.state.clkLow,
     pc := input.state.pc,
     opcode := cols.is_divu * 16 + cols.is_remu * 18 + cols.is_div * 15 + cols.is_rem * 17
       + cols.is_divw * 25 + cols.is_remw * 27 + cols.is_divuw * 26 + cols.is_remuw * 28,
@@ -72,18 +78,18 @@ private def readerInputValue (input : Inputs (ZMod p)) (cols : Columns (ZMod p))
     Readers.RTypeReader.Inputs (ZMod p) :=
   { cols := input.adapter, is_real := input.is_real, is_trusted := input.is_real,
     clk_high := input.state.clk_high,
-    clk_low := input.state.clk_0_16 + input.state.clk_16_24 * 65536,
+    clk_low := input.state.clkLow,
     pc := input.state.pc, opcode := DivRemContract.encodedOpcode cols,
     wv0 := cols.a[0], wv1 := cols.a[1], wv2 := cols.a[2], wv3 := cols.a[3] }
 
 omit [Fact (2 ^ 24 < p)] in
-set_option linter.unusedSectionVars false in
 /-- Verifier evaluation commutes with the folded R-type reader projection. -/
 private theorem eval_readerInputExpr (env : Environment (ZMod p))
     (input : Var Inputs (ZMod p)) (cols : Var Columns (ZMod p)) :
     Eval.eval env (readerInputExpr input cols) =
       readerInputValue (Eval.eval env input) (Eval.eval env cols) := by
-  simp only [readerInputExpr, readerInputValue, DivRemContract.encodedOpcode]
+  simp only [readerInputExpr, readerInputValue, DivRemContract.encodedOpcode,
+    Circuits.Types.CPUState.clkLow]
   provable_struct_simp
   simp only [Expression.eval, true_and]
 
@@ -91,24 +97,23 @@ private theorem eval_readerInputExpr (env : Environment (ZMod p))
 private def writeInputExpr (input : Var Inputs (ZMod p))
     (cols : Var Columns (ZMod p)) : Var Readers.RegisterWrite.Inputs (ZMod p) :=
   { clk_high := input.state.clk_high,
-    clk_low := input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+    clk_low := input.state.clkLow + 4,
     op_a := input.adapter.op_a, value := cols.a, is_real := input.is_real }
 
 /-- Value-level spelling of `writeInputExpr`. -/
 private def writeInputValue (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) :
     Readers.RegisterWrite.Inputs (ZMod p) :=
   { clk_high := input.state.clk_high,
-    clk_low := input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+    clk_low := input.state.clkLow + 4,
     op_a := input.adapter.op_a, value := cols.a, is_real := input.is_real }
 
 omit [Fact (2 ^ 24 < p)] in
-set_option linter.unusedSectionVars false in
 /-- Verifier evaluation commutes with the folded destination-write projection. -/
 private theorem eval_writeInputExpr (env : Environment (ZMod p))
     (input : Var Inputs (ZMod p)) (cols : Var Columns (ZMod p)) :
     Eval.eval env (writeInputExpr input cols) =
       writeInputValue (Eval.eval env input) (Eval.eval env cols) := by
-  simp only [writeInputExpr, writeInputValue]
+  simp only [writeInputExpr, writeInputValue, Circuits.Types.CPUState.clkLow]
   provable_struct_simp
   simp only [Expression.eval, true_and]
 
@@ -118,8 +123,7 @@ to one fresh `cols` variable before applying any arithmetic theorem. -/
 private def ConstrainRowSpecs (data : ProverData (ZMod p)) (input : Inputs (ZMod p))
     (cols : Columns (ZMod p)) : Prop :=
   let cpuInput : Readers.CPUState.Inputs (ZMod p) :=
-    ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
-      8, input.is_real⟩
+    (Readers.CPUState.sequential input.state input.is_real)
   let readerInput := readerInputValue input cols
   let compareInput := DivRemCompare.Inputs.ofCols cols
   let writeInput := writeInputValue input cols
@@ -137,7 +141,8 @@ private theorem constrainRow_specs (env : Environment (ZMod p))
     (input : Var Inputs (ZMod p)) (cols : Var Columns (ZMod p)) (offset : ℕ)
     (h : ConstraintsHold.Soundness env ((constrainRow input cols).operations offset)) :
     ConstrainRowSpecs env.data (Eval.eval env input) (Eval.eval env cols) := by
-  simp only [constrainRow, ConstraintsHold.Soundness, Circuit.bind_forAllNoOffset,
+  simp only [constrainRow, Readers.CPUState.sequential, Circuits.Types.CPUState.clkLow,
+    ConstraintsHold.Soundness, Circuit.bind_forAllNoOffset,
     Circuit.pure_def, Circuit.operations, Operations.forAllNoOffset] at h
   obtain ⟨hcpu, hreader, hcompare, hcore, hwrite⟩ := h
   simp only [subcircuitWithAssertion, Operations.forAllNoOffset,
@@ -263,8 +268,7 @@ private theorem constrainRow_interactionsWith_state (input : Var Inputs (ZMod p)
     (cols : Var Columns (ZMod p)) (offset : ℕ) :
     Operations.interactionsWith stateChannel.toRaw ((constrainRow input cols).operations offset) =
       (Readers.CPUState.stateInteractions
-        ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
-          8, input.is_real⟩).map ChannelInteraction.toRaw := by
+        (Readers.CPUState.sequential input.state input.is_real)).map ChannelInteraction.toRaw := by
   simp only [constrainRow, Circuit.operations, Circuit.bind_def, Circuit.pure_def,
     subcircuitWithAssertion, assertion, Operations.localLength,
     Operations.interactionsWith_append, Readers.CPUState.interactionsWith_state_subcircuit,
@@ -280,7 +284,7 @@ private theorem constrainRow_interactionsWith_state (input : Var Inputs (ZMod p)
 
 /-- The committed Program fetch denoted by the generated DivRem row.  The opcode is the exact
 one-hot encoding constrained by the chip; the remaining fields are the R-type reader payload. -/
-def exposedProgramMessage (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def exposedProgramMessage (input : Var Inputs (ZMod p)) (offset : ℕ) :
     Channels.ProgramMsg (Expression (ZMod p)) :=
   let cols := populatedRowAt input offset
   ⟨input.state.pc[0], input.state.pc[1], input.state.pc[2],
@@ -378,7 +382,7 @@ theorem interactionsWith_program_eq (input : Var Inputs (ZMod p)) (offset : ℕ)
 /-- DivRem's exact six-entry Memory traffic: the R-type reader's destination prior plus two source
 read pairs, followed by the result write at micro-time four.  The list is stated at the chip boundary
 so whole-machine proofs never need to normalize the 210-cell witness program. -/
-def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (memoryChannel (p := p))) :=
   let cols := populatedRowAt input offset
   [ memoryChannel.pulledIf input.is_real
@@ -388,16 +392,16 @@ def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
       ⟨input.state.clk_high, input.adapter.op_b_memory.access_timestamp.prev_low,
        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 3,
+      ⟨input.state.clk_high, input.state.clkLow + 3,
        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩,
     memoryChannel.pulledIf input.is_real
       ⟨input.state.clk_high, input.adapter.op_c_memory.access_timestamp.prev_low,
        input.adapter.op_c, 0, 0, input.adapter.op_c_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 2,
+      ⟨input.state.clk_high, input.state.clkLow + 2,
        input.adapter.op_c, 0, 0, input.adapter.op_c_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+      ⟨input.state.clk_high, input.state.clkLow + 4,
        input.adapter.op_a, 0, 0, cols.a⟩ ]
 
 /-- The constraint suffix's Memory traffic is exactly the reader list followed by the destination
@@ -453,14 +457,12 @@ private theorem main_interactionsWith_memory (input : Var Inputs (ZMod p)) (offs
 /-- DivRem's State exposure is the ordinary CPU-state transition already composed by `main`.
 Publishing it is required by whole-machine grounding even though DivRem is itself a top-level AIR
 table rather than a child circuit. -/
-def stateExposure (input : Var Inputs (ZMod p)) (_offset : ℕ) :
+@[expose] def stateExposure (input : Var Inputs (ZMod p)) (_offset : ℕ) :
     List (ExposedChannel (ZMod p)) :=
-  Readers.CPUState.exposedState
-    ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
-      8, input.is_real⟩
+  Readers.CPUState.exposedState (Readers.CPUState.sequential input.state input.is_real)
 
 /-- DivRem's complete top-level exposure: the State edge followed by the six Memory interactions. -/
-def exposedChannels (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def exposedChannels (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ExposedChannel (ZMod p)) :=
   stateExposure input offset ++ expose memoryChannel (exposedMemoryInteractions input offset)
 
@@ -488,18 +490,18 @@ onto these. -/
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 private theorem eval_opBPrev {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).adapter.op_b_memory.prev_value
+    (ProvableStruct.Clean.eval env input).adapter.op_b_memory.prev_value
       = Eval.eval env input.adapter.op_b_memory.prev_value := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [eval_inputs, Readers.RTypeReader.eval_cols,
     Readers.RTypeReader.eval_registerAccessCols]
 
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 private theorem eval_opCPrev {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).adapter.op_c_memory.prev_value
+    (ProvableStruct.Clean.eval env input).adapter.op_c_memory.prev_value
       = Eval.eval env input.adapter.op_c_memory.prev_value := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [eval_inputs, Readers.RTypeReader.eval_cols,
     Readers.RTypeReader.eval_registerAccessCols]
 
@@ -508,8 +510,8 @@ omit [Fact (2 ^ 24 < p)] in
 struct-level input agreement. -/
 private theorem inputFacts {env env' : ProverEnvironment (ZMod p)}
     {input : Var Inputs (ZMod p)}
-    (h_input : ProvableStruct.eval env.toEnvironment input
-      = ProvableStruct.eval env'.toEnvironment input) :
+    (h_input : ProvableStruct.Clean.eval env.toEnvironment input
+      = ProvableStruct.Clean.eval env'.toEnvironment input) :
     (∀ (i : ℕ) (_ : i < 4),
         Expression.eval env.toEnvironment input.adapter.op_b_memory.prev_value[i]
           = Expression.eval env'.toEnvironment input.adapter.op_b_memory.prev_value[i]) ∧
@@ -525,21 +527,21 @@ private theorem inputFacts {env env' : ProverEnvironment (ZMod p)}
   · have hv := congrArg
       (fun r : Inputs (ZMod p) => r.adapter.op_b_memory.prev_value) h_input
     rw [eval_opBPrev env.toEnvironment input, eval_opBPrev env'.toEnvironment input] at hv
-    simpa only [ProvableType.getElem_eval_fields] using congrArg (fun v : Word (ZMod p) => v[i]'hi) hv
+    simpa only [ProvableType.Clean.getElem_eval_fields] using congrArg (fun v : Word (ZMod p) => v[i]'hi) hv
   · have hv := congrArg
       (fun r : Inputs (ZMod p) => r.adapter.op_c_memory.prev_value) h_input
     rw [eval_opCPrev env.toEnvironment input, eval_opCPrev env'.toEnvironment input] at hv
-    simpa only [ProvableType.getElem_eval_fields] using congrArg (fun v : Word (ZMod p) => v[i]'hi) hv
+    simpa only [ProvableType.Clean.getElem_eval_fields] using congrArg (fun v : Word (ZMod p) => v[i]'hi) hv
   · exact Inputs.eval_congr_is_real h_input
   · have hv := Inputs.eval_congr_selectors h_input
-    simpa only [ProvableType.getElem_eval_fields] using congrArg (fun v : Vector (ZMod p) 7 => v[i]'hi) hv
+    simpa only [ProvableType.Clean.getElem_eval_fields] using congrArg (fun v : Vector (ZMod p) 7 => v[i]'hi) hv
 
 end Orientation
 
 /-- The `DivRem` chip row as a `GeneralFormalCircuit`: the generated `Columns` row checked against
 the public reader/selection/eight-case contract. The disclosed whole-chip seams are
 `evidenceSoundness`, `completeness`, and the requirements-channel law below. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
   { name := "sp1.native.div_rem", main, elaborated,
     computableWitnesses := by
       preserve_tactic_target
@@ -552,16 +554,16 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
           rw [flagF_congr input.selectors env env' hselectors 1 (by decide)]
         · intro h_input _
           obtain ⟨hB, hC, hir, hselectors⟩ := inputFacts h_input
-          exact quotCompCongr input.selectors env env' _ _ _ hB hC hir hselectors
+          exact quotCompCongr input.selectors env env' _ _ hB hC hselectors
         · intro h_input _
           obtain ⟨hB, hC, hir, hselectors⟩ := inputFacts h_input
-          exact aCongr input.selectors env env' _ _ _ hB hC hir hselectors
+          exact aCongr input.selectors env env' _ _ hB hC hselectors
         · intro h_input _
           obtain ⟨hB, hC, hir, hselectors⟩ := inputFacts h_input
-          exact bCongr input.selectors env env' _ _ _ hB hC hir hselectors
+          exact bCongr input.selectors env env' _ hB hselectors
         · intro h_input _
           obtain ⟨hB, hC, hir, hselectors⟩ := inputFacts h_input
-          exact cCongr input.selectors env env' _ _ _ hB hC hir hselectors
+          exact cCongr input.selectors env env' _ hC hselectors
         · intro h_input _
           obtain ⟨hB, hC, hir, hselectors⟩ := inputFacts h_input
           exact mulProgramCongr input.selectors env env' _ _ _ hB hC hir hselectors false
@@ -573,10 +575,10 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
           exact scalCongr input.selectors env env' _ _ _ hB hC hir hselectors
         · intro h_input _
           obtain ⟨hB, hC, hir, hselectors⟩ := inputFacts h_input
-          exact ctqCongr input.selectors env env' _ _ _ hB hC hir hselectors
+          exact ctqCongr input.selectors env env' _ _ hB hC hselectors
         · intro h_input _
           obtain ⟨hB, hC, hir, hselectors⟩ := inputFacts h_input
-          exact carryCongr input.selectors env env' _ _ _ hB hC hir hselectors
+          exact carryCongr input.selectors env env' _ _ hB hC hselectors
         · intro h_input _
           obtain ⟨hB, hC, hir, hselectors⟩ := inputFacts h_input
           exact ovbCongr input.selectors env env' _ _ hB hir hselectors
@@ -585,22 +587,22 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
           exact ovcCongr input.selectors env env' _ _ hC hir hselectors
         · intro h_input _
           obtain ⟨hB, hC, hir, hselectors⟩ := inputFacts h_input
-          exact isC0Congr input.selectors env env' _ _ _ hB hC hir hselectors
+          exact isC0Congr input.selectors env env' _ hC hselectors
         · intro h_input _
           obtain ⟨hB, hC, hir, hselectors⟩ := inputFacts h_input
-          exact absCCongr input.selectors env env' _ _ _ hB hC hir hselectors
+          exact absCCongr input.selectors env env' _ hC hselectors
         · intro h_input _
           obtain ⟨hB, hC, hir, hselectors⟩ := inputFacts h_input
-          exact absRemCongr input.selectors env env' _ _ _ hB hC hir hselectors
+          exact absRemCongr input.selectors env env' _ _ hB hC hselectors
         · intro h_input _
           obtain ⟨hB, hC, hir, hselectors⟩ := inputFacts h_input
-          exact remCompCongr input.selectors env env' _ _ _ hB hC hir hselectors
+          exact remCompCongr input.selectors env env' _ _ hB hC hselectors
         · intro h_input _
           obtain ⟨hB, hC, hir, hselectors⟩ := inputFacts h_input
-          exact maxAbsCongr input.selectors env env' _ _ _ hB hC hir hselectors
+          exact maxAbsCongr input.selectors env env' _ hC hselectors
         · intro h_input _
           obtain ⟨hB, hC, hir, hselectors⟩ := inputFacts h_input
-          exact wCnegCongr input.selectors env env' _ _ _ hB hC hir hselectors
+          exact wCnegCongr input.selectors env env' _ _ hC hir hselectors
         · intro h_input _
           obtain ⟨hB, hC, hir, hselectors⟩ := inputFacts h_input
           exact wRnegCongr input.selectors env env' _ _ _ hB hC hir hselectors
@@ -621,31 +623,31 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
           exact bitCongr input.selectors env env' _ _ _ hB hC hir hselectors
         · intro h_input _
           obtain ⟨hB, hC, hir, hselectors⟩ := inputFacts h_input
-          exact remCongr input.selectors env env' _ _ _ hB hC hir hselectors
+          exact remCongr input.selectors env env' _ _ hB hC hselectors
         · intro h_input _
           obtain ⟨hB, hC, hir, hselectors⟩ := inputFacts h_input
-          exact quotCongr input.selectors env env' _ _ _ hB hC hir hselectors
+          exact quotCongr input.selectors env env' _ _ hB hC hselectors
         · intro h_input _
           obtain ⟨hB, hC, hir, hselectors⟩ := inputFacts h_input
-          simpa only [Witgen.WitgenIR.eval_ofCompositeFExpr_one] using
-            congrArg Vector.toArray (bMsbCongr input.selectors env env' _ _ _ hB hC hir hselectors)
+          simpa only [Clean.WitgenIR.eval_ofCompositeFExpr_one] using
+            congrArg Vector.toArray (bMsbCongr input.selectors env env' _ hB hselectors)
         · intro h_input _
           obtain ⟨hB, hC, hir, hselectors⟩ := inputFacts h_input
-          simpa only [Witgen.WitgenIR.eval_ofCompositeFExpr_one] using
-            congrArg Vector.toArray (cMsbCongr input.selectors env env' _ _ _ hB hC hir hselectors)
+          simpa only [Clean.WitgenIR.eval_ofCompositeFExpr_one] using
+            congrArg Vector.toArray (cMsbCongr input.selectors env env' _ hC hselectors)
         · intro h_input _
           obtain ⟨hB, hC, hir, hselectors⟩ := inputFacts h_input
-          simpa only [Witgen.WitgenIR.eval_ofCompositeFExpr_one] using
-            congrArg Vector.toArray (remMsbCongr input.selectors env env' _ _ _ hB hC hir hselectors)
+          simpa only [Clean.WitgenIR.eval_ofCompositeFExpr_one] using
+            congrArg Vector.toArray (remMsbCongr input.selectors env env' _ _ hB hC hselectors)
         · intro h_input _
           obtain ⟨hB, hC, hir, hselectors⟩ := inputFacts h_input
-          simpa only [Witgen.WitgenIR.eval_ofCompositeFExpr_one] using
-            congrArg Vector.toArray (quotMsbCongr input.selectors env env' _ _ _ hB hC hir hselectors)
+          simpa only [Clean.WitgenIR.eval_ofCompositeFExpr_one] using
+            congrArg Vector.toArray (quotMsbCongr input.selectors env env' _ _ hB hC hselectors)
         all_goals
           intro _
           exact Subcircuit.computableWitnesses_of_localLength_zero _ _ _ _ rfl
       · intro h h_agrees
-        simp only [CircuitType.eval_var_prover_to_verifier, ProvableStruct.eval_eq_eval] at h
+        simp only [CircuitType.eval_var_prover_to_verifier, ProvableStruct.Clean.eval_eq_eval] at h
         have length_eq : (main input).localLength n = 210 :=
           (elaborated.localLength_eq input n).trans (by rfl)
         rw [length_eq] at h_agrees
@@ -656,8 +658,8 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
           | apply Vector.ext
             intro i hi
             simp (disch := omega) only [circuit_norm, h_agrees.get_eq]
-          | rw [← ProvableStruct.eval_eq_eval, ← ProvableStruct.eval_eq_eval,
-                ProvableType.eval_fromElements, ProvableType.eval_fromElements]
+          | rw [← ProvableStruct.Clean.eval_eq_eval, ← ProvableStruct.Clean.eval_eq_eval,
+                ProvableType.Clean.eval_fromElements, ProvableType.Clean.eval_fromElements]
             apply congrArg fromElements
             apply Vector.ext
             intro i hi
@@ -666,23 +668,16 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
     Assumptions := Assumptions, Spec := Spec,
     ProverAssumptions := ProverAssumptions, ProverSpec := fun _ _ _ => True,
     soundness := soundness, completeness := completeness,
-    -- `byteChannel` dropped from `channelsWithRequirements` (W11): the core's 32 byte pulls are gated
-    -- by the shallow `is_real` gate `E355`; the word-gated pulls live in `DivRemCompare`'s
-    -- `U16MSBOperation` subcircuits. Their `Requirements` are discharged locally via
-    -- `off_gate_vacuous`, so this circuit needs no `byteChannel` entry in
-    -- `channelsWithRequirements`; the assembled provider ledger handles the active multiplicities
-    -- globally. The gate is already shallow (emitted via `assertZeros (ownAsserts cols)`), so `main`
-    -- is unchanged.
-    -- (W11 flip) `programChannel` also dropped: `RTypeReader` now **pulls** the program fetch (a
-    -- guarantee, not a requirement) with its off-gate `Requirements` discharged inside the reader, so the
-    -- chip owes no program requirement and `programChannel` moves to `channelsWithGuarantees` (`Defs`).
+    -- The shallow is_real gate controls the 32 byte pulls. DivRemCompare handles its word gates in
+    -- U16MSBOperation. Both discharge disabled pulls locally. RTypeReader checks the gate on the
+    -- program fetch and receives the Program guarantee.
     channelsWithRequirements :=
       [stateChannel.toRaw, memoryChannel.toRaw],
     -- The exact State pull/push pair already emitted by the composed CPUState reader.  This public
     -- interface lets the typed whole-machine grounding proof consume DivRem uniformly with the other
     -- 24 supported instruction tables.
     exposedChannels := exposedChannels,
-    exposedChannels_eq := main_exposedChannelsLawful }
+    exposedChannels_eq := by exact main_exposedChannelsLawful }
 
 /-- Folded circuit projections used by the whole-chip row codec. -/
 @[circuit_norm] theorem circuit_main_eq : (circuit (p := p)).main = main := rfl
@@ -705,9 +700,7 @@ Consumers can use it without unfolding the 210-cell witness program or five-subc
 theorem interactionsWith_state_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((main input).operations offset).interactionsWith stateChannel.toRaw =
       (Readers.CPUState.stateInteractions
-        ⟨input.state,
-          #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
-          8, input.is_real⟩).map ChannelInteraction.toRaw := by
+        (Readers.CPUState.sequential input.state input.is_real)).map ChannelInteraction.toRaw := by
   simp only [main, Circuit.operations, Circuit.bind_def, Operations.interactionsWith_append,
     populateRow_interactionsWith_eq_nil, constrainRow_interactionsWith_state, List.nil_append]
 
@@ -740,7 +733,7 @@ theorem lookups_empty :
 
 /-- Released DivRem pads with the inactive DIVU operation zero divided by one. The quotient,
 selectors and timestamps are zero, and the low limb of the divisor is one. -/
-def paddingInputs : Inputs (ZMod p) where
+@[expose] def paddingInputs : Inputs (ZMod p) where
   is_real := 0
   state := TraceGen.zeroCPUStateCols
   adapter := { TraceGen.zeroRTypeReaderCols with op_c_memory :=
@@ -748,8 +741,16 @@ def paddingInputs : Inputs (ZMod p) where
   selectors := #v[0, 0, 0, 0, 0, 0, 0]
 
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
-  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state)
+@[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
+  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Clean.FExpr (ZMod p)) => input.state)
     (fun input => input.is_real) paddingInputs
+
+/-- The DivRem chip as a flat-AIR component: one circuit, checked independently on each row.
+
+A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
 
 end SP1Clean.DivRemChip

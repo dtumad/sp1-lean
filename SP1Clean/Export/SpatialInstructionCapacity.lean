@@ -1,5 +1,7 @@
-import SP1Clean.Export.SpatialReadCompilation
-import SP1Clean.Export.SpatialOriginalBytePartition
+module
+
+public import SP1Clean.Export.SpatialReadCompilation
+public import SP1Clean.Export.SpatialOriginalBytePartition
 
 /-! # Original instruction fetchers on the spatial resource witness
 
@@ -8,17 +10,19 @@ compiler, including disabled fetches. Their independently padded Byte costs shar
 reservation with RAM, aligned WRITE words and HINT_READ transfers.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness TraceGen Machine FormalModel.Shard
 open WriteProbe WriteProbe.AccessInventory WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
-private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
 
 /-- On every prior channel the 26 physical instruction tables have the literal mixed compiler ledger. -/
-theorem Block.Placed.instruction_ledger {w : EnsembleWitness (withEventCounter ctx)} {b : Block} {original : Source → Table F}
+theorem Block.Placed.instruction_ledger {w : EnsembleWitness (withEventCounter ctx)} {b : Block} {original : Source → Table SP1Field}
     (placed : b.Placed w original) (registered : ∀ id, (original id).component = AccessInventory.original id)
-    (ch : RawChannel F) (keep : ch ≠ readbackChannel.toRaw) :
+    (ch : RawChannel SP1Field) (keep : ch ≠ readbackChannel.toRaw) :
     ((instructionTables (accountReads w)).flatMap (·.interactionsWith ch)) =
       ((WriteMixedSourceTables.instructionFetchers original).flatMap (·.interactionsWith ch)) := by
   have same (id : Source) := publisher_ledger ctx (accountReads w) id (original id) (registered id)
@@ -33,10 +37,10 @@ theorem Block.Placed.byte_reservation
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (keys : List ℕ)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (keys : List ℕ)
     {base : EnsembleWitness (withEventCounter ctx)} {b : Block} :
     let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-      ⟨execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native),execution.1.2⟩
+      execution.1.mono (InstalledAssembly.nativeBounds preset)
     b.Placed base (WriteMixedSourceTables.sourcesForKeys run routed data hint keys) →
     CumulativeByteReservation base →
     HintReadRows (ctx := ctx) (events := events) (base.tables.map Table.table) run.1 data →
@@ -45,7 +49,7 @@ theorem Block.Placed.byte_reservation
   intro run placed reserved hints w
   unfold instructionAndReadByteSites
   have previous := reserved.with_hint_reads execution.1.1 preset hints
-  have physical := placed.instruction_ledger (WriteMixedSourceTables.sourcesForKeys_registered run routed data hint keys) byte
+  have physical := placed.instruction_ledger (WriteMixedSourceTables.sourcesForKeys_registered run routed data hint keys) Channels.byteChannel.toRaw
     (fun eq => Bool.noConfusion (congrArg (fun c => c.name == "SP1Byte") eq))
   have fetches := (WriteMixedSourceTables.instruction_reservation routed data hint keys execution.1 preset).2
   change ((instructionTables w).flatMap _) = _ at physical

@@ -16,6 +16,8 @@ connects that contract to the circuit's assertions through `RawSpec`.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.LtOperationUnsigned
 
 open Circuit
@@ -23,8 +25,6 @@ open SP1Clean.Channels (byteChannel)
 open SP1Clean.Circuits.Types
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-
-instance : NeZero p := ⟨(Fact.out : p.Prime).pos.ne'⟩
 
 /-- Four boolean flags whose field sum is `0` or `1` have **at most one** set: the assignment is
 one of the five all-but-one-zero patterns. The key step lifts the field sum-bound to `ℕ`
@@ -352,8 +352,8 @@ needing no bounds. Deliberately **not** `@[circuit_norm]` (the opacity doctrine)
 /-- The `FExpr` twin of `comparisonLimbsWitness`: cell `k` scans most-significant-first for the
 first differing limb pair (`if a = b then <continue> else <this pair>` — the value scan's `≠` with
 the branches swapped). -/
-def comparisonLimbsF (b cc : Vector (Witgen.FExpr (ZMod p)) 4) (k : Fin 2) :
-    Witgen.FExpr (ZMod p) :=
+def comparisonLimbsF (b cc : Vector (Clean.FExpr (ZMod p)) 4) (k : Fin 2) :
+    Clean.FExpr (ZMod p) :=
   .ite (b[3] =? cc[3])
     (.ite (b[2] =? cc[2])
       (.ite (b[1] =? cc[1])
@@ -363,7 +363,7 @@ def comparisonLimbsF (b cc : Vector (Witgen.FExpr (ZMod p)) 4) (k : Fin 2) :
     (if k = 0 then b[3] else cc[3])
 
 /-- The `FExpr` twin of `flagsWitness`: the one-hot flag at the most-significant differing limb. -/
-def flagsF (b cc : Vector (Witgen.FExpr (ZMod p)) 4) (k : Fin 4) : Witgen.FExpr (ZMod p) :=
+def flagsF (b cc : Vector (Clean.FExpr (ZMod p)) 4) (k : Fin 4) : Clean.FExpr (ZMod p) :=
   .ite (b[3] =? cc[3])
     (.ite (b[2] =? cc[2])
       (.ite (b[1] =? cc[1])
@@ -373,7 +373,7 @@ def flagsF (b cc : Vector (Witgen.FExpr (ZMod p)) 4) (k : Fin 4) : Witgen.FExpr 
     (if k = 3 then 1 else 0)
 
 /-- The `FExpr` twin of `notEqInvWitness`: the field inverse of the first differing limb pair. -/
-def notEqInvF (b cc : Vector (Witgen.FExpr (ZMod p)) 4) : Witgen.FExpr (ZMod p) :=
+def notEqInvF (b cc : Vector (Clean.FExpr (ZMod p)) 4) : Clean.FExpr (ZMod p) :=
   .ite (b[3] =? cc[3])
     (.ite (b[2] =? cc[2])
       (.ite (b[1] =? cc[1])
@@ -383,14 +383,14 @@ def notEqInvF (b cc : Vector (Witgen.FExpr (ZMod p)) 4) : Witgen.FExpr (ZMod p) 
     (b[3] - cc[3])⁻¹
 
 /-- The `FExpr` twin of the composed `U16CompareOperation.populate_bit` at the scanned limb pair. -/
-def compareBitF (b cc : Vector (Witgen.FExpr (ZMod p)) 4) : Witgen.FExpr (ZMod p) :=
+def compareBitF (b cc : Vector (Clean.FExpr (ZMod p)) 4) : Clean.FExpr (ZMod p) :=
   (comparisonLimbsF b cc 0 <? comparisonLimbsF b cc 1).toField
 
 omit [Fact (2 ^ 17 < p)] in
 /-- Evaluating the scan twins is exactly the value-level scans on the evaluated limbs (a pure
 `if`-congruence — the four conditions match under `heval`, and every leaf is a mirrored field
 expression). Stated for all four cell families at once, over abstract limb evaluations. -/
-theorem scanF_eval (ctx : Witgen.Ctx (ZMod p)) (b cc : Vector (Witgen.FExpr (ZMod p)) 4)
+theorem scanF_eval (ctx : Clean.Ctx (ZMod p)) (b cc : Vector (Clean.FExpr (ZMod p)) 4)
     (vb vcc : Word (ZMod p))
     (hb : ∀ (i : ℕ) (_ : i < 4), (b[i]).eval ctx = vb[i])
     (hcc : ∀ (i : ℕ) (_ : i < 4), (cc[i]).eval ctx = vcc[i]) :
@@ -425,8 +425,8 @@ theorem scanF_eval (ctx : Witgen.Ctx (ZMod p)) (b cc : Vector (Witgen.FExpr (ZMo
 
 omit [Fact (2 ^ 17 < p)] in
 /-- Comparison witnesses depend only on their operand values, including across local IR contexts. -/
-theorem scanF_congr (ctx ctx' : Witgen.Ctx (ZMod p)) (b cc : Vector (Witgen.FExpr (ZMod p)) 4)
-    {b' cc' : Vector (Witgen.FExpr (ZMod p)) 4}
+theorem scanF_congr (ctx ctx' : Clean.Ctx (ZMod p)) (b cc : Vector (Clean.FExpr (ZMod p)) 4)
+    {b' cc' : Vector (Clean.FExpr (ZMod p)) 4}
     (hb : ∀ (i : ℕ) (_ : i < 4), (b[i]).eval ctx = (b'[i]).eval ctx')
     (hcc : ∀ (i : ℕ) (_ : i < 4), (cc[i]).eval ctx = (cc'[i]).eval ctx') :
     (∀ k : Fin 2,
@@ -678,7 +678,6 @@ private theorem spec_iff_evidence {input : Inputs (ZMod p)} (ha : Assumptions in
     exact ⟨hbit, selection_of_evidence he,
       fun hr => result_of_evidence (ha.1 hr).1 (ha.1 hr).2 hr he⟩
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 17 < p)] in
 /-- The witnessed columns `populate b cc` satisfy the `is_real = 1`-form `Selectors`: the one-hot flag
 at the most-significant differing limb makes every prefix selector vanish, the comparison limbs are the
@@ -697,41 +696,41 @@ theorem sel_populate {b cc : Word (ZMod p)} :
       · by_cases h0 : b[0] = cc[0]
         · -- all limbs equal
           refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-            simp only [ne_eq, h3, h2, h1, h0, eq_self_iff_true, not_true_eq_false, not_false_eq_true,
-              true_or, or_true, ite_true, ite_false, Vector.getElem_mk, List.getElem_toArray,
+            simp only [ne_eq, h3, h2, h1, h0, not_true_eq_false,
+              true_or, ite_false, Vector.getElem_mk, List.getElem_toArray,
               List.getElem_cons_zero, List.getElem_cons_succ, sub_self, sub_zero, zero_sub, mul_zero,
-              zero_mul, mul_one, one_mul, add_zero, zero_add, neg_zero]
+              zero_mul, add_zero]
         · -- limb 0 differs
           have k := inv_mul_cancel₀ (sub_ne_zero.mpr h0)
           refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-            simp only [ne_eq, h3, h2, h1, h0, eq_self_iff_true, not_true_eq_false, not_false_eq_true,
+            simp only [ne_eq, h3, h2, h1, h0, not_true_eq_false, not_false_eq_true,
               true_or, or_true, ite_true, ite_false, Vector.getElem_mk, List.getElem_toArray,
               List.getElem_cons_zero, List.getElem_cons_succ, sub_self, sub_zero, zero_sub, mul_zero,
-              zero_mul, mul_one, one_mul, add_zero, zero_add, neg_zero] <;>
+              mul_one, add_zero, zero_add] <;>
             first | ring1 | linear_combination k | linear_combination -k
       · -- limb 1 differs
         have k := inv_mul_cancel₀ (sub_ne_zero.mpr h1)
         refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-          simp only [ne_eq, h3, h2, h1, eq_self_iff_true, not_true_eq_false, not_false_eq_true,
+          simp only [ne_eq, h3, h2, h1, not_true_eq_false, not_false_eq_true,
             true_or, or_true, ite_true, ite_false, Vector.getElem_mk, List.getElem_toArray,
             List.getElem_cons_zero, List.getElem_cons_succ, sub_self, sub_zero, zero_sub, mul_zero,
-            zero_mul, mul_one, one_mul, add_zero, zero_add, neg_zero] <;>
+            mul_one, add_zero, zero_add] <;>
           first | ring1 | linear_combination k | linear_combination -k
     · -- limb 2 differs
       have k := inv_mul_cancel₀ (sub_ne_zero.mpr h2)
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-        simp only [ne_eq, h3, h2, eq_self_iff_true, not_true_eq_false, not_false_eq_true,
+        simp only [ne_eq, h3, h2, not_true_eq_false, not_false_eq_true,
           true_or, or_true, ite_true, ite_false, Vector.getElem_mk, List.getElem_toArray,
           List.getElem_cons_zero, List.getElem_cons_succ, sub_self, sub_zero, zero_sub, mul_zero,
-          zero_mul, mul_one, one_mul, add_zero, zero_add, neg_zero] <;>
+          mul_one, add_zero, zero_add] <;>
         first | ring1 | linear_combination k | linear_combination -k
   · -- limb 3 differs (most significant)
     have k := inv_mul_cancel₀ (sub_ne_zero.mpr h3)
     refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-      simp only [ne_eq, h3, eq_self_iff_true, not_true_eq_false, not_false_eq_true,
-        true_or, or_true, ite_true, ite_false, Vector.getElem_mk, List.getElem_toArray,
-        List.getElem_cons_zero, List.getElem_cons_succ, sub_self, sub_zero, zero_sub, mul_zero,
-        zero_mul, mul_one, one_mul, add_zero, zero_add, neg_zero] <;>
+      simp only [ne_eq, h3, not_false_eq_true,
+        true_or, or_true, ite_true, Vector.getElem_mk, List.getElem_toArray,
+        List.getElem_cons_zero, List.getElem_cons_succ, sub_self, zero_sub, mul_zero,
+        mul_one, add_zero, zero_add] <;>
       first | ring1 | linear_combination k | linear_combination -k
 
 omit [Fact (2 ^ 17 < p)] in

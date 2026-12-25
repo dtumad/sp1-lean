@@ -10,6 +10,8 @@ The one-hot flags select the round constant. The four output limbs encode its XO
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.Native.Keccak.Iota
 open Specs.Keccak256 Gadgets Utils.Bits
 

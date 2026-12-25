@@ -1,4 +1,6 @@
-import SP1Clean.Semantics.Transition.Truth
+module
+
+public import SP1Clean.Semantics.Transition.Truth
 
 /-! # Intra-row same-key touch chains — the SP-6 port
 
@@ -44,6 +46,8 @@ folds the spike's `finM ::ₘ Q` into one unconstrained multiset `R`; the head-p
 `chainLinks_of_balance` (not `chainForcing_step`) since `head_lt` is no longer certified — exactly
 the D4/D5 resolution. -/
 
+public section
+
 namespace SP1Clean.Soundness.TimedGrounding
 
 open SP1Clean.Semantics
@@ -56,7 +60,7 @@ variable {p : ℕ}
 /-- The per-location write-effect offset of SP1's ordinary schedule: a register write lands at
 `t + 4` (the op_a write offset), a RAM write at `t + 1` (the `MemoryAccess` push offset) — matching
 `microValue`'s effect convention. -/
-def writeOffset : MemLoc → ℕ
+@[expose] def writeOffset : MemLoc → ℕ
   | .reg _ => 4
   | .ram _ => 1
 
@@ -69,7 +73,7 @@ lemma writeOffset_le (loc : MemLoc) : writeOffset loc ≤ 4 := by cases loc <;> 
 /-- The per-location inclusive pre-effect read-window width: register reads observe pre-write
 content anywhere in `[t, t + 3]`; RAM reads must sit at `δ = 0` (read time `= t`), since the RAM
 effect lands at `t + 1`. -/
-def readWindow : MemLoc → ℕ
+@[expose] def readWindow : MemLoc → ℕ
   | .reg _ => 3
   | .ram _ => 0
 
@@ -77,13 +81,13 @@ def readWindow : MemLoc → ℕ
 
 @[simp] lemma readWindow_ram (cell : RamCell) : readWindow (MemLoc.ram cell) = 0 := rfl
 
-lemma readWindow_le (loc : MemLoc) : readWindow loc ≤ 3 := by cases loc <;> simp
+private lemma readWindow_le (loc : MemLoc) : readWindow loc ≤ 3 := by cases loc <;> simp
 
 /-! ## Optional boundary records -/
 
 /-- An optional boundary record as a multiset (per-key genesis/final frontier entries have length
 ≤ 1). -/
-def optMS {α : Type} (o : Option α) : Multiset α := ↑o.toList
+@[expose] def optMS {α : Type} (o : Option α) : Multiset α := ↑o.toList
 
 @[simp] lemma optMS_none {α : Type} : optMS (none : Option α) = 0 := rfl
 
@@ -99,12 +103,12 @@ micro-time, and the pushed new/read-back record. -/
 abbrev Touch (p : ℕ) : Type := (MemoryMsg (ZMod p) × ℕ) × MemoryMsg (ZMod p)
 
 /-- The claimed prior records of a chain. -/
-def chainPulls (c : List (Touch p)) : List (MemoryMsg (ZMod p)) := c.map fun pq => pq.1.1
+@[expose] def chainPulls (c : List (Touch p)) : List (MemoryMsg (ZMod p)) := c.map fun pq => pq.1.1
 
 /-- The pushed records of a chain. -/
-def chainPushes (c : List (Touch p)) : List (MemoryMsg (ZMod p)) := c.map Prod.snd
+@[expose] def chainPushes (c : List (Touch p)) : List (MemoryMsg (ZMod p)) := c.map Prod.snd
 
-lemma chainPulls_cons (pq : Touch p) (c : List (Touch p)) :
+private lemma chainPulls_cons (pq : Touch p) (c : List (Touch p)) :
     chainPulls (pq :: c) = pq.1.1 :: chainPulls c := rfl
 
 lemma chainPushes_cons (pq : Touch p) (c : List (Touch p)) :
@@ -155,7 +159,7 @@ lemma TouchOK.push_hi {t : ℕ} {mp : MemoryMsg (ZMod p) × ℕ} {q : MemoryMsg 
 
 /-- The row's same-key touches at `loc`, in slot order: the positional pull/push pairing filtered
 at the key. -/
-def rowTouchesAt (r : RowFacts p) (loc : MemLoc) : List (Touch p) :=
+@[expose] def rowTouchesAt (r : RowFacts p) (loc : MemLoc) : List (Touch p) :=
   (r.memPulls.zip r.memPushes).filter fun pq => MemoryMsg.locOf pq.2 = loc
 
 lemma mem_rowTouchesAt {r : RowFacts p} {loc : MemLoc} {pq : Touch p} :
@@ -164,11 +168,11 @@ lemma mem_rowTouchesAt {r : RowFacts p} {loc : MemLoc} {pq : Touch p} :
   simp [rowTouchesAt]
 
 /-- The row's pulled prior messages at location `loc`. -/
-def rowPullsAt (r : RowFacts p) (loc : MemLoc) : List (MemoryMsg (ZMod p)) :=
+@[expose] def rowPullsAt (r : RowFacts p) (loc : MemLoc) : List (MemoryMsg (ZMod p)) :=
   (r.memPulls.map (·.1)).filter fun m => MemoryMsg.locOf m = loc
 
 /-- The row's pushed messages at location `loc`. -/
-def rowPushesAt (r : RowFacts p) (loc : MemLoc) : List (MemoryMsg (ZMod p)) :=
+@[expose] def rowPushesAt (r : RowFacts p) (loc : MemLoc) : List (MemoryMsg (ZMod p)) :=
   r.memPushes.filter fun m => MemoryMsg.locOf m = loc
 
 /-- **Chain discipline** for one row's same-key touches at window time `t` — the SP-6 production
@@ -436,7 +440,7 @@ theorem chainLinks_of_balance {loc : MemLoc} {t : ℕ} {live : Option (MemoryMsg
 /-- **Chain cancellation**: with the links established and the head pull identified with the
 front, the whole chain cancels from the per-key balance via `chain_shift`, re-founding it with the
 chain's last push as the new frontier. -/
-theorem chainForcing_step {t : ℕ} {live : MemoryMsg (ZMod p)} {own : List (Touch p)}
+private theorem chainForcing_step {t : ℕ} {live : MemoryMsg (ZMod p)} {own : List (Touch p)}
     (hne : own ≠ [])
     (hlink : List.IsChain (fun a b : Touch p => b.1.1 = a.2) own)
     (hhead : (own.head hne).1.1 = live)

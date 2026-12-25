@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.HostHintReadLocalRecords
-import SP1Clean.Soundness.HostQueueOrder
+module
+
+public import SP1Clean.Soundness.HostHintReadLocalRecords
+public import SP1Clean.Soundness.HostQueueOrder
 
 /-! # The complete installed queue-state ledger
 
@@ -10,14 +12,15 @@ implement authenticated endpoints and allocations. In particular the fixed node/
 registration alone has no queue endpoints and admits no active queue-handler rows.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.HostHintReadLocal
 
 open Circuit Air.Flat Semantics HostHintQueue HostHintReadHandoff
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-
-local instance queueClockBound : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance queueLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 variable {includeVerify : Bool}
 variable {image : ProgramImage} {source : ExecutionSnapshot}
@@ -31,7 +34,7 @@ variable {image : ProgramImage} {source : ExecutionSnapshot}
       component.circuit.channels ⊆ HostLocalCore.registry image source (HintReadWordChip.stateChannel.toRaw :: channels)}
 
 /-- HINT_READ followed by the two HINT_LEN variants, in the actual receiver registry. -/
-def queueTables (witness : EnsembleWitness (ensemble image source (HostCallReceivers.availableFor includeVerify) resources channels names channelNames tableChannels)) :=
+@[expose] def queueTables (witness : EnsembleWitness (ensemble image source (HostCallReceivers.availableFor includeVerify) resources channels names channelNames tableChannels)) :=
   handlerTable witness :: (HostLocalHandoff.receiverTables witness).drop 19
 
 /-- The first registered queue table contributes exactly its enabled handler environments. -/
@@ -44,10 +47,10 @@ theorem handler_mem_queue
   have shared : (handlerTable witness).data = witness.data := witness.same_data _ (handlerTable_mem witness)
   rw [queueTables, HostQueueOrder.read_mem_activeRows, shared]
 
-def extraTables (witness : EnsembleWitness (ensemble image source (HostCallReceivers.availableFor includeVerify) resources channels names channelNames tableChannels)) :=
+@[expose] def extraTables (witness : EnsembleWitness (ensemble image source (HostCallReceivers.availableFor includeVerify) resources channels names channelNames tableChannels)) :=
   (HostLocalHandoff.resourceTables witness).drop 2
 
-theorem queueTables_components
+private theorem queueTables_components
     (witness : EnsembleWitness (ensemble image source (HostCallReceivers.availableFor includeVerify) resources channels names channelNames tableChannels)) :
     (queueTables witness).map (·.component) = HostQueueOrder.indices.map (fun index => (HostQueueOrder.view index).component) := by
   simp only [queueTables, List.map_cons, handlerTable_component, List.map_drop,

@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.HostFinalMemoryExecution
+module
+
+public import SP1Clean.Soundness.HostFinalMemoryExecution
 import SP1Clean.Soundness.LocalCoreLookups
 
 /-! # The complete-memory host assembly is lookup-free
@@ -11,14 +13,15 @@ core, the protected stores, the HostCall ledger, the receivers and resources, th
 the HALT padding replacement and the two receipt installations.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.HostFinalMemory
 
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.Soundness SP1Clean.Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 -- The host leaves normalize their rows through these circuits and readers.
 attribute [local circuit_norm]
@@ -37,17 +40,13 @@ attribute [local circuit_norm]
   Readers.MemoryAccess.circuit Readers.MemoryAccess.main Readers.RegisterAccessCols.circuit
   Readers.RegisterAccessCols.main Readers.RegisterAccessTimestamp.circuit
   Readers.RegisterAccessTimestamp.main
-  StoreByteChip.circuit StoreByteChip.main StoreDoubleChip.circuit StoreDoubleChip.main
-  StoreHalfChip.circuit StoreHalfChip.main StoreWordChip.circuit StoreWordChip.main
   SyscallCodeGuard.circuit SyscallCodeGuard.main U16CompareOperation.circuit
   U16CompareOperation.main WordRangeCheck.circuit WordRangeCheck.main
 
-attribute [local circuit_norm] ProtectedStore.byte ProtectedStore.half ProtectedStore.word
-  ProtectedStore.double HostHintQueue.source HostHintQueue.sourceWord
+attribute [local circuit_norm] HostHintQueue.source HostHintQueue.sourceWord
   StaticTable.payloadComponent StaticTable.payloadProvider
   HostCommitBoundary.terminal HostCommitBoundary.terminalMain
-  WritePermissionProvider.component WritePermissionProvider.membershipComponent
-  ProgramImage.writePermissionTable StaticTable.component HostCallLedger.producer
+  StaticTable.component HostCallLedger.producer
   HostCallReceivers.halt HostCallReceivers.profileNoop HostCallReceivers.commit
   HostCallReceivers.hintLength HostHintReadHandoff.receiver HostHintReadCoverage.handler
   HintReadCoverage.view HintReadCoverage.component HaltPaddingChip.component
@@ -64,21 +63,11 @@ local macro "row_lookups" : tactic =>
   `(tactic| (rw [Component.lookups_eq]; simp [circuit_norm, Circuit.foldlRange.operations_eq,
     List.ofFn_succ, StaticTable.provider]))
 
-/-- The permission-checked stores and the write-permission provider pair are lookup-free. -/
-theorem protectedTables_lookupFree (image : ProgramImage) (source : ExecutionSnapshot) :
-    LookupFree (ProtectedLocalCore.tables (p := p) image source) := by
-  unfold ProtectedLocalCore.tables
-  refine LookupFree.append
-    (((((LocalCore.tables_lookupFree image source).set ?_ _).set ?_ _).set ?_ _).set ?_ _) ?_
-  any_goals row_lookups
-  simp only [LookupFree.cons_iff, LookupFree.nil, and_true]
-  exact ⟨by row_lookups, by row_lookups⟩
-
 /-- The host wrapper replaces the syscall table by the lookup-free HostCall ledger. -/
 theorem hostTables_lookupFree (image : ProgramImage) (source : ExecutionSnapshot)
     {auxiliary : List (Component (ZMod p))} (free : LookupFree auxiliary) :
     LookupFree (HostLocalCore.tables image source auxiliary) :=
-  ((protectedTables_lookupFree image source).set (by row_lookups) _).append free
+  ((ProtectedLocalCore.tables_lookupFree image source).set (by row_lookups) _).append free
 
 private theorem noop_lookupFree (includeVerify : Bool) :
     (HostCallReceivers.profileNoop (p := p) includeVerify).component.operations.lookups = [] := by

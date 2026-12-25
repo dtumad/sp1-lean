@@ -1,13 +1,21 @@
-import SP1Clean.Proofs.Chips.HostControlLedger
-import ToClean.Circuit.Guarded
-import ToClean.Air.HintIndex
+module
+
+public import SP1Clean.Proofs.Chips.HostControlLedger
+public import ToClean.Circuit.Guarded
+public import ToClean.Air.HintIndex
+public import Clean.Air.FlatComponent
 import ToClean.Air.GuardedDemandTable
+import ToClean.Air.ChannelClosure
 
 /-! # Demand-padded no-effect host receiver
 
 The profile selects the permitted full call codes. The same activity cell gates every
 opcode and return constraint, as well as the physical handoff multiplicity.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.HostNoopChip
 open Circuit Air.Flat
@@ -17,7 +25,7 @@ variable {p : Nat} [Fact p.Prime] [Fact (2^17 < p)]
 abbrev RowInput := ProvablePair Inputs field
 
 /-- The occupied row checks the two return codes or only ENTER, according to its profile. -/
-def activeCircuit (includeVerify : Bool) : GeneralFormalCircuit (ZMod p) Inputs unit :=
+@[expose] def activeCircuit (includeVerify : Bool) : GeneralFormalCircuit (ZMod p) Inputs unit :=
   if includeVerify then choiceCircuit else circuit .enter
 
 attribute [local circuit_norm] Gadgets.Equality.main Gadgets.Equality.circuit
@@ -39,16 +47,16 @@ instance guardSupported (includeVerify : Bool) : Guarded.Supported (activeCircui
         simp_all [activeCircuit, circuit, choiceCircuit, elaborated, choiceElaborated, circuit_norm])
 
 /-- The actual padded receiver at the original control slot. -/
-def guardedCircuit (includeVerify : Bool) : GeneralFormalCircuit (ZMod p) RowInput unit :=
+@[expose] def guardedCircuit (includeVerify : Bool) : GeneralFormalCircuit (ZMod p) RowInput unit :=
   Guarded.circuit (activeCircuit includeVerify) inferInstance
 
 /-- Every fired handler reads its own active, correctly keyed witness hint. -/
-def generation (includeVerify : Bool) : WitnessGeneration.Generation (ZMod p) RowInput :=
+@[expose] def generation (includeVerify : Bool) : WitnessGeneration.Generation (ZMod p) RowInput :=
   Witgen.HintIndex.unitDemand (guardedCircuit (p := p) includeVerify).name HostCallChip.channel .push
     (fun m => m.clk_high.val * 16777216 + m.clk_low.val) Prod.fst Prod.snd
 
 /-- Component shared by the physical soundness reader, row constructor, and backend. -/
-def component (includeVerify : Bool) : Component (ZMod p) where
+@[expose] def component (includeVerify : Bool) : Component (ZMod p) where
   circuit := guardedCircuit includeVerify
   Assumptions := (guardedCircuit includeVerify).Assumptions
   generation := generation includeVerify

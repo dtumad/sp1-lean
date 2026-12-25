@@ -11,7 +11,7 @@ upstream witness constructor.
 
 @[expose] public section
 
-namespace Air.Flat.EnsembleWitness
+namespace Clean.Air.Flat.EnsembleWitness
 variable {F : Type} [FiniteField F] {Public : TypeMap} [ProvableType Public] {ens : Ensemble F Public}
 
 /-- Equal public headers and physical row arrays identify canonical witnesses for the same ensemble. -/
@@ -37,4 +37,4 @@ theorem eq_of_cells {w v : EnsembleWitness ens} (header : w.publicInput = v.publ
   cases header
   rfl
 
-end Air.Flat.EnsembleWitness
+end Clean.Air.Flat.EnsembleWitness

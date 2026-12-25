@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Chips.HostCommitChip.Formal
+module
+
+public import SP1Clean.Proofs.Chips.HostCommitChip.Formal
 
 /-! # Commitment calls on the actual Clean ledger
 
@@ -7,14 +9,16 @@ instruction's historical PublicValues entries. Byte checks remain internal subci
 These projections do not supply the bank's initial/final endpoints or prove global balance.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.HostCommitChip
 
 open Circuit Channels
 open scoped Classical
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 /-- Guarding preserves the complete HostCall occurrence at its physical activity. -/
 theorem guarded_host_values (deferred : Bool) (slot : Fin 8) (input : Var RowInput (ZMod p))

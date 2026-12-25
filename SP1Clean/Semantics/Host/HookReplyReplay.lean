@@ -8,7 +8,7 @@ public import SP1Clean.Semantics.Execution.ExecutionReplay
 @[expose] public section
 
 namespace SP1Clean.Semantics
-open Machine Soundness.Target
+open Machine Semantics
 
 /-- A hook route consumes exactly one supplied reply, even if the request and returned list are empty. -/
 def WriteRoute.consumesReply : WriteRoute → Bool

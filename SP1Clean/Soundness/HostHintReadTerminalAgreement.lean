@@ -1,7 +1,10 @@
-import SP1Clean.Soundness.HostTerminalLedger
+module
+
+public import SP1Clean.Soundness.HostTerminalLedger
 import SP1Clean.Soundness.HostHintReadTerminalProjection
-import SP1Clean.Soundness.HostHintReadExecutionPath
-import SP1Clean.Semantics.Host.HostReplay
+public import SP1Clean.Soundness.HostHintReadExecutionPath
+public import SP1Clean.Semantics.Host.HostReplay
+import SP1Clean.Soundness.HostQueueCPUReplay
 
 /-! # Optional terminal status agrees with the actual CPU replay
 
@@ -10,13 +13,16 @@ padding contributes no event. The existing path supplies exactly the optional st
 by the verifier, including running identities, stopped identities, and HALT with exit zero.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.HostHintReadCPU
 
 open Circuit Air.Flat Semantics NativeCore HostHintReadLocal
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))} [GroundingResources extra]
-local instance terminalAgreementLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 private theorem wrapper_receipt (input : SyscallInstrsChip.Inputs (ZMod p)) :
     hostExitAfter none (ExecutionRow.syscall input).event =
@@ -98,7 +104,7 @@ theorem GroundingCarrier.terminal_receipts
 
 private theorem decode_exit (code : BitVec 32) :
     (Word.toBitVec64 (HostExitBoundary.encode (p := p) code)).setWidth 32 = code := by
-  simp [HostExitBoundary.encode, Target.toBitVec64_bitVecToWord]
+  simp [HostExitBoundary.encode, Word.toBitVec64_ofBitVec64]
 
 private theorem option_eq_of_perm {α : Type*} (left right : Option α)
     (same : left.toList.Perm right.toList) : left = right := by

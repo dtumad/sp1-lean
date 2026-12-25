@@ -1,6 +1,8 @@
-import SP1Clean.Native.Operations.WordRangeCheck
-import SP1Clean.Semantics.Host.WriteDescriptor
-import Clean.Gadgets.IsZeroField
+module
+
+public import SP1Clean.Native.Operations.WordRangeCheck
+public import SP1Clean.Semantics.Host.WriteDescriptor
+public import Clean.Gadgets.IsZeroField
 
 /-! # Native WRITE descriptor dispatch
 
@@ -8,13 +10,17 @@ The low limb distinguishes the released descriptor codes. The next limb must van
 recognized path; the upper pair must also vanish for stdout and stderr.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.WriteDescriptor
 open Circuit Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The dispatch code is witnessed by the standard deterministic zero tests. -/
-def main (w : Var Word (ZMod p)) : Circuit (ZMod p) (Expression (ZMod p)) := do
+@[expose] def main (w : Var Word (ZMod p)) : Circuit (ZMod p) (Expression (ZMod p)) := do
   assertion WordRangeCheck.circuit w
   let mid ← Gadgets.IsZeroField.circuit w[1]
   let upper ← Gadgets.IsZeroField.circuit (w[2] + w[3])
@@ -113,7 +119,7 @@ private theorem route_value (input : Word (ZMod p)) (bound : input.isU64) :
   · simp [mid]
 
 /-- Range checking rejects malformed limbs, and the computed field is the unique released route tag. -/
-def circuit : GeneralFormalCircuit (ZMod p) Word field where
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Word field where
   name := "sp1.native.write_descriptor"
   main
   elaborated

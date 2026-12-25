@@ -1,26 +1,32 @@
-import SP1Clean.FormalModel.Contracts.Chips
-import SP1Clean.Proofs.Operations.AddOperation.Formal
-import SP1Clean.Native.Readers.CPUState
-import SP1Clean.Native.Readers.ITypeReader
+module
+
+public import SP1Clean.Semantics.Specs.Chips.Addi
+public import SP1Clean.Proofs.Operations.AddOperation.Formal
+public import SP1Clean.Native.Readers.CPUState
+public import SP1Clean.Native.Readers.ITypeReader
 -- for `eval_registerAccessCols`: it is a lemma about the *shared* `Circuits.Types.RegisterAccessCols`
 -- struct (I-type and R-type readers both nest it), but it currently lives in the R-type reader's
 -- namespace. Moving it to `Native/Readers/RegisterAccessCols.lean` would rename it at ~15 call
 -- sites, so it stays put and I-type consumers import it here.
 import SP1Clean.Native.Readers.RTypeReader
-import SP1Clean.Native.Readers.RegisterWrite
-import SP1Clean.Circuits.Channels.Channels
-import ToClean.Circuit.WitnessCombinator
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
-import Clean.Utils.Tactics.ProvableStructDeriving
+public import SP1Clean.Native.Readers.RegisterWrite
+public import SP1Clean.Circuits.Channels.Channels
+public import ToClean.Circuit.WitnessCombinator
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
+public import SP1Clean.Native.Operations.AddOperation.Populate
 
 /-! # The `Addi` chip row as a `GeneralFormalCircuit`
 
 `ADDI`: the `AddOperation` gadget over an I-type adapter (second summand is the immediate `op_c_imm`,
 not a register read); reader is `Readers.ITypeReader.circuit` with opcode `1`.
 The `is_real`-gated semantic `Spec` (RV64 `add` identity on `cols.add_operation.value`) lives in
-`FormalModel/Contracts/Chips.lean`; soundness and completeness are fully proven. -/
+`Semantics/Specs/Chips/Addi.lean`; soundness and completeness are fully proven. -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.AddiChip
 
@@ -32,22 +38,21 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 /-- Compose the `CPUState`/`AddOperation`/`ITypeReader` sub-circuits, witness the ALU result word via
 `AddOperation.populateIR` (the exportable witness IR; `populate` remains its value-level anchor), gate `is_real`, and assemble the native `Columns` struct. The `ITypeReader`
 carries opcode `1` and the four `op_a_write_value` limbs. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
-  let _ ← Readers.CPUState.circuit
-    ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, input.is_real⟩
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
+  let _ ← Readers.CPUState.circuit (Readers.CPUState.sequential input.state input.is_real)
   let value ← witnessVectorIR 4 (AddOperation.populateIR input.op_b_val input.op_c_val)
   assertion AddOperation.circuit ⟨input.op_b_val, input.op_c_val, { value := value }, input.is_real⟩
   -- `ITypeReader` is now a `GeneralFormalCircuit` (SC Phase 2pre) — composed via the GFC `CoeFun`
   -- (`subcircuitWithAssertion`), discarding its `unit` output. Its `Spec` (Contracts) is unchanged.
   let _ ← Readers.ITypeReader.circuit
     ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
-     input.state.clk_0_16 + input.state.clk_16_24 * 65536, input.state.pc, 1,
+     input.state.clkLow, input.state.pc, 1,
      value[0], value[1], value[2], value[3]⟩
   -- Option B: the op_a (`rd`) write Memory **push** is composed here (factored OUT of the reader), *after*
   -- `AddOperation`, so `isU64 value` (the ALU result range-check) discharges its requirement — breaking the
   -- old reader-circularity. The write access clock is the recombined low clock `+ 4` (matching the reader).
   assertion Readers.RegisterWrite.circuit
-    ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+    ⟨input.state.clk_high, input.state.clkLow + 4,
      input.adapter.op_a, value, input.is_real⟩
   -- Rust routes ADDI rows only when the decoded destination is not x0.  This is the second assertion
   -- in the extracted chip tail and must be verifier-enforced rather than merely prover-supplied.
@@ -73,23 +78,6 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs Columns main := by
         ⟨Vector.mapRange 4 fun i => var { index := offset + i }⟩⟩ :
         Var Columns (ZMod p)) := rfl
 
-/-- Component-wise evaluation of Addi's independent input row. -/
-theorem eval_inputs {F : Type} [FiniteField F]
-    (env : Environment F) (input : Inputs (Expression F)) :
-    Eval.eval env input =
-      ({ is_real := Eval.eval env input.is_real, state := Eval.eval env input.state,
-         adapter := Eval.eval env input.adapter } : Inputs F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
-
-/-- Component-wise evaluation of Addi's completed output row. -/
-theorem eval_columns {F : Type} [FiniteField F]
-    (env : Environment F) (cols : Columns (Expression F)) :
-    Eval.eval env cols =
-      ({ is_real := Eval.eval env cols.is_real, state := Eval.eval env cols.state,
-         adapter := Eval.eval env cols.adapter,
-         add_operation := Eval.eval env cols.add_operation } : Columns F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
-
 theorem eval_inputState {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
     (Eval.eval env input).state = Eval.eval env input.state := by
@@ -111,17 +99,17 @@ is the immediate, sitting directly on the reader row. -/
 
 @[circuit_norm ←] theorem eval_opBVal {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).op_b_val
+    (ProvableStruct.Clean.eval env input).op_b_val
       = Eval.eval env input.op_b_val := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [Inputs.op_b_val, eval_inputs, Readers.ITypeReader.eval_cols,
     Readers.RTypeReader.eval_registerAccessCols]
 
 @[circuit_norm ←] theorem eval_opCVal {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).op_c_val
+    (ProvableStruct.Clean.eval env input).op_c_val
       = Eval.eval env input.op_c_val := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [Inputs.op_c_val, eval_inputs, Readers.ITypeReader.eval_cols]
 
 end SP1Clean.AddiChip

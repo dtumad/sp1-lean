@@ -6,7 +6,7 @@ import ToClean.Examples.StateBalance
 /-! # Fixed-height counter regressions, checked in the kernel -/
 
 namespace CleanArkLibTest.CounterCases
-open CleanArkLib Air.Flat CounterExample OracleComp CommittedTables
+open CleanArkLib Clean.Air.Flat CounterExample OracleComp CommittedTables
 open scoped ENNReal CleanArkLib.Counter
 
 -- One empty transition table is required, even at height zero.

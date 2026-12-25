@@ -1,6 +1,12 @@
-import SP1Clean.Semantics.Memory.InstructionWrite
-import SP1Clean.Semantics.ISA.InstructionDecode
-import SP1Clean.Semantics.Execution.ProgramImage
+module
+
+meta import SP1Clean.Semantics.Execution.ProgramImage
+meta import SP1Clean.Semantics.ISA.InstructionDecode
+meta import SP1Clean.Semantics.Memory.InstructionWrite
+meta import Sail.Sail
+public import SP1Clean.Semantics.Memory.InstructionWrite
+public import SP1Clean.Semantics.ISA.InstructionDecode
+public import SP1Clean.Semantics.Execution.ProgramImage
 
 /-! # Ordinary write-policy regressions
 
@@ -8,16 +14,18 @@ The same byte-precise policy covers SB/SH/SW/SD, signed offsets, non-store instr
 invalid observations. Whole-AIR same-value ROM-write rejection is tested in `Alignment/Core/LocalCore`.
 -/
 
+public section
+
 namespace SP1CleanTest.Core.InstructionWrite
 
 open SP1Clean.Semantics LeanRV64D
 
-private def image : ProgramImage := ⟨[(65536, 0x00110023)], 65536, []⟩
+def image : ProgramImage := ⟨[(65536, 0x00110023)], 65536, []⟩
 
-private def registers (base : BitVec 64) : BitVec 5 → Option (BitVec 64) :=
+def registers (base : BitVec 64) : BitVec 5 → Option (BitVec 64) :=
   fun index => if index = 2 then some base else none
 
-private def store (offset : BitVec 12) (width : word_width) : instruction :=
+def store (offset : BitVec 12) (width : word_width) : instruction :=
   .STORE (offset, .Regidx 1, .Regidx 2, width)
 
 /-- All four widths include their last byte. No register or memory value can erase the write. -/

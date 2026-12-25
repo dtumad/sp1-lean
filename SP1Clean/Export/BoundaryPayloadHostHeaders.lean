@@ -1,6 +1,8 @@
-import SP1Clean.Export.BoundaryPayloadSourceRecords
-import SP1Clean.Proofs.Operations.WriteClassifiedRoute
-import SP1Clean.Semantics.Resources.HostPayloadChange
+module
+
+public import SP1Clean.Export.BoundaryPayloadSourceRecords
+public import SP1Clean.Proofs.Operations.WriteClassifiedRoute
+public import SP1Clean.Semantics.Resources.HostPayloadChange
 
 /-! # Reading signed payload changes from the original host headers
 
@@ -8,14 +10,14 @@ The HINT_READ span bounds the full x11 value before projecting its low three lim
 The WRITE dispatch supplies the released descriptor and the original x12 length.
 -/
 
-namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
-open Circuit Air.Flat Semantics WriteEffects BoundaryPayload
+public section
 
-private abbrev F := ZMod SP1Prime
+namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
+open Semantics WriteEffects BoundaryPayload
 
 /-- The padding in the HINT_READ span implies that the complete guest length fits
 in the three limbs exported by the physical publisher. -/
-theorem hint_header_length {r : HostHintReadChip.Inputs F} (spec : HostHintReadChip.Spec r) :
+theorem hint_header_length {r : HostHintReadChip.Inputs SP1Field} (spec : HostHintReadChip.Spec r) :
     Address.toNat (HostSources.hint r).length = Word.toNat r.call.arg2 := by
   have span : HintReadSpan.Spec r.span := spec.2.2.2.2.2.2.2.1
   have endBound := span.2.2.1.2.2
@@ -26,7 +28,7 @@ theorem hint_header_length {r : HostHintReadChip.Inputs F} (spec : HostHintReadC
   omega
 
 /-- Every classified WRITE header gives the signed difference of its released host effect. -/
-theorem write_header_delta {d : Dispatch F} (valid : d.Valid) (classified : d.request.Valid) :
+theorem write_header_delta {d : Dispatch SP1Field} (valid : d.Valid) (classified : d.request.Valid) :
     hostDelta (HostSources.write d) =
       ((d.route.payloadChange d.request.header.length.toNat).produced : ℤ) -
         (d.route.payloadChange d.request.header.length.toNat).consumed := by
@@ -35,7 +37,7 @@ theorem write_header_delta {d : Dispatch F} (valid : d.Valid) (classified : d.re
   cases d.route <;> simp [routeFlags,WriteRoute.payloadChange,DispatchFlags.hook]
 
 /-- A HINT_READ carries the clock of the retiring ECALL and debits its unpadded item. -/
-theorem hint_header_before (cut : ℕ) {r : HostHintReadChip.Inputs F} (spec : HostHintReadChip.Spec r) :
+theorem hint_header_before (cut : ℕ) {r : HostHintReadChip.Inputs SP1Field} (spec : HostHintReadChip.Spec r) :
     hostBefore cut (HostSources.hint r) =
       if clkNat r.call.clk_high r.call.clk_low < cut then -(8 + (Word.toNat r.call.arg2 : ℤ)) else 0 := by
   have clock : hostClock (HostSources.hint r) = clkNat r.call.clk_high r.call.clk_low := by

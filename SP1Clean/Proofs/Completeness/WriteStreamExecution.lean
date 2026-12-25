@@ -1,8 +1,12 @@
-import SP1Clean.Native.Operations.WriteStreamBoundary
-import SP1Clean.Proofs.Completeness.WriteStreamCapacity
+module
+
+public import SP1Clean.Native.Operations.WriteStreamBoundary
+public import SP1Clean.Proofs.Completeness.WriteStreamCapacity
 import SP1Clean.Semantics.Host.HostExecutionLaws
 
 /-! # The verifier's WRITE endpoints on arbitrary mixed execution paths -/
+
+public section
 
 namespace SP1Clean.WriteEffects
 
@@ -32,7 +36,7 @@ private theorem of_run {host : HostState} {policy : HostPolicy} {context : HostR
       exact ⟨{}, by constructor <;> simp, fun _ => rfl⟩
 
 /-- A non-WRITE syscall preserves all four WRITE streams, including the host reply transcript. -/
-theorem nonwrite_streams {policy : HostPolicy} {program : Soundness.Target.GuestProgram}
+theorem nonwrite_streams {policy : HostPolicy} {program : Semantics.GuestProgram}
     {source target : ExecutionState} {call : CoreSyscallEvent} (step : ExecutionStep policy program source (.syscall call) target)
     (other : call.rawCode ≠ SyscallKind.write.code) : ({} : WriteStreams).Binds source.host target.host := by
   cases step with
@@ -48,7 +52,7 @@ theorem nonwrite_streams {policy : HostPolicy} {program : Soundness.Target.Guest
 
 /-- Outputs and requests keep their order through ordinary steps, WRITE, and each
 of the other seven handlers. Every consumed hook reply comes from the supplied prefix. -/
-theorem execution_streams {policy : HostPolicy} {program : Soundness.Target.GuestProgram} {source target : ExecutionState}
+theorem execution_streams {policy : HostPolicy} {program : Semantics.GuestProgram} {source target : ExecutionState}
     {events : List ExecutionEvent} (path : ExecutionPath policy program source events target) :
     (WriteStreams.fromEndpoints source.host target.host).Binds source.host target.host := by
   induction path with

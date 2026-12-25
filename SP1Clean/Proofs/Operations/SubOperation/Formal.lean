@@ -1,12 +1,18 @@
-import SP1Clean.Native.Operations.SubOperation.RawSpec
+module
+
+public import SP1Clean.Native.Operations.SubOperation.RawSpec
 import SP1Clean.Native.Operations.SubOperation.Populate
-import SP1Clean.Native.Operations.SubOperation.Defs
+public import SP1Clean.Native.Operations.SubOperation.Defs
 
 /-! # `SubOperation` — the `FormalAssertion` (soundness / completeness / contract)
 
 The local subtraction gadget as a Clean `FormalAssertion`. Soundness/completeness route through
 `RawSpec`'s `subSemantics_of_carries`/`carries_of_subSemantics`; no Rust operation artifact is part of
 this proof. -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.SubOperation
 
@@ -19,7 +25,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 discharged by the composing chip's `is_real * (is_real - 1) = 0` gate). The `isU64` precondition is **gated
 on `is_real`** (mirroring `AddOperation`): a padding row owes nothing, so a chip feeding operands whose
 range check is itself `is_real`-gated (the Option-B reader-derived operand `isU64`) can discharge it. -/
-def Assumptions (input : Inputs (ZMod p)) : Prop :=
+@[expose] def Assumptions (input : Inputs (ZMod p)) : Prop :=
   (input.is_real = 1 → Word.isU64 input.a ∧ Word.isU64 input.b) ∧ (input.is_real = 0 ∨ input.is_real = 1)
 
 theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := by
@@ -76,7 +82,7 @@ theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Sp
       · rw [one_mul]; rcases hc3 with h | h <;> rw [h] <;> simp
 
 /-- The proof-oriented local subtraction gadget as a Clean-native `FormalAssertion`. -/
-def circuit : FormalAssertion (ZMod p) Inputs where
+@[expose] def circuit : FormalAssertion (ZMod p) Inputs where
   main
   elaborated
   Assumptions := Assumptions
@@ -90,7 +96,6 @@ def circuit : FormalAssertion (ZMod p) Inputs where
     intro env h_constraints
     exact bool_of_mul_pred h_constraints.1
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     circuit.localLength x = 0 := rfl
 

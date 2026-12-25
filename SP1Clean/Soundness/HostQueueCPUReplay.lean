@@ -1,6 +1,9 @@
-import SP1Clean.Soundness.HostQueueCallProjection
-import SP1Clean.Soundness.CoreExecutionEvents
+module
+
+public import SP1Clean.Soundness.HostQueueCallProjection
+public import SP1Clean.Soundness.CoreExecutionEvents
 import SP1Clean.Soundness.HaltGrounding
+import SP1Clean.Soundness.TypedSelectors
 
 /-! # Host queue contents at an actual CPU prefix
 
@@ -10,6 +13,10 @@ prefix determines the current host hints; the queue history supplies the matchin
 Replay success remains the induction hypothesis, not an assumed success of the current call.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.HostQueueCPUReplay
 
 open Circuit Air.Flat Semantics HostHintReadLocal HostQueueOrder HostQueueCPUOrder
@@ -17,9 +24,7 @@ open NativeCore Semantics HostQueueCallProjection
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance replayLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
-noncomputable def stampedCPU (data : ProverData (ZMod p)) (row : ExecutionRow p) :
+@[expose] noncomputable def stampedCPU (data : ProverData (ZMod p)) (row : ExecutionRow p) :
     Option (ℕ × HintQueue.Event) :=
   (queueEvent? row.event).map fun event => (StateMsg.timeNat (row.edge data).1, event)
 

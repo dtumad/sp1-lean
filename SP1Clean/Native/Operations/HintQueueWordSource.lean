@@ -1,5 +1,7 @@
-import SP1Clean.FormalModel.Contracts.HintWords
-import ToClean.Air.StaticProvider
+module
+
+public import SP1Clean.FormalModel.Contracts.HintWords
+public import ToClean.Air.StaticProvider
 
 /-! # Verifier-fixed source words for immutable hints
 
@@ -9,6 +11,10 @@ whole; the native hint-count and byte-count ceilings preserve the entire admitte
 Allocation providers and complete consumer coverage remain separate obligations.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.HostHintQueue
 
 open Circuit Air.Flat Semantics Semantics.HintQueue
@@ -16,7 +22,7 @@ open Circuit Air.Flat Semantics Semantics.HintQueue
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Bound the inventory before materializing words; never retain a truncated source prefix. -/
-def sourceWordInventory (hints : List Bytes) : StaticTable (ZMod p) WordRecord :=
+@[expose] def sourceWordInventory (hints : List Bytes) : StaticTable (ZMod p) WordRecord :=
   if hints.length + (hints.map List.length).sum < 2 ^ 48 then sourceWordTable hints
   else StaticTable.ofRows "sp1.native.hint_source_words" []
 
@@ -58,7 +64,7 @@ theorem sourceWord_height_lt_uint64 (hints : List Bytes) :
   omega
 
 /-- One fixed source table publishes complete word records at their requested multiplicities. -/
-def sourceWord (hints : List Bytes) : Component (ZMod p) :=
+@[expose] def sourceWord (hints : List Bytes) : Component (ZMod p) :=
   (sourceWordInventory hints).payloadComponent wordChannel
     (fun record member _ => (sourceWordTable_sound hints record
       (sourceWordInventory_spec hints record member)).1)

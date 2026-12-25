@@ -13,15 +13,13 @@ configuration (`SailConfigured`), and one step of the official LeanRV64D interpr
 `SailRetiresNormally`). Complete executions are `Semantics.ExecutionPath`; the checked image's boot
 state is `ProgramImage.initialSailState`.
 
-The trace **arguments** that consume them — `RefinesAt`, `RowEffect`, and the per-chip `ChipKind.advance`
-obligations — reference the Soundness-layer trace machinery (`Trace.RowView`), so they cannot move below
-`Soundness` and live in `Soundness/RowEffectDefs.lean`. (Namespace is kept `SP1Clean.Soundness.Target`
-so those consumers resolve these unchanged after importing this file.) -/
+`Soundness.RowEffect` and `Soundness.RefinesAt` connect these definitions to circuit rows.
+-/
 
 @[expose] public section
 
 open LeanRV64D
-namespace SP1Clean.Soundness.Target
+namespace SP1Clean.Semantics
 
 open Sail LeanRV64D LeanRV64D.Functions
 
@@ -195,4 +193,4 @@ exit code in `a0`. The walk still carries the halt row's transition to the commi
 /-- The RV64 `ECALL` encoding. -/
 def ECALL_ENC : BitVec 32 := 0x00000073#32
 
-end SP1Clean.Soundness.Target
+end SP1Clean.Semantics

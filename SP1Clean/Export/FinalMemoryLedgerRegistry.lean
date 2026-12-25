@@ -1,5 +1,9 @@
-import SP1Clean.Export.SnapshotMembershipRegistry
+module
+
+public import SP1Clean.Export.SnapshotMembershipRegistry
 import SP1Clean.Soundness.HostFinalMemoryTransport
+import SP1Clean.Export.SpatialReadLedgerRegistry
+import SP1Clean.Export.WriteSupervisorInventory
 
 /-! # Registered physical participants of the three final Memory protocols
 
@@ -7,12 +11,14 @@ Each complete-value receipt pairs a published finalizer with its own target chec
 The tagged-change protocol pairs the two target checkers with the verifier.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.FinalMemoryLedgers
 
 open Circuit Air.Flat Semantics Machine Soundness TraceGen Channels
 open WriteSourceRegistry WriteObservationAssembly WriteProbe WriteProbe.AccessInventory
-private abbrev F := ZMod SP1Prime
-private abbrev finish (ctx : InstalledAssembly.Context) := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
 
 /-- The two complete records and the common tagged change protocol. -/
 inductive Kind where
@@ -22,31 +28,31 @@ inductive Kind where
 namespace Kind
 
 /-- Actual channel in the registered assembly. -/
-def channel : Kind → RawChannel F
+@[expose] def channel : Kind → RawChannel SP1Field
   | .value ram => (FinalMemoryValue.channel ram).toRaw
   | .changes => FinalMemoryChange.channel.toRaw
 
 /-- Physical slot of the first contributing table. -/
-def first : Kind → Nat
+@[expose] def first : Kind → Nat
   | .value ram => if ram then 4 else 3
   | .changes => WriteMixedFixedResources.position (.check false)
 
 /-- Physical slot of the second contributing table. -/
-def second : Kind → Nat
+@[expose] def second : Kind → Nat
   | .value ram => WriteMixedFixedResources.position (.check ram)
   | .changes => WriteMixedFixedResources.position (.check true)
 
 /-- The public snapshot comparison contributes one pull for each changed tagged word. -/
-def demand (ctx : InstalledAssembly.Context) : Kind → List (Interaction F)
+@[expose] def demand (ctx : InstalledAssembly.Context) : Kind → List (Interaction SP1Field)
   | .changes => (ctx.source.sail.memorySnapshot.changes ctx.target.sail.memorySnapshot).map
       (fun loc => FinalMemoryChange.channel.pulledValue (FinalMemoryChange.encode loc))
   | .value _ => []
 
 end Kind
 
-private def quiet (k : Kind) (c : Component F) := !(c.circuit.channels.map RawChannel.name).contains k.channel.name
+private def quiet (k : Kind) (c : Component SP1Field) := !(c.circuit.channels.map RawChannel.name).contains k.channel.name
 
-private theorem silent {k : Kind} {c : Component F} (off : quiet k c = true) : k.channel ∉ c.circuit.channels := by
+private theorem silent {k : Kind} {c : Component SP1Field} (off : quiet k c = true) : k.channel ∉ c.circuit.channels := by
   intro used
   have named := List.contains_iff_mem.mpr (List.mem_map_of_mem (f := RawChannel.name) used)
   change (!_) = true at off
@@ -54,9 +60,9 @@ private theorem silent {k : Kind} {c : Component F} (off : quiet k c = true) : k
   contradiction
 
 private def names := ["SP1FinalRamValue","SP1FinalRegisterValue","SP1FinalMemoryChange"]
-private def quietAll (c : Component F) := (c.circuit.channels.map RawChannel.name).all (!names.contains ·)
+private def quietAll (c : Component SP1Field) := (c.circuit.channels.map RawChannel.name).all (!names.contains ·)
 
-private theorem all_silent {k : Kind} {c : Component F} (off : quietAll c = true) : k.channel ∉ c.circuit.channels := by
+private theorem all_silent {k : Kind} {c : Component SP1Field} (off : quietAll c = true) : k.channel ∉ c.circuit.channels := by
   intro used
   have found := List.all_eq_true.mp off _ (List.mem_map_of_mem (f := RawChannel.name) used)
   rcases k with ⟨_|_⟩ | _ <;> contradiction
@@ -84,7 +90,6 @@ private theorem byte (id : ByteProviderDemand.Id) : quietAll (ByteProviderDemand
   · cases op <;> rfl
   · rfl
 
-
 private theorem fixed (ctx : InstalledAssembly.Context) (k : Kind) (id : WriteMixedFixedResources.Index)
     (nc : WriteMixedFixedResources.position id ≠ k.first)
     (nb : WriteMixedFixedResources.position id ≠ k.second) :
@@ -107,8 +112,8 @@ private theorem fixed (ctx : InstalledAssembly.Context) (k : Kind) (id : WriteMi
       | apply silent; first | rfl | change (!([(ctx.source.sail.memorySnapshot.registerTable (p := SP1Prime)).name].contains _)) = true; rw [MemorySnapshot.registerTable]; rfl
 
 private theorem original_scope (ctx : InstalledAssembly.Context) {n : ℕ} (inside : 6 ≤ n)
-    (k : Kind) (nc : n ≠ k.first) (nb : n ≠ k.second) {c : Component F}
-    (atSlot : (base ctx.image ctx.source ctx.target (finish ctx)).tables[n]? = some c) :
+    (k : Kind) (nc : n ≠ k.first) (nb : n ≠ k.second) {c : Component SP1Field}
+    (atSlot : (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables[n]? = some c) :
     k.channel ∉ c.circuit.channels := by
   exact supervisorCases inside atSlot
     (fun i c => 6 ≤ i → i ≠ k.first → i ≠ k.second → k.channel ∉ c.circuit.channels)
@@ -116,7 +121,7 @@ private theorem original_scope (ctx : InstalledAssembly.Context) {n : ℕ} (insi
     (fun id _ => fixed ctx k id) (fun id _ _ _ => all_silent (control id)) (fun i _ _ _ => all_silent (byte _)) inside nc nb
 
 private theorem early (ctx : InstalledAssembly.Context) (k : Kind) (i : Fin 6) (nc : i.val ≠ k.first)
-    (c : Component F) (located : (OrderedGaps.assembly ctx).tables[i.val]? = some c) :
+    (c : Component SP1Field) (located : (OrderedGaps.assembly ctx).tables[i.val]? = some c) :
     k.channel ∉ c.circuit.channels := by
   let s := ctx.source.sail.memorySnapshot
   have head : ((OrderedGaps.assembly ctx).tables.take 6)[i.val]? = some c := by rw [List.getElem?_take_of_lt i.isLt,located]
@@ -133,35 +138,19 @@ private theorem early (ctx : InstalledAssembly.Context) (k : Kind) (i : Fin 6) (
 /-- Every physical table outside the two registered contributors is silent. -/
 theorem outside (ctx : InstalledAssembly.Context) {n : ℕ} (k : Kind)
     (nc : n ≠ k.first) (nb : n ≠ k.second)
-    {c : Component F} (located : (OrderedGaps.assembly ctx).tables[n]? = some c) :
+    {c : Component SP1Field} (located : (OrderedGaps.assembly ctx).tables[n]? = some c) :
     k.channel ∉ c.circuit.channels := by
   by_cases inside : n < 6
   · exact early ctx k ⟨n,inside⟩ nc c located
-  rw [SnapshotMembership.after_source_prefix ctx (by omega),original_components] at located
-  let src := withSources ctx.image ctx.source ctx.target (finish ctx)
-  let orig := base ctx.image ctx.source ctx.target (finish ctx)
-  have size : orig.tables.length = 98 := base_length ..
-  have count : src.tables.length = 98 := (sameRows ctx.image ctx.source ctx.target (finish ctx)).length.symm.trans size
-  change ((src.tables ++ tables ctx.source ctx.target) ++ [_])[n]? = some c at located
-  by_cases first : n < 98
-  · rw [List.getElem?_append_left (by rw [List.length_append]; omega),List.getElem?_append_left (by omega),
-      show src.tables = orig.tables.mapIdx decorate from WriteSourceRegistry.tables_eq ..,List.getElem?_mapIdx] at located
-    obtain ⟨prior,found,rfl⟩ := Option.map_eq_some_iff.mp located
-    unfold decorate
-    cases pos : sourceAt n with
-    | none => exact original_scope ctx (by omega) k nc nb found
-    | some id =>
-      intro used
-      rcases publisher_channels id used with old | added
-      · exact all_silent (ordinary id ((position_of_sourceAt pos).symm ▸ (by omega : 6 ≤ n))) old
-      · exact (ne_of_apply_ne RawChannel.name (by rcases k with ⟨_|_⟩ | _ <;> decide)) added
-  · rw [List.append_assoc,List.getElem?_append_right (by omega)] at located
-    rcases List.mem_append.mp (List.mem_of_getElem? located) with obs | decl
-    · have all : (tables ctx.source ctx.target).all quietAll = true := rfl
-      exact all_silent (List.all_eq_true.mp all _ obs)
-    · obtain rfl := List.mem_singleton.mp decl
-      exact all_silent rfl
-
+  rcases ordered_component_cases ctx (by omega) located with found | ⟨id, pos, rfl⟩ | obs | rfl
+  · exact original_scope ctx (by omega) k nc nb found
+  · intro used
+    rcases publisher_channels id used with old | added
+    · exact all_silent (ordinary id (pos.symm ▸ (by omega : 6 ≤ n))) old
+    · exact (ne_of_apply_ne RawChannel.name (by rcases k with ⟨_|_⟩ | _ <;> decide)) added
+  · have all : (tables ctx.source ctx.target).all quietAll = true := rfl
+    exact all_silent (List.all_eq_true.mp all _ obs)
+  · exact all_silent rfl
 
 /-- Original inventory positions on the undecorated channel list. -/
 theorem registered (ctx : InstalledAssembly.Context) (k : Kind) :
@@ -172,11 +161,11 @@ theorem registered (ctx : InstalledAssembly.Context) (k : Kind) :
   · exact List.mem_of_getElem? (i := 44) rfl
 
 /-- Exact verifier terms at every environment, including the unbounded list of changed locations. -/
-theorem verifier (ctx : InstalledAssembly.Context) (k : Kind) (env : Environment F) :
+theorem verifier (ctx : InstalledAssembly.Context) (k : Kind) (env : Environment SP1Field) :
     (OrderedGaps.assembly ctx).verifierOperations.interactionValuesWith k.channel env = k.demand ctx := by
-  let pre := preprocessing ctx.image ctx.source ctx.target (finish ctx)
-  let orig := HostFinalMemory.Installed (p := SP1Prime) ctx.image ctx.source ctx.target (finish ctx)
-  have separate (c : RawChannel F) (ne : c.name ≠ k.channel.name) : c ≠ k.channel := ne_of_apply_ne RawChannel.name ne
+  let pre := preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue
+  let orig := HostFinalMemory.Installed (p := SP1Prime) ctx.image ctx.source ctx.target ctx.rebasedHintQueue
+  have separate (c : RawChannel SP1Field) (ne : c.name ≠ k.channel.name) : c ≠ k.channel := ne_of_apply_ne RawChannel.name ne
   have inPre : k.channel ∈ pre.channels := by
     rcases k with ⟨_|_⟩ | _
     · exact List.mem_of_getElem? (i := 42) rfl
@@ -184,7 +173,7 @@ theorem verifier (ctx : InstalledAssembly.Context) (k : Kind) (env : Environment
     · exact List.mem_of_getElem? (i := 44) rfl
   rw [public_verifier_values ctx k.channel env inPre (separate _ (by rcases k with ⟨_|_⟩ | _ <;> decide))
     (separate _ (by rcases k with ⟨_|_⟩ | _ <;> decide))]
-  change (HostObserved.ensemble ctx.image ctx.source ctx.target (finish ctx)).verifierOperations.interactionValuesWith k.channel env = _
+  change (HostObserved.ensemble ctx.image ctx.source ctx.target ctx.rebasedHintQueue).verifierOperations.interactionValuesWith k.channel env = _
   rw [HostObserved.verifier_interactions,ite_eq_right (separate _ (by rcases k with ⟨_|_⟩ | _ <;> decide)).symm,List.append_nil]
   change ((SailBoundary.checker ctx.source ctx.target).install orig).verifierOperations.interactionValuesWith k.channel env = _
   have core : k.channel ∈ HostLocalCore.registry (p := SP1Prime) ctx.image ctx.source

@@ -1,6 +1,9 @@
-import SP1Clean.Export.WriteMixedHostRegistry
+module
+
+public import SP1Clean.Export.WriteMixedHostRegistry
 import SP1Clean.Export.WriteMixedSourceRecords
-import SP1Clean.Proofs.Completeness.MixedCommitLedger
+import ToClean.Air.DemandHeightInterval
+public import SP1Clean.Proofs.Completeness.MixedCommitLedger
 import SP1Clean.Proofs.Completeness.ExecutionObservationEndpoint
 
 /-! # Installing the commitment and ordinary observation witnesses in the original supervisor
@@ -9,19 +12,21 @@ All 22 tables come from the actual mixed execution. The residual provider family
 over positions left open by the boundary, Memory, commitment and ordinary observation compilers.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.WriteMixedHostTables
 
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard
 open WitnessGeneration
 open SP1Clean.OrdinaryObservation (startFor history terminalInput Mode paddedTable)
 
-private abbrev F := ZMod SP1Prime
-
 variable {limits : ResourceLimits} {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : AdmissibleExecution limits SP1Prime image source target events)
 
 /-- The ordered physical inputs of a commitment bank. -/
-def bankRows (d : Bool) : List CommitBanks.Entry :=
+@[expose] def bankRows (d : Bool) : List CommitBanks.Entry :=
   (CommitBanks.rows? d 0 (source.host.bank d) (CommitBanks.calls d events)).get (by
     obtain ⟨rows, routed, _⟩ := CommitBanks.of_execution run d
     exact Option.isSome_iff_exists.mpr ⟨rows,routed⟩)
@@ -45,7 +50,7 @@ theorem bankLaneFits (d : Bool) (slot : Fin 8) :
     demandHeight (CommitBanks.lane slot (bankRows run d)).length ≤ UInt64.size :=
   CommitBanks.lane_fits run d (bankFacts run d).2.1 slot
 
-private def builtBank (d : Bool) (data : ProverData F) :=
+private def builtBank (d : Bool) (data : ProverData SP1Field) :=
   CommitBanks.bankTable d (bankRows run d) (lastState d events target) data
     (bankLaneFits run d)
 
@@ -65,16 +70,16 @@ private theorem ordinaryFits :
   exact fit
 
 /-- The chronological ordinary consumer and its three endpoint selectors at the exact padded height. -/
-def observationTables (source target : SailSnapshot) (rows : List RoutedEvent) (data : ProverData F)
-    (fit : rows.length + demandPadding rows.length ≤ UInt64.size) : List (Table F) :=
+@[expose] def observationTables (source target : SailSnapshot) (rows : List RoutedEvent) (data : ProverData SP1Field)
+    (fit : rows.length + demandPadding rows.length ≤ UInt64.size) : List (Table SP1Field) :=
   let input := terminalInput (history (startFor (p := SP1Prime) source) rows).2
   paddedTable source rows (demandPadding rows.length) data fit ::
     observationTerminalTables (Mode.of source target) input data
 
-private noncomputable def ordinaryTables (data : ProverData F) : List (Table F) :=
+private noncomputable def ordinaryTables (data : ProverData SP1Field) : List (Table SP1Field) :=
   observationTables source.sail target.sail (ordinaryRows run) data (ordinaryFits run)
 
-private theorem ordinary_valid (data : ProverData F) :
+private theorem ordinary_valid (data : ProverData SP1Field) :
     ∀ t ∈ ordinaryTables run data, t.Constraints ∧ t.Guarantees := by
   obtain ⟨rs, emitted, _, _, _, cc, cg, terms, _⟩ := admissibleExecution_observationWitness run data
   obtain rfl := Option.some.inj ((ordinaryRows_eq run).symm.trans emitted)
@@ -83,16 +88,16 @@ private theorem ordinary_valid (data : ProverData F) :
   · exact ⟨cc,cg⟩
   · exact terms _ mem
 
-variable (data : ProverData F)
+variable (data : ProverData SP1Field)
 
 /-- The canonical physical table selected at every bank and observation position. -/
-noncomputable def table : Index → Table F
+noncomputable def table : Index → Table SP1Field
   | .bank d i => builtBank run d data i
   | .observation i => (ordinaryTables run data)[i.val]'i.isLt
 
 /-- Compile a commitment bank and its terminal from its recorded calls. -/
-private def bank? (d : Bool) (source target : ExecutionSnapshot) (events : List ExecutionEvent) (data : ProverData F) :
-    Option (HostCommitBank.Index → Table F) :=
+private def bank? (d : Bool) (source target : ExecutionSnapshot) (events : List ExecutionEvent) (data : ProverData SP1Field) :
+    Option (HostCommitBank.Index → Table SP1Field) :=
   match CommitBanks.rows? d 0 (source.host.bank d) (CommitBanks.calls d events) with
   | none => none
   | some rs => if fits : ∀ slot : Fin 8, demandHeight (CommitBanks.lane slot rs).length ≤ UInt64.size then
@@ -101,7 +106,7 @@ private def bank? (d : Bool) (source target : ExecutionSnapshot) (events : List 
 
 /-- Compile all 22 commitment and ordinary-observation slots from native finite inputs. -/
 def tables? (source target : ExecutionSnapshot) (events : List ExecutionEvent) (ordinary : List RoutedEvent)
-    (data : ProverData F) : Option (Index → Table F) := do
+    (data : ProverData SP1Field) : Option (Index → Table SP1Field) := do
   let publicBank ← bank? false source target events data
   let deferredBank ← bank? true source target events data
   if fits : ordinary.length + demandPadding ordinary.length ≤ UInt64.size then
@@ -135,10 +140,51 @@ theorem observation_height : (table run data (.observation 0)).length = demandHe
       (SP1Clean.OrdinaryObservation.paddedInputs (p := SP1Prime) source.sail (ordinaryRows run) _).length from List.length_map ..).trans
     ((SP1Clean.OrdinaryObservation.paddedInputs_length ..).trans ((add_demandPadding _).trans (congrArg demandHeight count)))
 
+/-- A historical commitment slot is the canonical lane table for this execution. -/
+theorem bank_lane (d : Bool) (slot : Fin 8) :
+    table run data (.bank d (some slot)) =
+      CommitBanks.laneTable d slot (bankRows run d) data (bankLaneFits run d slot) := by rfl
+
+/-- Each scheduled commitment row carries one state input and one output. The
+terminal has its own pair, even for a bank with no calls. -/
+theorem bank_state_count (d : Bool) (i : HostCommitBank.Index) :
+    ((table run data (.bank d i)).interactionsWith (HostCommitChip.stateChannel d).toRaw).length =
+      match i with
+      | none => 2
+      | some slot => 2 * demandHeight (CommitBanks.lane slot (bankRows run d)).length :=
+  CommitBanks.bank_state_count d (bankRows run d) (lastState d events target) data (bankLaneFits run d) i
+
 /-- Width accounting for each commit lane uses its own padded chronological inputs. -/
 theorem lane_height (d : Bool) (slot : Fin 8) :
     (table run data (.bank d (some slot))).length = demandHeight (CommitBanks.lane slot (bankRows run d)).length :=
   (List.length_map ..).trans (guardedRows_length ..)
+
+/-- The bank and observation terminals take at most one row. Each lane and the
+ordinary observation trace are padded separately, using the same public event limit. -/
+@[expose] def heightBound (count : ℕ) : Index → ℕ
+  | .bank _ (some _) | .observation 0 => demandHeight count
+  | _ => 1
+
+theorem length_le (k : Index) {count : ℕ} (within : events.length ≤ count) :
+    (table run data k).length ≤ heightBound count k := by
+  cases k with
+  | bank d lane =>
+    cases lane with
+    | none => exact le_refl 1
+    | some i =>
+      refine (lane_height run data d i).trans_le (demandHeight_mono ?_)
+      have count := (CommitBanks.rows_origins (bankRows_eq run d)).length_eq
+      exact (List.length_filterMap_le ..).trans (count.le.trans ((List.length_filterMap_le ..).trans within))
+  | observation i =>
+    have one (mode : Mode)
+        (input : Option (SP1Clean.OrdinaryObservation.TerminalInputs SP1Field)) :
+        (observationTerminalTable mode input data).length ≤ 1 := by
+      cases input
+      · exact Nat.zero_le _
+      · exact le_rfl
+    fin_cases i
+    · exact (observation_height run data).trans_le (demandHeight_mono ((List.countP_le_length ..).trans within))
+    all_goals exact one _ _
 
 theorem registered (id : Index) : (table run data id).component = component id := by
   cases id with

@@ -1,4 +1,8 @@
-import SP1Clean.Semantics.Execution.SourceExecution
+module
+
+meta import SP1Clean.Semantics.Execution.SourceExecution
+meta import SP1Clean.Semantics.Sail.SailFetch
+public import SP1Clean.Semantics.Execution.SourceExecution
 import SP1Clean.Semantics.Sail.SailFetch
 
 /-! # The native platform fixes four-byte instruction alignment
@@ -8,13 +12,15 @@ source with `misa.C = 1`, even when all committed instructions are full-width an
 This platform condition applies to empty/stopped boundaries as well as active segments.
 -/
 
+public section
+
 namespace SP1CleanTest.Core.NativePlatform
 
-open SP1Clean SP1Clean.Semantics SP1Clean.Soundness.Target LeanRV64D LeanRV64D.Functions
+open SP1Clean SP1Clean.Semantics LeanRV64D LeanRV64D.Functions
 
-private def image : ProgramImage := ⟨[(65536, 0x0020006f)], 65536, []⟩
+def image : ProgramImage := ⟨[(65536, 0x0020006f)], 65536, []⟩
 
-private def source : ExecutionSnapshot where
+def source : ExecutionSnapshot where
   sail := { registers := (configuredState 65536).regs
             memory := image.initialMemory }
   host := {}
@@ -23,7 +29,7 @@ private def source : ExecutionSnapshot where
 /-- The ordinary native configuration remains a valid local source. -/
 theorem nativeSourceAccepted : checkExecutionSource image source = true := by native_decide
 
-private def compressed : ExecutionSnapshot :=
+def compressed : ExecutionSnapshot :=
   { source with sail.registers := source.sail.registers.insert .misa 4100 }
 
 /-- M is enabled in both sources; enabling C alone violates the native platform contract. -/

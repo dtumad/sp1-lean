@@ -17,6 +17,8 @@ share one contract; operand bounds are obtained from active lookups.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.BitwiseOperation
 
 open Circuit
@@ -78,11 +80,11 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
     channelsWithGuarantees := [byteChannel.toRaw]
   }
 
-set_option linter.unusedSectionVars false in
+omit [Fact (2 ^ 17 < p)] in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     ((elaborated (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p)))
       = [byteChannel.toRaw] := rfl
-set_option linter.unusedSectionVars false in
+omit [Fact (2 ^ 17 < p)] in
 @[circuit_norm] lemma localLength_eq (x : Var Inputs (ZMod p)) :
     (elaborated (p := p)).localLength x = 0 := rfl
 
@@ -145,7 +147,6 @@ def circuit : FormalAssertion (ZMod p) Inputs :=
       simp only [circuit_norm, seval, main, ← IsBool.iff_mul_sub_one, IsBool]
       tauto }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     circuit.localLength x = 0 := rfl
 

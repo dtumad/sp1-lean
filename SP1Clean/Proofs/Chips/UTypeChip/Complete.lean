@@ -1,39 +1,49 @@
-import SP1Clean.FormalModel.TraceGen.InstructionRegistry
-import SP1Clean.FormalModel.TraceGen.InstructionCompiler
-import SP1Clean.FormalModel.TraceGen.Readers
-import SP1Clean.Proofs.Chips.UTypeChip.Formal
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
-import ToClean.Air.TableBuild
+module
 
-/-! # `SP1Clean.UTypeChip` — from trace events to a valid AIR table (the J-type template)
+public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
+public import SP1Clean.FormalModel.TraceGen.Readers
+public import SP1Clean.Proofs.Chips.UTypeChip.Formal
 
-The first chip of the **J-type** family through the trace-generation chain (see
-`AddChip/Complete.lean` for the programme note). `UType` reads `Circuits.Types.JTypeReader`: both source
-operands are decoded immediates, so the row makes a **single** register access — the `op_a` write —
-and commits one extra selector column, `is_auipc`.
+/-! # UType instruction inputs
 
-Two things are genuinely new here, and both are about the immediate.
-
-1. **`is_auipc` is built, not assumed.** The event carries the executor's opcode discriminant, and
-   the builder reads the selector off it (`Opcode::AUIPC = 48`), so its booleanity is a property of
-   the builder — one `split`, no event conjunct.
-2. **The destination-zero form is generated.** UType has its own event boundary because, unlike
-   the generic J/Jal path, LUI/AUIPC may target x0. The builder commits `op_a_0 = 1`, skips the
-   result populate, and emits a zero result word exactly as SP1 does.
-3. **The decode relation is proved, not assumed.** `UTypeChip.ProverAssumptions` carries
-   `toBitVec64 op_b_imm = RV64.lui (immOf adapter)`, which is *false* for an arbitrary 64-bit
-   `op_b` and so cannot be a consequence of `JTypeEvent.WellFormed` (its sibling `Jal` puts a jump
-   offset in the same slot). What makes it true is a plain-`ℕ` fact about SP1's decoder —
-   `JTypeEvent.UTypeImm`, "the committed `op_b` is `sign_extend(imm << 12)` for a genuine 20-bit
-   U-immediate", which is exactly what `Instruction::encode` re-derives and range-checks on the way
-   back out. Given that, `toBitVec64_luiImmNat` and `immOf_jTypeReaderCols` below turn the relation
-   into a theorem about the builder: the committed limbs of `luiImmNat imm` *are* the sign-extended
-   shifted immediate, and `immOf` recovers `imm` from them exactly.
-
-The opcode routing, destination form, `is_auipc` split, and decode relation are all properties of
-the UType-specific event boundary and builder, rather than residual table assumptions.
+The opcode determines `is_auipc`. `JTypeEvent.UTypeImm` connects the source
+word to a 20-bit immediate shifted left by 12 and sign-extended to 64 bits. When
+the destination is `x0`, the builder sets `op_a_0` and supplies a zero result.
 -/
+
+public section
+
+namespace SP1Clean.TraceGen
+
+variable {p : ℕ}
+
+/-- The `UType` chip's committed input row for one event — a **real** row (`is_real = 1`). The
+extra committed column beyond the two shared blocks is the variant selector, read off the event's
+own opcode discriminant (`Opcode::AUIPC = 48`, `Opcode::LUI = 49`; the chip's `Spec` recombines it
+as `is_auipc * 48 + (1 - is_auipc) * 49`). -/
+@[expose] def JTypeEvent.toUTypeInputs (e : JTypeEvent) : UTypeChip.Inputs (ZMod p) where
+  is_real := 1
+  state := cpuStateCols e.clk e.pc
+  adapter := jTypeReaderCols e
+  is_auipc := if e.opcode = 48 then 1 else 0
+
+lemma JTypeEvent.toUTypeInputs_is_auipc (e : JTypeEvent) :
+    (e.toUTypeInputs (p := p)).is_auipc = if e.opcode = 48 then 1 else 0 := rfl
+
+lemma JTypeEvent.toUTypeInputs_adapter (e : JTypeEvent) :
+    (e.toUTypeInputs (p := p)).adapter = jTypeReaderCols e := rfl
+
+/-- The `UType` chip's padding row: every column zero, `is_real = 0` (so `is_auipc = 0`, the LUI
+form — and the decode relation the chip's `ProverAssumptions` carries **ungated** holds on it,
+since `RV64.lui 0 = 0` is the zero word's value). -/
+@[expose] def uTypePaddingInputs : UTypeChip.Inputs (ZMod p) where
+  is_real := 0
+  state := zeroCPUStateCols
+  adapter := zeroJTypeReaderCols
+  is_auipc := 0
+
+end SP1Clean.TraceGen
 
 namespace SP1Clean.UTypeChip
 
@@ -52,7 +62,7 @@ omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 /-- The four little-endian u16 limbs of `luiImmNat imm`, as `ℕ` residues. The low two carry the
 shifted immediate and the high two are the sign fill, `65535` exactly when the U-immediate's top
 bit is set (`imm ≥ 2 ^ 19`). -/
-lemma luiImmNat_limbs {imm : ℕ} (h : imm < 2 ^ 20) :
+private lemma luiImmNat_limbs {imm : ℕ} (h : imm < 2 ^ 20) :
     luiImmNat imm % 2 ^ 16 = imm % 16 * 4096 ∧
       luiImmNat imm / 2 ^ 16 % 2 ^ 16 = imm / 16 ∧
       luiImmNat imm / 2 ^ 32 % 2 ^ 16 = (if imm < 2 ^ 19 then 0 else 65535) ∧
@@ -63,14 +73,14 @@ lemma luiImmNat_limbs {imm : ℕ} (h : imm < 2 ^ 20) :
 omit [Fact p.Prime] in
 /-- The committed limb values of the built immediate word, as `ℕ`. -/
 lemma luiWord_val {imm : ℕ} (h : imm < 2 ^ 20) :
-    (wordOfNat (p := p) (luiImmNat imm))[0].val = imm % 16 * 4096 ∧
-      (wordOfNat (p := p) (luiImmNat imm))[1].val = imm / 16 ∧
-      (wordOfNat (p := p) (luiImmNat imm))[2].val = (if imm < 2 ^ 19 then 0 else 65535) ∧
-      (wordOfNat (p := p) (luiImmNat imm))[3].val = (if imm < 2 ^ 19 then 0 else 65535) := by
+    (Word.ofNat (p := p) (luiImmNat imm))[0].val = imm % 16 * 4096 ∧
+      (Word.ofNat (p := p) (luiImmNat imm))[1].val = imm / 16 ∧
+      (Word.ofNat (p := p) (luiImmNat imm))[2].val = (if imm < 2 ^ 19 then 0 else 65535) ∧
+      (Word.ofNat (p := p) (luiImmNat imm))[3].val = (if imm < 2 ^ 19 then 0 else 65535) := by
   have hp : 2 ^ 24 < p := Fact.out
   obtain ⟨h0, h1, h2, h3⟩ := luiImmNat_limbs h
   refine ⟨?_, ?_, ?_, ?_⟩ <;>
-    · simp only [wordOfNat, Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
+    · simp only [Word.ofNat, Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
         List.getElem_cons_succ]
       rw [ZMod.val_natCast_of_lt (by omega)]
       omega
@@ -80,18 +90,18 @@ lemma luiWord_val {imm : ℕ} (h : imm < 2 ^ 20) :
 sign-extension keystone `toBitVec64_signExtend_word`: the low two limbs are the 32-bit value
 `imm ++ 0#12`, and the high two are its sign fill. -/
 theorem toBitVec64_luiImmNat {imm : ℕ} (h : imm < 2 ^ 20) :
-    Word.toBitVec64 (wordOfNat (p := p) (luiImmNat imm)) = RV64.lui (BitVec.ofNat 20 imm) := by
+    Word.toBitVec64 (Word.ofNat (p := p) (luiImmNat imm)) = RV64.lui (BitVec.ofNat 20 imm) := by
   obtain ⟨hv0, hv1, -, -⟩ := luiWord_val (p := p) h
   obtain ⟨-, -, hn2, hn3⟩ := luiImmNat_limbs h
   -- the two high limbs, as casts of their `ℕ` residues (a projection of the builder)
-  have hc2 : (wordOfNat (p := p) (luiImmNat imm))[2]
+  have hc2 : (Word.ofNat (p := p) (luiImmNat imm))[2]
       = ((luiImmNat imm / 2 ^ 32 % 2 ^ 16 : ℕ) : ZMod p) := rfl
-  have hc3 : (wordOfNat (p := p) (luiImmNat imm))[3]
+  have hc3 : (Word.ofNat (p := p) (luiImmNat imm))[3]
       = ((luiImmNat imm / 2 ^ 48 % 2 ^ 16 : ℕ) : ZMod p) := rfl
   have hzero : ((0x0 : BitVec 12)).toNat = 0 := rfl
   have hX : ((BitVec.ofNat 20 imm) ++ (0x0 : BitVec 12)).toNat
-      = (wordOfNat (p := p) (luiImmNat imm))[0].val
-        + (wordOfNat (p := p) (luiImmNat imm))[1].val * 2 ^ 16 := by
+      = (Word.ofNat (p := p) (luiImmNat imm))[0].val
+        + (Word.ofNat (p := p) (luiImmNat imm))[1].val * 2 ^ 16 := by
     rw [hv0, hv1, BitVec.toNat_append, hzero, Nat.or_zero, BitVec.toNat_ofNat,
       Nat.mod_eq_of_lt h, Nat.shiftLeft_eq]
     omega
@@ -135,10 +145,10 @@ theorem proverAssumptions_of_event {e : JTypeEvent} (h : e.WellFormedUType) (hde
   obtain ⟨imm, himm, he⟩ := hdec
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   -- the committed immediate word, and the program counter as a word: both built limb-wise
-  · exact wordOfNat_isU64 _
+  · exact Word.isU64_ofNat _
   · exact cpuStateCols_pcWord_isU64 e.clk e.pc
   -- the value the `op_a` write displaces
-  · exact fun _ => wordOfNat_isU64 _
+  · exact fun _ => Word.isU64_ofNat _
   -- the row is real
   · exact Or.inr rfl
   -- the variant selector is built from the event's opcode discriminant, hence binary
@@ -168,11 +178,10 @@ vacuous; what survives is the two `isU64`s, the two zero flags, and — because 
 **ungated** — the decode relation, which the zero row satisfies as `RV64.lui 0 = 0`. -/
 theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
     ProverAssumptions (uTypePaddingInputs (p := p)) data hint := by
-  have hzero : Word.isU64 (#v[0, 0, 0, 0] : Word (ZMod p)) :=
-    Word.isU64_of_cases (by simp) (by simp) (by simp) (by simp)
+  have hzero := Word.isU64_zero (p := p)
   have hne : ¬((0 : ZMod p) = 1) := zero_ne_one
-  have hword : wordOfNat (p := p) (luiImmNat 0) = (#v[0, 0, 0, 0] : Word (ZMod p)) := by
-    simp [wordOfNat, luiImmNat]
+  have hword : Word.ofNat (p := p) (luiImmNat 0) = (#v[0, 0, 0, 0] : Word (ZMod p)) := by
+    simp [Word.ofNat, luiImmNat]
   have himmOf : immOf (zeroJTypeReaderCols (p := p)) = BitVec.ofNat 20 0 := by
     rw [immOf]
     simp [zeroJTypeReaderCols]
@@ -184,83 +193,12 @@ theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHin
     fun hr => absurd hr hne, fun hr => absurd hr hne, hlui, fun hr => absurd hr hne,
     fun hr => absurd hr hne⟩
 
-/-! ## The built table -/
-
-/-- The UType chip as a flat-AIR component: one circuit, checked independently on each row.
-
-A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
-def component : Air.Flat.Component (ZMod p) where
-  circuit := circuit
-  Assumptions := circuit.Assumptions
-  generation := generation
-
-/-- The rows a trace builds: one input row per event, then `padding` zero rows. -/
-def traceInputs (events : List JTypeEvent) (padding : ℕ) : List (Inputs (ZMod p)) :=
-  events.map JTypeEvent.toUTypeInputs ++ List.replicate padding uTypePaddingInputs
-
-/-- Every row of a built trace — event row or padding row — satisfies the chip's honest-prover
-contract. -/
-theorem proverAssumptions_of_mem_traceInputs {events : List JTypeEvent} {padding : ℕ}
-    (h : ∀ e ∈ events, e.WellFormedUType ∧ e.UTypeImm) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) :
-    ∀ input ∈ traceInputs (p := p) events padding, ProverAssumptions input data hint := by
-  intro input hin
-  rcases List.mem_append.mp hin with hin | hin
-  · obtain ⟨e, he, rfl⟩ := List.mem_map.mp hin
-    exact proverAssumptions_of_event (h e he).1 (h e he).2 data hint
-  · rw [List.eq_of_mem_replicate hin]
-    exact proverAssumptions_padding data hint
-
-/-- **A real trace builds a valid UType table.** Every `assertZero` of the whole flattened chip
-circuit evaluates to zero on every built row, and no static lookup is left unchecked. -/
-theorem traceTable_constraints (events : List JTypeEvent) (padding : ℕ)
-    (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
-    (h : ∀ e ∈ events, e.WellFormedUType ∧ e.UTypeImm)
-    (bounded : (traceInputs (p := p) events padding).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events padding).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events padding) data
-      hint bounded (by trivial) consistent).Constraints :=
-  Air.Flat.Table.build_constraints _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data hint)
-
-/-- The same table satisfies its **channel guarantees** — every message it pushes onto the State,
-Memory, Program and Byte channels carries the payload its channel promises. -/
-theorem traceTable_guarantees (events : List JTypeEvent) (padding : ℕ)
-    (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
-    (h : ∀ e ∈ events, e.WellFormedUType ∧ e.UTypeImm)
-    (bounded : (traceInputs (p := p) events padding).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events padding).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events padding) data
-      hint bounded (by trivial) consistent).Guarantees :=
-  Air.Flat.Table.build_guarantees _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data hint)
-
-/-- The table's interaction list on a channel, in closed form: the per-row evaluated interactions,
-concatenated in row order. -/
-theorem traceTable_interactionsWith (events : List JTypeEvent) (padding : ℕ)
-    (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) (channel : RawChannel (ZMod p))
-    (bounded : (traceInputs (p := p) events padding).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events padding).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events padding) data
-        hint bounded (by trivial) consistent).interactionsWith channel =
-      (traceInputs (p := p) events padding).flatMap fun input =>
-        (component (p := p)).operations.interactionValuesWith channel
-          (Environment.fromArray ((component (p := p)).buildRow input data hint) data) :=
-  Air.Flat.Table.build_interactions _ _ _ _ bounded (by trivial) consistent channel
-
-end SP1Clean.UTypeChip
-
-namespace SP1Clean.UTypeChip
-open TraceGen
-
-/-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .uType) (ProverAssumptions (p := SP1Prime)) where
+/-- The registered event encoder and padding row satisfy the chip's prover contract. -/
+@[expose, reducible] def compiler :
+    InstructionCompiler (InstructionChipId.Valid .uType) (ProverAssumptions (p := p)) where
   active := JTypeEvent.toUTypeInputs
   padding := uTypePaddingInputs
-  active_valid := fun _ valid data hint => proverAssumptions_of_event valid.1 valid.2 data hint
+  active_valid _ valid := proverAssumptions_of_event valid.1 valid.2
   padding_valid := proverAssumptions_padding
 
 end SP1Clean.UTypeChip

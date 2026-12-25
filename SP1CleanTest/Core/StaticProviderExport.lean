@@ -1,8 +1,15 @@
-import SP1CleanTest.Core.ComponentExport
-import SP1Clean.Math.SP1Field
-import ToClean.Air.StaticProvider
-import ToClean.Air.EnsembleCheck
-import ToClean.Circuit.StaticTable
+module
+
+meta import Clean.Air.WitnessGeneration.Validation
+meta import SP1CleanTest.Core.ComponentExport
+meta import ToClean.Air.EnsembleCheck
+meta import ToClean.Air.StaticProvider
+meta import ToClean.Circuit.StaticTable
+public import SP1CleanTest.Core.ComponentExport
+public import SP1Clean.Math.SP1Field
+public import ToClean.Air.StaticProvider
+public import ToClean.Air.EnsembleCheck
+public import ToClean.Circuit.StaticTable
 
 /-! # Built-in export of empty, padded and duplicate membership tables
 
@@ -11,20 +18,23 @@ every original row and every inactive occurrence. Rust supplies separate fixed-r
 and backend mutations; these fixtures do not assert scheduler completeness or a lowering proof.
 -/
 
+public section
+
+open Clean
+
 namespace SP1CleanTest.Core.StaticProviderExport
 
 open Air.Flat Circuit
 
-abbrev Fp := ZMod SP1Clean.SP1Prime
 abbrev Requests := ProvableVector field 2
 
 /-- Small named inventories cover empty tables, padding, duplicates and genuine zero values. -/
 structure Fixture where
   name : String
-  rows : List Fp
+  rows : List SP1Clean.SP1Field
   bounded : rows.length ≤ 5
 
-def table (fixture : Fixture) : StaticTable Fp field :=
+@[expose] def table (fixture : Fixture) : StaticTable SP1Clean.SP1Field field :=
   StaticTable.ofRows "fixture.membership" fixture.rows
 
 private theorem height_bounded (fixture : Fixture) : (table fixture).height < UInt64.size := by
@@ -34,15 +44,15 @@ private theorem height_bounded (fixture : Fixture) : (table fixture).height < UI
   norm_num [UInt64.size] at *
   omega
 
-def verifier (fixture : Fixture) : Verifier.Program Fp Requests where
+@[expose] def verifier (fixture : Fixture) : Verifier.Program SP1Clean.SP1Field Requests where
   Spec _ _ := True
   soundness := by intros; trivial
   main requests := do
     Verifier.pull (table fixture).channel ⟨requests[0], 1⟩
     Verifier.pull (table fixture).channel ⟨requests[1], 1⟩
 
-def ensemble (fixture : Fixture) : Ensemble Fp Requests where
-  tables := [(table fixture).component (height_bounded fixture)]
+@[expose] def ensemble (fixture : Fixture) : Ensemble SP1Clean.SP1Field Requests where
+  tables := [(table fixture).component (by exact height_bounded fixture)]
   unique_names := by simp
   channels := [(table fixture).channel.toRaw]
   verifier := verifier fixture
@@ -59,8 +69,8 @@ def ensemble (fixture : Fixture) : Ensemble Fp Requests where
       circuit_norm] at member
     simpa using member
 
-def emptyEnsemble (fixture : Fixture) : Ensemble Fp unit where
-  tables := [(table fixture).component (height_bounded fixture)]
+@[expose] def emptyEnsemble (fixture : Fixture) : Ensemble SP1Clean.SP1Field unit where
+  tables := [(table fixture).component (by exact height_bounded fixture)]
   unique_names := by simp
   channels := [(table fixture).channel.toRaw]
   unique_channel_names := by simp
@@ -71,37 +81,37 @@ def emptyEnsemble (fixture : Fixture) : Ensemble Fp unit where
     simp
   verifier_channels := by simp [Verifier.Program.channels, circuit_norm]
 
-def description (fixture : Fixture) : Air.Flat.EnsembleCheck (ensemble fixture) where
+@[expose] def description (fixture : Fixture) : Air.Flat.EnsembleCheck (ensemble fixture) where
   lookups := []
   lookups_unique := by simp
   lookups_complete := by
     simp [ensemble, Component.lookups_eq, Component.rowOperations,
       StaticTable.component, StaticTable.provider, circuit_norm]
 
-def emptyDescription (fixture : Fixture) : Air.Flat.EnsembleCheck (emptyEnsemble fixture) where
+@[expose] def emptyDescription (fixture : Fixture) : Air.Flat.EnsembleCheck (emptyEnsemble fixture) where
   lookups := []
   lookups_unique := by simp
   lookups_complete := by
     simp [emptyEnsemble, Component.lookups_eq, Component.rowOperations,
       StaticTable.component, StaticTable.provider, circuit_norm]
 
-def generate (fixture : Fixture) (requests : Requests Fp) :
+@[expose] def generate (fixture : Fixture) (requests : Requests SP1Clean.SP1Field) :
     Except String (EnsembleWitness (ensemble fixture)) :=
   WitnessGeneration.generate (ensemble fixture) 8 requests () |>.mapError toString
 
-def generateEmpty (fixture : Fixture) : Except String (EnsembleWitness (emptyEnsemble fixture)) :=
+@[expose] def generateEmpty (fixture : Fixture) : Except String (EnsembleWitness (emptyEnsemble fixture)) :=
   WitnessGeneration.generate (emptyEnsemble fixture) 8 () () |>.mapError toString
 
 /-- Include a real zero payload beside zero padding and repeated first/non-first payloads. -/
-def fixtures : List Fixture :=
+@[expose] def fixtures : List Fixture :=
   [⟨"empty", [], by decide⟩, ⟨"singleton", [0], by decide⟩, ⟨"uneven", [7, 0, 9], by decide⟩,
     ⟨"duplicates", [0, 7, 0, 7, 9], by decide⟩, ⟨"zeroes", [0, 0, 0, 0, 0], by decide⟩]
 
-def requests : List (Requests Fp) :=
-  ([0, 7, 9, 11] : List Fp).flatMap fun a =>
-    ([0, 7, 9, 11] : List Fp).map fun b => #v[a, b]
+@[expose] def requests : List (Requests SP1Clean.SP1Field) :=
+  ([0, 7, 9, 11] : List SP1Clean.SP1Field).flatMap fun a =>
+    ([0, 7, 9, 11] : List SP1Clean.SP1Field).map fun b => #v[a, b]
 
-def rustExports : List (String × Except String String) := fixtures.flatMap fun fixture =>
+@[expose] def rustExports : List (String × Except String String) := fixtures.flatMap fun fixture =>
   [(s!"static_{fixture.name}.rs", Backends.Plonky3.Print.ensembleToRust (ComponentExport.fixture (ensemble fixture)) 8),
    (s!"static_{fixture.name}_unused.rs", Backends.Plonky3.Print.ensembleToRust (ComponentExport.fixture (emptyEnsemble fixture)) 8)]
 

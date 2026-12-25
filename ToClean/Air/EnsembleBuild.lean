@@ -15,7 +15,7 @@ list-level rules.
 
 @[expose] public section
 
-namespace Air.Flat
+namespace Clean.Air.Flat
 
 variable {F : Type} [FiniteField F] {PublicIO : TypeMap} [ProvableType PublicIO]
 
@@ -174,4 +174,4 @@ theorem EnsembleWitness.interactionsWith_eq_filter {ens : Ensemble F PublicIO}
     Tables.interactionsWith, Operations.interactionValuesWith_eq_filter,
     Table.interactionsWith_eq_filter, interactions, List.filter_append, List.filter_flatMap]
 
-end Air.Flat
+end Clean.Air.Flat

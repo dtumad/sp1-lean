@@ -1,4 +1,7 @@
-import SP1Clean.Export.SpatialReadBlock
+module
+
+public import SP1Clean.Export.SpatialReadBlock
+public import SP1Clean.Export.OrderedSnapshotCompilation
 
 /-! # Quiet-opening provenance on the spatial block
 
@@ -7,30 +10,33 @@ genuine packet tape at the cuts in the same original Memory history. These same 
 determine the charged gap sites and the counted rank-pair emissions.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard
 open WriteProbe WriteProbe.SparseBoundary
-private abbrev F := ZMod SP1Prime
 
 variable (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) (mixed : List MixedCompiledRow)
-    (packets : List WriteObservations.Packet) (data : ProverData F) (hint : ProverHint F)
-
-private abbrev batch := WriteBuffer.packetRows (p := SP1Prime) events packets
-private noncomputable abbrev stream := MixedMemoryHistory.stream ctx.image ctx.source events mixed
-private noncomputable abbrev boundary := terminals ctx.source.sail.memorySnapshot (stream ctx events mixed)
-    (registerRequests (!(batch events packets).isEmpty)) data hint
+    (packets : List WriteObservations.Packet) (data : ProverData SP1Field) (hint : ProverHint SP1Field)
 
 /-- The bounded clipped openings derived from the true word ranges of each WRITE. -/
-noncomputable def openingInputs :=
-  QuietOpening.inputs ctx.source.sail.memory (QuietWordIntervals.touchedCells (stream ctx events mixed))
-    ((boundary ctx events mixed packets data hint).map Terminal.key).toArray (batch events packets)
+@[expose] noncomputable def openingInputs :=
+  let stream := MixedMemoryHistory.stream ctx.image ctx.source events mixed
+  let batch := WriteBuffer.packetRows (p := SP1Prime) events packets
+  let rows := terminals ctx.source.sail.memorySnapshot stream (registerRequests (!batch.isEmpty)) data hint
+  QuietOpening.inputs ctx.source.sail.memory (QuietWordIntervals.touchedCells stream)
+    (rows.map Terminal.key).toArray batch
 
 /-- One occurrence per padded register final key, RAM final key, terminal, and opening. -/
-noncomputable def gapSites : ℕ := gapCost (boundary ctx events mixed packets data hint)
-  (openingInputs ctx events mixed packets data hint).length
+@[expose] noncomputable def gapSites : ℕ :=
+  let rows := terminals ctx.source.sail.memorySnapshot (MixedMemoryHistory.stream ctx.image ctx.source events mixed)
+    (registerRequests (!(WriteBuffer.packetRows (p := SP1Prime) events packets).isEmpty)) data hint
+  gapCost rows (openingInputs ctx events mixed packets data hint).length
 
 /-- The installed opening table has precisely these genuine, generated rows. -/
-def Block.FromOpenings (b : Block) : Prop :=
+@[expose] def Block.FromOpenings (b : Block) : Prop :=
   ∃ h, b.opening = QuietOpening.table ctx.source.sail.memory (openingInputs ctx events mixed packets data hint) data h
 
 /-- The physically installed source providers pay the selected opening array, before
@@ -44,7 +50,7 @@ theorem source_gap_funded
     let ch := (OrderedMemoryGap.channel (p := SP1Prime)).toRaw
     CheckedLedger (w.interactionsWith ch ++ b.opening.interactionsWith ch) (gapSites ctx events mixed packets data hint) := by
   intro w ch
-  let keys := registerRequests (!(batch events packets).isEmpty)
+  let keys := registerRequests (!(WriteBuffer.packetRows (p := SP1Prime) events packets).isEmpty)
   let base := SnapshotClients.install ctx run routed data hint keys initial
   obtain ⟨h,_,_,size,paid,fits,matched⟩ := OrderedGaps.compiled ctx base run routed collected data hint
   obtain ⟨_,placed⟩ := origin
@@ -54,14 +60,14 @@ theorem source_gap_funded
 /-- Only the opening among the replaced or appended rows uses the rank-pair channel.
 The event-counted shard therefore has exactly the paid source and opening ledger. -/
 theorem whole_gap (w : EnsembleWitness (OrderedGaps.assembly ctx)) (b : Block)
-    {original : AccessInventory.Source → Table F} {reg} (cert : b.Certified ctx original reg) :
+    {original : AccessInventory.Source → Table SP1Field} {reg} (cert : b.Certified ctx original reg) :
     let ch := (OrderedMemoryGap.channel (p := SP1Prime)).toRaw
     let spatial := install ctx w b.previous b.added cert.previous_roles cert.added_roles
     let full := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
     full.interactionsWith ch = w.interactionsWith ch ++ b.opening.interactionsWith ch := by
   intro ch spatial full
   have native : ch ∉ (NativeShard.assembly ctx).channels := fun used => OrderedGaps.fresh ctx (List.mem_map_of_mem used)
-  have silent (ts : List (Table F)) (roles : ts.map Table.component = packetComponents) : ts.flatMap (·.interactionsWith ch) = [] := by
+  have silent (ts : List (Table SP1Field)) (roles : ts.map Table.component = packetComponents) : ts.flatMap (·.interactionsWith ch) = [] := by
     apply List.flatMap_eq_nil_iff.mpr
     intro t used
     apply t.interactionsWith_nil_of_channel_not_mem
@@ -69,7 +75,7 @@ theorem whole_gap (w : EnsembleWitness (OrderedGaps.assembly ctx)) (b : Block)
       (packet_in_native ctx (roles ▸ List.mem_map_of_mem used)) member)
   let src := QuietOpening.source (p := SP1Prime) ctx.source.sail.memory
   have fixed : b.fixed.component = src.component (WordIntervalReads.index_bound ctx.source.sail.memory _) := by
-    exact Option.some.inj (congrArg (fun xs : List (Component F) => xs[1]?) cert.added_roles)
+    exact Option.some.inj (congrArg (fun xs : List (Component SP1Field) => xs[1]?) cert.added_roles)
   have unused : b.fixed.interactionsWith ch = [] := by
     apply b.fixed.interactionsWith_nil_of_channel_not_mem
     rw [fixed]

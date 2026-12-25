@@ -50,3 +50,28 @@ attribute [nolint defsWithUnderscore]
   MemoryAccessCols.access_timestamp
 
 end SP1Clean.Circuits.Types
+
+namespace SP1Clean.Readers.MemoryAccess
+
+/-- A read or write advances the memory timestamp at a single address. -/
+structure Inputs (F : Type) where
+  /-- Previous word and timestamp witness supplied by the chip. -/
+  mem : Circuits.Types.MemoryAccessCols F
+  /-- High limb of the current instruction clock. -/
+  clk_high : F
+  /-- Low clock limb before the memory access adds one. -/
+  clk_low : F
+  /-- Low limb of the address computed by `AddressOperation`. -/
+  addr0 : F
+  /-- Middle limb of the memory address. -/
+  addr1 : F
+  /-- High limb of the memory address. -/
+  addr2 : F
+  /-- Word at the new timestamp. Reads preserve the previous word and writes use the store value. -/
+  new_value : (Word F)
+  /-- Enables the timestamp checks and the pair of Memory messages. -/
+  is_real : F
+deriving ProvableStruct
+provable_struct_eval_lemmas Inputs
+
+end SP1Clean.Readers.MemoryAccess

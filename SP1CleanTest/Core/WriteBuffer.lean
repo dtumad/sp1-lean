@@ -1,7 +1,13 @@
-import SP1Clean.Proofs.Operations.WriteBufferPhysical
-import SP1Clean.Proofs.Completeness.WriteGroupRows
-import SP1Clean.Math.SP1Field
-import Clean.Circuit.WitnessExport
+module
+
+meta import Clean.Circuit.WitnessExport
+meta import SP1Clean.Math.SP1Field
+meta import SP1Clean.Proofs.Completeness.WriteGroupRows
+meta import ToClean.Air.EnsembleCheck
+public import SP1Clean.Proofs.Operations.WriteBufferPhysical
+public import SP1Clean.Proofs.Completeness.WriteGroupRows
+public import SP1Clean.Math.SP1Field
+public import Clean.Circuit.WitnessExport
 import ToClean.Air.EnsembleCheck
 
 /-! # Generated AIR and signed-coverage regressions for WRITE buffers
@@ -10,10 +16,12 @@ Exercise the actual guarded circuit rows and compare their private interactions 
 the original ECALL header and an independent released aligned-word packet.
 -/
 
-namespace SP1CleanTest.Core.WriteBuffer
-open Circuit SP1Clean SP1Clean.WriteBuffer Soundness.Target Air.Flat
+public section
 
-private abbrev F := ZMod SP1Prime
+open Clean hiding Step
+
+namespace SP1CleanTest.Core.WriteBuffer
+open Circuit SP1Clean SP1Clean.WriteBuffer Semantics Air.Flat
 
 /-- info: exportable ✓ (184 witness cells) -/
 #guard_msgs in
@@ -23,19 +31,19 @@ private abbrev F := ZMod SP1Prime
 #guard_msgs in
 #assert_exportable (wordComponent (p := SP1Prime)).circuit
 
-private def natWord (n : ℕ) : Word F := bitVecToWord (BitVec.ofNat 64 n)
+def natWord (n : ℕ) : Word SP1Field := Word.ofBitVec64 (BitVec.ofNat 64 n)
 
-private def header (clock address length : ℕ) : WritePacket.Header F :=
+def header (clock address length : ℕ) : WritePacket.Header SP1Field :=
   ⟨Address.ofNat clock, natWord 13, natWord address, natWord length⟩
 
-private def byteRange (i : Interaction F) : Bool :=
+private def byteRange (i : Interaction SP1Field) : Bool :=
   if i.channel.name == (Channels.byteChannel (p := SP1Prime)).name && i.mult != 0 then
     match i.msg.toList with
     | [op, value, bits, extra] => i.direction == .pull && op == 6 && value.val < 65536 && bits == 16 && extra == 0
     | _ => false
   else true
 
-private def evalRow (c : Component F) (input : c.Input F) : Bool × List (Interaction F) :=
+def evalRow (c : Component SP1Field) (input : c.Input SP1Field) : Bool × List (Interaction SP1Field) :=
   let program := c.circuit.main (varFromOffset c.Input 0)
   let env := (program.proverEnvironment (.empty _) (.empty _) (toElements input).toList).toEnvironment
   let ops := (program.operations (size c.Input)).toFlat
@@ -46,12 +54,12 @@ private def evalRow (c : Component F) (input : c.Input F) : Bool × List (Intera
     | _ => true
   (localChecks && messages.all byteRange, messages)
 
-private def checkRows (h : WritePacket.Header F) (span : Span F) (rows : List (Step F))
-    (expected : List (WriteProbe.Read F)) (effects : WritePacket.Header F := h)
-    (observed : List (WriteProbe.Read F) := expected) : Bool :=
+def checkRows (h : WritePacket.Header SP1Field) (span : Span SP1Field) (rows : List (Step SP1Field))
+    (expected : List (WriteProbe.Read SP1Field)) (effects : WritePacket.Header SP1Field := h)
+    (observed : List (WriteProbe.Read SP1Field) := expected) : Bool :=
   let evaluated := evalRow spanComponent (span, 1) :: rows.map (fun r => evalRow wordComponent (r, 1))
   let ledger := evaluated.flatMap Prod.snd
-  let checks (name : String) (boundary : List (Interaction F)) :=
+  let checks (name : String) (boundary : List (Interaction SP1Field)) :=
     checkInteractionBalance SP1Prime (boundary ++ ledger.filter fun i => i.channel.name == name)
   evaluated.all Prod.fst &&
     checks (WritePacket.channel (p := SP1Prime)).name [WritePacket.channel.pushedValue h] &&
@@ -60,7 +68,7 @@ private def checkRows (h : WritePacket.Header F) (span : Span F) (rows : List (S
     checks (wordChannel (p := SP1Prime)).name (observed.map wordChannel.pulledValue) &&
     checks (WriteProbe.readChannel (p := SP1Prime)).name (expected.map WriteProbe.readChannel.pushedValue)
 
-private def fixture (clock address length : ℕ) : Span F × List (Step F) × List (WriteProbe.Read F) :=
+def fixture (clock address length : ℕ) : Span SP1Field × List (Step SP1Field) × List (WriteProbe.Read SP1Field) :=
   let h := header clock address length
   let indices := List.range ((address % 8 + length + 7) / 8)
   let rows := indices.map fun i => Step.populate h.clock (address / 8 + i) (natWord (700 + i))
@@ -109,8 +117,8 @@ theorem excludesOverflow :
       (fun (address, length) => !(evalRow spanComponent (Span.populate (header 7 address length), 1)).1) = true := by
   native_decide
 
-private def acrossBlocks : WriteEffects.Group F :=
-  let octets : WriteEffects.Octets F := ⟨Address.ofNat 65536, Address.ofNat 17, #v[90,91,92,93,7,8,9,10]⟩
+def acrossBlocks : WriteEffects.Group SP1Field :=
+  let octets : WriteEffects.Octets SP1Field := ⟨Address.ofNat 65536, Address.ofNat 17, #v[90,91,92,93,7,8,9,10]⟩
   WriteEffects.Group.populate octets 1 (Address.ofNat 0) 4 4 7 ((List.range 11).map (BitVec.ofNat 8))
 
 /-- An unaligned output crosses at byte seven and ends in a three-byte final block.
@@ -126,7 +134,7 @@ theorem groupedCrossing :
 nonempty observed destination funds them, even when the input word crosses the boundary. -/
 theorem groupedBlockCounts :
     let row := acrossBlocks
-    let counts := fun (r : WriteEffects.Group F) (active : F) =>
+    let counts := fun (r : WriteEffects.Group SP1Field) (active : SP1Field) =>
       ((evalRow WriteEffects.groupComponent (r,active)).2.filter
         (fun e => e.channel.name == (WriteEffects.blockChannel (p := SP1Prime)).name)).map (·.mult)
     let ignored := {row with ignored := 1, previous := {row.previous with sink := 0}}

@@ -6,11 +6,18 @@ Install the Lean toolchain named in [lean-toolchain](../lean-toolchain) and Git.
 | Entry point | Inputs beyond Lean packages |
 |---|---|
 | `SP1Lean`, `ToClean`, `SP1ToMathlib`, `SP1LeanTest` | None |
-| `CleanArkLibTest.Counter` in `backends/arklib` | None |
+| `CleanArkLibTest.Counter` and `CleanArkLibTest.Memory` in `backends/arklib` | None |
 | `SP1Core`, `SP1Clean`, `BootTables`, `BootR1CS` | Fingerprinted generated LeanRV64D sources |
+| `bootFixtures` | Generated LeanRV64D sources and the VCVio native libraries |
 | `SP1CleanTest`, `sp1Checks` | The model and checked-in Rust comparison data |
 | Rust, WASM and generator comparisons | The corresponding external toolchains |
 
+In [the standalone package](../backends/arklib/lakefile.toml), build `CleanArkLib`
+and `CleanArkLibTest` to check the adapter and its tests. Lake follows their imports
+into `ToClean` and `SP1ToMathlib`. Request `CleanVerifierSources` explicitly only
+to build both shared libraries in full.
+
+For imports in a Lean file, see [Choosing a Lean import](architecture.md#choosing-a-lean-import).
 The [default index check](../scripts/check_lean_default.py) follows transitive imports.
 After changing dependencies, run `python3 scripts/check_lean_default.py --write` and review
 the changes. Only the highest modules in each independent branch need a direct import.
@@ -24,32 +31,59 @@ Lake resolves the checked-in dependency graph. The example runners require prepa
 checkouts and never download or update them implicitly.
 Prepare the generated Sail sources first; a cold checkout needs the
 [Sail generator prerequisites](agents/sail-model-provenance.md), while a verified cache avoids regeneration.
+Lake does not check freshness after a provenance change. Use `python3 scripts/prepare_sail.py --check`
+to verify an existing tree offline, then rerun preparation if the check fails.
 
 ```sh
 python3 scripts/prepare_sail.py
 lake env git -C .lake/packages/VCVio submodule update --init --depth 1
 lake exe cache get
-python3 scripts/run_bounded.py build SP1Core ToClean SP1ToMathlib SP1CoreTest SP1Clean BootTables BootR1CS SP1CleanTest sp1Checks backendGadgets ensembleExport
+python3 scripts/run_bounded.py build SP1Core ToClean SP1ToMathlib SP1CoreTest SP1Clean BootTables BootR1CS CleanArkLib.CommittedCounter CleanArkLib.CommittedSlots CleanArkLib.Memory SP1CleanTest sp1Checks bootFixtures backendGadgets ensembleExport
 python3 scripts/run_bounded.py run lake lint -- --no-build
 python3 scripts/run_bounded.py run scripts/run_audit.sh
 python3 scripts/run_bounded.py run python3 scripts/check_examples.py --no-build
 python3 scripts/run_bounded.py run python3 scripts/check_native.py --report .lake/native.json
 ```
 
+Building `bootFixtures` compiles the generator. To test changes to the circuits or
+the backend, [regenerate and compare the three boot fixtures](export.md#reproducing-the-boot-fixtures).
+
 Lake links VCVio's native libraries into the executable targets. The submodule command checks out
 the revisions recorded by the pinned VCVio package. On Linux, install Clang for these targets.
 CI and the bounded build put Clang on the build path as `cc` because GCC diagnoses the explicit
 void casts in VCVio's ML-KEM and ML-DSA wrappers. The full build adds the machine
 and alignment proofs and both boot backends. The test tree is the only
-home of native_decide. Warnings and stray info diagnostics fail the build.
+home of `native_decide` and `bv_decide`. Warnings and stray info diagnostics fail the build.
+
+### Retiring lint exceptions
+
+After a full build, run
+`python3 scripts/run_bounded.py run scripts/update_nolints.sh --check`
+when changing lint exemptions. This runs the environment linter on all three
+configured roots and reports stale entries without changing the checkout.
+Omit `--check` to remove those entries, then review the deletions in
+[`scripts/nolints.json`](../scripts/nolints.json). New findings, missing build
+outputs and incomplete runs stop the refresh. The regular lint gate already
+checks new findings, so this extra pass is only useful for maintaining the list.
 
 ## Choose a validation run
 
 On a shared machine, use the [bounded runner](../scripts/run_bounded.py) for one job at a time.
 It locks the common Git directory across worktrees and samples the child process group every
-200 ms. The default stop thresholds are 12 GiB and ten minutes for scratch proofs, 18 GiB and
-five hours for builds, and 18 GiB and thirty minutes for commands. A short spike can escape
-sampling. macOS reports physical footprint, while Linux sums RSS including shared mappings.
+200 ms. A short spike can escape sampling.
+
+| Mode | macOS physical footprint | Linux summed RSS | Timeout |
+|---|---:|---:|---:|
+| Scratch proof | 4 GiB | 12 GiB | 10 minutes |
+| Lake build | 4 GiB | 18 GiB | 5 hours |
+| Other commands, including lint and Rust | 12 GiB | 18 GiB | 30 minutes |
+
+Linux counts shared mappings in each process. The macOS defaults leave space for
+other sessions. Environment lint and paired Rust builds need a larger budget than
+individual Lean targets. Set `--gib` before the mode to override the default up to
+12 GiB for scratch or 18 GiB for build and run. Investigate runaway elaboration
+before increasing a limit. The history records both the chosen limit and sampled peak.
+
 A cold build uses one Lake thread. A second is allowed when the largest process sampled in prior
 builds leaves room for two such workers plus 1 GiB. The package controls Lean child threads.
 Records go to `.lake/bounded/runs.jsonl`. The runner never targets an editor or another session.
@@ -57,7 +91,7 @@ Records go to `.lake/bounded/runs.jsonl`. The runner never targets an editor or 
 ```sh
 python3 scripts/run_bounded.py build ToClean.Air.EnsembleCheck
 python3 scripts/run_bounded.py --expect "Build completed successfully" run \
-  bash -ec 'cd backends/arklib && lake build --wfail CleanArkLibTest.Counter'
+  bash -ec 'cd backends/arklib && lake build --wfail --iofail CleanArkLibTest.Counter CleanArkLibTest.Memory'
 python3 scripts/run_bounded.py --lib ToClean scratch .lake/dev/probe.lean
 python3 scripts/run_bounded.py build sp1Checks
 python3 scripts/run_bounded.py run python3 scripts/check_native.py smoke boot
@@ -83,6 +117,15 @@ regular suites. The full ELF key is an explicit extra check.
 A missing or unexpectedly skipped job fails. The Rust matrix also needs a receipt for every
 configuration and group at this revision. `build-full` certifies only exhaustive runs. The
 weekly run discards project outputs. A release rehearsal also skips native object restores.
+The native timing report includes `StockPreprocessing.full_elf_key` only on a release run.
+Its time includes the entire driver invocation. The ordinary stock suite checks the compact
+example and authenticated openings from the [released guest](examples.md).
+
+The compiled `boundary` suite checks the full mixed and empty payloads, a partition with
+empty shards, stream-block messages, hint peaks and physical spatial openings. Building `SP1CleanTest` alone
+only typechecks these fixtures. Build `sp1Checks` and run
+`python3 scripts/run_bounded.py run python3 scripts/check_native.py boundary` to execute them.
+CI selects the suite for changes in the fixture imports on either revision.
 
 ## Change a circuit or proof
 

@@ -1,9 +1,11 @@
-import ToClean.Circuit.Guarded
+module
+
+public import ToClean.Circuit.Guarded
 import ToClean.Circuit.SubcircuitProjection
-import ToClean.Air.StaticProvider
-import SP1Clean.FormalModel.Contracts.SnapshotMemory
-import SP1Clean.Semantics.Execution.RegisterSnapshotTable
-import SP1Clean.Circuits.Channels.Channels
+public import ToClean.Air.StaticProvider
+public import SP1Clean.FormalModel.Contracts.SnapshotMemory
+public import SP1Clean.Semantics.Execution.RegisterSnapshotTable
+public import SP1Clean.Circuits.Channels.Channels
 import ToClean.Circuit.InteractionRecovery
 import Clean.Utils.Tactics
 
@@ -14,6 +16,10 @@ membership provider, then emits one zero-time Memory record. The private members
 authenticates the incoming value. No activity selector is needed: absent Memory-provider rows
 are represented by an empty table; the separate fixed provider retains all 32 register rows.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.SnapshotRegisterProvider
 
@@ -31,7 +37,7 @@ theorem membership_height_lt_uint64 (snapshot : MemorySnapshot) :
 
 abbrev Inputs := RegisterSnapshotRow
 
-def message {R : Type} [Zero R] (input : Inputs R) : MemoryMsg R :=
+@[expose] def message {R : Type} [Zero R] (input : Inputs R) : MemoryMsg R :=
   ⟨0, 0, input.index, 0, 0, input.value⟩
 
 /-- A fixed-table row has its exact snapshot value at a canonical register location. -/
@@ -56,7 +62,7 @@ theorem snapshotSpec (snapshot : MemorySnapshot) (input : Inputs (ZMod p))
         ZMod.val_zero, zero_mul, add_zero, MemLoc.busAddress,
         BitVec.toNat_ofNat, Nat.mod_eq_of_lt bound]
 
-def main (snapshot : MemorySnapshot) (input : Var Inputs (ZMod p)) :
+@[expose] def main (snapshot : MemorySnapshot) (input : Var Inputs (ZMod p)) :
     Circuit (ZMod p) (Var MemoryMsg (ZMod p)) := do
   snapshot.registerTable.channel.pull ⟨input, 1⟩
   let record := message input
@@ -76,7 +82,7 @@ theorem main_memory_interactions (snapshot : MemorySnapshot) (input : Var Inputs
   simp [main, circuit_norm, StaticTable.channel, MemorySnapshot.registerTable,
     StaticTable.ofRows, memoryChannel]
 
-def circuit (snapshot : MemorySnapshot) : GeneralFormalCircuit (ZMod p) Inputs MemoryMsg where
+@[expose] def circuit (snapshot : MemorySnapshot) : GeneralFormalCircuit (ZMod p) Inputs MemoryMsg where
   name := "sp1.native.memory.snapshot.registers"
   main := main snapshot
   elaborated := elaborated snapshot

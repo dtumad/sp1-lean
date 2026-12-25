@@ -1,6 +1,8 @@
-import SP1Clean.FormalModel.Contracts.WriteGroup
-import SP1Clean.Native.Operations.AddressSum
-import SP1Clean.Proofs.Operations.AddressDiv8
+module
+
+public import SP1Clean.FormalModel.Contracts.WriteGroup
+public import SP1Clean.Native.Operations.AddressSum
+public import SP1Clean.Proofs.Operations.AddressDiv8
 
 /-! # Nonwrapping coordinates for one grouped WRITE word
 
@@ -9,13 +11,17 @@ the selected byte count and is divided into its exact aligned block and initial 
 calculations are locally range-checked and have no shared lookup-channel traffic.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.WriteEffects
 open Circuit
 
 variable {p : Nat} [Fact p.Prime] [Fact (2^17 < p)]
 
 /-- Check the guest predecessor, destination block division and successor positions. -/
-def groupCoordinatesMain (r : Var Group (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def groupCoordinatesMain (r : Var Group (ZMod p)) : Circuit (ZMod p) Unit := do
   r.previous.clock === r.octets.clock
   let out ← AddressDiv8.circuit r.division
   out.quotient === r.firstBlock
@@ -27,7 +33,7 @@ def groupCoordinatesMain (r : Var Group (ZMod p)) : Circuit (ZMod p) Unit := do
 instance groupCoordinatesElaborated : ElaboratedCircuit (ZMod p) Group unit groupCoordinatesMain := by elaborate_circuit
 
 /-- Clock and address relations tying this guest word to its destination interval. -/
-def Group.Coordinates (r : Group (ZMod p)) : Prop :=
+@[expose] def Group.Coordinates (r : Group (ZMod p)) : Prop :=
   r.previous.clock = r.octets.clock ∧ Address.Bounded r.firstBlock ∧
   Address.toNat r.firstBlock = Address.toNat r.previous.position / 8 ∧ r.plan.offset.val = Address.toNat r.previous.position % 8 ∧
   AddressSum.Spec ⟨r.previous.address, #v[1,0,0], Address.offset r.octets.key r.plan.first⟩ ∧
@@ -35,7 +41,7 @@ def Group.Coordinates (r : Group (ZMod p)) : Prop :=
   AddressSum.Spec ⟨r.firstBlock, #v[1,0,0], r.nextBlock⟩
 
 /-- Coordinate relations together with the division witness needed to populate the row. -/
-def Group.HonestCoordinates (r : Group (ZMod p)) : Prop := r.Coordinates ∧ r.division = AddressDiv8.populate (Address.asWord r.previous.position)
+@[expose] def Group.HonestCoordinates (r : Group (ZMod p)) : Prop := r.Coordinates ∧ r.division = AddressDiv8.populate (Address.asWord r.previous.position)
 
 omit [Fact (2^17 < p)] in
 private theorem coordinate_sound (r : Group (ZMod p)) (out : AddressDiv8.Output (ZMod p))
@@ -64,12 +70,12 @@ private theorem div_checks (r : Group (ZMod p)) (honest : r.HonestCoordinates) :
 
 omit [Fact (2^17 < p)] in
 private theorem eval_division (env : Environment (ZMod p)) (r : Var Group (ZMod p)) :
-    ProvableStruct.eval env r.division = (ProvableStruct.eval env r).division := by
+    ProvableStruct.Clean.eval env r.division = (ProvableStruct.Clean.eval env r).division := by
   cases r
   simp only [Group.division,Address.asWord,circuit_norm]
 
 /-- Formal circuit certifying the nonwrapping guest and destination coordinates. -/
-def groupCoordinatesCircuit : GeneralFormalCircuit (ZMod p) Group unit where
+@[expose] def groupCoordinatesCircuit : GeneralFormalCircuit (ZMod p) Group unit where
   main := groupCoordinatesMain
   elaborated := groupCoordinatesElaborated
   computableWitnesses := by computable_witnesses [Group.division,Address.asWord,Address.offset]

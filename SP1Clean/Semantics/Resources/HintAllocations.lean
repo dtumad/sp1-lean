@@ -13,7 +13,7 @@ The initial store may contain historical nodes from an earlier segment.
 
 namespace SP1Clean.Semantics.HintQueue
 
-open Machine Soundness.Target
+open Machine Semantics
 
 /-- Advance the persistent cursor at one pair of adjacent replayed host states. -/
 def advance? (source target : HostState) (cursor : Store × ℕ) :

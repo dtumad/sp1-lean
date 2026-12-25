@@ -1,7 +1,10 @@
-import SP1Clean.Proofs.Chips.HostRamAccessChip.Formal
-import SP1Clean.Soundness.TypedTime
-import SP1Clean.Soundness.TypedInteractions
-import SP1Clean.Soundness.TouchChains
+module
+
+public import SP1Clean.Proofs.Chips.HostRamAccessChip.Formal
+public import SP1Clean.Soundness.TypedTime
+import ToClean.Air.TypedInteractions
+public import SP1Clean.Soundness.TouchChains
+import ToClean.Circuit.SubcircuitProjection
 
 /-! # Host RAM touches before value grounding
 
@@ -12,13 +15,15 @@ transfers them from produced records. These are the facts needed to include host
 mixed grounding; their value truth is a later conclusion of that walk.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.HostRamTouches
 
 open Circuit Air.Flat Channels HostRamAccessChip Semantics TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem byte_children (ops : Operations (ZMod p)) (env : Environment (ZMod p))
@@ -29,7 +34,7 @@ private theorem byte_children (ops : Operations (ZMod p)) (env : Environment (ZM
       child.2.Assumptions env → child.2.Spec env := by
   intro child member channels assumptions
   apply (child.2.soundness env assumptions
-    (constraintsHoldFlat_subcircuit_of_mem env ops child.2 member constraints) ?_).1
+    (Operations.constraintsHoldFlat_subcircuit_of_mem env ops child.2 member constraints) ?_).1
   rw [FlatOperation.guarantees_iff_forall_mem]
   have allowed := (lawful child member).1 env
   rw [FlatOperation.inChannelsOrGuarantees_iff_forall_mem] at allowed
@@ -82,7 +87,7 @@ private theorem local_bounds (input : Var Inputs (ZMod p))
   have checked := addressChecked (by change [byteChannel.toRaw] ⊆ _; exact List.Subset.refl _)
   clear addressChecked
   simp only [circuit_norm, AddressOperation.circuit] at checked
-  have evaluated : ProvableStruct.eval env (FinalRamProvider.addressInput input.pushed) =
+  have evaluated : ProvableStruct.Clean.eval env (FinalRamProvider.addressInput input.pushed) =
       FinalRamProvider.addressInput (eval env input).pushed := by
     rcases input with ⟨access, high, low0, low1, addr0, addr1, addr2, value⟩
     simp only [FinalRamProvider.addressInput, Inputs.pushed, MemoryBoundary.address, circuit_norm]
@@ -92,8 +97,7 @@ private theorem local_bounds (input : Var Inputs (ZMod p))
     rcases input with ⟨access, high, low0, low1, addr0, addr1, addr2, value⟩
     simp only [Inputs.pushed, MemoryBoundary.address, circuit_norm]
   rw [addressEq] at address
-  have zero : Word.isU64 (#v[0, 0, 0, 0] : Word (ZMod p)) := by
-    apply Word.isU64_of_cases <;> norm_num
+  have zero := Word.isU64_zero (p := p)
   have addressSpec := (checked ⟨address, zero, Or.inr rfl⟩).2.2.2 rfl
   refine ⟨FinalRamProvider.canonical _ address _ addressSpec,
     HostRamAccessChip.ram_key _ address _ addressSpec, ?_⟩
@@ -122,7 +126,7 @@ private theorem timestamp_facts (input : Var Inputs (ZMod p)) (offset : ℕ)
   have retained : ⟨offset + 201, Readers.MemoryAccess.circuit.toSubcircuit (offset + 201) input.reader⟩ ∈
       ((HostRamAccessChip.main input).operations offset).subcircuits := by
     simp only [HostRamAccessChip.main, circuit_norm, Operations.subcircuits]
-  have checked := constraintsHold_generalSubcircuit_of_mem env _ Readers.MemoryAccess.circuit
+  have checked := Operations.constraintsHold_generalSubcircuit_of_mem env _ Readers.MemoryAccess.circuit
     input.reader (offset + 201) retained constraints
   have guarantees := channelGuarantees_subcircuit_of_mem byteChannel.toRaw env _ _ retained bytes
   have facts := Readers.MemoryAccess.timestampFacts_of_constraintsAndByteGuarantees input.reader

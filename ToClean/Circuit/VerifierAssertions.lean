@@ -17,6 +17,8 @@ upstream public-assertion interface with the same semantics.
 
 @[expose] public section
 
+open Clean
+
 namespace Verifier
 
 variable {F : Type} [FiniteField F]
@@ -64,8 +66,8 @@ theorem checkZero_values (name : String) (value : Expression F)
     (checkZero name value).circuitOperations.interactionValuesWith (zeroChannel name).toRaw env =
       [(zeroChannel name).pulledValue (Expression.eval env value),
         (zeroChannel name).pushedValue 0] := by
-  simp [checkZero, circuit_norm, _root_.Operations.interactionValuesWith,
-    _root_.Operations.interactionsWith, Channel.pulledValue, Channel.pushedValue,
+  simp [checkZero, circuit_norm, _root_.Clean.Operations.interactionValuesWith,
+    _root_.Clean.Operations.interactionsWith, Channel.pulledValue, Channel.pushedValue,
     AbstractInteraction.eval, ChannelInteraction.toRaw, Channel.pulled,
     Expression.eval, explicit_provable_type]
 
@@ -93,12 +95,12 @@ theorem checkZeros_values (name : String) (values : List (Expression F))
   simp only [VerifierM.circuitOperations, checkZeros_operations, Operations.circuitOperations,
     Operations.interactions, List.map_flatMap]
   induction values with
-  | nil => simp [circuit_norm, _root_.Operations.interactionValuesWith,
-      _root_.Operations.interactionsWith]
+  | nil => simp [circuit_norm, _root_.Clean.Operations.interactionValuesWith,
+      _root_.Clean.Operations.interactionsWith]
   | cons value values ih =>
     simp only [List.flatMap_cons]
-    simp only [_root_.Operations.interactionValuesWith, _root_.Operations.interactionsWith,
-      _root_.Operations.interactions_append, List.filter_append, List.map_append] at ih ⊢
+    simp only [_root_.Clean.Operations.interactionValuesWith, _root_.Clean.Operations.interactionsWith,
+      _root_.Clean.Operations.interactions_append, List.filter_append, List.map_append] at ih ⊢
     rw [ih]
     exact congrArg (· ++ _) (checkZero_values name value env)
 
@@ -110,12 +112,12 @@ theorem checkZeros_other_values (name : String) (values : List (Expression F))
   simp only [VerifierM.circuitOperations, checkZeros_operations, Operations.circuitOperations,
     Operations.interactions, List.map_flatMap]
   induction values with
-  | nil => simp [circuit_norm, _root_.Operations.interactionValuesWith,
-      _root_.Operations.interactionsWith]
+  | nil => simp [circuit_norm, _root_.Clean.Operations.interactionValuesWith,
+      _root_.Clean.Operations.interactionsWith]
   | cons value values ih =>
     simp only [List.flatMap_cons]
-    simp only [_root_.Operations.interactionValuesWith, _root_.Operations.interactionsWith,
-      _root_.Operations.interactions_append, List.filter_append, List.map_append] at ih ⊢
+    simp only [_root_.Clean.Operations.interactionValuesWith, _root_.Clean.Operations.interactionsWith,
+      _root_.Clean.Operations.interactions_append, List.filter_append, List.map_append] at ih ⊢
     rw [ih, List.append_nil]
     simp [checkZero, circuit_norm, ChannelInteraction.toRaw, Channel.pulled,
       different]
@@ -158,8 +160,8 @@ theorem checkZeros_guarantees (name : String) (values : List (Expression F))
   induction values with
   | nil => simp [circuit_norm]
   | cons value values ih =>
-    simp only [List.flatMap_cons, _root_.Operations.FullGuarantees,
-      _root_.Operations.interactions_append, List.forall_mem_append] at ih ⊢
+    simp only [List.flatMap_cons, _root_.Clean.Operations.FullGuarantees,
+      _root_.Clean.Operations.interactions_append, List.forall_mem_append] at ih ⊢
     rw [ih]
     simp [checkZero, circuit_norm, zeroChannel]
 
@@ -171,8 +173,8 @@ theorem checkZeros_requirements (name : String) (values : List (Expression F))
   induction values with
   | nil => simp [circuit_norm]
   | cons value values ih =>
-    simp only [List.flatMap_cons, _root_.Operations.FullRequirements,
-      _root_.Operations.interactions_append, List.forall_mem_append] at ih ⊢
+    simp only [List.flatMap_cons, _root_.Clean.Operations.FullRequirements,
+      _root_.Clean.Operations.interactions_append, List.forall_mem_append] at ih ⊢
     exact ⟨by simp [checkZero, circuit_norm, zeroChannel], ih⟩
 
 /-- A bundled verifier for a public vector whose semantic meaning is that every value is zero. -/
@@ -182,7 +184,7 @@ def zerosProgram (name : String) (n : ℕ) : Program F (fields n) where
   soundness := by
     intro env guarantees
     rw [checkZeros_guarantees] at guarantees
-    simpa only [ProvableType.eval_fields, Vector.toList_map, List.forall_mem_map] using guarantees
+    simpa only [ProvableType.Clean.eval_fields, Vector.toList_map, List.forall_mem_map] using guarantees
 
 /-- Compose bundled verifier programs and retain both semantic specifications. -/
 def Program.andThen {PublicIO : TypeMap} [ProvableType PublicIO]
@@ -192,8 +194,8 @@ def Program.andThen {PublicIO : TypeMap} [ProvableType PublicIO]
   soundness := by
     intro env guarantees
     simp only [operations_bind, Operations.circuitOperations,
-      Operations.interactions, List.map_append, _root_.Operations.FullGuarantees,
-      _root_.Operations.interactions_append, List.forall_mem_append] at guarantees
+      Operations.interactions, List.map_append, _root_.Clean.Operations.FullGuarantees,
+      _root_.Clean.Operations.interactions_append, List.forall_mem_append] at guarantees
     exact ⟨first.soundness env guarantees.1, second.soundness env guarantees.2⟩
 
 /-- Composition retains both programs' full outgoing requirements. -/
@@ -203,7 +205,7 @@ theorem Program.andThen_requirements {PublicIO : TypeMap} [ProvableType PublicIO
       first.circuitOperations.FullRequirements env ∧ second.circuitOperations.FullRequirements env := by
   simp only [andThen, Program.circuitOperations, Program.operations, operations_bind,
     Operations.circuitOperations, Operations.interactions, List.map_append,
-    _root_.Operations.FullRequirements, _root_.Operations.interactions_append, List.forall_mem_append]
+    _root_.Clean.Operations.FullRequirements, _root_.Clean.Operations.interactions_append, List.forall_mem_append]
 
 /-- A channel guarantee for a composition holds for both of its constituent programs. -/
 theorem Program.andThen_channelGuarantees {PublicIO : TypeMap} [ProvableType PublicIO]
@@ -213,7 +215,7 @@ theorem Program.andThen_channelGuarantees {PublicIO : TypeMap} [ProvableType Pub
         second.circuitOperations.ChannelGuarantees channel env := by
   simp only [andThen, Program.circuitOperations, Program.operations, operations_bind,
     Operations.circuitOperations, Operations.interactions, List.map_append,
-    _root_.Operations.ChannelGuarantees, _root_.Operations.interactions_append, List.forall_mem_append]
+    _root_.Clean.Operations.ChannelGuarantees, _root_.Clean.Operations.interactions_append, List.forall_mem_append]
 
 /-- Composition appends each channel's literal evaluated ledger. -/
 theorem Program.andThen_values {PublicIO : TypeMap} [ProvableType PublicIO]
@@ -225,8 +227,8 @@ theorem Program.andThen_values {PublicIO : TypeMap} [ProvableType PublicIO]
     second.main (varFromOffset PublicIO 0)).operations.circuitOperations).interactionValuesWith
       channel env = _
   simp only [operations_bind, Operations.circuitOperations, Operations.interactions,
-    _root_.Operations.interactionValuesWith, _root_.Operations.interactionsWith,
-    _root_.Operations.interactions_append, List.filter_append, List.map_append]
+    _root_.Clean.Operations.interactionValuesWith, _root_.Clean.Operations.interactionsWith,
+    _root_.Clean.Operations.interactions_append, List.filter_append, List.map_append]
 
 /-- Verifier composition covers exactly the channels of its two programs. -/
 theorem Program.mem_andThen_channels {PublicIO : TypeMap} [ProvableType PublicIO]
@@ -256,7 +258,7 @@ theorem zerosProgram_balanced_iff (name : String) (n : ℕ) (env : Environment F
       (zeroChannel name).toRaw env) ↔
         (zerosProgram name n).Spec (eval env (varFromOffset (F := F) (fields n) 0)) env.data := by
   change _ ↔ ∀ value ∈ (eval env (varFromOffset (F := F) (fields n) 0)).toList, value = 0
-  rw [ProvableType.eval_fields, Vector.toList_map, List.forall_mem_map]
+  rw [ProvableType.Clean.eval_fields, Vector.toList_map, List.forall_mem_map]
   exact checkZeros_balanced_iff name (varFromOffset (fields n) 0).toList env
 
 end Verifier

@@ -1,6 +1,8 @@
-import SP1Clean.Soundness.CoreTouches
-import SP1Clean.Soundness.MixedRowTransport
-import SP1Clean.Soundness.WalkTimeline
+module
+
+public import SP1Clean.Soundness.CoreTouches
+public import SP1Clean.Soundness.MixedRowTransport
+public import SP1Clean.Soundness.WalkTimeline
 
 /-! # Shared semantic transport through alignment and refresh rewriting
 
@@ -10,14 +12,13 @@ earlier time may replace the original pulls. These lemmas carry arbitrary trajec
 facts through the structural transformation; they do not assert host execution.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.NativeCore
 
-open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics TimedGrounding
+open SP1Clean.Channels SP1Clean.Semantics TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-
-local instance coreRowTransportField24 : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance coreRowTransportField17 : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 private theorem syscall_readsInWindow (row : SyscallInstrsChip.Inputs (ZMod p))
     (opB : row.op_b = 10) (opC : row.op_c = 11) : ReadsInWindow (syscallRowFacts row) := by
@@ -35,8 +36,8 @@ private theorem syscall_readsInWindow (row : SyscallInstrsChip.Inputs (ZMod p))
     omega
 
 theorem syscall_readsInWindow_of_committed (row : SyscallInstrsChip.Inputs (ZMod p))
-    (program : Target.GuestProgram)
-    (committed : Target.committedInROM program (rowOfMsg (SyscallInstrsChip.programMessage row))) :
+    (program : Semantics.GuestProgram)
+    (committed : Semantics.committedInROM program (rowOfMsg (SyscallInstrsChip.programMessage row))) :
     ReadsInWindow (syscallRowFacts row) := by
   have shape := (committed.ecall_of_opcode rfl).2
   exact syscall_readsInWindow row
@@ -79,11 +80,11 @@ theorem rewritten_core {initialClock : ℕ} {row : RowFacts p} {touches : List (
   · exact fun touch member => ok.slotOfClkBound touch member (prior _ (List.of_mem_zip member).1)
 
 /-- Canonical State messages on a row, independent of its Memory touch representation. -/
-noncomputable def canonicalRow (row : RowFacts p) : RowFacts p :=
+@[expose] noncomputable def canonicalRow (row : RowFacts p) : RowFacts p :=
   stateRespell row (canonState row.statePull) (canonState row.statePush)
 
 /-- Apply each chosen refresh rewrite and normalize the State endpoints, retaining list order. -/
-noncomputable def rewrittenRows (rows : List (RowFacts p)) (touches : List (List (Touch p))) :
+@[expose] noncomputable def rewrittenRows (rows : List (RowFacts p)) (touches : List (List (Touch p))) :
     List (RowFacts p) :=
   (rows.zip touches).map (fun pair => canonicalRow (alignedOf pair.1 pair.2))
 
@@ -149,7 +150,7 @@ variable {facts : ExecutionRow p → RowFacts p} {events : List (ExecutionRow p)
   {initialFrontier physicalFinal : MemLoc → Option (MemoryMsg (ZMod p))}
 
 /-- The complete event footprints determine the timeline through their preserved State edges. -/
-noncomputable def ExecutionCarrier.timeline
+@[expose] noncomputable def ExecutionCarrier.timeline
     (carrier : ExecutionCarrier facts events incoming outgoing initialFrontier physicalFinal) : Timeline :=
   rowTimeline (StateMsg.timeNat incoming) carrier.rows (fun row member => (carrier.rowOK row member).timeGap)
 
@@ -176,7 +177,7 @@ theorem ExecutionCarrier.stateBalance
 /-- Step/frame facts for the complete physical event footprint survive every carrier rewrite. -/
 theorem ExecutionCarrier.engineFacts
     (carrier : ExecutionCarrier facts events incoming outgoing initialFrontier physicalFinal)
-    (program : Target.GuestProgram) (trajectory : Trajectory) (initial : SailState) (timeline : Timeline)
+    (program : Semantics.GuestProgram) (trajectory : Trajectory) (initial : SailState) (timeline : Timeline)
     (steps : ∀ event ∈ events,
       LocalStepFact program trajectory initial timeline (facts event) ∧
       FrameFact program trajectory initial timeline (facts event)) :
@@ -192,7 +193,7 @@ theorem ExecutionCarrier.engineFacts
 actual read times. This does not assert truth at the original prior record's historical timestamp. -/
 theorem ExecutionCarrier.originalCurrency
     (carrier : ExecutionCarrier facts events incoming outgoing initialFrontier physicalFinal)
-    {program : Target.GuestProgram} {trajectory : Trajectory} {initial : SailState}
+    {program : Semantics.GuestProgram} {trajectory : Trajectory} {initial : SailState}
     (grounded : ∀ row ∈ carrier.rows, Grounded program trajectory initial carrier.timeline row) :
     ∀ event ∈ events, LocalStateTruth program trajectory carrier.timeline (facts event).statePull ∧
       ∀ pull ∈ (facts event).memPulls, MemoryMsg.isU64 pull.1 ∧ MemoryMsg.ClkBound pull.1 ∧
@@ -209,7 +210,7 @@ theorem ExecutionCarrier.originalCurrency
 The final value assertion concerns the original physical frontier at the outgoing State time. -/
 theorem ExecutionCarrier.ground
     (carrier : ExecutionCarrier facts events incoming outgoing initialFrontier physicalFinal)
-    (program : Target.GuestProgram) (trajectory : Trajectory) (initial : SailState)
+    (program : Semantics.GuestProgram) (trajectory : Trajectory) (initial : SailState)
     (initialState : LocalStateTruth program trajectory carrier.timeline incoming)
     (initialMemory : LiveOK trajectory initial carrier.timeline (StateMsg.timeNat incoming) initialFrontier)
     (steps : ∀ event ∈ events,

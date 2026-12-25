@@ -1,3 +1,25 @@
+import CleanArkLib.CommittedCounter
+import CleanArkLib.CommittedSlots
+import CleanArkLib.Memory
+import SP1Clean.Export.BootRamIntervals
+import ToClean.Gadgets.TablePadding
+import ToClean.Gadgets.PrefixSelection
+import SP1Clean.Export.BootHintPorts
+import SP1Clean.Export.BootRamPatch
+import SP1Clean.Export.BootRamShape
+import SP1Clean.Export.BootRamPartition
+import SP1Clean.Export.BootRamBytes
+import SP1Clean.Export.BootRamTarget
+import SP1Clean.Export.BootRamSupport
+import SP1Clean.Export.BootRetirement
+import SP1Clean.Export.BootRamCells
+import SP1Clean.Export.ShardMemoryHandoffs
+import SP1Clean.Export.ShardMemoryInitialization
+import SP1Clean.Export.ShardMemoryFreshness
+import SP1Clean.Native.Chips.Keccak.PhysicalRounds
+import SP1Clean.Proofs.Completeness.KeccakCertified
+import SP1Clean.Soundness.KeccakDispatch
+import SP1Clean.Export.BootChangePorts
 import BootTables
 import SP1Clean.Export.ElfBoot
 import SP1Clean.Export.ShardMemoryHistory
@@ -122,8 +144,8 @@ import SP1Clean.Export.CompiledOrdinaryPreset
 
 /-! # Compiled native capstone contract audit
 
-The examples pin the currently conditional target types, independently spelling out the raw
-acceptance and complete-state interpretation. They do not instantiate the missing targets.
+These examples pin the generic interface by spelling out acceptance and the complete-state
+interpretation. The native installation supplies the soundness proof and compiler separately.
 The command writes a dependency manifest to `CAPSTONE_SURFACE_OUT`: declaration types and
 definition bodies are followed, but theorem proof bodies are not. External declarations form
 the boundary supplied by the immutable dependency pins. Structural fingerprints detect drift;
@@ -132,6 +154,8 @@ they are not cryptographic commitments or a substitute for reviewing the definit
 Run through `scripts/check_capstone_contract.py`, which builds the dependency first, checks
 completion and diagnostics, and diffs the manifest. No main-library declaration is introduced.
 -/
+
+open Clean
 
 open SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.FormalModel.Shard
   SP1Clean.Soundness.Shard Air.Flat
@@ -171,10 +195,10 @@ example (sound : SoundnessTarget ensemble limits commitments image source target
       (admissible limits commitments image source target) :=
   ⟨sound, compiler⟩
 
-example (sound : SoundnessTarget ensemble limits commitments image source target)
-    (compiler : CompilerTarget ensemble limits commitments image source target) :
+example (realization : Realizes (sp1Machine p image) ensemble Balance.logUp (boundary source target)
+    (admissible limits commitments image source target)) :
     (∃ heights, ensemble.Statement Balance.logUp (SP1StateBoundary.ofExecution source target commitments) heights) ↔ ∃ events, ReleaseStatementExecution limits p commitments image source target events :=
-  SP1Clean.Soundness.Shard.statement_iff sound compiler
+  SP1Clean.Soundness.Shard.statement_iff realization
 
 end Contract
 
@@ -257,6 +281,11 @@ def roots : Array Name := #[
   ``SP1Clean.HostCallChip.main_host_interactions,
   ``SP1Clean.HostCallChip.main_other_interactions,
   ``SP1Clean.Soundness.HostLocalCore.memoryInterior_eq,
+  ``SP1Clean.Soundness.HostLocalCore.localWitness_interactions,
+  ``Air.Flat.TableExtension.ledger,
+  ``SP1Clean.Soundness.HostLocalCore.coreExtension,
+  ``SP1Clean.Semantics.ExecutionPath.reachableIn,
+  ``SP1Clean.Semantics.executionSystem.exists_path,
   ``SP1Clean.TraceGen.WriteObservations.read?_eq_some_iff,
   ``SP1Clean.TraceGen.WriteObservations.of_admissibleExecution,
   ``SP1Clean.TraceGen.WriteObservations.packets_at,
@@ -729,6 +758,217 @@ def roots : Array Name := #[
   ``SP1Clean.Export.ElfBoot.compile?_isSome_iff,
   ``SP1Clean.Export.ElfBoot.compile?_accepted,
   ``SP1Clean.Export.ElfBoot.language_iff,
+  ``SP1Clean.Semantics.Keccak.permute_eq,
+  ``SP1Clean.Soundness.KeccakDispatch.routes,
+  ``SP1Clean.TraceGen.SparseTape.Supervisor.certified_compile_iff_execution,
+  ``SP1Clean.Native.Keccak.Permute.raw_iff,
+  ``SP1Clean.Export.BootChangePorts.Matches.ledger_iff,
+  ``SP1Clean.Export.BootChangePorts.populated,
+  ``CleanArkLib.Counter.compiled,
+  ``CleanArkLib.Counter.language_iff,
+  ``CleanArkLib.Counter.endpoints,
+  ``CleanArkLib.Counter.falseStatement,
+  ``CleanArkLib.Counter.perfectCompleteness,
+  ``CleanArkLib.Memory.check_iff,
+  ``CleanArkLib.Memory.encoded,
+  ``CleanArkLib.Memory.trace_iff,
+  ``CleanArkLib.CommittedTables.falseStatement,
+  ``CleanArkLib.CommittedTables.perfectCompleteness,
+  ``CleanArkLib.CommittedSlots.valid_iff_system,
+  ``CleanArkLib.CommittedSlots.falseAcceptance_le,
+  ``CleanArkLib.CommittedSlots.perfectCompleteness,
+  ``CleanArkLib.TableSystem.Slots.satisfies_iff_native,
+  ``CleanArkLib.TableSystem.Slots.statement_of_satisfies,
+  ``CleanArkLib.TableSystem.Slots.packed_iff,
+  ``CleanArkLib.TableSystem.Slots.check_iff,
+  ``SP1Clean.Export.BootTables.checkAssignment_iff,
+  ``SP1Clean.Export.BootTables.compileAssignment?_isSome_iff,
+  ``SP1Clean.Export.BootTables.compileAssignment?_accepted,
+  ``SP1Clean.Export.BootTables.slot_check_iff,
+  ``SP1Clean.Export.BootTables.compiled_slots,
+  ``CleanArkLib.TableSystem.Slots.language_iff,
+  ``CleanArkLib.TableSystem.Slots.replace_fixed_iff,
+  ``CleanArkLib.TableSystem.Slots.matches_provider,
+  ``StaticTable.payload_fits_iff,
+  ``StaticTable.wired_opened_iff,
+  ``StaticTable.wired_iff_zero,
+  ``CleanArkLib.TableSystem.Gates.exists_iff,
+  ``SP1Clean.Export.BootTables.controls_iff,
+  ``CleanArkLib.TableSystem.Slots.replace_external_iff,
+  ``SP1Clean.FormalModel.BootClaim.BootRegisters.restore_frame,
+  ``SP1Clean.FormalModel.BootClaim.BootRegisters.pc_restore,
+  ``SP1Clean.FormalModel.BootClaim.TargetOpening.snapshot_realize,
+  ``SP1Clean.Export.BootChangeCheck.accepts_iff,
+  ``SP1Clean.Export.BootChangeCheck.release_bounds,
+  ``SP1Clean.Export.BootChangeCheck.valid_iff_evaluated,
+  ``SP1Clean.Export.BootChangeCheck.populated,
+  ``SP1Clean.Export.BootExecution.cellCount_eq,
+  ``SP1Clean.Export.BootExecution.slot_geometry_eq,
+  ``SP1Clean.Export.BootExecution.compiled_slots_fit,
+  ``SP1Clean.Export.BootExecution.language_iff_slots,
+  ``SP1Clean.Export.BootExecution.OpenedWitness.toSlots_physical,
+  ``SP1Clean.Export.BootTables.slot_satisfies_iff,
+  ``SP1Clean.Export.BootTables.flags_of_constraints,
+  ``SP1Clean.Export.BootTables.Declarations.block_eq,
+  ``SP1Clean.Export.BootTables.Declarations.installed_iff,
+  ``SP1Clean.FinalMemoryChange.read_slots,
+  ``SP1Clean.Export.BootTables.Registers.matches,
+  ``SP1Clean.Export.BootTables.Ram.matches,
+  ``SP1Clean.Export.BootRamTarget.accepts_iff,
+  ``SP1Clean.Export.BootRamCells.wired_iff_zero,
+  ``SP1Clean.Export.BootRamCells.installed_iff,
+  ``SP1Clean.Export.BootRamCells.withBytes_iff,
+  ``SP1Clean.Export.BootRamTotals.exact_counts,
+  ``SP1Clean.Export.BootRamTotals.balance,
+  ``SP1Clean.Export.BootRamCharge.checked_iff,
+  ``SP1Clean.Export.BootHostCheck.valid_iff,
+  ``SP1Clean.Export.BootPayload.checked_iff,
+  ``SP1Clean.Export.BootTotals.delta_iff,
+  ``SP1Clean.Export.BootRamEdges.ledger_iff,
+  ``SP1Clean.Export.BootRamEdges.ports_legal,
+  ``SP1Clean.Export.BootRamEdges.canonical_iff,
+  ``Gadgets.TablePadding.circuit_spec,
+  ``SP1Clean.Export.BootRamEdges.total_patch,
+  ``SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_global_sum_of_retirements,
+  ``SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_global_sum_of_initializers,
+  ``SP1Clean.Export.NativeShard.SpatialReads.Payload.compileGlobalMemory?_messages_of_fresh,
+  ``SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_global_sum_of_fresh,
+  ``SP1Clean.Export.NativeShard.SpatialReads.Payload.compileElfCore?_global_sum_of_no_hintRead,
+  ``SP1Clean.Export.BootTables.physical_header_iff,
+  ``SP1Clean.Export.NativeShard.SpatialReads.Payload.localMemoryRows?_handoff,
+  ``SP1Clean.Export.BootTables.checked_changes_iff,
+  ``SP1Clean.Export.BootTables.WithChanges.accepts,
+  ``SP1Clean.Export.BootTables.Packed.check_iff,
+  ``SP1Clean.Export.BootTables.Packed.compiled,
+  ``SP1Clean.Export.BootTables.Packed.compile?_release_iff,
+  ``SP1Clean.Export.BootTables.Packed.elf_executes_iff,
+  ``SP1Clean.Export.BootTables.Packed.elf_satisfiable_iff,
+  ``SP1Clean.FormalModel.BootClaim.EndpointData.opening_ofSnapshot,
+  ``SP1Clean.FormalModel.BootClaim.EndpointData.snapshot_memory,
+  ``SP1Clean.Export.BootChangeCheck.check_iff,
+  ``SP1Clean.Export.BootChangeZero.iff_valid,
+  ``SP1Clean.Export.BootExecution.EditWitness.memory,
+  ``SP1Clean.Export.BootExecution.EditWitness.check_iff,
+  ``Gadgets.ByteChunks.opened_pack,
+  ``Gadgets.ByteChunks.weights_append_pack,
+  ``Gadgets.ByteChunks.cuts_injective,
+  ``Gadgets.ByteChunks.eval_weights,
+  ``SP1Clean.Export.BootHintSpans.scan_iff,
+  ``SP1Clean.Export.BootHintBalance.marked_iff,
+  ``SP1Clean.Export.BootHintCuts.checked_iff,
+  ``SP1Clean.Export.BootHintCuts.eval_ports,
+  ``SP1Clean.Export.BootHintCuts.ports_legal,
+  ``SP1Clean.Export.BootHintCuts.ports_length,
+  ``SP1Clean.Export.BootHintCells.installed_iff,
+  ``SP1Clean.Export.BootHintSuffix.installed_iff,
+  ``SP1Clean.Export.BootTables.HintNodes.covers,
+  ``SP1Clean.Export.BootExecution.releaseLayout_safe,
+  ``Gadgets.ByteChunks.slots_pack,
+  ``Gadgets.ByteChunks.window_bytes,
+  ``Gadgets.PrefixMask.eval_pickExpr,
+  ``Gadgets.PrefixMask.pick_eq_length,
+  ``Air.Flat.PackedRows.messages_iff,
+  ``Air.Flat.PackedRows.wiredOrder_iff,
+  ``SP1Clean.Export.BootWordOrder.ordered_perm_iff,
+  ``SP1Clean.Export.BootWordKey.compact_inj,
+  ``SP1Clean.Export.BootWordScan.candidates_spec,
+  ``SP1Clean.Export.BootWordCheck.check_iff,
+  ``SP1Clean.Export.BootWordCells.ledger_fits,
+  ``SP1Clean.Export.BootWordCells.installed_iff,
+  ``SP1Clean.Export.BootExecution.releaseSlotBudget_hintWords,
+  ``SP1Clean.Export.BootTables.HintWords.ordered_iff,
+  ``SP1Clean.Export.BootTables.HintWords.covers,
+  ``Air.Flat.ChunkRows.candidates_spec,
+  ``Air.Flat.TableSlots.wired_iff,
+  ``SP1Clean.Export.BootTables.provider_matches,
+  ``SP1Clean.Export.BootSnapshotOrder.schedule_eq,
+  ``SP1Clean.Export.BootSnapshotKey.compact_inj,
+  ``SP1Clean.Export.BootSnapshotBank.ledger_fits,
+  ``SP1Clean.Export.BootSnapshotBank.valid_iff,
+  ``SP1Clean.Export.BootSnapshotCells.installed_iff,
+  ``SP1Clean.Export.BootSnapshotFits.fits_iff,
+  ``SP1Clean.Export.BootExecution.releaseSlotBudget_snapshot,
+  ``SP1Clean.Export.BootTables.Snapshot.covers,
+  ``SP1Clean.Export.BootRamSupport.support_patch,
+  ``SP1Clean.Export.BootRamSupport.payloadCost_ram,
+  ``SP1Clean.Export.BootRetirement.boot_static,
+  ``SP1Clean.Export.BootRetirement.boot_mode,
+  ``SP1Clean.Export.BootRetirement.boot_finalFor,
+  ``SP1Clean.Export.BootRetirement.clock_of_checkRows,
+  ``SP1Clean.Export.BootFrame.advanced_iff,
+  ``SP1Clean.Export.BootFrame.expected_eq,
+  ``SP1Clean.Export.BootQueueSeal.checked_iff,
+  ``SP1Clean.Export.BootQueueSeal.constraints_eq,
+  ``SP1Clean.Export.BootQueueSeal.ports_eq,
+  ``SP1Clean.Export.BootQueueSeal.boundary_eq,
+  ``SP1Clean.Export.BootWriteCursor.eval_cursorExpr,
+  ``SP1Clean.Export.BootWriteTerminal.packed_eq,
+  ``SP1Clean.Export.BootPayload.constraints_eq,
+  ``SP1Clean.Export.BootPayload.ports_eq,
+  ``SP1Clean.Export.BootSailGuard.packed_eq,
+  ``SP1Clean.Export.BootStreamGuard.boundaryOK_eq,
+  ``SP1Clean.Export.BootResourceGuard.checked_iff,
+  ``SP1Clean.Export.BootGuards.checked_iff,
+  ``SP1Clean.Export.BootGuards.values_eq,
+  ``SP1Clean.Export.BootExecution.Registry.table_names,
+  ``SP1Clean.Export.BootExecution.Registry.channels,
+  ``SP1Clean.Export.BootExecution.Retained.table_eq,
+  ``SP1Clean.Export.BootVerifier.constraints_eq,
+  ``SP1Clean.Export.BootVerifier.interactions_eq,
+  ``SP1Clean.Export.BootStreamCells.installed_iff,
+  ``SP1Clean.Export.BootTables.Streams.covers,
+  ``Air.Flat.PackedRows.ledger_iff,
+  ``Air.Flat.PackedRows.eval_ports,
+  ``Air.Flat.PackedRows.ledger_length,
+  ``Air.Flat.PackedRows.installed_iff,
+  ``SP1Clean.Export.BootBlockRows.selected_eq,
+  ``SP1Clean.Export.BootBlockRows.nodup_blocks,
+  ``SP1Clean.Export.BootBlockCells.installed_iff,
+  ``SP1Clean.Export.BootBlockCells.ledger_fits,
+  ``SP1Clean.Export.BootTables.Streams.blocks_match,
+  ``SP1Clean.Export.BootExecution.releaseSlotBudget_blocks,
+  ``SP1Clean.Export.BootExecution.Advice.unpack,
+  ``SP1Clean.Export.BootExecution.Advice.valid_iff,
+  ``SP1Clean.Export.BootExecution.Advice.check_iff,
+  ``SP1Clean.Export.BootExecution.compiled_advice_fits,
+  ``SP1Clean.Export.BootExecution.read_controls,
+  ``SP1Clean.Export.BootExecution.EditWitness.header_eq,
+  ``SP1Clean.Export.BootExecution.compileEdits?_source,
+  ``SP1Clean.Export.BootExecution.compileEdits?_release_iff,
+  ``SP1Clean.Export.BootTables.Packed.satisfies_iff,
+  ``SP1Clean.Export.BootTables.Packed.providers_iff,
+  ``SP1Clean.Export.BootTables.Stable.row,
+  ``SP1Clean.Export.BootTables.Terminals.charged_iff,
+  ``SP1Clean.Export.BootTables.Packed.boundary_of_satisfies,
+  ``SP1Clean.Export.BootTables.Packed.withTerminals_iff,
+  ``SP1Clean.Export.BootTables.Packed.terminals_iff,
+  ``SP1Clean.Export.BootTables.Packed.withTerminals_guards,
+  ``SP1Clean.Export.BootTables.Packed.withTerminals_verifier,
+  ``Operations.lookups_ofFn_nil,
+  ``Gadgets.IsEqual.main_lookups,
+  ``Gadgets.AssocRead.main_lookups,
+  ``Gadgets.TablePadding.equations_iff,
+  ``Gadgets.TablePadding.equations_spec,
+  ``CleanArkLib.TableSystem.Slots.Installation.Aligned.sites,
+  ``CleanArkLib.TableSystem.Slots.Installation.Aligned.count,
+  ``CleanArkLib.TableSystem.Slots.Installation.Aligned.holds_iff,
+  ``SP1Clean.Export.BootVerifier.filter_changes,
+  ``SP1Clean.Export.BootTables.RegisterGates.circuit_local,
+  ``SP1Clean.Export.BootTables.EditGates.valid_iff,
+  ``SP1Clean.Export.BootTables.RamGates.valid_iff,
+  ``SP1Clean.Export.BootTables.Declarations.declared_iff,
+  ``SP1Clean.Export.BootTables.RowInstallation.aligned,
+  ``SP1Clean.Export.BootTables.Parameters.eval_expressions,
+  ``SP1Clean.Export.BootTables.Parameters.bind_eq,
+  ``SP1Clean.Export.BootTables.Public.holds_iff,
+  ``SP1Clean.Export.BootTables.Public.satisfies_iff,
+  ``SP1Clean.Export.BootTables.Public.check_iff,
+  ``SP1Clean.Export.BootTables.Public.checkAssignment_iff,
+  ``SP1Clean.Export.BootTables.Public.release_iff,
+  ``SP1Clean.Export.BootTables.Public.compiled,
+  ``SP1Clean.Export.BootTables.Public.elf_executes_iff,
+  ``SP1Clean.Export.BootTables.Public.elf_satisfiable_iff,
+  ``CleanArkLib.TableSystem.Slots.eval_externalLedger,
   ``CleanArkLib.TableSystem.satisfies_iff_native,
   ``CleanArkLib.TableSystem.compiled_satisfies,
   ``CleanArkLib.TableSystem.language_iff,
@@ -738,6 +978,7 @@ def roots : Array Name := #[
   ``SP1Clean.Export.BootTables.elf_satisfiable_iff,
   ``SP1Clean.Export.BootTables.elf_executes_iff,
   ``SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfBootCore_sound,
+  ``SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfBootCore_authenticatedLedger,
   ``SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfPublicCore_sound,
   ``SP1Clean.Export.NativeShard.SpatialReads.Payload.elfMachineKey?_eq_some_iff,
   ``SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfMachineCore_sound,
@@ -870,8 +1111,8 @@ def moduleOf (env : Environment) (name : Name) : Name :=
 
 /-- Traverse repository definitions; pinned upstream declarations remain explicit boundary nodes. -/
 def localModule (name : Name) : Bool :=
-  ["SP1Clean", "SP1CleanTest", "ToClean", "SP1ToMathlib", "BootTables", "CleanArkLib"].any
-    (fun rootName => name.toString == rootName || name.toString.startsWith (rootName ++ "."))
+  [`SP1Clean, `SP1CleanTest, `ToClean, `SP1ToMathlib, `BootTables, `BootR1CS, `CleanArkLib].any
+    (·.isPrefixOf name)
 
 /-- Theorem bodies are kernel-checked implementation, rather than definition dependencies. -/
 def body? : ConstantInfo → Option Expr
@@ -879,7 +1120,8 @@ def body? : ConstantInfo → Option Expr
   | info => info.value? (allowOpaque := true)
 
 /-- Iterative traversal retains types, constructors, instances and definition bodies. -/
-def manifest (env : Environment) : Except String Json := do
+def manifest : CoreM Json := do
+  let env ← Lean.getEnv
   let mut pending := roots.toList
   let mut seen : NameSet := {}
   let mut entries : Array (String × Json) := #[]
@@ -888,7 +1130,7 @@ def manifest (env : Environment) : Except String Json := do
     pending := pending.tail!
     if seen.contains name then continue
     seen := seen.insert name
-    let some info := env.find? name | throw s!"missing declaration: {name}"
+    let some info := env.find? name | throwError "missing declaration: {name}"
     let owner := moduleOf env name
     let repository := localModule owner
     let body := body? info
@@ -897,6 +1139,10 @@ def manifest (env : Environment) : Except String Json := do
       ("local", toJson repository), ("typeFingerprint", toJson (toString (hash info.type))),
       ("bodyFingerprint", toJson (body.map (fun value => toString (hash value))))])
     if repository then
+      -- A partial function has an opaque logical value. Let Lean distinguish it from
+      -- ordinary recursion, whose compiler also generates a partial implementation.
+      if info.isPartial || !(← Compiler.LCNF.declIsNotUnsafe name) then
+        throwError s!"unsafe or partial declaration in capstone closure: {name} ({owner})"
       pending := info.type.getUsedConstants.toList ++ pending
       if let some value := body then
         pending := value.getUsedConstants.toList ++ pending
@@ -909,11 +1155,9 @@ def manifest (env : Environment) : Except String Json := do
     ("declarations", Json.arr (sortedEntries.map Prod.snd))]
 
 run_cmd do
-  let env ← Lean.getEnv
   let some destination ← IO.getEnv "CAPSTONE_SURFACE_OUT"
     | throwError "CAPSTONE_SURFACE_OUT is required; use scripts/check_capstone_contract.py"
-  match manifest env with
-  | .error message => throwError message
-  | .ok result => IO.FS.writeFile destination (result.pretty ++ "\n")
+  let result ← Lean.Elab.Command.liftCoreM manifest
+  IO.FS.writeFile destination (result.pretty ++ "\n")
 
 end CapstoneContractAudit

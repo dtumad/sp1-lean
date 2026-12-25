@@ -1,5 +1,7 @@
-import SP1Clean.Native.Operations.HintQueueBoundary
-import Clean.Gadgets.Bits
+module
+
+public import SP1Clean.Native.Operations.HintQueueBoundary
+public import Clean.Gadgets.Bits
 import ToClean.Circuit.InteractionRecovery
 import ToClean.Air.LookupFree
 import ToClean.Air.ChannelClosure
@@ -10,6 +12,10 @@ One verifier-fixed row receives both target pointers at a privately supplied tim
 It re-emits them at the clock of the public endpoint. Its fixed height and ticket make
 the transfer occur once, even if the private cursor is identical to the public cursor.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.HostHintQueueTerminal
 
@@ -32,30 +38,27 @@ deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
 
 /-- Physical component name and key of the two-column private input. -/
-def tableName := "sp1.native.hint_queue.terminal"
+@[expose] def tableName := "sp1.native.hint_queue.terminal"
 
 /-- Substituting the private clock preserves both authenticated pointer vectors. -/
-def cursor {F : Type} (target : State F) (high low : F) : State F :=
+@[expose] def cursor {F : Type} (target : State F) (high low : F) : State F :=
   { target with clk_high := high, clk_low := low }
 
 /-- The terminal transfers one cursor at a 48-bit clock. -/
-def Valid (input : Inputs (ZMod p)) : Prop :=
+@[expose] def Valid (input : Inputs (ZMod p)) : Prop :=
   input.ticket = 1 ∧ input.count = input.ticket ∧ input.high.val < 2 ^ 24 ∧ input.low.val < 2 ^ 24
 
-omit [Fact p.Prime] in
-private theorem limbBound : 2 ^ 24 < p := by have := Fact.out (p := 2 ^ 25 < p); omega
-
 /-- Check the ticket and clock limbs and transfer the cursor between its two timestamps. -/
-def main (target : State (ZMod p)) (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (target : State (ZMod p)) (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertZero (input.ticket - 1)
   assertZero (input.count - input.ticket)
-  assertion (Gadgets.ToBits.rangeCheck 24 limbBound) input.high
-  assertion (Gadgets.ToBits.rangeCheck 24 limbBound) input.low
+  assertion (Gadgets.ToBits.rangeCheck 24 Fact.out) input.high
+  assertion (Gadgets.ToBits.rangeCheck 24 Fact.out) input.low
   stateChannel.pull (cursor (const target) input.high input.low)
   stateChannel.pushIf input.count (const target)
 
 /-- Checked one-row transfer of the authenticated outgoing hint pointers. -/
-def circuit (target : State (ZMod p)) : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def circuit (target : State (ZMod p)) : GeneralFormalCircuit (ZMod p) Inputs unit where
   name := tableName
   main := main target
   Spec input _ _ := Valid input
@@ -70,7 +73,7 @@ def circuit (target : State (ZMod p)) : GeneralFormalCircuit (ZMod p) Inputs uni
 
 /-- The one preallocated row is built immediately. Its private hint supplies two clock limbs.
 Clean increments the outgoing multiplicity when the verifier demands the public endpoint. -/
-def component (target : State (ZMod p)) : Component (ZMod p) where
+@[expose] def component (target : State (ZMod p)) : Component (ZMod p) where
   circuit := circuit target
   generation := .preallocated {
     channel := stateChannel
@@ -103,9 +106,9 @@ theorem values (target : State (ZMod p)) (input : Var Inputs (ZMod p)) (offset :
       [stateChannel.pulledValue (cursor target (eval env input).high (eval env input).low),
        stateChannel.pushedIfValue (eval env input).count target] := by
   simp only [Operations.interactionValuesWith, interactions, List.map_cons, List.map_nil, Channel.eval_pulled,
-    Channel.eval_pushedIf, ProvableType.eval_const]
-  have eq : ProvableStruct.eval env (const target) = target := by
-    rw [← ProvableStruct.eval_eq_eval, ProvableType.eval_const]
+    Channel.eval_pushedIf, ProvableType.Clean.eval_const]
+  have eq : ProvableStruct.Clean.eval env (const target) = target := by
+    rw [← ProvableStruct.Clean.eval_eq_eval, ProvableType.Clean.eval_const]
   simp only [cursor, circuit_norm, eq]
 
 omit [Fact (2 ^ 25 < p)] in

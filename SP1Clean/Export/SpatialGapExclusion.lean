@@ -1,6 +1,10 @@
-import SP1Clean.Export.SpatialGapSources
-import SP1Clean.Export.SpatialReplayInputs
+module
+
+public import SP1Clean.Export.SpatialGapSources
+public import SP1Clean.Export.SpatialReplayInputs
 import SP1Clean.Export.WriteQuietReplay
+import SP1Clean.Soundness.OrderedMemoryGapErasure
+import SP1Clean.Soundness.OrderedMemoryGaps
 
 /-! # Quiet gaps in the source frontier of the recovered CPU execution
 
@@ -9,16 +13,19 @@ cells. Its strict ordered walk therefore excludes every source record from a
 matched quiet opening.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness WriteProbe SnapshotMemoryEnsemble
-private abbrev F := ZMod SP1Prime
 private abbrev ids := OrderedGaps.sourceIds
 
-private theorem active_edge_transport (s : MemorySnapshot) (wide narrow : List (Table F))
+private theorem active_edge_transport (s : MemorySnapshot) (wide narrow : List (Table SP1Field))
     (nsize : 3 ≤ narrow.length)
     (arrays : ∀ i : Fin 3, (narrow.map Table.table)[i.val]? =
       ((wide.map Table.table)[i.val]?).map (List.map (fun row => row.extract 0 (viewFor (p := SP1Prime) s ids[i.val]).component.width)))
-    (selected : TableId × Environment F)
+    (selected : TableId × Environment SP1Field)
     (present : selected ∈ TransitionView.readIndexedActiveRows ids (viewFor s) (wide.take 3)) :
     ∃ target ∈ TransitionView.readIndexedActiveRows ids (viewFor s) (narrow.take 3),
       (viewFor s target.1).edge target.2 = (viewFor s selected.1).edge selected.2 := by
@@ -77,12 +84,12 @@ private theorem core_source_arrays (w : EnsembleWitness (withCumulativeResources
 /-- Both rank endpoints of a physical opening occur together on one active row of
 the recovered CPU's actual incoming-register, RAM and terminal inventory. -/
 theorem opening_matches_core (w : EnsembleWitness (withCumulativeResources ctx)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (balance : w.Balanced .logUp) (row : Array F)
+    (fit : w.InteractionsFit .logUp) (balance : w.Balanced .logUp) (row : Array SP1Field)
     (found : row ∈ ((openingSlot ctx).table w).table) (active : (openingInput row).2 = 1) :
     let original := LocalCore.sourceWitness (cpuCore (projectObserver (declarationsOf (projectNative ctx w))))
     let r := (openingInput row).1.1
     let rows := (SnapshotMemoryEnsemble.inventory (p := SP1Prime) ctx.source.sail.memorySnapshot).indexedRows original
-    ∃ target : TableId × Environment F, target ∈ rows ∧
+    ∃ target : TableId × Environment SP1Field, target ∈ rows ∧
       (viewFor ctx.source.sail.memorySnapshot target.1).edge target.2 = (r.previous,r.current) := by
   intro original r rows
   let s := ctx.source.sail.memorySnapshot
@@ -118,7 +125,7 @@ private theorem source_order (w : EnsembleWitness (withCumulativeResources ctx))
 /-- No touched source location in the authenticated CPU frontier lies strictly inside
 the rank pair opened by an active physical row. -/
 theorem opening_excludes_record (w : EnsembleWitness (withCumulativeResources ctx)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (balance : w.Balanced .logUp) (row : Array F)
+    (fit : w.InteractionsFit .logUp) (balance : w.Balanced .logUp) (row : Array SP1Field)
     (found : row ∈ ((openingSlot ctx).table w).table) (active : (openingInput row).2 = 1) :
     let obs := projectObserver (declarationsOf (projectNative ctx w))
     let r := (openingInput row).1.1
@@ -128,7 +135,7 @@ theorem opening_excludes_record (w : EnsembleWitness (withCumulativeResources ct
   intro obs r record used
   let old := supervisor (observed obs)
   have replay := replay_inputs ctx w checked fit balance
-  have membership (ch : RawChannel F) (present : ch ∈ SnapshotMemoryEnsemble.membershipChannels ctx.source.sail.memorySnapshot) :
+  have membership (ch : RawChannel SP1Field) (present : ch ∈ SnapshotMemoryEnsemble.membershipChannels ctx.source.sail.memorySnapshot) :
       (cpuCore obs).BalancedChannel ch := by
     change BalancedInteractions ((cpuCore obs).interactionsWith ch)
     rw [show (cpuCore obs).interactionsWith ch = old.interactionsWith ch from
@@ -147,7 +154,7 @@ theorem opening_excludes_record (w : EnsembleWitness (withCumulativeResources ct
 /-- The version published by an active quiet opening serves its reads from the same
 realized memory history as the chronological CPU and host words. -/
 theorem opening_serves_replay (w : EnsembleWitness (withCumulativeResources ctx)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (balance : w.Balanced .logUp) (row : Array F)
+    (fit : w.InteractionsFit .logUp) (balance : w.Balanced .logUp) (row : Array SP1Field)
     (found : row ∈ ((openingSlot ctx).table w).table) (active : (openingInput row).2 = 1)
     {paths : MemoryPaths} (replay : RealizedMemoryReplay (projectObserver (declarationsOf (projectNative ctx w))) paths) :
     (openingInput row).1.1.version.Serves (paths.Reads ctx.source) := by
@@ -157,7 +164,7 @@ theorem opening_serves_replay (w : EnsembleWitness (withCumulativeResources ctx)
 
 /-- Raw acceptance supplies one physical witness and one realized Memory history that
 serves every nonzero version publication from the quiet-opening table on that witness. -/
-theorem quiet_reads_of_statement {header : SP1PublicIO F} {heights : List ℕ}
+theorem quiet_reads_of_statement {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (accepted : (withCumulativeResources ctx).Statement .logUp header heights) :
     ∃ (w : EnsembleWitness (withCumulativeResources ctx)) (paths : MemoryPaths),
       w.publicInput = header ∧ w.heights = heights ∧ w.Constraints ∧

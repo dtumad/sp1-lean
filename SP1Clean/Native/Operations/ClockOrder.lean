@@ -1,6 +1,8 @@
-import SP1Clean.FormalModel.Contracts.ClockOrder
-import Clean.Gadgets.IsZeroField
-import Clean.Gadgets.Bits
+module
+
+public import SP1Clean.FormalModel.Contracts.ClockOrder
+public import Clean.Gadgets.IsZeroField
+public import Clean.Gadgets.Bits
 
 /-! # A bounded native clock comparison
 
@@ -8,6 +10,10 @@ The circuit checks both clock limbs and compares the low limbs exactly when the 
 agree. Otherwise it compares the high limbs. The bounded subtraction cannot wrap in the field.
 All selectors and bit witnesses are computed by the composed Clean gadgets.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.ClockOrder
 
@@ -41,7 +47,7 @@ private theorem subtraction_bound (current previous : ZMod p)
   rw [gap, ZMod.val_natCast_of_lt (by omega)]
   exact gapBound
 
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertion (Gadgets.ToBits.rangeCheck 24 (by have := Fact.out (p := 2 ^ 25 < p); omega)) input.previousHigh
   assertion (Gadgets.ToBits.rangeCheck 24 (by have := Fact.out (p := 2 ^ 25 < p); omega)) input.previousLow
   assertion (Gadgets.ToBits.rangeCheck 24 (by have := Fact.out (p := 2 ^ 25 < p); omega)) input.currentHigh
@@ -89,7 +95,7 @@ theorem completeness : GeneralFormalCircuit.Completeness (Output := unit) (ZMod 
     apply subtraction_bound _ _ currentHigh
     omega
 
-def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
   main
   elaborated
   Spec input _ _ := Spec input

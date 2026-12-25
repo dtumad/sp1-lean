@@ -1,12 +1,20 @@
-import SP1Clean.Native.Witgen.StateDemand
-import Clean.Air.FlatComponent
-import ToClean.Circuit.SubcircuitProjection
-import SP1Clean.Native.Chips.AddiChip.Defs
-import SP1Clean.FormalModel.Contracts.ChipAssumptions
-import SP1Clean.Math.EvalVec
-import Clean.Air.Circuit
+module
 
-/-! # `SP1Clean.AddiChip` — contract: `Assumptions` / soundness / completeness / `circuit` -/
+public import SP1Clean.Native.Witgen.StateDemand
+public import Clean.Air.FlatComponent
+import ToClean.Circuit.SubcircuitProjection
+public import SP1Clean.Native.Chips.AddiChip.Defs
+import SP1Clean.Math.EvalVec
+public import Clean.Air.Circuit
+import SP1Clean.Native.Readers.RTypeReader
+import ToClean.Circuit.ComputableWitnesses
+import ToClean.Circuit.InteractionRecovery
+
+/-! # Addi soundness, completeness and bundled circuit -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.AddiChip
 
@@ -16,7 +24,7 @@ open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- `Assumptions` / `ProverAssumptions` are on the audit surface in
-`FormalModel/Contracts/ChipAssumptions.lean` (same `SP1Clean.AddiChip` namespace). -/
+`Semantics/Specs/Chips/Addi.lean` (same `SP1Clean.AddiChip` namespace). -/
 
 theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spec := by
   circuit_proof_start [Spec]
@@ -77,7 +85,7 @@ theorem completeness :
 /-- Addi's exact Memory-channel interaction list (I-type: no op_c register read — the second operand
 is the immediate).  Keeping this list beside `circuit` makes Clean's exposure interface the single
 structural source consumed by semantic grounding. -/
-def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (memoryChannel (p := p))) :=
   [ memoryChannel.pulledIf input.is_real
       ⟨input.state.clk_high, input.adapter.op_a_memory.access_timestamp.prev_low,
@@ -86,10 +94,10 @@ def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
       ⟨input.state.clk_high, input.adapter.op_b_memory.access_timestamp.prev_low,
        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 3,
+      ⟨input.state.clk_high, input.state.clkLow + 3,
        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+      ⟨input.state.clk_high, input.state.clkLow + 4,
        input.adapter.op_a, 0, 0, Vector.mapRange 4 fun i => var { index := offset + i }⟩ ]
 
 omit [Fact (2 ^ 17 < p)] in
@@ -104,7 +112,7 @@ theorem opBPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (off
 /-- The `Addi` chip row as a `GeneralFormalCircuit`: single-variant `is_real`-gated RV64 `add`
 semantic contract over a register source + immediate, composing the witnessed `AddOperation` gadget;
 output is the native `Columns` row. Soundness/completeness are fully proven. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
   { computableWitnesses := by computable_witnesses [Inputs.op_b_val, Inputs.op_c_val],
     name := "sp1.native.addi", main, elaborated,
     Assumptions := Assumptions, Spec := Spec,
@@ -112,17 +120,9 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
     soundness := soundness, completeness := completeness,
     channelsWithRequirements :=
       [stateChannel.toRaw, memoryChannel.toRaw],
-    -- W11 (A2): expose the State-bus `[pulledIf is_real cur, pushedIf is_real next]` pair (pc+4, clk+8)
-    -- as chip-owned interactions (the Clean `VmTables` re-base that motivated the shape was investigated
-    -- and deferred — roadmap W11); descends to the composed `CPUState` subcircuit's lone pull+push.
     exposedChannels := fun input offset =>
       expose stateChannel
-        [ stateChannel.pulledIf input.is_real
-            ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536,
-             input.state.pc[0], input.state.pc[1], input.state.pc[2]⟩,
-          stateChannel.pushedIf input.is_real
-            ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 8,
-             input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]⟩ ] ++
+        (Readers.CPUState.stateInteractions (Readers.CPUState.sequential input.state input.is_real)) ++
       expose memoryChannel (exposedMemoryInteractions input offset) ++
       -- The Program-bus instruction fetch (descended from the composed `ITypeReader`, gate
       -- `is_trusted = is_real`, opcode `ADDI = 1`), consumed by `Soundness/TypedProgram.lean`.
@@ -214,8 +214,16 @@ theorem lookups_empty :
     AddOperation.circuit, AddOperation.main, Gadgets.Equality.main, circuit_norm]
 
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
-  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state)
+@[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
+  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Clean.FExpr (ZMod p)) => input.state)
     (fun input => input.is_real)
+
+/-- The Addi chip as a flat-AIR component: one circuit, checked independently on each row.
+
+A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
 
 end SP1Clean.AddiChip

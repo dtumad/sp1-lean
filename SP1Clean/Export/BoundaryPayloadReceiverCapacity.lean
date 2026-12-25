@@ -1,11 +1,14 @@
-import SP1Clean.Export.BoundaryPayloadHostCapacity
-import SP1Clean.Export.BoundaryPayloadCompiler
+module
+
+public import SP1Clean.Export.BoundaryPayloadHostCapacity
+public import SP1Clean.Export.BoundaryPayloadCompiler
 
 /-! # Native receiver heights from the genuine occurrence inventory -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
-open Circuit Air.Flat WitnessGeneration Semantics Machine TraceGen FormalModel.Shard BoundaryPayload
-private abbrev F := ZMod SP1Prime
+open Clean.Air.Flat WitnessGeneration Semantics Machine TraceGen FormalModel.Shard BoundaryPayload
 
 /-- Grouping preserves each receipt exactly once when laying out the physical prefix table. -/
 theorem parts_length (gs : List RetirementGroup) :

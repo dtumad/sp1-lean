@@ -1,6 +1,12 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
 
 /-! # StoreDouble instruction grounding -/
+
+public section
+
+open Clean
 
 open LeanRV64D
 
@@ -8,7 +14,7 @@ namespace SP1Clean.Soundness
 
 open Sail LeanRV64D LeanRV64D.Functions
 open Air.Flat Circuit
-open SP1Clean.Soundness.Target
+open SP1Clean.Semantics
 open SP1Clean.Soundness.TimedGrounding
 open SP1Clean.Semantics
 open SP1Clean.Channels (StateMsg MemoryMsg memoryChannel byteChannel)
@@ -20,28 +26,16 @@ section
 variable [Fact (2 ^ 25 < p)]
 
 /-- The StoreDouble descriptor in the supported Core registry. -/
-def storeDoubleChipDescriptor : SupportedChip p :=
+@[expose] def storeDoubleChipDescriptor : SupportedChip p :=
   ⟨.storeDouble, StoreDoubleChip.kind, StoreDoubleChip.circuit, StoreDoubleChip.generation, rfl⟩
 
 omit [Fact (2 ^ 25 < p)] in
-theorem storeDoubleChipDescriptor_table :
+private theorem storeDoubleChipDescriptor_table :
     (storeDoubleChipDescriptor (p := p)).table =
-      ({ circuit := StoreDoubleChip.circuit (p := p), Assumptions := (StoreDoubleChip.circuit (p := p)).Assumptions, generation := StoreDoubleChip.generation } : Component (ZMod p)) := rfl
+      (StoreDoubleChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
-theorem storeDoubleChipDescriptor_view (input : StoreDoubleChip.Inputs (ZMod p))
-    (output : StoreDoubleChip.Columns (ZMod p)) :
-    (storeDoubleChipDescriptor (p := p)).kind.view input output =
-      StoreDoubleChip.rowView input output := rfl
-
-omit [Fact (2 ^ 25 < p)] in
-theorem storeDoubleChipDescriptor_ramAccess (input : StoreDoubleChip.Inputs (ZMod p))
-    (output : StoreDoubleChip.Columns (ZMod p)) :
-    (storeDoubleChipDescriptor (p := p)).kind.ramAccess input output =
-      some (StoreDoubleChip.ramAccessView input output) := rfl
-
-omit [Fact (2 ^ 25 < p)] in
-theorem storeDoubleChipDescriptor_rdGuard :
+private theorem storeDoubleChipDescriptor_rdGuard :
     (storeDoubleChipDescriptor (p := p)).rdGuard = .any := rfl
 
 omit [Fact (2 ^ 25 < p)] in
@@ -53,7 +47,7 @@ theorem storeDoubleChipDescriptor_assumptions_iff
   chipAssumptionsIff storeDouble
 
 omit [Fact (2 ^ 25 < p)] in
-theorem storeDoubleAssumptions_env
+private theorem storeDoubleAssumptions_env
     (env : Environment (ZMod p)) (data : ProverData (ZMod p))
     (base : Word.isU64
       ((circuitRowViewOf StoreDoubleChip.circuit StoreDoubleChip.generation
@@ -70,7 +64,7 @@ theorem storeDoubleAssumptions_env
   · simpa only [StoreDoubleChip.Inputs.op_c_imm, StoreDoubleChip.rowView,
       Circuits.Types.ITypeReader.toAdapterView] using immediate
 
-theorem storeDoubleSpec_of_decoded
+private theorem storeDoubleSpec_of_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (h : ((storeDoubleChipDescriptor (p := p)).decodeRow data physical).chipSpec data) :
     StoreDoubleChip.Spec
@@ -83,7 +77,7 @@ theorem storeDoubleSpec_of_decoded
   exact chipSpec_of_literalDescriptor StoreDoubleChip.kind StoreDoubleChip.circuit StoreDoubleChip.generation
     rfl .storeDouble data physical h
 
-theorem storeDoubleAdvanceReady_of_decoded
+private theorem storeDoubleAdvanceReady_of_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (program : GuestProgram) (state : SailState)
     (h : StoreDoubleChip.AdvanceReady
@@ -129,14 +123,14 @@ theorem storeDoubleChip_storeFacts
       write.addrNat = (ramCellOfAccess access).baseAddr.toNat + addressOffset addressInput := by
     have raw := rawAddress_eq_ramCellBase_add_offset
       addressInput cols.address_operation access addressEq (_spec.1.2.2.2 realInput)
-    simpa only [write, Trace.MemWrite.addrNat, address48Nat] using raw
+    exact raw
   have offsetZero : addressOffset addressInput = 0 := by
     simp [addressOffset, addressInput]
   have addressZero : write.addrNat = (ramCellOfAccess access).baseAddr.toNat + 0 := by
     simpa only [offsetZero] using address
   refine ⟨write, rfl, Trace.MemWrite.inCell_of_address_width addressZero rfl (by norm_num), ?_⟩
   apply ramCellUpdate_of_patchedCell addressZero rfl
-  rw [patchedCellBytes_zero_eight, cellBytesToWord_wordBytes]
+  rw [patchedCellBytes_zero_eight, Word.bytesValue_toBytes]
   rfl
 
 omit [Fact (2 ^ 25 < p)] in
@@ -184,7 +178,6 @@ theorem StoreDoubleChip.ramAddressContract :
     simp only [input, offset, addressInput, StoreDoubleChip.circuit,
       StoreDoubleChip.ramAccessView, AddressOperation.alignedValue,
       AddressOperation.circuit, circuit_norm]
-    simp only [FormalCircuitBase.output, circuit_norm]
   · intro env
     simp only [input, addressInput, circuit_norm]
 
@@ -205,7 +198,7 @@ theorem StoreDoubleChip.immutableItypeTimestampContract :
       simp only [input, readerInput, StoreDoubleChip.rowView,
         Circuits.Types.ITypeReader.toAdapterView, circuit_norm]
 
-theorem storeDoubleChip_viewOf_decoded
+private theorem storeDoubleChip_viewOf_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     (DecodedInstructionRow.toChipRow
       ⟨storeDoubleChipDescriptor (p := p), physical⟩ data).view =
@@ -213,17 +206,16 @@ theorem storeDoubleChip_viewOf_decoded
         (Environment.fromArray physical data) := by
   chipViewOfDecoded storeDouble
 
-theorem storeDoubleChip_ramAccessOf_decoded
+private theorem storeDoubleChip_ramAccessOf_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     decodedRamAccess ⟨storeDoubleChipDescriptor (p := p), physical⟩ data =
       circuitRamAccessOf StoreDoubleChip.circuit StoreDoubleChip.generation StoreDoubleChip.ramAccessView
         (Environment.fromArray physical data) := by
   chipRamAccessOfDecoded storeDouble
 
-theorem storeDoubleChip_viewClockBounds_env
+private theorem storeDoubleChip_viewClockBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
-    (guarantees : ({ circuit := StoreDoubleChip.circuit (p := p), Assumptions := (StoreDoubleChip.circuit (p := p)).Assumptions, generation := StoreDoubleChip.generation } :
-      Component (ZMod p)).operations.ChannelGuarantees byteChannel.toRaw
+    (guarantees : (StoreDoubleChip.component (p := p)).operations.ChannelGuarantees byteChannel.toRaw
         (Environment.fromArray physical data))
     (real : (circuitRowViewOf StoreDoubleChip.circuit StoreDoubleChip.generation StoreDoubleChip.rowView
       (Environment.fromArray physical data)).is_real = 1) :
@@ -231,13 +223,11 @@ theorem storeDoubleChip_viewClockBounds_env
       (Environment.fromArray physical data)) := by
   chipViewClockBoundsEnv storeDouble
 
-theorem storeDoubleChip_timestampBounds_env
+private theorem storeDoubleChip_timestampBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
-    (constraints : ({ circuit := StoreDoubleChip.circuit (p := p), Assumptions := (StoreDoubleChip.circuit (p := p)).Assumptions, generation := StoreDoubleChip.generation } :
-      Component (ZMod p)).operations.ConstraintsHold
+    (constraints : (StoreDoubleChip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
-    (guarantees : ({ circuit := StoreDoubleChip.circuit (p := p), Assumptions := (StoreDoubleChip.circuit (p := p)).Assumptions, generation := StoreDoubleChip.generation } :
-      Component (ZMod p)).operations.ChannelGuarantees byteChannel.toRaw
+    (guarantees : (StoreDoubleChip.component (p := p)).operations.ChannelGuarantees byteChannel.toRaw
         (Environment.fromArray physical data))
     (real : (circuitRowViewOf StoreDoubleChip.circuit StoreDoubleChip.generation StoreDoubleChip.rowView
       (Environment.fromArray physical data)).is_real = 1) :
@@ -253,10 +243,9 @@ theorem storeDoubleChip_timestampBounds_env
     StoreDoubleChip.immutableItypeTimestampContract data physical constraints guarantees real
 
 omit [Fact (2 ^ 25 < p)] in
-theorem storeDoubleChip_isRam_env
+private theorem storeDoubleChip_isRam_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
-    (constraints : ({ circuit := StoreDoubleChip.circuit (p := p), Assumptions := (StoreDoubleChip.circuit (p := p)).Assumptions, generation := StoreDoubleChip.generation } :
-      Component (ZMod p)).operations.ConstraintsHold
+    (constraints : (StoreDoubleChip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
     (real : (circuitRowViewOf StoreDoubleChip.circuit StoreDoubleChip.generation StoreDoubleChip.rowView
       (Environment.fromArray physical data)).is_real = 1) :
@@ -265,7 +254,7 @@ theorem storeDoubleChip_isRam_env
         (Environment.fromArray physical data)) := by
   chipIsRamEnv storeDouble (fun input => input.is_real)
 
-theorem storeDoubleChip_viewClockBounds
+private theorem storeDoubleChip_viewClockBounds
     (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p))
     (hchip : decoded.chip = storeDoubleChipDescriptor (p := p))
     (guarantees : decoded.chip.table.operations.ChannelGuarantees byteChannel.toRaw
@@ -274,7 +263,7 @@ theorem storeDoubleChip_viewClockBounds
     ViewClockBounds (decoded.toChipRow data).view := by
   chipViewClockBounds storeDouble
 
-theorem storeDoubleChip_timestampBounds
+private theorem storeDoubleChip_timestampBounds
     (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p))
     (hchip : decoded.chip = storeDoubleChipDescriptor (p := p))
     (constraints : decoded.chip.table.operations.ConstraintsHold
@@ -298,7 +287,7 @@ theorem storeDoubleChip_isRam
 omit [Fact (2 ^ 25 < p)] in
 /-- StoreDouble's public exposed Memory list evaluates to the immutable RAM/I-type layout. -/
 theorem storeDoubleChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
-    ({ circuit := StoreDoubleChip.circuit (p := p), Assumptions := (StoreDoubleChip.circuit (p := p)).Assumptions, generation := StoreDoubleChip.generation } : Component (ZMod p)).operations.interactionValuesWith
+    (StoreDoubleChip.component (p := p)).operations.interactionValuesWith
         (memoryChannel (p := p)).toRaw env =
       (immutableRamMemoryInteractions
         (StoreDoubleChip.rowView
@@ -315,7 +304,6 @@ theorem storeDoubleChip_memoryInteractionValues_eq (env : Environment (ZMod p)) 
   simp only [ramPriorMessage, ramPushMessage, rtypePriorMessage, rtypeReadBackMessage,
     StoreDoubleChip.rowView, StoreDoubleChip.ramAccessView, AddressOperation.alignedValue,
     Circuits.Types.ITypeReader.toAdapterView, StoreDoubleChip.circuit, circuit_norm]
-  simp only [FormalCircuitBase.output, circuit_norm]
 
 theorem storeDoubleChip_typedMemoryInteractions_eq (decoded : DecodedInstructionRow p)
     (data : ProverData (ZMod p))
@@ -326,13 +314,12 @@ theorem storeDoubleChip_typedMemoryInteractions_eq (decoded : DecodedInstruction
   chipTypedMemoryInteractions p storeDouble immutableRamMemoryInteractions
 
 /-- StoreDouble instantiates the authenticated immutable RAM/I-type interaction shape. -/
-noncomputable def storeDoubleChip_immutableRamMemoryInteractionShape :
+@[expose] noncomputable def storeDoubleChip_immutableRamMemoryInteractionShape :
     ImmutableRamMemoryInteractionShape (storeDoubleChipDescriptor (p := p)) where
   access := decodedRamAccess
   access_eq := by
     chipShapeAccessEq
   interactions := storeDoubleChip_typedMemoryInteractions_eq
-
 
 end
 
@@ -347,7 +334,6 @@ private theorem storeDoubleChip_storeMemoryGroundingData_of_eq
   subst chip
   cases shapeEq
   constructor
-  · exact rfl
   · exact storeDoubleChip_viewClockBounds
   · exact storeDoubleChip_timestampBounds
   · exact storeDoubleChip_isRam
@@ -421,6 +407,5 @@ theorem storeDoubleChip_storeMemoryGroundingData :
 theorem storeDoubleChip_groundingContracts :
     ChipGroundingContracts (storeDoubleChipDescriptor (p := p)) :=
   storeDoubleChip_storeMemoryGroundingData.toContracts
-
 
 end SP1Clean.Soundness

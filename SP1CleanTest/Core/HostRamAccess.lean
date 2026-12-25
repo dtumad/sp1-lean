@@ -1,9 +1,17 @@
-import Clean.Air.Balance
+module
+
+meta import Clean.Air.Balance
+meta import Clean.Circuit.WitnessExport
+meta import SP1Clean.Math.SP1Field
+meta import SP1Clean.Proofs.Chips.HostRamAccessChip.Ledger
+meta import SP1Clean.Proofs.Chips.HostRamAccessChip.Populate
+meta import SP1Clean.Math.WordEncoding
+public import Clean.Air.Balance
 import SP1Clean.Proofs.Chips.HostRamAccessChip.Ledger
-import SP1Clean.Proofs.Chips.HostRamAccessChip.Populate
-import SP1Clean.Semantics.ISA.Decode
-import SP1Clean.Math.SP1Field
-import Clean.Circuit.WitnessExport
+public import SP1Clean.Proofs.Chips.HostRamAccessChip.Populate
+import SP1Clean.Math.WordEncoding
+public import SP1Clean.Math.SP1Field
+public import Clean.Circuit.WitnessExport
 
 /-! # Executed host RAM access regressions
 
@@ -11,31 +19,33 @@ Run the actual witness program, assertions, and Byte and Memory pull guarantees.
 tests retain both ledgers; they do not assert whole-ensemble balance or host-call authorization.
 -/
 
+public section
+
+open Clean
+
 namespace SP1CleanTest.Core.HostRamAccess
 
-open Circuit SP1Clean SP1Clean.HostRamAccessChip SP1Clean.Soundness.Target
+open Circuit SP1Clean SP1Clean.HostRamAccessChip SP1Clean.Semantics
 
-private abbrev Fp := ZMod SP1Prime
-
-private instance byteDecidable (op : ByteOpcode) (a b c : Fp) : Decidable (op.constrain a b c) := by
+private instance byteDecidable (op : ByteOpcode) (a b c : SP1Field) : Decidable (op.constrain a b c) := by
   cases op <;> unfold ByteOpcode.constrain <;> infer_instance
 
-private def byteValid (values : List Fp) : Bool :=
+private def byteValid (values : List SP1Field) : Bool :=
   match values with
   | [opcode, a, b, c] =>
     [ByteOpcode.AND, .OR, .XOR, .U8Range, .LTU, .MSB, .Range].any fun op =>
-      opcode == (op.idx : Fp) && decide (op.constrain a b c)
+      opcode == (op.idx : SP1Field) && decide (op.constrain a b c)
   | _ => false
 
-private def memoryValid (values : List Fp) : Bool :=
+private def memoryValid (values : List SP1Field) : Bool :=
   match values with
   | [_, low, _, _, _, a, b, c, d] =>
     low.val < 2 ^ 24 && [a, b, c, d].all (fun limb => limb.val < 65536)
   | _ => false
 
-private def evaluate (input : Inputs Fp) : Bool × List (String × List Fp × Fp) :=
+def evaluate (input : Inputs SP1Field) : Bool × List (String × List SP1Field × SP1Field) :=
   let program := HostRamAccessChip.main (varFromOffset Inputs 0)
-  let env := (program.proverEnvironment (.empty _) (ProverHint.empty Fp) (toElements input).toList).toEnvironment
+  let env := (program.proverEnvironment (.empty _) (ProverHint.empty SP1Field) (toElements input).toList).toEnvironment
   let operations := (program.operations (size Inputs)).toFlat
   let valid := operations.all fun operation =>
     match operation with
@@ -51,8 +61,8 @@ private def evaluate (input : Inputs Fp) : Bool × List (String × List Fp × Fp
     interaction.channel.name != "SP1Byte").map fun interaction =>
       (interaction.channel.name, (interaction.msg.map env).toList, (interaction.eval env).signedMult))
 
-private def row (address : ℕ) (previousHigh previousLow high low0 low1 : Fp) : Inputs Fp :=
-  let key : Word Fp := bitVecToWord (BitVec.ofNat 64 address)
+def row (address : ℕ) (previousHigh previousLow high low0 low1 : SP1Field) : Inputs SP1Field :=
+  let key : Word SP1Field := Word.ofBitVec64 (BitVec.ofNat 64 address)
   populate ⟨previousHigh, previousLow, key[0], key[1], key[2], #v[1, 2, 3, 4]⟩
     high low0 low1 #v[5, 6, 7, 8]
 

@@ -1,7 +1,9 @@
-import SP1Clean.Semantics.Sail.SailWrap
-import SP1Clean.Math.Word
-import SP1Clean.Proofs.Chips.AddiChip.Formal
-import SP1Clean.Soundness.ChipRow
+module
+
+public import SP1Clean.Semantics.Sail.SailWrap
+public import SP1Clean.Math.Word
+public import SP1Clean.Semantics.Specs.Chips.Addi
+public import SP1Clean.Soundness.ChipRow
 import SP1Clean.Proofs.Sail.Advance
 
 /-! # Native Sail bridge for Addi
@@ -12,6 +14,8 @@ semantic `a_val = op_b + signExtend(imm)` and the rs1/PC reads. `execute_ITYPE`'
 is `wX_bits rd (rX_bits rs1 + signExtend imm)`, closed by `simp` with the auto
 `run_rX_bits`/`run_wX_bits` lemmas. -/
 
+public section
+
 open LeanRV64D
 namespace SP1Clean.AddiSail
 
@@ -20,14 +24,14 @@ open Sail LeanRV64D LeanRV64D.Functions
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the Sail `ADDI`. -/
-noncomputable def spec_addi (imm : BitVec 12) (rs1 rd : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_addi (imm : BitVec 12) (rs1 rd : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_ITYPE imm rs1 rd iop.ADDI
   pure ()
 
 /-- The SP1 chip emulation: write `nextPC = pc + 4` and the result register `rd`
 (x0-uniform via `wX_bits`, exactly as `execute_ITYPE` writes its result). -/
-def sp1_addi (rd : regidx) (pc : BitVec 64) (a_val : Word (ZMod p)) : SailM Unit := do
+@[expose] def sp1_addi (rd : regidx) (pc : BitVec 64) (a_val : Word (ZMod p)) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC (pc + 4#64)
   wX_bits rd (Word.toBitVec64 a_val)
 
@@ -72,23 +76,18 @@ namespace SP1Clean.AddiChip
 
 open SP1Clean.AddiSail
 open Sail LeanRV64D LeanRV64D.Functions
-open SP1Clean SP1Clean.Soundness SP1Clean.Soundness.Target SP1Clean.Trace SP1Clean.Advance
+open SP1Clean SP1Clean.Soundness SP1Clean.Semantics SP1Clean.Trace SP1Clean.Advance
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- **Addi's committed bus view** — the chip-agnostic `RowView` (opcode `1`, the `pc+4` straight-line
 next-pc, `add_operation` result as `rdWrite`). Standalone so `AddiChip.advance` can be supplied *as*
 `kind.advance` (see `AddChip.rowView`). -/
-def rowView (inp : Inputs (ZMod p)) (cols : Columns (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] def rowView (inp : Inputs (ZMod p)) (cols : Columns (ZMod p)) : Trace.RowView (ZMod p) :=
   ⟨cols.state, #v[cols.state.pc[0] + 4, cols.state.pc[1], cols.state.pc[2]],
     cols.adapter.toAdapterView, inp.is_real, cols.add_operation.value, 1, .regWrite⟩
 
-/-- **`AddiChip.advance`** — the per-Addi-row `try_step` lift (SC Phase 4), the first I-type migrated chip: a
-thin adapter over `advance_of_itype` with opcode `ADDI` + the write-value identity `hval`
-(`rdWrite = op_b + op_c`, from `AddiChip.Spec`'s gated `RV64.add` conjunct; the immediate `op_c = op_c_imm`
-round-trip is inside `advance_of_itype`). The `advanceReady` bundle carries the extra state passthrough
-`inp.state = cols.state` (I-type reads its pc bound off `cols.state`). Stated to match the
-`ChipKind.advance` obligation exactly, so `kind.advance := some (PLift.up advance)` type-checks directly. -/
+/-- An active Addi row gives the Sail step required by its chip descriptor. -/
 theorem advance (inp : Inputs (ZMod p)) (cols : Columns (ZMod p)) (data : ProverData (ZMod p))
     (prog : GuestProgram) (s : SailState)
     (hreal : (rowView inp cols).is_real = 1)
@@ -121,14 +120,14 @@ theorem advance (inp : Inputs (ZMod p)) (cols : Columns (ZMod p)) (data : Prover
 
 /-- `ChipKind` registration for Addi (ADDI, opcode 1). `advance`/`advanceReady` route to
 `AddiChip.advance`; its committed Program decode pins `op_c_val = signExtend imm`. -/
-def kind : Soundness.ChipKind p where
+@[expose] def kind : Soundness.ChipKind p where
   name := "Addi"
   Inputs := AddiChip.Inputs
   Cols := AddiChip.Columns
   view := rowView
   chipSpec := fun inp cols data => Spec inp cols data
-  advanceReady :=fun inp cols _ _ => inp.adapter = cols.adapter ∧ inp.state = cols.state ∧
+  advanceReady := fun inp cols _ _ => inp.adapter = cols.adapter ∧ inp.state = cols.state ∧
     (rowView inp cols).adapter.op_a ≠ 0
-  advance := some (PLift.up advance)
+  advance := advance
 
 end SP1Clean.AddiChip

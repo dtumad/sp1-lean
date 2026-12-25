@@ -1,5 +1,17 @@
-import SP1Clean.Math.SP1Field
-import SP1Clean.Soundness.ChipContracts
+module
+
+public import SP1Clean.Math.SP1Field
+public import SP1Clean.Soundness.ChipContracts
+import SP1Clean.Alignment.Chips.LoadByteChip.Grounding
+import SP1Clean.Alignment.Chips.LoadDoubleChip.Grounding
+import SP1Clean.Alignment.Chips.LoadHalfChip.Grounding
+import SP1Clean.Alignment.Chips.LoadWordChip.Grounding
+import SP1Clean.Alignment.Chips.LoadX0Chip.Grounding
+import SP1Clean.Alignment.Chips.StoreByteChip.Grounding
+import SP1Clean.Alignment.Chips.StoreDoubleChip.Grounding
+import SP1Clean.Alignment.Chips.StoreHalfChip.Grounding
+import SP1Clean.Alignment.Chips.StoreWordChip.Grounding
+import SP1Clean.Soundness.Grounding.RTypeChips
 
 /-! # Register predecessors in the original ordinary instruction ledgers
 
@@ -8,20 +20,20 @@ selectors suppress the corresponding register pulls. RAM instructions also have 
 RAM transfer, which stays in their full original ledger.
 -/
 
+public section
+
 namespace SP1Clean.WriteProbe.OrdinarySources
 
-open Circuit Air.Flat Soundness Channels
-
-private abbrev F := ZMod SP1Prime
+open Clean.Air.Flat Soundness Channels
 
 /-- The register messages present on an active physical instruction, in original A/B/C order. -/
-def registerPriors (view : Trace.RowView F) : List (MemoryMsg F) :=
+@[expose] def registerPriors (view : Trace.RowView SP1Field) : List (MemoryMsg SP1Field) :=
   [rtypePriorMessage view view.adapter.op_a view.adapter.op_a_memory] ++
     (if view.adapter.imm_b = 0 then [rtypePriorMessage view view.adapter.op_b[0] view.adapter.op_b_memory] else []) ++
     (if view.adapter.imm_c = 0 then [rtypePriorMessage view view.adapter.op_c[0] view.adapter.op_c_memory] else [])
 
 private theorem rType_registers {chip : SupportedChip SP1Prime} (shape : RTypeMemoryInteractionShape chip)
-    (row : DecodedInstructionRow SP1Prime) (data : ProverData F) (chipEq : row.chip = chip)
+    (row : DecodedInstructionRow SP1Prime) (data : ProverData SP1Field) (chipEq : row.chip = chip)
     (real : (row.toChipRow data).view.is_real = 1) :
     ∀ m ∈ registerPriors (row.toChipRow data).view, m ∈ row.consumedMemoryMessages data := by
   rw [consumedMemoryMessages_eq_of_rtypeShape shape row data chipEq real]
@@ -31,7 +43,7 @@ private theorem rType_registers {chip : SupportedChip SP1Prime} (shape : RTypeMe
     List.nil_append, List.mem_cons, List.not_mem_nil, or_false]
   all_goals tauto
 
-private theorem iType_registers {view : Trace.RowView F} {list : List (MemoryMsg F)}
+private theorem iType_registers {view : Trace.RowView SP1Field} {list : List (MemoryMsg SP1Field)}
     (noC : view.adapter.imm_c = 1)
     (shape : list = [rtypePriorMessage view view.adapter.op_a view.adapter.op_a_memory,
       rtypePriorMessage view view.adapter.op_b[0] view.adapter.op_b_memory]) :
@@ -43,14 +55,14 @@ private theorem iType_registers {view : Trace.RowView F} {list : List (MemoryMsg
     List.mem_cons, List.not_mem_nil, or_false]
   all_goals tauto
 
-private theorem jType_registers {view : Trace.RowView F} {list : List (MemoryMsg F)}
+private theorem jType_registers {view : Trace.RowView SP1Field} {list : List (MemoryMsg SP1Field)}
     (noB : view.adapter.imm_b = 1) (noC : view.adapter.imm_c = 1)
     (shape : list = [rtypePriorMessage view view.adapter.op_a view.adapter.op_a_memory]) :
     ∀ m ∈ registerPriors view, m ∈ list := by
   simpa only [registerPriors, noB, noC, one_ne_zero, ↓reduceIte, List.append_nil, shape] using
-    (fun (m : MemoryMsg F) (h : m ∈ [rtypePriorMessage view view.adapter.op_a view.adapter.op_a_memory]) => h)
+    (fun (m : MemoryMsg SP1Field) (h : m ∈ [rtypePriorMessage view view.adapter.op_a view.adapter.op_a_memory]) => h)
 
-private theorem ram_registers {view : Trace.RowView F} {list : List (MemoryMsg F)} {ram : MemoryMsg F}
+private theorem ram_registers {view : Trace.RowView SP1Field} {list : List (MemoryMsg SP1Field)} {ram : MemoryMsg SP1Field}
     (noC : view.adapter.imm_c = 1)
     (shape : list = [ram, rtypePriorMessage view view.adapter.op_a view.adapter.op_a_memory,
       rtypePriorMessage view view.adapter.op_b[0] view.adapter.op_b_memory]) :
@@ -59,7 +71,7 @@ private theorem ram_registers {view : Trace.RowView F} {list : List (MemoryMsg F
   rw [shape]
   exact List.mem_cons_of_mem _ (iType_registers noC rfl _ used)
 
-private theorem alu_registers {row : DecodedInstructionRow SP1Prime} {data : ProverData F}
+private theorem alu_registers {row : DecodedInstructionRow SP1Prime} {data : ProverData SP1Field}
     (binary : (row.toChipRow data).view.adapter.imm_c = 0 ∨ (row.toChipRow data).view.adapter.imm_c = 1)
     (reg : (row.toChipRow data).view.adapter.imm_c = 0 →
       let v := (row.toChipRow data).view
@@ -81,7 +93,7 @@ private theorem alu_registers {row : DecodedInstructionRow SP1Prime} {data : Pro
 
 /-- Every active register prior selected by the installed chip is present in its original
 unit-weight Memory pulls. Works on generated arrays at arbitrary physical evaluation data. -/
-theorem registerPriors_consumed (id : InstructionChipId) (row : DecodedInstructionRow SP1Prime) (data : ProverData F) (registered : row.chip = supportedChipFor id)
+theorem registerPriors_consumed (id : InstructionChipId) (row : DecodedInstructionRow SP1Prime) (data : ProverData SP1Field) (registered : row.chip = supportedChipFor id)
     (checked : row.chip.table.operations.ConstraintsHold (row.environment data))
     (real : (row.toChipRow data).view.is_real = 1)
     (binary : (row.toChipRow data).view.adapter.imm_c = 0 ∨ (row.toChipRow data).view.adapter.imm_c = 1) :

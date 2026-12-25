@@ -1,4 +1,6 @@
-import SP1Clean.Export.SpatialAllocationSeal
+module
+
+public import SP1Clean.Export.SpatialAllocationSeal
 
 /-! # Fresh names for the installed peak resource checks
 
@@ -7,10 +9,12 @@ generated against the public context. The latter either keep their distinct
 preferred name or end in an underscore. Neither case can shadow the suffix and boundary-payload roles.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.HintPeaks
 open Air.Flat Circuit Semantics Soundness TraceGen HostResources
-
-private abbrev F := ZMod SP1Prime
 
 /-- Roles introduced by the hint occupancy and complete payload extensions. -/
 inductive NewName where
@@ -18,7 +22,7 @@ inductive NewName where
   | payloadContribution | payloadPrefix | payloadSummary | payloadCut | payloadRam | payloadHost
 
 /-- Registered table or channel name for this extension role. -/
-def NewName.text : NewName → String
+@[expose] def NewName.text : NewName → String
   | .ticket => "sp1.native.hint_suffix_node"
   | .lookup => "sp1.native.hint_suffix_occupancy"
   | .fixed => "sp1.native.hint_suffix_occupancy.source"
@@ -34,38 +38,18 @@ private theorem ending (n : NewName) : n.text.toList.getLast? ≠ some '_' := by
 
 private theorem generated (n : NewName) (preferred : String) (registry : List String) (distinct : n.text ≠ preferred) :
     n.text ≠ VerifierChannel.freshName preferred registry := by
-  unfold VerifierChannel.freshName
-  split
-  · intro eq
-    apply ending n
-    rw [eq]
-    simp [List.replicate_succ']
-  · exact distinct
-
-private theorem verifier (n : NewName) (stem : String) (ens : Ensemble F SP1PublicIO) :
-    n.text ≠ (VerifierChannel.channel stem ens).name := by
-  intro eq
-  apply ending n
-  rw [eq]
-  change (VerifierChannel.channelName stem ens).toList.getLast? = _
-  simp [VerifierChannel.channelName,List.replicate_succ']
+  exact VerifierChannel.ne_freshName (ending n) distinct registry
 
 variable (ctx : InstalledAssembly.Context)
 
 private theorem base_channels (n : NewName) : n.text ∉ (NativeShard.assembly ctx).channels.map RawChannel.name := by
-  let final := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
-  have prior := WriteSourceRegistry.fresh_of_registry ctx.image ctx.source ctx.target final n.text (ending n) (by
-    simp only [HostLocalCore.registry,LocalCore.baseEnsemble,sp1Ensemble_channels,
-      HostFinalMemory.sourceChannels,HostFinalMemory.receiptChannels,HostFinalMemory.externalChannels,
-      List.map_cons,List.map_nil,List.cons_append,List.nil_append,StaticTable.channel,StaticTable.ofRows,
-      MemorySnapshot.registerTable,ProgramImage.writePermissionTable,InitialMemoryLookup.membership,
-      FinalRegisterValue.membership,Channel.toRaw_name]
-    cases n <;> exact of_decide_eq_true rfl)
-  simp only [NativeShard.assembly,ResourceEnsemble.install,CommitmentEnsemble.install,CommitmentEnsemble.withSource,
-    NativeShard.observer,WriteObservationAssembly.native,WriteObservationAssembly.assembly,WriteObservationAssembly.withCursors,
-    WriteObservationAssembly.preprocessing,PublicVerifier.install,ClosedVerifier.withInteractions,WriteSourceRegistry.channels_eq,
-    List.map_append,List.map_cons,List.map_nil,List.mem_append,List.mem_cons,List.not_mem_nil,or_false,not_or]
-  exact ⟨⟨⟨⟨by cases n <;> decide,by cases n <;> decide,prior⟩,verifier n _ _⟩,verifier n _ _⟩,verifier n _ _⟩
+  apply NativeShard.channel_fresh ctx n.text (ending n) (by cases n <;> decide) (by cases n <;> decide)
+  simp only [HostLocalCore.registry,LocalCore.baseEnsemble,sp1Ensemble_channels,
+    HostFinalMemory.sourceChannels,HostFinalMemory.receiptChannels,HostFinalMemory.externalChannels,
+    List.map_cons,List.map_nil,List.cons_append,List.nil_append,StaticTable.channel,StaticTable.ofRows,
+    MemorySnapshot.registerTable,ProgramImage.writePermissionTable,InitialMemoryLookup.membership,
+    FinalRegisterValue.membership,Channel.toRaw_name]
+  cases n <;> exact of_decide_eq_true rfl
 
 private theorem program_name (n : NewName) : n.text ≠ ProgramCounterInstallation.name (SpatialReads.assembly ctx) :=
   generated n _ _ (by cases n <;> decide)
@@ -90,7 +74,7 @@ theorem absent_channels (n : NewName) : n.text ∉ (withAllocationLimit ctx).cha
   simp only [List.mem_cons,not_or]
   exact ⟨total_name ctx n,charge_name ctx n,program_name ctx n,by cases n <;> decide,by cases n <;> decide,base_channels ctx n⟩
 
-private theorem supervisor (image : ProgramImage) (initial target : ExecutionSnapshot) (last : HostHintQueue.State F) (n : NewName) :
+private theorem supervisor (image : ProgramImage) (initial target : ExecutionSnapshot) (last : HostHintQueue.State SP1Field) (n : NewName) :
     n.text ∉ (WriteSourceRegistry.base image initial target last).tables.map (·.circuit.name) := by
   rw [WriteSourceRegistry.base,HostObserved.table_names]
   simp only [HostFinalMemory.Installed,HostFinalMemory.ensemble,ClosedVerifier.install,HostFinalMemory.withReceipts,
@@ -105,7 +89,7 @@ private theorem supervisor (image : ProgramImage) (initial target : ExecutionSna
   cases n <;> exact of_decide_eq_true rfl
 
 private theorem native_tables (n : NewName) : n.text ∉ (NativeShard.assembly ctx).tables.map (·.circuit.name) := by
-  let final := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let final := ctx.rebasedHintQueue
   rw [NativeShard.tables_eq,List.map_append,List.mem_append,not_or]
   refine ⟨?_,by cases n <;> exact of_decide_eq_true rfl⟩
   change n.text ∉ ((WriteSourceRegistry.withSources ctx.image ctx.source ctx.target final).tables ++
@@ -128,26 +112,19 @@ private theorem spatial_tables (n : NewName) : n.text ∉ (SpatialReads.assembly
   rw [← OrderedGaps.original_prefix,← List.map_append,List.take_append_drop]
   exact native_tables ctx n
 
-private theorem avoid_set {α : Type} {x v : α} {xs : List α} (i : ℕ) (old : x ∉ xs) (diff : x ≠ v) : x ∉ xs.set i v := by
-  induction xs generalizing i with
-  | nil => cases i <;> simp
-  | cons a tail ih =>
-    cases i <;> simp_all
-
 private theorem event_tables (n : NewName) : n.text ∉ (withEventCounter ctx).tables.map (·.circuit.name) := by
-  change n.text ∉ (((SpatialReads.assembly ctx).tables.set 6 _ ++ [_]).map _)
-  rw [List.map_append,List.mem_append,not_or,List.map_set]
-  exact ⟨avoid_set _ (spatial_tables ctx n) (by cases n <;> exact of_decide_eq_true rfl),
-    fun mem => program_name ctx n (List.mem_singleton.mp mem)⟩
+  unfold withEventCounter
+  rw [(ProgramCounterInstallation.appended _ _ _ _).tables, List.map_append,
+    (ProgramCounterInstallation.decoration _ _ _).names, List.mem_append, not_or]
+  exact ⟨spatial_tables ctx n, fun mem => program_name ctx n (List.mem_singleton.mp mem)⟩
 
 /-- Fresh relative to every physical component, including all three generated budget tables. -/
 theorem absent_tables (n : NewName) : n.text ∉ (withAllocationLimit ctx).tables.map (·.circuit.name) := by
-  change n.text ∉ (((((withEventCounter ctx).tables.set 106 _ ++ [_,_]).set 63 _).set 109 _).map _)
-  rw [List.map_set,List.map_set,List.map_append,List.map_set]
-  apply avoid_set _ _ (by cases n <;> exact of_decide_eq_true rfl)
-  apply avoid_set _ _ (by cases n <;> exact of_decide_eq_true rfl)
-  rw [List.mem_append,not_or]
-  refine ⟨avoid_set _ (event_tables ctx n) (by cases n <;> exact of_decide_eq_true rfl),?_⟩
+  rw [allocation_names, (HostResources.appended ctx).tables, List.map_append,
+    (HostResources.retained ctx).names]
+  unfold readPrefix
+  rw [(CumulativeInstallation.retained _ _).names, List.mem_append, not_or]
+  refine ⟨event_tables ctx n,?_⟩
   change n.text ∉ [(HostResources.names ctx).charges,(HostResources.names ctx).totals]
   simp only [List.mem_cons,List.not_mem_nil,or_false,not_or]
   exact ⟨charge_name ctx n,total_name ctx n⟩

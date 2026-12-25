@@ -1,5 +1,9 @@
-import SP1Clean.Soundness.LocalCoreRows
-import SP1Clean.Soundness.SystemStateRows
+module
+
+public import SP1Clean.Soundness.LocalCoreRows
+public import SP1Clean.Soundness.TypedState
+import SP1Clean.Soundness.CoreTableProjection
+import SP1Clean.Soundness.TypedSelectors
 
 /-! # Physical State ledger of the local shard assembly
 
@@ -8,18 +12,20 @@ Initialization, finalization, and lookup providers are State-silent. The verifie
 exactly the public final pull and initial push, so balance authenticates both endpoints.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.LocalCore
 
 open SP1Clean.Soundness.NativeCore (ExecutionRow typedTableInteractions_nil byteProvider_channel_silent
-  flatMap_split flatMap_filter_inactive pushesAt_flatMap pullsAt_flatMap verifier_state_interactions_of_values)
+  flatMap_split pushesAt_flatMap pullsAt_flatMap verifier_state_interactions_of_values)
 open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
-
 /-- The actual active canonicalization rows, separate from instruction execution. -/
-noncomputable def stateBumps {image : ProgramImage} {source : ExecutionSnapshot}
+@[expose] noncomputable def stateBumps {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (ensemble (p := p) image source)) : List (StateBumpChip.Inputs (ZMod p)) :=
   activeSystemRows (systemTable witness 1) (stateBumpRow witness.data) (·.is_real)
 
@@ -186,31 +192,6 @@ private theorem instruction_selector_binary {image : ProgramImage} {source : Exe
     (decodedInstructionRows_chip_mem (witness.tables.drop 7) member) witness.data row.physical
     (instructionRows_constraints witness constraints row member)
 
-/-- State selectors are signed units or zero throughout the combined witness. -/
-theorem state_binary_of_byte {image : ProgramImage} {source : ExecutionSnapshot}
-    (witness : EnsembleWitness (ensemble (p := p) image source))
-    (constraints : witness.Constraints) (byte : ∀ table ∈ witness.tables, table.ChannelGuarantees byteChannel.toRaw) :
-    ∀ interaction ∈ typedEnsembleInteractionsWith witness stateChannel,
-      IsBool interaction.mult := by
-  rw [state_interactions]
-  intro interaction member
-  simp only [List.mem_append] at member
-  rcases member with (((boundary | ordinary) | bump) | halt) | syscall
-  · exact statePair_binary 1 (Or.inr rfl) _ _ interaction boundary
-  · exact statePairs_binary _ _ _ (instruction_selector_binary witness constraints) interaction ordinary
-  · exact statePairs_binary _ _ _
-      (stateBumpRow_binary _ witness.data (systemTable_component witness 1)
-    (witness.same_data _ (systemTable_mem witness 1))
-        (systemTable_constraints witness constraints 1)
-        (byte _ (systemTable_mem witness 1)))
-      interaction bump
-  · exact statePairs_binary _ _ _
-      (haltRow_binary _ witness.data (systemTable_component witness 2) (systemTable_constraints witness constraints 2))
-      interaction halt
-  · exact statePairs_binary _ _ _
-      (syscallRow_binary _ witness.data (systemTable_component witness 3) (systemTable_constraints witness constraints 3))
-      interaction syscall
-
 private noncomputable def activeStateEdges {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (ensemble (p := p) image source)) :=
   (activeInstructionRows witness).map (decodedStateEdge witness.data) ++
@@ -219,6 +200,43 @@ private noncomputable def activeStateEdges {image : ProgramImage} {source : Exec
       (fun row => (HaltChip.statePulledMessage row, HaltChip.statePushedMessage row)) ++
     (activeSystemRows (systemTable witness 3) (syscallInstrsRow witness.data) (·.is_real)).map
       (fun row => (SyscallInstrsChip.statePulledMessage row, SyscallInstrsChip.statePushedMessage row))
+
+private theorem state_projection {image : ProgramImage} {source : ExecutionSnapshot}
+    (witness : EnsembleWitness (ensemble (p := p) image source))
+    (constraints : witness.Constraints) (byte : ∀ table ∈ witness.tables, table.ChannelGuarantees byteChannel.toRaw) :
+    PairProjection (typedEnsembleInteractionsWith witness stateChannel)
+      ((finalBoundaryStateMessage witness.publicInput,
+        initialBoundaryStateMessage witness.publicInput) :: activeStateEdges witness) := by
+  rw [state_interactions]
+  have boundary := PairProjection.one stateChannel (finalBoundaryStateMessage witness.publicInput)
+    (initialBoundaryStateMessage witness.publicInput)
+  have ordinary := statePairs_projection _ _ (decodedStateEdge witness.data) (instruction_selector_binary witness constraints)
+  have bump := statePairs_projection _ _ (fun physical =>
+    let row := stateBumpRow witness.data physical
+    (StateBumpChip.pulledMessage row, StateBumpChip.pushedMessage row))
+    (fun physical member => (stateBumpTable_spec_of_component _ witness.data (systemTable_component witness 1)
+      (witness.same_data _ (systemTable_mem witness 1)) (systemTable_constraints witness constraints 1)
+      (byte _ (systemTable_mem witness 1)) physical member).1)
+  have halt := statePairs_projection _ _ (fun physical =>
+    let row := haltRow witness.data physical
+    (HaltChip.statePulledMessage row, HaltChip.statePushedMessage row))
+    (haltRow_binary _ witness.data (systemTable_component witness 2) (systemTable_constraints witness constraints 2))
+  have syscall := statePairs_projection _ _ (fun physical =>
+    let row := syscallInstrsRow witness.data physical
+    (SyscallInstrsChip.statePulledMessage row, SyscallInstrsChip.statePushedMessage row))
+    (syscallRow_binary _ witness.data (systemTable_component witness 3) (systemTable_constraints witness constraints 3))
+  simpa only [statePairInteractions, activeStateEdges, activeInstructionRows, stateBumps,
+    activeSystemRows, List.filter_map,
+    List.map_map, Function.comp_def, List.singleton_append, List.cons_append, List.nil_append]
+    using ((((boundary.append ordinary).append bump).append halt).append syscall)
+
+/-- State selectors are signed units or zero throughout the combined witness. -/
+theorem state_binary_of_byte {image : ProgramImage} {source : ExecutionSnapshot}
+    (witness : EnsembleWitness (ensemble (p := p) image source))
+    (constraints : witness.Constraints) (byte : ∀ table ∈ witness.tables, table.ChannelGuarantees byteChannel.toRaw) :
+    ∀ interaction ∈ typedEnsembleInteractionsWith witness stateChannel,
+      IsBool interaction.mult := by
+  exact (state_projection witness constraints byte).binary
 
 private theorem activeStateEdges_balance {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (ensemble (p := p) image source))
@@ -229,31 +247,7 @@ private theorem activeStateEdges_balance {image : ProgramImage} {source : Execut
   have raw : BalancedInteractions ((typedEnsembleInteractionsWith witness stateChannel).map TypedInteraction.raw) := by
     rw [typedEnsembleInteractionsWith_raw]
     exact channels.state
-  have pairs := Multiset.coe_eq_coe.mpr (producedMessages_perm_consumedMessages _ raw
-    (state_binary_of_byte witness constraints channels.byte))
-  have ordinary := statePairs_projection _ _ (decodedStateEdge witness.data) (instruction_selector_binary witness constraints)
-  have bump := statePairs_projection _ _ (fun physical =>
-    let row := stateBumpRow witness.data physical
-    (StateBumpChip.pulledMessage row, StateBumpChip.pushedMessage row)) (stateBumpRow_binary _ witness.data (systemTable_component witness 1)
-    (witness.same_data _ (systemTable_mem witness 1))
-    (systemTable_constraints witness constraints 1)
-    (channels.byte _ (systemTable_mem witness 1)))
-  have halt := statePairs_projection _ _ (fun physical =>
-    let row := haltRow witness.data physical
-    (HaltChip.statePulledMessage row, HaltChip.statePushedMessage row))
-    (haltRow_binary _ witness.data (systemTable_component witness 2) (systemTable_constraints witness constraints 2))
-  have syscall := statePairs_projection _ _ (fun physical =>
-    let row := syscallInstrsRow witness.data physical
-    (SyscallInstrsChip.statePulledMessage row, SyscallInstrsChip.statePushedMessage row))
-    (syscallRow_binary _ witness.data (systemTable_component witness 3) (systemTable_constraints witness constraints 3))
-  rw [state_interactions, producedMessages_append, producedMessages_append, producedMessages_append,
-    producedMessages_append, consumedMessages_append, consumedMessages_append, consumedMessages_append,
-    consumedMessages_append, ordinary.1, ordinary.2, bump.1, bump.2, halt.1, halt.2, syscall.1, syscall.2,
-    statePairInteractions, producedMessages_statePair_one, consumedMessages_statePair_one] at pairs
-  simpa only [Multiset.RankedGrounding.EndpointBalanced, Multiset.map_coe, activeStateEdges,
-    activeInstructionRows, stateBumps, activeSystemRows, List.filter_map,
-    List.map_append, List.map_map, Function.comp_def, id_eq, List.singleton_append, List.cons_append, List.nil_append,
-    ← Multiset.cons_coe] using pairs
+  exact (state_projection witness constraints channels.byte).endpointBalanced raw
 
 /-- Complete raw State balance on the mixed row inventory and actual canonicalization rows. -/
 theorem state_endpointBalanced_of_orderingChannels {image : ProgramImage} {source : ExecutionSnapshot}

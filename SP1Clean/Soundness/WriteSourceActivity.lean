@@ -1,5 +1,8 @@
-import SP1Clean.Soundness.WriteSourceRows
+module
+
+public import SP1Clean.Soundness.WriteSourceRows
 import SP1Clean.Soundness.CoreMemoryBalance
+import SP1Clean.Soundness.TypedSelectors
 
 /-! # Boolean activity of all original WRITE source receipts
 
@@ -8,14 +11,15 @@ Ordinary, ECALL and HINT_READ sites use their original Memory interactions, whil
 providers and the refresh use their own original selector checks.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.WriteProbe.AccessInventory
 
 open Circuit Air.Flat Soundness Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 private theorem ordinary_binary (id : InstructionChipId) : NativeCore.MemoryBinary (ProtectedOrdinaryReceipt.component (p := p) id) := by
   have original := NativeCore.instruction_memoryBinary (supportedChipFor (p := p) id).table

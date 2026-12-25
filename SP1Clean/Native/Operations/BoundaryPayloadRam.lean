@@ -1,7 +1,9 @@
-import SP1Clean.Native.Operations.BoundaryPayloadParts
-import SP1Clean.Native.Operations.BoundaryPayloadWord
-import SP1Clean.Native.Operations.ClockParts
-import SP1Clean.FormalModel.Contracts.HostRamAccess
+module
+
+public import SP1Clean.Native.Operations.BoundaryPayloadParts
+public import SP1Clean.Native.Operations.BoundaryPayloadWord
+public import SP1Clean.Native.Operations.ClockParts
+public import SP1Clean.FormalModel.Contracts.HostRamAccess
 
 /-! # RAM contributions to the complete live payload
 
@@ -10,11 +12,15 @@ timestamp is that of the retiring instruction, before the post-write Memory
 microstep. Both word populations are computed inside the row.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.BoundaryPayload
 open Circuit Air.Flat WitnessGeneration
 
 /-- Both ordinary ports and HINT_READ ports use the existing complete RAM-transfer message. -/
-def ramChannel {p : ℕ} : Channel (ZMod p) HostRamAccessChip.Message where
+@[expose] def ramChannel {p : ℕ} : Channel (ZMod p) HostRamAccessChip.Message where
   name := "sp1.native.boundary_payload_ram"
   Guarantees _ _ := True
 
@@ -34,19 +40,18 @@ deriving ProvableStruct
 provable_struct_eval_lemmas Ram
 
 /-- The two bus limbs and both authentic words reconstruct the demanded transfer. -/
-def Ram.transfer {F} [Add F] [Mul F] [OfNat F 256] [OfNat F 65536] (r : Ram F) : HostRamAccessChip.Message F :=
+@[expose] def Ram.transfer {F} [Add F] [Mul F] [OfNat F 256] [OfNat F 65536] (r : Ram F) : HostRamAccessChip.Message F :=
   ⟨r.clock.high24,r.clock.low24,r.address[0],r.address[1],r.address[2],r.prior,r.next⟩
 
 /-- Source kind zero is a complete RAM transfer. The concrete address distinguishes
 all touched words of one retirement. -/
-def Ram.receipt {F} [Add F] [Mul F] [Zero F] [OfNat F 256] (r : Ram F) (old new : F) : Contribution F :=
+@[expose] def Ram.receipt {F} [Add F] [Mul F] [Zero F] [OfNat F 256] (r : Ram F) (old new : F) : Contribution F :=
   ⟨⟨r.clock.address,0,0,r.address⟩,#v[old,0,0],#v[new,0,0]⟩
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2^24 < p)]
-local instance : Fact (2^17 < p) := ⟨by have := Fact.out (p := 2^24 < p); omega⟩
 
 /-- The old and new byte counts share the same raw transfer and event clock. -/
-def ramMain (r : Var Ram (ZMod p)) : Circuit (ZMod p) (Var Contribution (ZMod p)) := do
+@[expose] def ramMain (r : Var Ram (ZMod p)) : Circuit (ZMod p) (Var Contribution (ZMod p)) := do
   assertBool r.active
   assertion ClockParts.circuit r.clock
   let old ← WordCount.circuit r.prior
@@ -59,7 +64,7 @@ def ramMain (r : Var Ram (ZMod p)) : Circuit (ZMod p) (Var Contribution (ZMod p)
 instance ramElaborated : ElaboratedCircuit (ZMod p) Ram Contribution ramMain := by elaborate_circuit
 
 /-- The emitted payload carries precisely the nonzero-byte counts of both architectural words. -/
-def ramCircuit : GeneralFormalCircuit (ZMod p) Ram Contribution where
+@[expose] def ramCircuit : GeneralFormalCircuit (ZMod p) Ram Contribution where
   name := (ramChannel (p := p)).name
   main := ramMain
   elaborated := ramElaborated
@@ -77,13 +82,13 @@ def ramCircuit : GeneralFormalCircuit (ZMod p) Ram Contribution where
     exact h_assumptions
 
 /-- One demand row per actual transfer. Repeated value pairs at different cells stay distinct. -/
-def ramComponent : Component (ZMod p) where
+@[expose] def ramComponent : Component (ZMod p) where
   circuit := ramCircuit
   generation := Witgen.HintIndex.unitDemandKeys (ramChannel (p := p)).name ramChannel .push
     (fun m => [m.clk_high.val,m.clk_low.val,m.addr0.val,m.addr1.val,m.addr2.val]) Ram.transfer Ram.active
 
 /-- The canonical RAM row for a real two-limb source timestamp. -/
-def Ram.encode (m : HostRamAccessChip.Message (ZMod p)) : Ram (ZMod p) :=
+@[expose] def Ram.encode (m : HostRamAccessChip.Message (ZMod p)) : Ram (ZMod p) :=
   ⟨ClockParts.split m.clk_high m.clk_low,#v[m.addr0,m.addr1,m.addr2],m.previous,m.current,1⟩
 
 /-- The compiler's split preserves the original transfer and its complete retirement timestamp. -/

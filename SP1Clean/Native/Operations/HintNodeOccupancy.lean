@@ -1,8 +1,11 @@
-import SP1Clean.Math.SP1Field
-import SP1Clean.Native.Operations.AddressSuccessor
-import SP1Clean.Native.Operations.CumulativeBudget
-import SP1Clean.Native.Operations.WriteAllocation
-import SP1Clean.Semantics.Resources.HintQueueOccupancy
+module
+
+public import SP1Clean.Math.SP1Field
+public import SP1Clean.Native.Operations.AddressSuccessor
+public import SP1Clean.Native.Operations.CumulativeBudget
+public import SP1Clean.Native.Operations.WriteAllocation
+public import SP1Clean.Semantics.Resources.HintQueueOccupancy
+import ToClean.Circuit.EmptyChannelInterface
 
 /-! # Live occupancy at an immutable hint allocation
 
@@ -10,6 +13,10 @@ One allocation prepends its unpadded byte length to a previously authenticated s
 The public limits are arbitrary naturals. All represented sums and comparisons are exact
 in the naturals, including when a public limit exceeds the three-limb representation.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.HintNodeOccupancy
 
@@ -36,16 +43,16 @@ deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
 
 /-- Bind the length argument directly to the same node used by the allocation cursor. -/
-def atStep {F : Type} (r : WriteAllocation.Step F) (prior next : Totals F) : Inputs F :=
+@[expose] def atStep {F : Type} (r : WriteAllocation.Step F) (prior next : Totals F) : Inputs F :=
   ⟨prior,r.length,next⟩
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)]
 
 /-- The mathematical suffix sums encoded by these limbs. -/
-def Totals.value (x : Totals (ZMod p)) : Occupancy := ⟨Address.toNat x.count,Address.toNat x.bytes⟩
+@[expose] def Totals.value (x : Totals (ZMod p)) : Occupancy := ⟨Address.toNat x.count,Address.toNat x.bytes⟩
 
 /-- Encode a mathematical suffix in the two three-limb quantities. -/
-def Totals.encode (v : Occupancy) : Totals (ZMod p) := ⟨Address.ofNat v.count,Address.ofNat v.bytes⟩
+@[expose] def Totals.encode (v : Occupancy) : Totals (ZMod p) := ⟨Address.ofNat v.count,Address.ofNat v.bytes⟩
 
 /-- Natural succession and byte addition, together with both inclusive public limits. -/
 structure Spec (limits : ResourceLimits) (r : Inputs (ZMod p)) : Prop where
@@ -61,7 +68,7 @@ structure Spec (limits : ResourceLimits) (r : Inputs (ZMod p)) : Prop where
   byteLimit : Address.toNat r.next.bytes ≤ limits.liveHintBytes
 
 /-- Check the canonical suffix supplied by the parent and the two true natural sums. -/
-def main (limits : ResourceLimits) (r : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (limits : ResourceLimits) (r : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let count ← AddressSuccessor.circuit r.prior.count
   assertion (Gadgets.Equality.circuit (fields 3)) (count,r.next.count)
   assertion (CumulativeBudget.circuit limits.liveHints) r.next.count
@@ -74,7 +81,7 @@ instance elaborated (limits : ResourceLimits) : ElaboratedCircuit (ZMod p) Input
 
 /-- A canonical parent count suffices. The bundled assertions check the byte operands
 and both child quantities locally. -/
-def circuit (limits : ResourceLimits) : FormalAssertion (ZMod p) Inputs where
+@[expose] def circuit (limits : ResourceLimits) : FormalAssertion (ZMod p) Inputs where
   main := main limits
   elaborated := elaborated limits
   Assumptions r := Address.Bounded r.prior.count

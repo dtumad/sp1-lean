@@ -1,5 +1,8 @@
+module
+
 import SP1CleanTest.Integration.StockPreprocessing
 import SP1CleanTest.Alignment.Core.BootExecution
+import SP1CleanTest.Alignment.Core.BootElf
 import SP1CleanTest.Alignment.Core.LocalCore
 import SP1CleanTest.Alignment.Core.SparseBoundaryPayload
 import SP1CleanTest.Integration.StockExecutionChain
@@ -16,7 +19,8 @@ private def inventory : List (String × List (String × (Unit → Bool))) :=
   [("StockPreprocessing", [("elf_key", SP1CleanTest.Integration.StockPreprocessing.check)]),
     ("LocalCore", SP1CleanTest.Core.LocalCore.checks),
     ("BootExecution", SP1CleanTest.Core.BootExecution.checks),
-    ("BoundaryPayload", [("partition", SP1CleanTest.Alignment.Core.SparseBoundaryPayload.checkPartition)]),
+    ("BootElf", SP1CleanTest.Core.BootElf.checks),
+    ("BoundaryPayload", SP1CleanTest.Alignment.Core.SparseBoundaryPayload.checks),
     ("StockExecutionChain", [("guest", SP1CleanTest.Integration.StockExecutionChain.checkGuest)]),
     ("StockGlobalMemory", [("packed", fun _ => SP1CleanTest.Integration.StockGlobalMemory.checkGuest true),
       ("split", fun _ => SP1CleanTest.Integration.StockGlobalMemory.checkGuest false),
@@ -31,7 +35,7 @@ private def inventory : List (String × List (String × (Unit → Bool))) :=
 private def tier (suite : String) : String :=
   match suite with
   | "LocalCore" | "StockPreprocessing" => "smoke"
-  | "BootExecution" => "boot"
+  | "BootExecution" | "BootElf" => "boot"
   | "BoundaryPayload" => "boundary"
   | _ => "stock"
 
@@ -42,7 +46,7 @@ private def fullKey : IO Bool := do
   return SP1CleanTest.Integration.StockPreprocessing.checkFullKey ⟨bytes.map UInt8.ofNat⟩
 
 /-- Run a named suite or case. No arguments run every regular regression. -/
-def main (args : List String) : IO UInt32 := do
+public def main (args : List String) : IO UInt32 := do
   if args == ["--full-elf-key"] then
     let ok ← fullKey
     IO.println s!"{if ok then "PASS" else "FAIL"} StockPreprocessing.full_elf_key"

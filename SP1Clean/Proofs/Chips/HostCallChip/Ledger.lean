@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Chips.HostCallChip.Formal
+module
+
+public import SP1Clean.Proofs.Chips.HostCallChip.Formal
 import ToClean.Circuit.InteractionRecovery
 
 /-! # The instruction-to-host ledger
@@ -7,13 +9,15 @@ The physical ECALL preserves every guarded instruction interaction and adds one 
 Each receipt uses the incoming instruction clock, including repeated calls and disabled rows.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.HostCallChip
 
 open Circuit Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 /-- Raw constraints retain the original instruction and its full-register code check. -/
 theorem instruction_of_constraints (input : Var SyscallInstrsChip.Inputs (ZMod p)) (offset : ℕ)

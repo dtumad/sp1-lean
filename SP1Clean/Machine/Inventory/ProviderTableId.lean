@@ -7,7 +7,7 @@ public import SP1Clean.Semantics.ISA.InstructionChipId
 # Stable identities for native provider and boundary tables
 
 Instruction tables and provider tables have different semantic roles and therefore different
-identity types. `ProviderTableId` names the 29 non-instruction tables appended to the native
+identity types. `ProviderTableId` names the 30 non-instruction tables appended to the native
 ensemble without importing Clean components or proof-layer provider implementations.
 
 The seventeen Range tables are indexed rather than copied into seventeen constructors. This keeps
@@ -52,9 +52,7 @@ inductive ProviderTableId where
   | memoryBump
   | stateBump
   | halt
-  /-- SP1's `SyscallInstrs` table. Registered after `halt`, so every existing positional index
-  (`haltIndex = 53`, `stateBumpIndex = 52`, `memoryBumpIndex = 51`, `programProviderIndex = 48`) is
-  unchanged and every prefix lemma keeps its proof. -/
+  /-- The final provider. Its index is determined by the registered order. -/
   | syscallInstrs
 deriving DecidableEq, Repr, Inhabited
 

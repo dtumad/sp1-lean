@@ -9,8 +9,8 @@ defaultTargets = ["SP1Lean", "ToClean", "SP1ToMathlib"]
 # CPU-seconds in contention (cold build 32.4 min at 4 × 4 vs 26.9 min at 3 × 2, 2026-09-21 matrix,
 # fork issue #39). Two threads keep most of the async benefit for a single heavy module built alone.
 moreLeanArgs = ["--tstack=400000", "-j2"]
-# `allowNonModules` is set per library below (the `SP1Clean/` and test trees are non-module until
-# their migration), not package-wide, so the two module-mode `To*` libraries are enforced.
+# Every library and executable uses explicit Lean modules.
+requiresModuleSystem = true
 
 # `lake lint` driver — Batteries' `runLinter` (what Mathlib, cslib and PolyFun use): every default
 # environment linter (`docBlame`, `defsWithUnderscore`, `unusedArguments`, `simpNF`, …) over the
@@ -34,12 +34,8 @@ testDriver = "SP1LeanTest"
 # Linters: Mathlib's standard syntactic set, on for the whole package.
 #  * `weak.` = ignore where the option is unregistered, i.e. in modules that never import Mathlib
 #    (the generated Sail model). No file-layout constraint follows from a weak option.
-#  * Generated `*Vectors` test batteries carry
-#    `set_option linter.all false`. Lean resolves an unset linter option as
-#    explicit value ⊳ `linter.all` ⊳ linter-set membership ⊳ default, so the set is off inside them
-#    without any per-library flags. An explicit `set_option linter.X` in a file still wins.
 #  * Enforcement is `lake build --wfail --iofail` in CI: a warning or a stray `info:` fails the build.
-# Opt-outs are measurements, not preferences; each names its count and has a docs/roadmap.md entry.
+# The package-wide exceptions below retain their original full-build measurements.
 [leanOptions]
 pp.unicode.fun = true
 # No auto-bound implicits (Mathlib, Clean and PolyFun all set this); every binder is written. The
@@ -85,12 +81,12 @@ name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4"
 rev = "v4.35.0"
 
-# Frozen upstream main: bundled witness computability (#426), following confluent
-# evaluation (#451), canonical generation, reusable keys and shared printing (#500–503).
+# Clean supplies the channel ledger, executable witnesses and O0 arithmetic proofs.
+# CleanArkLib connects the compiler’s checked plan to finite ArkLib assignments.
 [[require]]
 name = "Clean"
 git = "https://github.com/Verified-zkEVM/clean"
-rev = "5b02ac505f63ce0a3e94dc0fcfbbd15b739d7bb3"
+rev = "3859ca0010487f06c433e97fc78ca1b55e47c622"
 
 # Module-mode Sail runtime: upstream tag `v6` (`c816ea7a`, which adds the sequential ArchSem
 # interpreter after `v5`) plus the module-system migration of rems-project/lean-sail#13. That
@@ -101,13 +97,8 @@ name = "Sail"
 git = "https://github.com/dtumad/lean-sail"
 rev = "1f957ca1ccbbcf445c8761d87a665325ed96977f"
 
-# PolyFun supplies the `DynSystem`/`Labeled`/`Prefix`/`ReachableIn` machine vocabulary. Lenses and
-# the broader extensible-machine theory are not used; circuit construction and bus proofs remain
-# independent. Pinned to `main` (upstream carries the v4.32.2 bump since PR #106) — not a side
-# branch and not a fork. NB: a rev must be reachable from a branch or tag — lake clones
-# `refs/heads/*` + tags and then checks out, so a commit that lives only on `refs/pull/*` fails with
-# `fatal: unable to read tree` on every machine that lacks a warm cache. That is exactly how the
-# previous pin (PR #34's head) broke.
+# The boot and standalone verifier packages both import PolyFun's trace API.
+# Keep their direct requirements in sync when changing that interface.
 [[require]]
 name = "PolyFun"
 git = "https://github.com/Verified-zkEVM/PolyFun"
@@ -123,7 +114,7 @@ rev = "ea7cf9f69d015d8320ea538f1cf4b10eedadea46"
 # `ToClean` imports Clean and may import SP1ToMathlib and PolyFun. Neither may import `SP1Clean` — that is what keeps them genuinely
 # contributable and makes the terminal step of an accepted upstream PR a plain deletion plus a
 # repoint of the importers. Root indices `SP1ToMathlib.lean`/`ToClean.lean` are
-# hand-maintained (this project has no `mk_all`) and gated by `scripts/check_root_index.sh`.
+# hand-maintained (this project has no `mk_all`) and gated by `scripts/check_modules.py`.
 # Both are module-system libraries, each file in its upstream's header idiom (`module` /
 # `public import` / `public section` for Mathlib-bound theorem files, `@[expose] public section`
 # for PolyFun- and Clean-bound definitions, `public meta section` for tactic/simproc files), so
@@ -131,11 +122,9 @@ rev = "ea7cf9f69d015d8320ea538f1cf4b10eedadea46"
 # and `--wfail` a failure.
 [[lean_lib]]
 name = "SP1ToMathlib"
-requiresModuleSystem = true
 
 [[lean_lib]]
 name = "ToClean"
-requiresModuleSystem = true
 
 # Generator-owned sources live outside Git. Run python3 scripts/prepare_sail.py before Lake:
 # it verifies a restored source cache or regenerates with the pinned compiler/config/runtime.
@@ -145,7 +134,6 @@ requiresModuleSystem = true
 [[lean_lib]]
 name = "LeanRV64D"
 srcDir = ".lake/generated/sail"
-requiresModuleSystem = true
 leanOptions.autoImplicit = true
 leanOptions.relaxedAutoImplicit = true
 leanOptions.weak.linter.style.nameCheck = false
@@ -164,7 +152,6 @@ moreLeancArgs = ["-fbracket-depth=500"]
 [[lean_lib]]
 name = "LeanRV64DRvfi"
 srcDir = ".lake/generated/sail"
-requiresModuleSystem = true
 roots = ["LeanRV64D.RvfiDii"]
 leanOptions.autoImplicit = true
 leanOptions.relaxedAutoImplicit = true
@@ -175,28 +162,22 @@ moreLeancArgs = ["-fbracket-depth=500"]
 # These indices contain imports only. SP1Clean and SP1CleanTest own the imported modules.
 [[lean_lib]]
 name = "SP1Lean"
-allowNonModules = true
 
 [[lean_lib]]
 name = "SP1LeanTest"
-allowNonModules = true
 
 # The core: the root index `SP1Clean/Core.lean` imports every hand-written module of strata 0–6 of
-# `scripts/layering.txt`; `scripts/check_layering.sh` fails if the index and the stratum map
+# `scripts/layering.txt`; `scripts/check_modules.py` fails if the index and the stratum map
 # disagree. `lake build SP1Core` is the core build. Declared before the umbrella, which therefore
 # owns every `SP1Clean.*` module including this index — the configuration is the same either way.
 [[lean_lib]]
 name = "SP1Core"
 roots = ["SP1Clean.Core"]
-# Non-module tree importing module-mode libraries (Clean main, `To*`): allowed until the
-# `SP1Clean/` migration.
-allowNonModules = true
 
 # Umbrella: `SP1Clean.lean` imports `SP1Clean.Core` plus the machine/alignment strata;
 # `lake build SP1Clean` is the full CI build.
 [[lean_lib]]
 name = "SP1Clean"
-allowNonModules = true
 
 # Test libraries (glob libraries, no root index). `SP1CoreTest` is the
 # subset whose import closure stays inside the Sail-backed core; `SP1CleanTest` is the whole tree, alignment
@@ -209,14 +190,12 @@ allowNonModules = true
 [[lean_lib]]
 name = "SP1CoreTest"
 globs = ["SP1CleanTest.Core.+", "SP1CleanTest.TraceGenTests.+"]
-allowNonModules = true
 leanOptions.weak.linter.style.native = false
 leanOptions.weak.linter.hashCommand = false
 
 [[lean_lib]]
 name = "SP1CleanTest"
 globs = ["SP1CleanTest.+"]
-allowNonModules = true
 leanOptions.weak.linter.style.native = false
 leanOptions.weak.linter.hashCommand = false
 
@@ -225,35 +204,34 @@ leanOptions.weak.linter.hashCommand = false
 [[lean_exe]]
 name = "backendGadgets"
 root = "scripts.backendGadgets"
-allowNonModules = true
 
 # Compiled whole-assembly regression checks (`SP1CleanTest/Alignment/Core/LocalCore.lean`). As
 # `native_decide` theorems Lean's interpreter spent 173 of that module's 180 s evaluating them.
 [[lean_exe]]
 name = "sp1Checks"
 root = "scripts.sp1Checks"
-allowNonModules = true
+
+# Compile the three boot-to-Circom fixtures in a single executable.
+[[lean_exe]]
+name = "bootFixtures"
+root = "scripts.exportBootFixtures"
 
 # Compile the complete export driver once; both deterministic generations call this
 # executable instead of evaluating large witness instances in Lean's interpreter.
 [[lean_exe]]
 name = "ensembleExport"
 root = "scripts.ensembleExportFixture"
-allowNonModules = true
 
 # The generic adapter also builds as its own package under backends/arklib.
 # The two clients have independent dependency closures.
 [[lean_lib]]
 name = "CleanArkLib"
 srcDir = "backends/arklib"
-requiresModuleSystem = true
 
 [[lean_lib]]
 name = "BootR1CS"
 srcDir = "backends/arklib"
-allowNonModules = true
 
 [[lean_lib]]
 name = "BootTables"
 srcDir = "backends/arklib"
-allowNonModules = true

@@ -1,7 +1,13 @@
-import SP1Clean.Proofs.Completeness.WriteProbeTable
-import SP1Clean.Proofs.Completeness.WriteProbeInputs
+module
+
+public import SP1Clean.Proofs.Completeness.WriteProbeTable
+public import SP1Clean.Proofs.Completeness.WriteProbeInputs
 
 /-! # Building WRITE probe rows from installed per-key Memory versions -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.WriteProbe
 open Circuit Air.Flat
@@ -10,7 +16,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Batch lookup retains the caller's order and repeated requests. Each request carries a
 physical execution cut and the concrete source location to inspect at that cut. -/
-def inputsAt? (snapshot : Semantics.MemorySnapshot) (rows : List (Semantics.RowFacts p)) (clock : ℕ → ℕ)
+@[expose] def inputsAt? (snapshot : Semantics.MemorySnapshot) (rows : List (Semantics.RowFacts p)) (clock : ℕ → ℕ)
     (requests : List (ℕ × Semantics.MemLoc)) : Option (List (Inputs (ZMod p))) :=
   requests.mapM fun (cut, loc) => inputAt? snapshot rows loc (clock cut)
 

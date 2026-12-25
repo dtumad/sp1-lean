@@ -1,5 +1,8 @@
+module
+
 import SP1Clean.FormalModel.ShardNextPC
-import SP1Clean.FormalModel.ShardDynamic
+public import SP1Clean.FormalModel.ShardDynamic
+import SP1Clean.Semantics.Sail.SailInstructionFrame
 
 /-! # Ordinary retirement and interrupt bookkeeping along the complete local tape
 
@@ -7,8 +10,10 @@ Official retirement supplies the ordinary effects and the concrete host adapter 
 These folds also cover inhibited counting, 64-bit wraparound and local paths with no retirements.
 -/
 
+public section
+
 namespace SP1Clean.FormalModel.Shard.Executes
-open Semantics Machine Soundness.Target LeanRV64D
+open Semantics Machine LeanRV64D
 
 private theorem bookkeeping_at {p : ℕ} {image : ProgramImage}
     {source target : ExecutionSnapshot} {events : List ExecutionEvent}

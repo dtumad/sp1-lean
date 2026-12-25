@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Operations.HintOccupancyRows
+module
+
+public import SP1Clean.Proofs.Operations.HintOccupancyRows
 import ToClean.Air.ChannelClosure
-import ToClean.Air.GuardedLedger
+public import ToClean.Air.GuardedLedger
 
 /-! # Evaluated ledgers of the guarded suffix table
 
@@ -8,13 +10,17 @@ A padded row has a physical ticket pull, parent pull and child publication. Thei
 multiplicities come from the same activity bit and the actual child reader column.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.HintNodeOccupancy
 
 open Circuit Air.Flat Semantics
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)] (limits : ResourceLimits)
 
 /-- The complete row ledger in physical order. -/
-def Step.values (r : Step (ZMod p) × ZMod p) : List (Interaction (ZMod p)) :=
+@[expose] def Step.values (r : Step (ZMod p) × ZMod p) : List (Interaction (ZMod p)) :=
   [nodeTicket.pulledIfValue r.2 r.1.node,channel.pulledIfValue r.2 r.1.parent,channel.emittedValue (r.2*r.1.readers) r.1.child]
 
 private theorem guarded_values (x : Var (ProvablePair Step field) (ZMod p)) (m : ℕ) (env : Environment (ZMod p)) :

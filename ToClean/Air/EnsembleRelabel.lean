@@ -1,9 +1,8 @@
 module
 
 public import ToClean.Air.ComponentReplacement
-public import ToClean.Air.EnsembleProjection
-public import ToClean.Air.LookupFree
-public import ToClean.Air.TableSlot
+public import ToClean.Air.AppendedTables
+import ToClean.Air.EnsembleCells
 
 /-! # Transporting physical witnesses between row-preserving ensembles
 
@@ -15,7 +14,7 @@ Delete this addition when Clean supplies this interface.
 
 @[expose] public section
 
-namespace Air.Flat
+namespace Clean.Air.Flat
 
 variable {F : Type} [FiniteField F] {Public : TypeMap} [ProvableType Public]
 
@@ -33,6 +32,21 @@ theorem Component.SameRows.symm {keep : RawChannel F → Prop} {a b : Component 
   ⟨same.name.symm, same.width.symm, same.fixed.symm, same.constraints.symm, same.lookups.symm,
    fun ch h => (same.interactions ch h).symm⟩
 
+/-- Row-preserving publisher changes compose on any common set of channels. -/
+theorem Component.SameRows.trans {keep : RawChannel F → Prop} {a b c : Component F}
+    (first : Component.SameRows keep a b) (second : Component.SameRows keep b c) :
+    Component.SameRows keep a c :=
+  ⟨first.name.trans second.name, first.width.trans second.width, first.fixed.trans second.fixed,
+    first.constraints.trans second.constraints, first.lookups.trans second.lookups,
+    fun ch h => (first.interactions ch h).trans (second.interactions ch h)⟩
+
+/-- Preserve any subset of the channels covered by a row equivalence. -/
+theorem Component.SameRows.restrict {keep selected : RawChannel F → Prop} {a b : Component F}
+    (same : Component.SameRows keep a b) (subset : ∀ ch, selected ch → keep ch) :
+    Component.SameRows selected a b :=
+  ⟨same.name, same.width, same.fixed, same.constraints, same.lookups,
+    fun ch h => same.interactions ch (subset ch h)⟩
+
 /-- The same physical slots and public verifier, with channel preservation checked per slot. -/
 structure Ensemble.SameRows (keep : RawChannel F → Prop) (a b : Ensemble F Public) : Prop where
   length : a.tables.length = b.tables.length
@@ -48,29 +62,71 @@ theorem ofDecoration (keep : RawChannel F → Prop) (a b : Ensemble F Public)
     (entries : ∀ i : Fin a.tables.length, Component.SameRows keep a.tables[i.val]
       (b.tables[i.val]'(by rw [length]; exact i.isLt))) : Ensemble.SameRows keep a b :=
   ⟨length.symm, verifier.symm, entries⟩
-/-- A row-preserving decoration of one registered slot transports the whole ensemble
-on the same channels. All other physical positions retain their original components. -/
-theorem ofReplacement {keep : RawChannel F → Prop} (ens : Ensemble F Public)
-    {before after : Component F} (slot : TableSlot ens.tables before)
-    (same : Component.SameRows keep before after) (registered : after.circuit.channels ⊆ ens.channels) :
-    Ensemble.SameRows keep ens (ens.replaceComponent slot after same.name.symm registered) := by
-  apply ofDecoration keep ens (ens.replaceComponent slot after same.name.symm registered) (List.length_set ..) rfl
+
+/-- One registered component changes in place. The new ensemble may register additional
+channels. Its verifier is unchanged and the selected ledger entries agree at the edited slot. -/
+theorem ofSet {keep : RawChannel F → Prop} (a b : Ensemble F Public)
+    {before after : Component F} (slot : TableSlot a.tables before)
+    (same : Component.SameRows keep before after)
+    (tables : b.tables = a.tables.set slot.index.val after) (verifier : b.verifier = a.verifier) :
+    Ensemble.SameRows keep a b := by
+  apply ofDecoration keep a b (by rw [tables, List.length_set]) verifier
   intro i
-  have inside : i.val < (ens.tables.set slot.index.val after).length := by simpa only [List.length_set] using i.isLt
-  change Component.SameRows _ _ ((ens.tables.set slot.index.val after)[i.val]'inside)
-  rw [List.getElem_set inside]
+  have inside : i.val < b.tables.length := by rw [tables, List.length_set]; exact i.isLt
+  rw [getElem_congr_coll (i := i.val) (w := inside) tables, List.getElem_set]
   split
   next here =>
     have position : i = slot.index := Fin.ext here.symm
     subst i
     rwa [slot.component_eq]
-  next => exact ⟨rfl,rfl,rfl,rfl,rfl,fun _ _ => rfl⟩
+  next => exact ⟨rfl, rfl, rfl, rfl, rfl, fun _ _ => rfl⟩
+
+/-- A row-preserving decoration of one registered slot transports the whole ensemble
+on the same channels. All other physical positions retain their original components. -/
+theorem ofReplacement {keep : RawChannel F → Prop} (ens : Ensemble F Public)
+    {before after : Component F} (slot : TableSlot ens.tables before)
+    (same : Component.SameRows keep before after) (registered : after.circuit.channels ⊆ ens.channels) :
+    Ensemble.SameRows keep ens (ens.replaceComponent slot after same.name.symm registered) :=
+  ofSet ens _ slot same rfl rfl
 
 variable {keep : RawChannel F → Prop} {a b : Ensemble F Public} (same : Ensemble.SameRows keep a b)
 
 include same in
 theorem symm : Ensemble.SameRows keep b a :=
   ⟨same.length.symm, same.verifier.symm, fun i => (same.slot ⟨i.val, same.length.symm ▸ i.isLt⟩).symm⟩
+
+include same in
+/-- Restrict the ledgers preserved at every position. -/
+theorem restrict {selected : RawChannel F → Prop} (subset : ∀ ch, selected ch → keep ch) :
+    Ensemble.SameRows selected a b :=
+  ⟨same.length, same.verifier, fun i => (same.slot i).restrict subset⟩
+
+include same in
+/-- Combine two in-place changes into one transport on the original arrays. -/
+theorem trans {c : Ensemble F Public} (next : Ensemble.SameRows keep b c) :
+    Ensemble.SameRows keep a c :=
+  ⟨same.length.trans next.length, same.verifier.trans next.verifier,
+    fun i => (same.slot i).trans (next.slot ⟨i.val, same.length ▸ i.isLt⟩)⟩
+
+include same in
+private theorem map_eq {α : Type*} (f : Component F → α)
+    (preserves : ∀ {x y : Component F}, Component.SameRows keep x y → f x = f y) :
+    b.tables.map f = a.tables.map f := by
+  apply List.ext_getElem
+  · simp only [List.length_map, same.length]
+  · intro i _ right
+    rw [List.getElem_map, List.getElem_map]
+    exact (preserves (same.slot ⟨i, by simpa only [List.length_map] using right⟩)).symm
+
+include same in
+/-- An in-place decoration keeps every data key in its original position. -/
+theorem names : b.tables.map (·.circuit.name) = a.tables.map (·.circuit.name) :=
+  same.map_eq (·.circuit.name) (fun row => row.name)
+
+include same in
+/-- An in-place decoration preserves the physical width of each row in order. -/
+theorem widths : b.tables.map Component.width = a.tables.map Component.width :=
+  same.map_eq Component.width (fun row => row.width)
 
 include same in
 /-- Row-local lookup inventories agree in every physical slot. -/
@@ -107,6 +163,13 @@ theorem rows (w : EnsembleWitness b) (i : Fin a.tables.length) :
       (w.tables[i.val]'(by rw [← EnsembleWitness.same_length, ← same.length]; exact i.isLt)).table :=
   w.projectPrefix_getElem_rows_of_width_eq _ _ _ i (same.slot i).width
 
+/-- Removing a suffix and restoring the original publishers preserves every prefix row array. -/
+theorem project_rows {whole : Ensemble F Public} {extra : List (Component F)}
+    (layout : Ensemble.AppendedTables b whole extra) (w : EnsembleWitness whole) (i : Fin a.tables.length) :
+    ((same.transport (layout.project w)).tables[i.val]'(by rw [← EnsembleWitness.same_length]; exact i.isLt)).table =
+      (w.tables[i.val]'(by rw [← w.same_length]; exact i.isLt.trans_le (same.length.le.trans layout.prefix_length))).table :=
+  (same.rows (layout.project w) i).trans (layout.rows w ⟨i.val,same.length ▸ i.isLt⟩)
+
 /-- The entire ordered physical row inventory is identical after decoration or erasure. -/
 theorem arrays (w : EnsembleWitness b) : (same.transport w).tables.map Table.table = w.tables.map Table.table := by
   apply List.ext_getElem
@@ -115,6 +178,11 @@ theorem arrays (w : EnsembleWitness b) : (same.transport w).tables.map Table.tab
     have inside : i < a.tables.length := by simpa only [List.length_map, ← EnsembleWitness.same_length] using left
     simp only [List.getElem_map]
     exact same.rows w ⟨i,inside⟩
+
+/-- Undoing a relabeling restores the entire witness, including its canonical data. -/
+theorem transport_symm (w : EnsembleWitness a) : same.transport (same.symm.transport w) = w :=
+  EnsembleWitness.eq_of_cells ((same.publicInput _).trans (same.symm.publicInput w))
+    ((same.arrays _).trans (same.symm.arrays w))
 
 /-- A component rebuilt from a transported slot agrees with the physical source table
 when it restores the component registered there and retains the physical rows and data. -/
@@ -145,12 +213,8 @@ theorem attach {old new : Component F} (left : TableSlot a.tables old) (right : 
 
 /-- Transport preserves the full vector of physical heights, including empty and padded tables. -/
 theorem heights (w : EnsembleWitness b) : (same.transport w).heights = w.heights := by
-  apply List.ext_getElem
-  · simp only [EnsembleWitness.heights, List.length_map, ← EnsembleWitness.same_length, same.length]
-  · intro i left right
-    have bound : i < a.tables.length := by
-      simpa only [EnsembleWitness.heights, List.length_map, ← EnsembleWitness.same_length] using left
-    simpa only [EnsembleWitness.heights, List.getElem_map] using congrArg List.length (same.rows w ⟨i, bound⟩)
+  simpa only [EnsembleWitness.heights, List.map_map, Function.comp_def] using
+    congrArg (List.map List.length) (same.arrays w)
 
 theorem constraints (w : EnsembleWitness b) (checked : w.Constraints) : (same.transport w).Constraints := by
   apply w.projectPrefix_constraints_of _ _ _ _ checked
@@ -173,4 +237,4 @@ theorem ledger (w : EnsembleWitness b) (ch : RawChannel F) (retained : keep ch) 
     simp
 
 end Ensemble.SameRows
-end Air.Flat
+end Clean.Air.Flat

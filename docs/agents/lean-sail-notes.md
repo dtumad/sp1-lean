@@ -8,6 +8,11 @@ Keep every dependency shared with Clean at the revision in the pinned Clean mani
 CompPoly remains inherited from Clean; upgrade it through Clean rather than adding a root
 override. Independent PolyFun or Sail updates must preserve this shared dependency graph.
 
+The root and [standalone ArkLib package](../../backends/arklib/lakefile.toml)
+both import Clean, ArkLib and PolyFun directly. Update their requirements together.
+Run `python3 scripts/check_pins.py --source-only` to compare the toolchains, direct
+requirements and every shared repository and commit before fetching dependencies.
+
 A commit must be reachable from a published branch/tag: a warm local git object can hide a pin
 that a fresh Lake clone cannot fetch. Validate a changed pin in a clean checkout.
 
@@ -18,17 +23,21 @@ generated namespaces, memory result types and every symbolically reduced proof. 
 ## Clean update boundary
 
 Keep both Lake packages, the Rust backend lock and the generated gadget manifest on
-the same Clean revision. The current matrix adapter proves an ordered extension of
-the original signals through `flattenExpr` and `VarMap.init`. When advancing to the
-namespace and Circom changes, adapt [product layout](../../ToClean/Backends/Circom/ProductLayout.lean)
-and [the lowering proof](../../backends/arklib/CleanArkLib/Flatten.lean) to the upstream
-assertion lowering and signal allocation. Recheck both witness directions, including
-the public prefix and the exact signal count. The [table relation](../../backends/arklib/CleanArkLib/Table.lean)
-does not depend on Circom.
+the same Clean revision. The [matrix adapter](../../backends/arklib/CleanArkLib/Flatten.lean)
+uses Clean's O0 `compileConstraintsFromPlan_sound` to recover the source
+constraints from an accepted assignment. In the other direction,
+[the signal layout](../../ToClean/Backends/Circom/ProductLayout.lean) proves
+that each generated wire depends only on earlier signals. The
+[finite extension](../../ToClean/Backends/Circom/ProductWitness.lean) processes
+the raw rows before deduplication and agrees with Clean's satisfying witness
+on all allocated coordinates. Recheck the private suffix, local witnesses,
+absorbed affine terms and exact signal count whenever the lowering changes.
+The [table relation](../../backends/arklib/CleanArkLib/Table.lean) is independent
+of this arithmetic compiler.
 
 The [machine example](../machine-tables.md) is a narrow compatibility check for flat
 ensembles, the compiler and the table verifier. For the
-[Clean namespace change](https://github.com/Verified-zkEVM/clean/tree/5555f218821b9c0555d63a8710a03141282a87de),
+[Clean namespace change](https://github.com/Verified-zkEVM/clean/tree/3859ca0010487f06c433e97fc78ca1b55e47c622),
 keep `Verifier` at the root. Qualify circuit operations as `Clean.Operations`, the
 constant constructor as `Clean.const`, witness contexts as `Clean.Ctx` and the affected
 evaluation lemmas under `ProvableType.Clean`. The counter has no dependency on RISC-V
@@ -50,7 +59,6 @@ paired until the Lean version or the generated interface needs to change.
 | Module-mode Sail pair | Runtime #13 and generator #1742 supply module support; supplementary namespace openings follow the generated declarations | Consume compatible upstream revisions after those changes merge |
 | Chunked Sail variants | Lean 4.35 and 4.36 both reject a flat variant with 245 payload constructors | A pinned Lean/compiler pair that accepts the flat layout, with full model and pattern-match validation |
 | LeanRV64DRvfi library / legacy do | The discarded-action regression from Lean #15682 still exhausts its heartbeat budget on 4.36.0 | #6: pinned Lean/backend fix, regenerated/validated model and measured build |
-| Non-module SP1 consumers | Handwritten visibility migration follows the prepared module-mode Sail pair | #33: complete consumer migration and public/private trust checks |
 | Per-architecture CMake config override | The current pipeline uses sail-riscv #1861 to keep the LeanRV64D identity. Direct Sail invocation with the same flags and explicit config reproduces all four stock/SP1 and legacy/module controls. | Switch when the generation pipeline can obtain the model’s backend flags reproducibly and still pass the four controls. |
 | Disabled Sdtrig retirement | Upstream checks an internal trigger-write marker even when the extension is absent; the model patch preserves arbitrary unrelated registers | Consume an upstream revision that makes disabled trigger retirement independent of trigger bookkeeping |
 | Current toolchain | The pinned Clean/PolyFun/Sail graph must be validated together | Deliberate coordinated compatibility review; never bare lake update |

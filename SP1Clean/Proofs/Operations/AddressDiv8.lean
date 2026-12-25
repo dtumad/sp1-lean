@@ -1,4 +1,6 @@
-import SP1Clean.Native.Operations.AddressDiv8
+module
+
+public import SP1Clean.Native.Operations.AddressDiv8
 
 /-! # Exact natural division and a total bounded constructor
 
@@ -6,6 +8,10 @@ Local thirteen/three-bit splits rule out every field wrap and imply canonical 48
 All output meanings follow from their Euclidean decompositions. Conversely, any bounded input
 word computes the partial-quotient columns required by the circuit.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.AddressDiv8
 
@@ -39,7 +45,7 @@ private theorem times_eight (q : ZMod p) (bound : q.val < 2 ^ 13) : (q * 8).val 
   have equality : q * 8 = ((q.val * 8 : ℕ) : ZMod p) := by simp
   rw [equality, ZMod.val_natCast_of_lt (by omega)]
 
-theorem spec_of_parts (input : Inputs (ZMod p))
+private theorem spec_of_parts (input : Inputs (ZMod p))
     (q0 : input.quotients[0].val < 2 ^ 13) (r0 : (input.rest 0).val < 2 ^ 3)
     (q1 : input.quotients[1].val < 2 ^ 13) (r1 : (input.rest 1).val < 2 ^ 3)
     (q2 : input.quotients[2].val < 2 ^ 13) (r2 : (input.rest 2).val < 2 ^ 3)
@@ -81,10 +87,10 @@ theorem spec_of_parts (input : Inputs (ZMod p))
   · simp only [Inputs.output, Word.toNat_def, circuit_norm, top, ZMod.val_zero, rounded]
     omega
 
-def populate (value : Word (ZMod p)) : Inputs (ZMod p) :=
+@[expose] def populate (value : Word (ZMod p)) : Inputs (ZMod p) :=
   ⟨value, Vector.ofFn fun index : Fin 3 => ((value[index.val].val / 8 : ℕ) : ZMod p)⟩
 
-def ProverAssumptions (input : Inputs (ZMod p)) : Prop :=
+@[expose] def ProverAssumptions (input : Inputs (ZMod p)) : Prop :=
   Word.isU64 input.value ∧ Word.toNat input.value < 2 ^ 48 ∧ input = populate input.value
 
 private theorem populate_part (value : ZMod p) (bound : value.val < 2 ^ 16) :
@@ -101,7 +107,7 @@ private theorem populate_part (value : ZMod p) (bound : value.val < 2 ^ 16) :
   rw [quotient, remainder, ZMod.val_natCast_of_lt (by omega)]
   omega
 
-theorem populate_checks (value : Word (ZMod p)) (word : Word.isU64 value)
+private theorem populate_checks (value : Word (ZMod p)) (word : Word.isU64 value)
     (bound : Word.toNat value < 2 ^ 48) :
     (∀ index : Fin 3, (populate value).quotients[index.val].val < 2 ^ 13 ∧
       ((populate value).rest index).val < 2 ^ 3) ∧ value[3] = 0 := by
@@ -115,11 +121,11 @@ theorem populate_checks (value : Word (ZMod p)) (word : Word.isU64 value)
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem eval_output (env : Environment (ZMod p)) (input : Var Inputs (ZMod p)) :
-    ProvableStruct.eval env input.output = (ProvableStruct.eval env input).output := by
+    ProvableStruct.Clean.eval env input.output = (ProvableStruct.Clean.eval env input).output := by
   rcases input with ⟨value, quotients⟩
   simp only [Inputs.output, Inputs.rest, circuit_norm]
 
-def circuit : GeneralFormalCircuit (ZMod p) Inputs Output where
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Output where
   main
   elaborated
   computableWitnesses := by computable_witnesses [Inputs.rest, Inputs.output]

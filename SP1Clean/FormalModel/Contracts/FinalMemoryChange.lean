@@ -1,5 +1,7 @@
-import SP1Clean.Circuits.Channels.FinalMemoryChange
-import SP1Clean.FormalModel.Contracts.MemoryBoundary
+module
+
+public import SP1Clean.Circuits.Channels.FinalMemoryChange
+public import SP1Clean.FormalModel.Contracts.MemoryBoundary
 import SP1Clean.Math.WordEquality
 
 /-! # Selected contributions to the complete target-change inventory
@@ -9,9 +11,11 @@ of the record's tagged location. Target-check wrappers compose this operation af
 of the same record; selection cannot substitute another address or omit the validation.
 -/
 
+public section
+
 namespace SP1Clean.FinalMemoryChange
 
-open Circuit Channels Semantics
+open Channels Semantics
 
 /-- A complete authenticated record with one Boolean coverage choice. -/
 structure Inputs (F : Type) where
@@ -23,11 +27,11 @@ deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
 
 /-- Select the record's own address; the enclosing table fixes its register/RAM kind. -/
-def key {F : Type} [Zero F] [One F] (ram : Bool) (record : MemoryMsg F) : Key F :=
+@[expose] def key {F : Type} [Zero F] [One F] (ram : Bool) (record : MemoryMsg F) : Key F :=
   ⟨if ram then 1 else 0, MemoryBoundary.address record⟩
 
 /-- Each validated record contributes either zero or one changed-location occurrence. -/
-def Spec {p : ℕ} [Fact p.Prime] (input : Inputs (ZMod p)) : Prop :=
+@[expose] def Spec {p : ℕ} [Fact p.Prime] (input : Inputs (ZMod p)) : Prop :=
   input.selected = 0 ∨ input.selected = 1
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
@@ -38,9 +42,9 @@ theorem key_eq_encode (ram : Bool) (record : MemoryMsg (ZMod p))
     (kind : ram = match MemoryMsg.locOf record with | .reg _ => false | .ram _ => true) :
     key ram record = encode (MemoryMsg.locOf record) := by
   have address : MemoryBoundary.address record =
-      Soundness.Target.bitVecToWord (BitVec.ofNat 64 (MemoryMsg.locOf record).busAddress) := by
-    apply Word.eq_of_toBitVec64_eq canonical.1 (Soundness.Target.isU64_bitVecToWord _)
-    rw [Soundness.Target.toBitVec64_bitVecToWord]
+      Word.ofBitVec64 (BitVec.ofNat 64 (MemoryMsg.locOf record).busAddress) := by
+    apply Word.eq_of_toBitVec64_eq canonical.1 (Word.isU64_ofBitVec64 _)
+    rw [Word.toBitVec64_ofBitVec64]
     change BitVec.ofNat 64 (Word.toNat (MemoryBoundary.address record)) = _
     rw [canonical.2]
   unfold key encode

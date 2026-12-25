@@ -1,17 +1,20 @@
-import SP1Clean.Native.Witgen.StateDemand
-import Clean.Air.FlatComponent
+module
+
+import SP1Clean.Native.Readers.CPUState.ChannelProjection
+public import SP1Clean.Native.Witgen.StateDemand
+public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
-import SP1Clean.Native.Chips.UTypeChip.Defs
-import SP1Clean.FormalModel.Contracts.ChipAssumptions
+public import SP1Clean.Native.Chips.UTypeChip.Defs
 import ToClean.Circuit.InteractionRecovery
 import SP1Clean.Math.EvalVec
-import Clean.Air.Circuit
+public import Clean.Air.Circuit
+import ToClean.Circuit.ComputableWitnesses
 
-/-! # `SP1Clean.UTypeChip` — soundness / completeness / `circuit`
+/-! # UType soundness, completeness and bundled circuit -/
 
-The chip `Spec` (J-type reader sub-`Spec` + `is_real`/`is_auipc`-binary + `RV64.lui`/`RV64.auipc`
-identities) lives in `FormalModel/Contracts/Chips.lean`; `Assumptions`/`ProverAssumptions` in
-`FormalModel/Contracts/ChipAssumptions.lean`. -/
+public section
+
+open Clean
 
 namespace SP1Clean.UTypeChip
 
@@ -20,16 +23,11 @@ open Circuit
 open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-local instance : NeZero p := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
+attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 /-- `Word.toBitVec64 #v[0,0,0,0] = 0`. -/
 lemma toBitVec64_zero_word : Word.toBitVec64 (#v[(0 : ZMod p), 0, 0, 0] : Word (ZMod p)) = 0 := by
   simp [Word.toBitVec64, Word.toNat_def]
-
-/-- `RV64.auipc imm pc = pc + RV64.lui imm` (AUIPC's offset is `RV64.lui`'s value added to `pc`). -/
-lemma auipc_eq_add_lui (imm : BitVec 20) (pcv : BitVec 64) :
-    RV64.auipc imm pcv = pcv + RV64.lui imm := by
-  rw [RV64.auipc, RV64.lui]; exact BitVec.add_comm _ _
 
 theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spec := by
   circuit_proof_start
@@ -205,7 +203,7 @@ theorem completeness :
       exact (AddOperation.spec_populate hA_U h_imm (input_is_real - input_adapter_op_a_0)
         (by rw [h0]; simpa using hr)).1
     · rw [hval_on h1]
-      exact Word.isU64_of_cases (by simp) (by simp) (by simp) (by simp)
+      exact Word.isU64_zero
   · rw [hg0]; ring_nf
   · rw [hg1]; ring_nf
   · rw [hg2]; ring_nf
@@ -214,23 +212,16 @@ theorem completeness :
   · rcases h_bin with h | h <;> rw [h] <;> simp
 
 /-- Exact State-channel pair emitted by the composed CPU-state reader. -/
-def exposedStateInteractions (input : Var Inputs (ZMod p)) :
+@[expose] def exposedStateInteractions (input : Var Inputs (ZMod p)) :
     List (ChannelInteraction (stateChannel (p := p))) :=
-  [ stateChannel.pulledIf input.is_real
-      ⟨input.state.clk_high,
-       input.state.clk_0_16 + input.state.clk_16_24 * 65536,
-       input.state.pc[0], input.state.pc[1], input.state.pc[2]⟩,
-    stateChannel.pushedIf input.is_real
-      ⟨input.state.clk_high,
-       input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 8,
-       input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]⟩ ]
+  Readers.CPUState.stateInteractions (Readers.CPUState.sequential input.state input.is_real)
 
 /-- Exact Byte-channel list emitted by UType: two CPU clock checks, four add-result limb checks, and
 the J-type reader's two destination-register timestamp checks. The add rows are gated by
 `is_real - op_a_0`, exactly as in the pinned Rust AIR. -/
-def exposedByteInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def exposedByteInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (byteChannel (p := p))) :=
-  let clkLow := input.state.clk_0_16 + input.state.clk_16_24 * 65536
+  let clkLow := input.state.clkLow
   let addGate := input.is_real - input.adapter.op_a_0
   [ byteChannel.pulledIf input.is_real
       ⟨6, (input.state.clk_0_16 - 1) * (8 : ZMod p)⁻¹,
@@ -260,13 +251,13 @@ only register traffic is the rd slot).  The op_a read-prior pull descends from t
 `JTypeReader`; the op_a write push from the composed `RegisterWrite`, carrying the witnessed
 LUI/AUIPC result `add_value` (cells `offset+3..6`, after the three addend limbs).  Keeping this list
 beside `circuit` makes Clean's exposure interface the single structural source consumed by semantic grounding. -/
-def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (memoryChannel (p := p))) :=
   [ memoryChannel.pulledIf input.is_real
       ⟨input.state.clk_high, input.adapter.op_a_memory.access_timestamp.prev_low,
        input.adapter.op_a, 0, 0, input.adapter.op_a_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+      ⟨input.state.clk_high, input.state.clkLow + 4,
        input.adapter.op_a, 0, 0, Vector.mapRange 4 fun i => var { index := offset + 3 + i }⟩ ]
 
 omit [Fact (2 ^ 17 < p)] in
@@ -279,7 +270,7 @@ theorem opAPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (off
   simp [exposedMemoryInteractions]
 
 /-- Exact Program fetch emitted by the J-type adapter. -/
-def exposedProgramInteractions (input : Var Inputs (ZMod p)) :
+@[expose] def exposedProgramInteractions (input : Var Inputs (ZMod p)) :
     List (ChannelInteraction (programChannel (p := p))) :=
   [ programChannel.pulledIf input.is_real
       ⟨input.state.pc[0], input.state.pc[1], input.state.pc[2],
@@ -289,7 +280,7 @@ def exposedProgramInteractions (input : Var Inputs (ZMod p)) :
 
 /-- The U-type chip row as a `GeneralFormalCircuit`: the flag-gated `RV64.lui`/`RV64.auipc` semantics,
 composing the witnessed `AddOperation` gadget and the J-type reader; output is the native `Columns` row. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
   { name := "sp1.native.u_type", main, elaborated,
     computableWitnesses := by
       preserve_tactic_target
@@ -309,7 +300,7 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
                   intro j hj
                   have hv := congrArg (fun r : Inputs (ZMod p) => r.state.pc) h_input
                   simp only [eval_statePc] at hv
-                  simpa only [ProvableType.getElem_eval_fields] using congrArg (fun v : Vector (ZMod p) 3 => v[j]) hv
+                  simpa only [ProvableType.Clean.getElem_eval_fields] using congrArg (fun v : Vector (ZMod p) 3 => v[j]) hv
                 have hsel : Expression.eval env.toEnvironment input.is_auipc
                     = Expression.eval env'.toEnvironment input.is_auipc := by
                   have hv := Inputs.eval_congr_is_auipc h_input
@@ -318,9 +309,9 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
                 -- `circuit_norm` here would reach the whole inline `main` (no `populateIR` opacity boundary)
                 -- and blow the budget.
                 apply Vector.ext; intro i hi
-                simp only [Witgen.WitgenIR.eval, Witgen.evalSteps, Witgen.VExpr.eval, Vector.getElem_map]
+                simp only [Witgen.WitgenIROver.eval, Witgen.evalSteps, Witgen.VExprOver.eval, Vector.getElem_map]
                 interval_cases i <;>
-                  simp [Witgen.FExpr.eval, hsel, hpc 0 (by omega), hpc 1 (by omega), hpc 2 (by omega)]
+                  simp [Witgen.FExprOver.eval, WitgenEnv.readVar_eq, hsel, hpc 0 (by omega), hpc 1 (by omega), hpc 2 (by omega)]
               | -- the result word
                 have hpc : ∀ (j : ℕ) (hj : j < 3),
                     Expression.eval env.toEnvironment input.state.pc[j]
@@ -328,7 +319,7 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
                   intro j hj
                   have hv := congrArg (fun r : Inputs (ZMod p) => r.state.pc) h_input
                   simp only [eval_statePc] at hv
-                  simpa only [ProvableType.getElem_eval_fields] using congrArg (fun v : Vector (ZMod p) 3 => v[j]) hv
+                  simpa only [ProvableType.Clean.getElem_eval_fields] using congrArg (fun v : Vector (ZMod p) 3 => v[j]) hv
                 have hsel : Expression.eval env.toEnvironment input.is_auipc
                     = Expression.eval env'.toEnvironment input.is_auipc := by
                   have hv := Inputs.eval_congr_is_auipc h_input
@@ -343,9 +334,9 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
                     simp [Expression.eval, hsel, hpc 0 (by omega), hpc 1 (by omega), hpc 2 (by omega)]
                 · have hv := congrArg (fun r : Inputs (ZMod p) => r.adapter.op_b_imm) h_input
                   simp only [eval_opBImm] at hv
-                  simpa only [ProvableType.getElem_eval_fields] using congrArg (fun v : Word (ZMod p) => v[i]) hv
+                  simpa only [ProvableType.Clean.getElem_eval_fields] using congrArg (fun v : Word (ZMod p) => v[i]) hv
       · intro h h_agrees
-        simp only [CircuitType.eval_var_prover_to_verifier, ProvableStruct.eval_eq_eval] at h
+        simp only [CircuitType.eval_var_prover_to_verifier, ProvableStruct.Clean.eval_eq_eval] at h
         have length_eq : (main input).localLength n = 7 :=
           (elaborated.localLength_eq input n).trans (by rfl)
         rw [length_eq] at h_agrees
@@ -388,9 +379,6 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
           Operations.interactionsWith_assert, Operations.interactionsWith_nil, List.nil_append]
         simp only [Operations.interactionsWith_subcircuit, FormalAssertion.toSubcircuit_interactions,
           Gadgets.Equality.main, circuit_norm, List.filter_nil, List.nil_append]
-        simp [Readers.CPUState.stateInteractions, Readers.CPUState.currentMsg,
-          Readers.CPUState.nextMsg]
-        exact ⟨rfl, rfl⟩
       · -- Memory branch: compositional — the J-type reader keeps its op_a pull and `RegisterWrite`
         -- its write push via the reader-local `_subcircuit` lemmas; every other child is nil.
         simp only [main, Circuit.operations, Circuit.bind_def, Circuit.pure_def,
@@ -455,149 +443,10 @@ theorem interactionsWith_state_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ⟨stateChannel.toRaw, (exposedStateInteractions input).map ChannelInteraction.toRaw⟩
     (by simp [circuit, expose])
 
-private def cpuByteInteractionsRaw
-    (input : Var Readers.CPUState.Inputs (ZMod p)) :
-    List (AbstractInteraction (ZMod p)) :=
-  [ (byteChannel.pulledIf input.is_real
-      ⟨6, (input.cols.clk_0_16 - 1) * (8 : ZMod p)⁻¹,
-       Expression.const ((13 : ℕ) : ZMod p), 0⟩).toRaw,
-    (byteChannel.pulledIf input.is_real
-      ⟨3, 0, input.cols.clk_16_24, 0⟩).toRaw ]
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem cpuByteInteractions_exact
-    (input : Var Readers.CPUState.Inputs (ZMod p)) (offset : ℕ) :
-    ((Readers.CPUState.main input).operations offset).interactionsWith byteChannel.toRaw =
-      cpuByteInteractionsRaw input := by
-  simp [Readers.CPUState.main, cpuByteInteractionsRaw, circuit_norm]
-
-private theorem cpuByteInteractions_subcircuit
-    (input : Var Readers.CPUState.Inputs (ZMod p))
-    (offset : ℕ) (ops : Operations (ZMod p)) :
-    Operations.interactionsWith byteChannel.toRaw
-        (.subcircuit ((Readers.CPUState.circuit (p := p)).toSubcircuit offset input) :: ops) =
-      cpuByteInteractionsRaw input ++
-        Operations.interactionsWith byteChannel.toRaw ops :=
-  InteractionRecovery.interactionsWith_generalSubcircuit_of_main_exact_list
-    Readers.CPUState.circuit byteChannel.toRaw input offset ops _
-    (cpuByteInteractions_exact input offset)
-
-private def addByteInteractionsRaw
-    (input : Var AddOperation.Inputs (ZMod p)) :
-    List (AbstractInteraction (ZMod p)) :=
-  [ (byteChannel.pulledIf input.is_real
-      ⟨6, input.cols.value[0], Expression.const ((16 : ℕ) : ZMod p), 0⟩).toRaw,
-    (byteChannel.pulledIf input.is_real
-      ⟨6, input.cols.value[1], Expression.const ((16 : ℕ) : ZMod p), 0⟩).toRaw,
-    (byteChannel.pulledIf input.is_real
-      ⟨6, input.cols.value[2], Expression.const ((16 : ℕ) : ZMod p), 0⟩).toRaw,
-    (byteChannel.pulledIf input.is_real
-      ⟨6, input.cols.value[3], Expression.const ((16 : ℕ) : ZMod p), 0⟩).toRaw ]
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem addByteInteractions_exact
-    (input : Var AddOperation.Inputs (ZMod p)) (offset : ℕ) :
-    ((AddOperation.main input).operations offset).interactionsWith byteChannel.toRaw =
-      addByteInteractionsRaw input := by
-  simp [AddOperation.main, addByteInteractionsRaw, circuit_norm]
-
-private theorem addByteInteractions_subcircuit
-    (input : Var AddOperation.Inputs (ZMod p))
-    (offset : ℕ) (ops : Operations (ZMod p)) :
-    Operations.interactionsWith byteChannel.toRaw
-        (.subcircuit ((AddOperation.circuit (p := p)).toSubcircuit offset input) :: ops) =
-      addByteInteractionsRaw input ++
-        Operations.interactionsWith byteChannel.toRaw ops :=
-  InteractionRecovery.interactionsWith_assertionSubcircuit_of_main_exact
-    AddOperation.circuit byteChannel.toRaw input offset ops _
-    (addByteInteractions_exact input offset)
-
-private def jTypeByteInteractionsRaw
-    (input : Var Readers.JTypeReader.Inputs (ZMod p)) :
-    List (AbstractInteraction (ZMod p)) :=
-  [ (byteChannel.pulledIf input.is_real
-      ⟨6, input.cols.op_a_memory.access_timestamp.diff_low_limb,
-       Expression.const ((16 : ℕ) : ZMod p), 0⟩).toRaw,
-    (byteChannel.pulledIf input.is_real
-      ⟨3, 0,
-       (input.clk_low + 4 - input.cols.op_a_memory.access_timestamp.prev_low - 1 -
-          input.cols.op_a_memory.access_timestamp.diff_low_limb) *
-            (65536 : ZMod p)⁻¹,
-       0⟩).toRaw ]
-
-private theorem jTypeByteInteractions_exact
-    (input : Var Readers.JTypeReader.Inputs (ZMod p)) (offset : ℕ) :
-    ((Readers.JTypeReader.main input).operations offset).interactionsWith byteChannel.toRaw =
-      jTypeByteInteractionsRaw input := by
-  simp [Readers.JTypeReader.main, Readers.RegisterAccessCols.circuit,
-    Readers.RegisterAccessCols.main, Readers.RegisterAccessTimestamp.circuit,
-    Readers.RegisterAccessTimestamp.main, jTypeByteInteractionsRaw, Gadgets.Equality.main,
-    FormalAssertion.toSubcircuit_interactions, circuit_norm]
-
-private theorem jTypeByteInteractions_subcircuit
-    (input : Var Readers.JTypeReader.Inputs (ZMod p))
-    (offset : ℕ) (ops : Operations (ZMod p)) :
-    Operations.interactionsWith byteChannel.toRaw
-        (.subcircuit
-          ((Readers.JTypeReader.circuit (p := p)).toSubcircuit offset input) :: ops) =
-      jTypeByteInteractionsRaw input ++
-        Operations.interactionsWith byteChannel.toRaw ops :=
-  InteractionRecovery.interactionsWith_generalSubcircuit_of_main_exact_list
-    Readers.JTypeReader.circuit byteChannel.toRaw input offset ops _
-    (jTypeByteInteractions_exact input offset)
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem registerWriteByteInteractions_exact
-    (input : Var Readers.RegisterWrite.Inputs (ZMod p)) (offset : ℕ) :
-    ((Readers.RegisterWrite.main input).operations offset).interactionsWith byteChannel.toRaw =
-      [] := by
-  simp [Readers.RegisterWrite.main, circuit_norm]
-
-private theorem registerWriteByteInteractions_subcircuit
-    (input : Var Readers.RegisterWrite.Inputs (ZMod p))
-    (offset : ℕ) (ops : Operations (ZMod p)) :
-    Operations.interactionsWith byteChannel.toRaw
-        (.subcircuit
-          ((Readers.RegisterWrite.circuit (p := p)).toSubcircuit offset input) :: ops) =
-      Operations.interactionsWith byteChannel.toRaw ops := by
-  simpa only [List.nil_append] using
-    InteractionRecovery.interactionsWith_assertionSubcircuit_of_main_exact
-      Readers.RegisterWrite.circuit byteChannel.toRaw input offset ops []
-      (registerWriteByteInteractions_exact input offset)
-
-private def uTypeByteInteractionsRaw
-    (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    List (AbstractInteraction (ZMod p)) :=
-  let cpuInput : Var Readers.CPUState.Inputs (ZMod p) :=
-    ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
-      8, input.is_real⟩
-  let value : Word (Expression (ZMod p)) :=
-    Vector.mapRange 4 fun i => var { index := offset + 3 + i }
-  let addInput : Var AddOperation.Inputs (ZMod p) :=
-    ⟨#v[var ⟨offset⟩, var ⟨offset + 1⟩, var ⟨offset + 2⟩, 0],
-      input.adapter.op_b_imm, { value := value },
-      input.is_real - input.adapter.op_a_0⟩
-  let readerInput : Var Readers.JTypeReader.Inputs (ZMod p) :=
-    ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536, input.state.pc,
-      input.is_auipc * 48 + (1 - input.is_auipc) * 49,
-      value[0], value[1], value[2], value[3]⟩
-  cpuByteInteractionsRaw cpuInput ++ addByteInteractionsRaw addInput ++
-    jTypeByteInteractionsRaw readerInput
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem uTypeByteInteractionsRaw_eq_exposed
-    (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    uTypeByteInteractionsRaw input offset =
-      (exposedByteInteractions input offset).map ChannelInteraction.toRaw := by
-  simp only [uTypeByteInteractionsRaw, exposedByteInteractions,
-    cpuByteInteractionsRaw, addByteInteractionsRaw, jTypeByteInteractionsRaw,
-    circuit_norm, List.cons_append, List.nil_append, List.map_cons, List.map_nil]
-
-private theorem uTypeByteInteractions_exact
-    (input : Var Inputs (ZMod p)) (offset : ℕ) :
+/-- The completed UType circuit emits exactly its eight Byte interactions. -/
+theorem interactionsWith_byte_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((main input).operations offset).interactionsWith byteChannel.toRaw =
-      uTypeByteInteractionsRaw input offset := by
+      (exposedByteInteractions input offset).map ChannelInteraction.toRaw := by
   have heq := fun (n : ℕ) (inp : Var (ProvablePair field field) (ZMod p))
       (ops : Operations (ZMod p)) =>
     @InteractionRecovery.interactionsWith_assertionSubcircuit_eq_nil
@@ -608,19 +457,14 @@ private theorem uTypeByteInteractions_exact
     witnessVector, witnessVectorIR, subcircuitWithAssertion, assertion, assertZero,
     HasAssertEq.assert_eq, Expression.assertEquals, Operations.localLength]
   simp only [Operations.interactionsWith_append, Operations.interactionsWith_witness,
-    cpuByteInteractions_subcircuit, addByteInteractions_subcircuit,
-    jTypeByteInteractions_subcircuit, registerWriteByteInteractions_subcircuit, heq,
+    Readers.CPUState.interactionsWith_byte_subcircuit,
+    AddOperation.interactionsWith_byte_subcircuit,
+    Readers.JTypeReader.interactionsWith_byte_subcircuit,
+    Readers.RegisterWrite.interactionsWith_byte_subcircuit, heq,
     Operations.interactionsWith_assert, Operations.interactionsWith_nil, List.nil_append]
-  simp only [uTypeByteInteractionsRaw, cpuByteInteractionsRaw,
-    addByteInteractionsRaw, jTypeByteInteractionsRaw, circuit_norm,
-    List.cons_append, List.nil_append]
-
-/-- The completed UType circuit emits exactly its eight Byte interactions. -/
-theorem interactionsWith_byte_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    ((main input).operations offset).interactionsWith byteChannel.toRaw =
-      (exposedByteInteractions input offset).map ChannelInteraction.toRaw :=
-  (uTypeByteInteractions_exact input offset).trans
-    (uTypeByteInteractionsRaw_eq_exposed input offset)
+  simp only [exposedByteInteractions, Readers.CPUState.byteInteractions,
+    AddOperation.byteInteractions, Readers.JTypeReader.byteInteractions,
+    Readers.RegisterAccessCols.byteInteractions, circuit_norm]
 
 /-- The completed UType circuit exposes exactly the Memory interaction list above. -/
 theorem interactionsWith_memory_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
@@ -655,8 +499,16 @@ theorem lookups_empty :
     circuit_norm]
 
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
-  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state)
+@[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
+  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Clean.FExpr (ZMod p)) => input.state)
     (fun input => input.is_real)
+
+/-- The UType chip as a flat-AIR component: one circuit, checked independently on each row.
+
+A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
 
 end SP1Clean.UTypeChip

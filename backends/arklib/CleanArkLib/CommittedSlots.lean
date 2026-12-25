@@ -1,6 +1,7 @@
 module
 
 public import CleanArkLib.ChannelBalance
+public import CleanArkLib.Slots
 public import CleanArkLib.CommittedCheck
 public import ToClean.Air.SlotChannelScan
 
@@ -14,6 +15,8 @@ once and runs the compiled channel registry for every round.
 -/
 
 @[expose] public section
+
+open Clean
 
 namespace CleanArkLib.CommittedSlots
 open Air.Flat Air.Flat.SlotEnsemble Air.Flat.LogUpCircuit OracleComp
@@ -42,6 +45,13 @@ def Passes (pub : P F) {rounds : Nat} (cells : Vector F (width ens caps))
 
 variable [ComputableRingChar F] (setup : (circuit? ens caps).isSome = true) (pub : P F)
 include setup
+
+/-- At a valid challenge setup, the committed relation is precisely the public
+ArkLib table system on the opened fields. -/
+theorem valid_iff_system (cells : Vector F (width ens caps)) :
+    Valid ens caps pub cells ↔ (TableSystem.Slots.system ens).satisfies caps pub () cells := by
+  obtain ⟨free, bounded, _⟩ := (circuit?_isSome_iff ens caps).mp setup
+  exact (TableSystem.Slots.satisfies_iff ens caps free bounded pub cells).symm
 
 /-- The checked language is native witness acceptance on precisely the table
 rows selected by the opening, with the public header supplied by the caller. -/

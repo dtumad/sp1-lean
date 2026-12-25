@@ -14,7 +14,7 @@ slot any physical cell values are permitted and every signed weight is zero.
 
 @[expose] public section
 
-namespace Air.Flat.TableSlots
+namespace Clean.Air.Flat.TableSlots
 open Circuit
 
 variable {F : Type} [FiniteField F] {width : Nat}
@@ -245,4 +245,4 @@ theorem balance_slots (ops : Operations F) (slots : List (Var (Slot width) F))
         zero_ne_one, ↓reduceIte, tail]
     · simp [on, eval_ledger_one ops s env data on, balanceOf_append, tail]
 
-end Air.Flat.TableSlots
+end Clean.Air.Flat.TableSlots

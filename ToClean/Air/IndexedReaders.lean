@@ -13,7 +13,7 @@ rows in query order.
 
 @[expose] public section
 
-namespace Air.Flat.ReaderCounts
+namespace Clean.Air.Flat.ReaderCounts
 variable {α : Type} [BEq α] [Hashable α] {n : Nat}
 
 /-- Index the original eligible row positions by complete payload. -/
@@ -44,4 +44,4 @@ theorem sourceIndex_assign [LawfulBEq α] (eligible : Fin n → Bool) (payload :
     obtain ⟨rest,made,order,valid⟩ := ih (fun y m => covered y (List.mem_cons_of_mem _ m))
     exact ⟨i::rest,by simp [List.mapM_cons,hit,made],by simp [same,order],List.forall_mem_cons.mpr ⟨on,valid⟩⟩
 
-end Air.Flat.ReaderCounts
+end Clean.Air.Flat.ReaderCounts

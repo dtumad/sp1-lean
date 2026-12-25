@@ -1,7 +1,7 @@
 module
 
 public import SP1Clean.Semantics.Execution.EventExecution
-public import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Semantics.ISA.ProgramProjection
 
 /-!
 # Proof-independent decode of a located transition
@@ -19,7 +19,7 @@ official transition evidence.
 @[expose] public section
 
 open LeanRV64D
-open SP1Clean.Soundness.Target
+open SP1Clean.Semantics
 
 namespace SP1Clean.Semantics
 

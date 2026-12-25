@@ -16,9 +16,21 @@ do not construct witnesses or supply another extraction path.
 
 @[expose] public section
 
-namespace Air.Flat
+namespace Clean.Air.Flat
 
 variable {F : Type} [FiniteField F]
+
+/-- Two circuits using the same row generator impose the same fixed input cells.
+Only the input representation and the generation mode matter, including the
+preallocated height. The circuits can have different outputs and assumptions. -/
+theorem Component.fixedRowsMatch_eq {Input Output Output' : TypeMap}
+    [ProvableType Input] [ProvableType Output] [ProvableType Output']
+    (generation : WitnessGeneration.Generation F Input)
+    (left : GeneralFormalCircuit F Input Output) (right : GeneralFormalCircuit F Input Output') :
+    ({ circuit := left, generation, Assumptions := left.Assumptions } : Component F).FixedRowsMatch =
+      ({ circuit := right, generation, Assumptions := right.Assumptions } : Component F).FixedRowsMatch := by
+  funext rows
+  cases generation <;> rfl
 
 /-- Reinterpret complete rows only when both physical layout obligations are preserved. -/
 def Table.withComponent (table : Table F) (component : Component F)
@@ -129,6 +141,15 @@ theorem EnsembleWitness.same_data_set {ens : Ensemble F PublicIO} (witness : Ens
   · exact witness.same_data table old
   · exact data
 
+/-- A replacement with the same data key preserves the complete ordered name registry. -/
+theorem TableSlot.set_names {components : List (Component F)} {component : Component F}
+    (slot : TableSlot components component) (replacement : Component F)
+    (name : replacement.circuit.name = component.circuit.name) :
+    (components.set slot.index.val replacement).map (·.circuit.name) = components.map (·.circuit.name) := by
+  rw [List.map_set, name, ← congrArg (fun c : Component F => c.circuit.name) slot.component_eq,
+    ← List.getElem_map (l := components) (f := fun c => c.circuit.name), List.set_getElem_self]
+  simp
+
 /-- Replace a registered component, retaining its unique data key. -/
 def Ensemble.replaceComponent (ens : Ensemble F PublicIO) {component : Component F}
     (slot : TableSlot ens.tables component) (replacement : Component F)
@@ -137,14 +158,12 @@ def Ensemble.replaceComponent (ens : Ensemble F PublicIO) {component : Component
   { ens with
     tables := ens.tables.set slot.index.val replacement
     unique_names := by
-      rw [List.map_set, name, ← congrArg (fun c : Component F => c.circuit.name) slot.component_eq,
-        ← List.getElem_map (l := ens.tables) (f := fun c => c.circuit.name), List.set_getElem_self]
-      · exact ens.unique_names
-      · simp
+      rw [slot.set_names replacement name]
+      exact ens.unique_names
     tables_channels := by
       intro table member
       rcases List.mem_or_eq_of_mem_set member with old | rfl
       · exact ens.tables_channels table old
       · exact registered }
 
-end Air.Flat
+end Clean.Air.Flat

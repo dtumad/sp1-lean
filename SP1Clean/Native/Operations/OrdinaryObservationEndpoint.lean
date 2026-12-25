@@ -1,5 +1,7 @@
-import SP1Clean.Native.Operations.OrdinaryObservationBoundary
-import ToClean.Air.VerifierExtension
+module
+
+public import SP1Clean.Native.Operations.OrdinaryObservationBoundary
+public import ToClean.Air.VerifierExtension
 
 /-! # Verifier-owned ordinary observation endpoints
 
@@ -10,6 +12,10 @@ occurrences. It allocates no assertion channel; it joins the verifier through
 `ClosedVerifier.withInteractions`.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.OrdinaryObservation
 
 open Circuit Air.Flat
@@ -18,13 +24,13 @@ open scoped Classical
 variable {p : ℕ} [Fact p.Prime]
 
 /-- Push the chain's start and pull its final link. -/
-def endpointMain (initial outgoing : State (ZMod p)) (_ : Var unit (ZMod p)) :
+@[expose] def endpointMain (initial outgoing : State (ZMod p)) (_ : Var unit (ZMod p)) :
     Circuit (ZMod p) Unit := do
   stateChannel.push (const initial)
   stateChannel.pull (const outgoing)
 
 /-- The endpoint circuit, with no witness and no assertion. -/
-def endpointCircuit (initial outgoing : State (ZMod p)) : GeneralFormalCircuit (ZMod p) unit unit where
+@[expose] def endpointCircuit (initial outgoing : State (ZMod p)) : GeneralFormalCircuit (ZMod p) unit unit where
   main := endpointMain initial outgoing
   Spec _ _ _ := True
   ProverAssumptions _ _ _ := True
@@ -47,13 +53,13 @@ theorem endpoint_values (initial outgoing : State (ZMod p)) (offset : ℕ) (env 
   by_cases same : channel = stateChannel.toRaw
   · subst channel
     simp only [Operations.interactionValuesWith, endpoint_interactions, List.map_cons, List.map_nil,
-      Channel.eval_pulled, Channel.eval_pushed, ProvableType.eval_const, ↓reduceIte]
+      Channel.eval_pulled, Channel.eval_pushed, ProvableType.Clean.eval_const, ↓reduceIte]
   · simp only [endpointMain, Operations.interactionValuesWith, Operations.interactionsWith,
       circuit_norm, ChannelInteraction.toRaw, List.filter_cons, List.filter_nil, Ne.symm same,
       decide_false, Bool.false_eq_true, ↓reduceIte, List.map_nil, ite_eq_right same]
 
 /-- The closed endpoint verifier for a supplied source and target. -/
-def endpoint (initial outgoing : State (ZMod p)) : ClosedVerifier (ZMod p) where
+@[expose] def endpoint (initial outgoing : State (ZMod p)) : ClosedVerifier (ZMod p) where
   name := "ordinary-observation"
   circuit := endpointCircuit initial outgoing
   assumptions := by intros; trivial

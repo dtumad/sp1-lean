@@ -48,21 +48,28 @@ ends at the released curve offset. `checkElfMachineCore` also derives the entire
 machine key from the ELF, including the commitment to Byte, Program and Range.
 [Machine key and execution theorem](SP1Clean/Export/ElfMachineKey.lean) · [ELF boot theorems](SP1Clean/Export/ElfBoot.lean) · [Core openings](SP1Clean/Export/ElfBootCore.lean) · [Program setup](SP1Clean/Export/KeyedBootCore.lean)
 
-The [ArkLib boot relation](backends/arklib/BootTables.lean) checks the same bounded
-language on one assignment. [Table equations](backends/arklib/CleanArkLib/Table.lean)
-use Clean polynomials, finite lookups and exact signed balance over all 70 channels.
-The installation still specializes providers from the private hints and endpoint.
-A fixed public layout for those openings and cryptographic verifier soundness remain open.
+The [ArkLib boot relation](backends/arklib/BootTables.lean) checks that bounded
+language on one field assignment. `Public.elf_executes_iff` preserves each private
+hint suffix. The ELF claim and a public policy fix the [130 table layouts](docs/semantics.md#what-the-public-elf-claim-fixes),
+the eight provider checks and the terminal expressions. Registers and RAM share
+one edit vector. The relation uses row equations, natural occurrence bounds and
+exact signed balance on all 70 native channels. It also checks the auxiliary
+ledgers used by the providers. The [worked example](docs/machine-tables.md)
+shows how this deterministic result relates to PolyFun and Clean. Cryptographic
+soundness of the SP1 proof system remains open.
 
 `compileElfCore?` constructs all 187 public fields per shard from a supervisor ELF claim,
-private hints, shard cuts, memory placement and a proof nonce. Lean proves the wire round trip
-and the opening of every generated Global contribution. At arbitrary CPU cuts, the finalizers
+private hints, shard cuts, memory placement and a proof nonce. On success, decoding
+the generated records recovers every named field. Lean also proves the opening of every
+generated Global contribution. At arbitrary CPU cuts, the finalizers
 from a bounded boot execution open the outgoing Sail register and RAM values. The
 [local memory history](SP1Clean/Export/ShardMemoryHistory.lean) accounts for every address
-and carries the previous posts’ clocks through the cuts. Matching each local word and
-timestamp to the next shard’s opening remains open. Other
-stock-facing obligations include physical batch validity, closure of the global curve sum
-and the SDK's output policy. [Constructor and proofs](SP1Clean/Export/ShardCoreRecords.lean) · [Compiled guest](docs/examples.md)
+and carries the previous posts’ clocks through the cuts. For
+[fresh HINT_READ destinations](SP1Clean/Export/ShardMemoryFreshness.lean), the
+words and timestamps pair across arbitrary cuts, including empty shards. Overwriting
+a loaded word can break that pairing even in a single shard. Record count,
+definedness of the ordered curve scan, physical batch validity and the SDK's
+output policy still matter. [Constructor and proofs](SP1Clean/Export/ShardCoreRecords.lean) · [Compiled guest](docs/examples.md)
 
 **Native WRITE observations.** An accepted witness for the 117-table observer determines the
 chronological WRITE calls and their x12 lengths and guest-buffer bytes from the source snapshot
@@ -122,6 +129,10 @@ fixed-table replacement, with malformed witnesses that must reject. A small
 [counter machine](ToClean/Examples/Counter.lean) illustrates a closed semantics-to-AIR
 equivalence without the full SP1 proof stack. See [contributing](docs/contributing.md) for setup
 and full validation, and [examples](docs/examples.md) for the precise claims.
+
+With Rust, [follow one ADDI row into a Plonky3 proof](docs/plonky3-demo.md).
+The example completes the row with Clean's emitted code, verifies the guest's entire
+trace, then changes the final PC and checks that the same proof fails.
 
 ## Read the library
 

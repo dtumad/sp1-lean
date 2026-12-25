@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Chips.HostCommitChip.Formal
-import SP1Clean.Semantics.Host.HostExecutionLaws
+module
+
+public import SP1Clean.Proofs.Chips.HostCommitChip.Formal
+public import SP1Clean.Semantics.Host.HostExecutionLaws
 
 /-! # Native commitment rows implement mutable host slots
 
@@ -8,18 +10,18 @@ The complete host effect changes only the selected slot; previously committed va
 from the new one. The state and instruction ledgers still need assembly into the mixed machine.
 -/
 
+public section
+
 namespace SP1Clean.HostCommitChip
 
 open SP1Clean.Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
-def State.decode (state : State (ZMod p)) : Vector (BitVec 32) 8 :=
+@[expose] def State.decode (state : State (ZMod p)) : Vector (BitVec 32) 8 :=
   state.values.map fun word => (Word.toBitVec64 word).setWidth 32
 
-def State.apply (state : State (ZMod p)) (deferred : Bool) (host : HostState) : HostState :=
+@[expose] def State.apply (state : State (ZMod p)) (deferred : Bool) (host : HostState) : HostState :=
   if deferred then { host with deferred := state.decode } else { host with committed := state.decode }
 
 private theorem slot_bound (slot : Fin 8) : Word.isU64 (slotWord (R := ZMod p) slot) := by
@@ -60,7 +62,7 @@ private theorem code_value (deferred : Bool) :
   cases deferred <;> simp [codeWord, Word.toBitVec64, Word.toNat, sixteen, twentySix, SyscallKind.code]
 
 /-- Update the actual host bank; the call does not choose the values of untouched slots. -/
-def execution (deferred : Bool) (slot : Fin 8) (call : HostCallChip.Message (ZMod p))
+@[expose] def execution (deferred : Bool) (slot : Fin 8) (call : HostCallChip.Message (ZMod p))
     (host : HostState) : HostExecution :=
   ⟨if deferred then .commitDeferred else .commit, Word.toBitVec64 call.arg1,
     Word.toBitVec64 call.arg2, Word.toBitVec64 call.result,

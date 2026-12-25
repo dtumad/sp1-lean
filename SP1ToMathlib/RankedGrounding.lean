@@ -38,6 +38,16 @@ def EndpointBalanced (edges : Multiset Edge) (edge : Edge → Vertex × Vertex)
   initial ::ₘ edges.map (fun row => (edge row).2) =
     final ::ₘ edges.map (fun row => (edge row).1)
 
+omit [DecidableEq Edge] [DecidableEq Vertex] in
+/-- For a list of transitions, endpoint balance relates the targets with the initial
+vertex to the sources with the final vertex. Both lists retain every occurrence. -/
+theorem endpointBalanced_coe_iff (rows : List Edge) (edge : Edge → Vertex × Vertex)
+    (initial final : Vertex) :
+    EndpointBalanced (↑rows) edge initial final ↔
+      (initial :: rows.map (fun row => (edge row).2)).Perm
+        (final :: rows.map (fun row => (edge row).1)) := by
+  simp only [EndpointBalanced, Multiset.map_coe, Multiset.cons_coe, Multiset.coe_eq_coe]
+
 omit [DecidableEq Edge] in
 /-- Degree balance and endpoint-multiset balance are equivalent presentations.  This direction lets
 the existing Eulerian extraction theorem feed the ranked exhaustiveness argument without another

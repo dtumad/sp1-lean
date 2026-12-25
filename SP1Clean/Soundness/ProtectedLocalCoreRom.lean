@@ -1,5 +1,7 @@
+module
+
 import SP1Clean.Soundness.ProtectedStoreFootprints
-import SP1Clean.Soundness.LocalCoreDecode
+public import SP1Clean.Soundness.LocalCoreDecode
 
 /-! # Uniform write footprints of decoded local instructions
 
@@ -7,6 +9,10 @@ A property of every supported decoded instruction row follows from its store cas
 other instruction views have no memory write. The host assembly's ROM write exclusion applies this
 to its authenticated store footprints.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness.ProtectedLocalCore
 
@@ -19,25 +25,25 @@ theorem supported_write_property (property : Trace.RowView (ZMod p) → Prop)
     (noWrite : ∀ row, row.commit.memWrite = none → property row) (id : InstructionChipId)
     (env : Environment (ZMod p))
     (byte : id = .storeByte →
-      (({ circuit := StoreByteChip.circuit, Assumptions := (StoreByteChip.circuit).Assumptions, generation := StoreByteChip.generation } : Component (ZMod p)).rowInput env).is_real = 1 →
+      ((StoreByteChip.component (p := p)).rowInput env).is_real = 1 →
       property (StoreByteChip.rowView
-        (({ circuit := StoreByteChip.circuit, Assumptions := (StoreByteChip.circuit).Assumptions, generation := StoreByteChip.generation } : Component (ZMod p)).rowInput env)
-        (({ circuit := StoreByteChip.circuit, Assumptions := (StoreByteChip.circuit).Assumptions, generation := StoreByteChip.generation } : Component (ZMod p)).rowOutput env)))
+        ((StoreByteChip.component (p := p)).rowInput env)
+        ((StoreByteChip.component (p := p)).rowOutput env)))
     (half : id = .storeHalf →
-      (({ circuit := StoreHalfChip.circuit, Assumptions := (StoreHalfChip.circuit).Assumptions, generation := StoreHalfChip.generation } : Component (ZMod p)).rowInput env).is_real = 1 →
+      ((StoreHalfChip.component (p := p)).rowInput env).is_real = 1 →
       property (StoreHalfChip.rowView
-        (({ circuit := StoreHalfChip.circuit, Assumptions := (StoreHalfChip.circuit).Assumptions, generation := StoreHalfChip.generation } : Component (ZMod p)).rowInput env)
-        (({ circuit := StoreHalfChip.circuit, Assumptions := (StoreHalfChip.circuit).Assumptions, generation := StoreHalfChip.generation } : Component (ZMod p)).rowOutput env)))
+        ((StoreHalfChip.component (p := p)).rowInput env)
+        ((StoreHalfChip.component (p := p)).rowOutput env)))
     (word : id = .storeWord →
-      (({ circuit := StoreWordChip.circuit, Assumptions := (StoreWordChip.circuit).Assumptions, generation := StoreWordChip.generation } : Component (ZMod p)).rowInput env).is_real = 1 →
+      ((StoreWordChip.component (p := p)).rowInput env).is_real = 1 →
       property (StoreWordChip.rowView
-        (({ circuit := StoreWordChip.circuit, Assumptions := (StoreWordChip.circuit).Assumptions, generation := StoreWordChip.generation } : Component (ZMod p)).rowInput env)
-        (({ circuit := StoreWordChip.circuit, Assumptions := (StoreWordChip.circuit).Assumptions, generation := StoreWordChip.generation } : Component (ZMod p)).rowOutput env)))
+        ((StoreWordChip.component (p := p)).rowInput env)
+        ((StoreWordChip.component (p := p)).rowOutput env)))
     (double : id = .storeDouble →
-      (({ circuit := StoreDoubleChip.circuit, Assumptions := (StoreDoubleChip.circuit).Assumptions, generation := StoreDoubleChip.generation } : Component (ZMod p)).rowInput env).is_real = 1 →
+      ((StoreDoubleChip.component (p := p)).rowInput env).is_real = 1 →
       property (StoreDoubleChip.rowView
-        (({ circuit := StoreDoubleChip.circuit, Assumptions := (StoreDoubleChip.circuit).Assumptions, generation := StoreDoubleChip.generation } : Component (ZMod p)).rowInput env)
-        (({ circuit := StoreDoubleChip.circuit, Assumptions := (StoreDoubleChip.circuit).Assumptions, generation := StoreDoubleChip.generation } : Component (ZMod p)).rowOutput env)))
+        ((StoreDoubleChip.component (p := p)).rowInput env)
+        ((StoreDoubleChip.component (p := p)).rowOutput env)))
     : let chip := (supportedChipFor (p := p) id)
       (chip.kind.view (chip.table.rowInput env) (chip.table.rowOutput env)).is_real = 1 →
       property (chip.kind.view (chip.table.rowInput env) (chip.table.rowOutput env)) := by

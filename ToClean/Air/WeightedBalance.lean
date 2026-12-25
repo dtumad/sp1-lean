@@ -13,7 +13,7 @@ The natural equality uses the length of the complete physical ledger to exclude 
 
 @[expose] public section
 
-namespace LogUpBalanced
+namespace Clean.LogUpBalanced
 
 variable {F : Type} [FiniteField F]
 
@@ -69,4 +69,4 @@ theorem natural_request_count {p : ℕ} [Fact p.Prime] {providers requests : Lis
   rw [mass]
   exact ZMod.val_natCast_of_lt small
 
-end LogUpBalanced
+end Clean.LogUpBalanced

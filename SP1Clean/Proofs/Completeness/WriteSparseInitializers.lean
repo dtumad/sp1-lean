@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.WriteSparseFinalizers
+module
+
+public import SP1Clean.Proofs.Completeness.WriteSparseFinalizers
 
 /-! # Snapshot tables for the complete ordered Memory address inventory
 
@@ -8,12 +10,15 @@ active count as the two finalizers. The only snapshot input carried by a RAM row
 address; bytes are read by the original bundled circuit.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.WriteProbe.SparseBoundary
 
 open Circuit Air.Flat Semantics TraceGen Channels Soundness
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 omit [Fact (2 ^ 25 < p)] in
 /-- An actual register terminal has one of the 32 register keys. -/
@@ -34,17 +39,17 @@ theorem Terminal.Valid.ram_key {r : Terminal (ZMod p)} (valid : r.Valid) (tag : 
   exact valid.1 ▸ d.2
 
 /-- Payload queried by the original snapshot provider in each address space. -/
-def InitialPayload (ram : Bool) : TypeMap := if ram then Word else RegisterSnapshotRow
+@[expose] def InitialPayload (ram : Bool) : TypeMap := if ram then Word else RegisterSnapshotRow
 
 instance (ram : Bool) : ProvableType (InitialPayload ram) := by cases ram <;> dsimp [InitialPayload] <;> infer_instance
 
 /-- Select the snapshot register word or encode the exact RAM byte address at a given ordered
 cursor. Both branches feed the ordinary snapshot circuit. -/
-def initialInput (snapshot : MemorySnapshot) (ram : Bool) (previous : ℕ) (r : Terminal (ZMod p)) :
+@[expose] def initialInput (snapshot : MemorySnapshot) (ram : Bool) (previous : ℕ) (r : Terminal (ZMod p)) :
     OrderedMemoryProvider.Inputs (InitialPayload ram) (ZMod p) :=
   match ram with
   | false => (OrderedMemoryProvider.populate (SnapshotRegisterProvider.populate (p := p) snapshot (BitVec.ofNat 5 r.key)) previous r.key).1
-  | true => (OrderedMemoryProvider.populate (Target.bitVecToWord (BitVec.ofNat 64 r.key)) previous r.key).1
+  | true => (OrderedMemoryProvider.populate (Word.ofBitVec64 (BitVec.ofNat 64 r.key)) previous r.key).1
 
 theorem initialInput_valid (snapshot : MemorySnapshot) (ram : Bool) (previous : ℕ) (r : Terminal (ZMod p))
     (valid : r.Valid) (tag : r.ram = ram) (ordered : previous < r.key + 1)
@@ -66,7 +71,7 @@ theorem initialInput_valid (snapshot : MemorySnapshot) (ram : Bool) (previous : 
     omega
 
 /-- Generate the two original snapshot tables at their actual guarded demand heights. -/
-def initialTable (snapshot : MemorySnapshot) (ram : Bool) (rows : List (Terminal (ZMod p))) (data : ProverData (ZMod p))
+@[expose] def initialTable (snapshot : MemorySnapshot) (ram : Bool) (rows : List (Terminal (ZMod p))) (data : ProverData (ZMod p))
     (fit : WitnessGeneration.demandHeight (rows.filter (fun r => r.ram == ram)).length ≤ UInt64.size) : Table (ZMod p) :=
   match ram with
   | false =>

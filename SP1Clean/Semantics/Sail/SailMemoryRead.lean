@@ -12,7 +12,7 @@ fault results. The split loop is handled at arbitrary fuel, without assuming ali
 
 namespace SP1Clean.SailMem
 open Sail Sail.ArchSem LeanRV64D LeanRV64D LeanRV64D.Functions
-open SP1Clean.SailFrame SP1Clean.Soundness.Target SP1Clean.TryStepReduction
+open SP1Clean.SailFrame SP1Clean.Semantics SP1Clean.TryStepReduction
 
 private theorem readOnly_readByte (source : SailState) (address : ℕ) :
     ∀ value target, (Sail.ArchSem.readByte address : ArchSemSeqM exception _).run source =

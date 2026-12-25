@@ -12,14 +12,15 @@ import sys
 
 # Independent executable roots. The tiny local assemblies always run on code changes.
 ROOTS = {
-    "boot": ["SP1CleanTest/Alignment/Core/BootExecution.lean"],
+    "boot": ["SP1CleanTest/Alignment/Core/BootExecution.lean",
+             "SP1CleanTest/Alignment/Core/BootElf.lean"],
     "boundary": ["SP1CleanTest/Alignment/Core/SparseBoundaryPayload.lean"],
     "stock": ["SP1CleanTest/Integration/StockGlobalMemory.lean",
               "SP1CleanTest/Integration/StockPreprocessing.lean",
               "SP1CleanTest/Integration/StockExecutionChain.lean"],
     "export": ["scripts/ensembleExportFixture.lean"],
     "gadgets": ["scripts/backendGadgets.lean"],
-    "fixtures": [f"scripts/exportBoot{name}.lean" for name in ("Branch", "Join", "Hint")],
+    "fixtures": ["scripts/exportBootFixtures.lean"],
     "examples": [f"scripts/examples/{name}.lean" for name in ("Add", "Branch", "LoadByte")],
     "ark": ["backends/arklib/BootR1CS.lean", "backends/arklib/BootTables.lean",
             "backends/arklib/CleanArkLibTest.lean"],
@@ -28,8 +29,10 @@ ROOTS = {
 # commonly includes its root import and a reviewed contract update in the same diff.
 AUDIT_INPUTS = {
     "docs/snapshots/capstone-contract.json", "scripts/capstoneContract.lean",
-    "scripts/check_capstone_contract.py", "scripts/nolints.json", "scripts/check_layering.sh",
+    "scripts/check_capstone_contract.py", "scripts/nolints.json", "scripts/check_modules.py",
     "scripts/layering.txt", "scripts/layering_allowlist.txt",
+    "scripts/update_nolints.sh", "scripts/check_nolints.py",
+    "scripts/tests/test_check_nolints.py", "scripts/tests/test_capstone_contract.py",
 }
 LIBRARY_INDICES = {"SP1Lean.lean", "SP1LeanTest.lean", "SP1Clean.lean", "ToClean.lean", "SP1ToMathlib.lean"}
 DRIVERS = {path: lane for lane, roots in ROOTS.items() for path in roots if path.startswith("scripts/")}
@@ -41,15 +44,12 @@ DRIVERS.update({
 })
 INTEGRATIONS = set(ROOTS) | {"rust", "sail"}
 FLAGS = INTEGRATIONS | {"lean", "full", "exhaustive", "release"}
-HEADER = re.compile(r"(?:module|prelude)\b")
 MODULE = re.compile(r"[A-Za-z_][\w'.]*")
-IMPORT = re.compile(r"(?:(?:public|meta|private)\s+)*import\s+(?:all\s+)?")
 COMMENT = re.compile(r"/-|-/")
 
 
-def imports(text):
-    """Read a Lean header, ignoring nested comments, and fail closed on unfamiliar imports."""
-    pos = 0
+def skip_space(text, pos):
+    """Lean permits comments between any two import tokens."""
     while pos < len(text):
         if text[pos].isspace():
             pos += 1
@@ -65,19 +65,29 @@ def imports(text):
                     break
             else:
                 raise ValueError("unclosed Lean comment")
-        elif match := HEADER.match(text, pos):
-            pos = match.end()
-        elif match := IMPORT.match(text, pos):
-            name = MODULE.match(text, match.end())
-            if not name or (name.end() < len(text) and not text[name.end()].isspace()
-                            and not text.startswith(("--", "/-"), name.end())):
-                raise ValueError("unknown Lean import syntax")
-            yield name[0]
-            pos = name.end()
         else:
-            if re.match(r"(?:(?:public|meta|private)\s+)*import\b", text[pos:]):
-                raise ValueError("unhandled Lean import")
+            break
+    return pos
+
+
+def imports(text):
+    """Collect the dependencies of a Lean header or fail closed on unfamiliar imports."""
+    pos = skip_space(text, 0)
+    while word := MODULE.match(text, pos):
+        if word[0] in {"module", "prelude", "public", "meta", "private"}:
+            pos = skip_space(text, word.end())
+            continue
+        if word[0] != "import":
             return
+        pos = skip_space(text, word.end())
+        name = MODULE.match(text, pos)
+        if name and name[0] == "all":
+            name = MODULE.match(text, skip_space(text, name.end()))
+        if not name or (name.end() < len(text) and not text[name.end()].isspace()
+                        and not text.startswith(("--", "/-"), name.end())):
+            raise ValueError("unknown Lean import syntax")
+        yield name[0]
+        pos = skip_space(text, name.end())
 
 
 def git(*args):

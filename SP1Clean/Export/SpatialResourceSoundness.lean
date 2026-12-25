@@ -1,5 +1,8 @@
-import SP1Clean.Export.SpatialWriteTape
+module
+
+public import SP1Clean.Export.SpatialWriteTape
 import SP1Clean.Export.NativeCumulativeSoundness
+import ToClean.Air.TableEvaluation
 
 /-! # Event and read ceilings for the spatial execution
 
@@ -8,10 +11,13 @@ memory prefix is projected onto the native observer. The public counters therefo
 each grounded CPU carrier and the read work on that very observer.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Channels Semantics Soundness WriteEffects WriteObservationAssembly HostHintReadCPU CumulativeBudget
 
-private abbrev F := ZMod SP1Prime
 local instance : Fact (2 < SP1Prime) := ⟨by decide⟩
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable (ctx : InstalledAssembly.Context)
@@ -20,7 +26,7 @@ attribute [local irreducible] WriteObservationAssembly.preprocessing WriteObserv
   WriteObservationAssembly.assembly WriteSourceRegistry.withSources WriteSourceRegistry.base
   SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views HostLocalCore.tables LocalCore.tables
 
-private theorem table_rows_at {a b : List (Table F)} {i : ℕ} (ha : i < a.length) (hb : i < b.length)
+private theorem table_rows_at {a b : List (Table SP1Field)} {i : ℕ} (ha : i < a.length) (hb : i < b.length)
     (same : (a.map Table.table)[i]? = (b.map Table.table)[i]?) : a[i].table = b[i].table := by
   simpa only [List.getElem?_map,List.getElem?_eq_getElem ha,List.getElem?_eq_getElem hb,Option.map_some,
     Option.some.injEq] using same
@@ -51,8 +57,8 @@ theorem carrier_event_bound (w : EnsembleWitness (withCumulativeResources ctx)) 
     rw [LocalCore.programTable_component,(programSlot ctx).table_component])
   have free := ProgramCounterInstallation.assembly_lookupFree (assembly ctx) ctx.image (programSlot ctx) ctx.limits.events
     (spatial_lookupFree ctx)
-  have prior := CumulativeInstallation.project_constraints (withEventCounter ctx) (dispatchSlot ctx) w free checked
-  have balance := CumulativeInstallation.project_balance (withEventCounter ctx) (dispatchSlot ctx) w raw
+  have prior := (CumulativeInstallation.stage (withEventCounter ctx) (dispatchSlot ctx)).constraints w free checked
+  have balance := (CumulativeInstallation.stage (withEventCounter ctx) (dispatchSlot ctx)).balance w raw
   rw [ledger] at count
   exact count.trans (ProgramCounterInstallation.project_program_budget _ _ _ _ prior balance)
 
@@ -67,8 +73,8 @@ theorem physical_read_bytes_bound (w : EnsembleWitness (withCumulativeResources 
       ((dispatchSlot ctx).table old).table := (NativeShard.observer_dispatch_arrays (projectNative ctx w)).trans
     ((retained_rows ctx w 106 (by decide) (by decide)
       (by rw [← EnsembleWitness.same_length,NativeShard.table_count]; decide)
-      (by rw [← EnsembleWitness.same_length,table_count]; decide)).trans (ProgramCounterInstallation.project_rows
-      (assembly ctx) ctx.image (programSlot ctx) old ⟨106,by rw [table_count]; decide⟩))
+      (by rw [← EnsembleWitness.same_length,table_count]; decide)).trans ((ProgramCounterInstallation.stage
+      (assembly ctx) ctx.image (programSlot ctx)).rows old ⟨106,by rw [table_count]; decide⟩))
   have rows : CumulativeInstallation.sourceRows _ (dispatchSlot ctx) old =
       guardedInputs Dispatch ((slot ctx.image ctx.source ctx.target _ 8).table (observed (hostObserver ctx w))) := by
     unfold CumulativeInstallation.sourceRows guardedInputs

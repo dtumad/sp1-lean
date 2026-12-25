@@ -1,5 +1,11 @@
-import SP1Clean.Export.OrdinaryRowReplay
-import SP1Clean.Export.OrdinaryMemoryPostClock
+module
+
+public import SP1Clean.Export.OrdinaryRowReplay
+public import SP1Clean.Export.OrdinaryMemoryPostClock
+import SP1Clean.Export.OrdinaryMemoryTransfers
+import SP1Clean.Proofs.Completeness.OrdinaryPostValue
+import SP1Clean.Proofs.Completeness.UntouchedMemory
+import SP1Clean.Semantics.Transition.OrdinaryAccessValues
 
 /-! # Exact ordinary output records at Sail retirement
 
@@ -8,11 +14,11 @@ canonical 64-bit words both denote the Sail content at that same micro-time. Res
 the words to the header permutation preserves duplicates and yields the full ledger.
 -/
 
+public section
+
 namespace SP1Clean.Export.OrdinaryMemoryTransfers
-open Circuit Air.Flat Channels Semantics Soundness Soundness.Target Machine TraceGen FormalModel.Shard
+open Clean.Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
 open TraceGen.OrdinaryMemory
-private abbrev F := ZMod SP1Prime
-private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)
 
 private theorem complete_perm {α β : Type} {f : α → β} {xs ys : List α} (keys : (xs.map f).Perm (ys.map f))
     (same : ∀ x ∈ xs, ∀ y ∈ ys, f x = f y → x = y) : xs.Perm ys := by
@@ -29,12 +35,12 @@ private theorem complete_perm {α β : Type} {f : α → β} {xs ys : List α} (
     exact ((ih remainder (fun x h y k => same x (List.mem_cons_of_mem _ h) y (List.mem_of_mem_erase k))).cons head).trans remove.symm
 
 private theorem clock_roundtrip (n : ℕ) (fit : n < 2 ^ 48) :
-    clkNat ((n / 2 ^ 24 : ℕ) : F) ((n % 2 ^ 24 : ℕ) : F) = n := by
+    clkNat ((n / 2 ^ 24 : ℕ) : SP1Field) ((n % 2 ^ 24 : ℕ) : SP1Field) = n := by
   unfold clkNat
   repeat' rw [ZMod.val_natCast_of_lt (by have := Fact.out (p := 2 ^ 25 < SP1Prime); omega)]
   omega
 
-private theorem actual_clock (r : DecodedInstructionRow SP1Prime) (data : ProverData F) (base pc : ℕ)
+private theorem actual_clock (r : DecodedInstructionRow SP1Prime) (data : ProverData SP1Field) (base pc : ℕ)
     (state : (r.toChipRow data).view.state = cpuStateCols base pc) (fit : base < 2 ^ 48) :
     StateMsg.timeNat (r.ordinaryRowFacts data).statePull = base := by
   change clkNat _ _ = base
@@ -43,7 +49,7 @@ private theorem actual_clock (r : DecodedInstructionRow SP1Prime) (data : Prover
   rw [state, cpuStateCols_clk_high, clkLow_eq, Nat.shiftRight_eq_div_pow]
   exact clock_roundtrip base fit
 
-private theorem key_congr {m n : MemoryMsg F} (eqKey : header m = header n) :
+private theorem key_congr {m n : MemoryMsg SP1Field} (eqKey : header m = header n) :
     MemoryMsg.locOf m = MemoryMsg.locOf n ∧ MemoryMsg.timeNat m = MemoryMsg.timeNat n ∧ (m.value = n.value → m = n) := by
   cases m
   cases n
@@ -77,9 +83,9 @@ theorem posts {image : ProgramImage} (imageValid : image.Valid)
     (made : compileInstructionEvent? view frontier source.clock = some result) (phase : activeClockPhase source.clock)
     (clockFit : source.clock < 2 ^ 48) (canonical : ∀ t ∈ result.stamped, t.touch.loc.CanonicalAddress)
     (listed : InstructionProgram.message result.routed.id result.routed.event ∈ image.programRows)
-    (valid : result.routed.id.Valid result.routed.event) (data : ProverData F) (hint : ProverHint F) :
+    (valid : result.routed.id.Valid result.routed.event) (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
     let id := result.routed.id
-    let cells := (installed id).buildRow (InstalledInstructionTables.activeInput id result.routed.event) data hint
+    let cells := (installedInstruction id).buildRow (InstalledInstructionTables.activeInput id result.routed.event) data hint
     let row : DecodedInstructionRow SP1Prime := ⟨supportedChipFor id, cells⟩
     (row.producedMemoryMessages data).Perm
       (result.stamped.map fun t => (MemoryHistoryAccess.ofStamped source.clock t).pushedEntry.toMemoryMsg) := by
@@ -90,9 +96,9 @@ theorem posts {image : ProgramImage} (imageValid : image.Valid)
     rw [DecodedInstructionRow.ordinaryRowFacts_memPulls] at present
     obtain ⟨_, member, rfl⟩ := List.mem_map.mp present
     obtain ⟨t, _, rfl⟩ := List.mem_map.mp (priorPerm.mem_iff.mp member)
-    exact wordOfNat_isU64 _
+    exact Word.isU64_ofNat _
   let input := InstalledInstructionTables.activeInput id result.routed.event
-  have state := (GeneratedInstructionView.of_cells id result.routed.event data cells ((installed id).rowInput_buildRow input data data hint)).1
+  have state := (GeneratedInstructionView.of_cells id result.routed.event data cells ((installedInstruction id).rowInput_buildRow input data data hint)).1
   have start := actual_clock row data source.clock _ ((compileInstructionEvent?_coordinates made).1 ▸ state) clockFit
   have computed := compileInstructionEvent?_accessPlan_generated projected made
   have runs := ordinary_plan_values step configured loaded encoded projected computed
@@ -105,7 +111,7 @@ theorem posts {image : ProgramImage} (imageValid : image.Valid)
     obtain ⟨key, clock, ext⟩ := key_congr eqKey
     apply ext
     obtain ⟨canonicalWord, word⟩ := wiring.post_word effect pulls bounds occurs
-    apply Word.eq_of_toBitVec64_eq canonicalWord (wordOfNat_isU64 _)
+    apply Word.eq_of_toBitVec64_eq canonicalWord (Word.isU64_ofNat _)
     have loc := entry_location record t.touch.loc rfl (canonical _ used)
     have recordFits : t.current source.clock < 2 ^ 48 := by
       have window := phase.window
@@ -119,8 +125,8 @@ theorem posts {image : ProgramImage} (imageValid : image.Valid)
     rw [key, clock, start, loc, stop] at word
     have planned : t.touch ∈ result.plan := (compileInstructionEvent?_stamped_touches made) ▸ List.mem_map_of_mem used
     have expected := scheduled_word (instructionAccessPlan_wellFormed computed) runs source.clock t planned
-    change _ = Word.toBitVec64 (wordOfNat t.touch.pushed.toNat : Word F)
-    rw [toBitVec64_wordOfNat, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+    change _ = Word.toBitVec64 (Word.ofNat t.touch.pushed.toNat : Word SP1Field)
+    rw [Word.toBitVec64_ofNat, BitVec.ofNat_toNat, BitVec.setWidth_eq]
     exact Option.some.inj (word.symm.trans expected)
 
 end SP1Clean.Export.OrdinaryMemoryTransfers

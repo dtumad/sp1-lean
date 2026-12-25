@@ -1,11 +1,17 @@
-import SP1Clean.Native.Operations.WriteDispatch
-import SP1Clean.Proofs.Operations.WriteEffects
+module
+
+public import SP1Clean.Native.Operations.WriteDispatch
+public import SP1Clean.Proofs.Operations.WriteEffects
 
 /-! # Physical chronological WRITE dispatch
 
 Demand is keyed by the complete incoming ECALL time. The entire classification receipt is
 compared, and every inactive row preserves all fixed interaction sites with zero multiplicity.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.WriteEffects
 open Circuit Air.Flat
@@ -74,7 +80,7 @@ instance dispatchGuardSupported : Guarded.Supported (dispatchCircuit (p := p)) :
       rfl)
 
 /-- One genuine dispatch for each classified physical header, including every empty write. -/
-def dispatchComponent : Component (ZMod p) where
+@[expose] def dispatchComponent : Component (ZMod p) where
   circuit := Guarded.circuit dispatchCircuit inferInstance
   generation := Witgen.HintIndex.unitDemandKeys (dispatchCircuit (p := p)).name requestChannel .push
     (fun r => [WriteBuffer.hintKey r.header.clock]) (fun r => r.1.request) (fun r => r.2)

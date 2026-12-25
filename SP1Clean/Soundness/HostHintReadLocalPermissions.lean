@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.HostHintReadLocal
-import SP1Clean.Soundness.HostLocalCorePermissions
+module
+
+public import SP1Clean.Soundness.HostHintReadLocal
+public import SP1Clean.Soundness.HostLocalCorePermissions
 
 /-! # Authenticated permissions for installed HINT_READ writes
 
@@ -10,13 +12,15 @@ byte request. The handler span and authenticated successor path supply the lower
 bound independently of prior RAM values and timestamps.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.HostHintReadLocal
 
 open Circuit Air.Flat Semantics HostHintReadHandoff
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-
-local instance permissionLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 /-- Neither physical word variant can manufacture a positive permission. -/
 theorem word_permission_pulls (last : Bool) : WritePermission.Pulls (HintReadCoverage.view (p := p) last).component := by
@@ -274,6 +278,5 @@ theorem run_of_witness (witness : EnsembleWitness (ensemble image source others 
     exact handlerSpecs r mr
   have valid := HostHintReadCoverage.active_spec env good (of_decide_eq_true (List.mem_filter.mp present).2)
   exact ⟨bytes,rest,hints,⟨valid.2.2.2.2.2.2.2.2.2.2.1,current.2.1,current.2.2.1,next⟩,ran,wordsOut⟩
-
 
 end SP1Clean.Soundness.HostHintReadLocal

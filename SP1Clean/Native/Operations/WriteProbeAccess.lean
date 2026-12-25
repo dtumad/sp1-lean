@@ -1,6 +1,8 @@
-import SP1Clean.FormalModel.Contracts.WriteReadback
-import SP1Clean.Circuits.Channels.Channels
-import ToClean.Circuit.ReceiptList
+module
+
+public import SP1Clean.FormalModel.Contracts.WriteReadback
+public import SP1Clean.Circuits.Channels.Channels
+public import ToClean.Circuit.ReceiptList
 
 /-! # WRITE versions from the predecessor records of real accesses
 
@@ -9,16 +11,20 @@ accessing instruction's incoming CPU clock. A later aliased pull in the same ins
 have an empty interval. The probe requires a representable clock in both bounds.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.WriteProbe.AccessSupply
 
 open Circuit Air.Flat Channels
 
 /-- Attach the original address, predecessor time and word to the accessing row's released bus clock. -/
-def atClock {F : Type} (time : F × F) (prior : MemoryMsg F) : Readback F :=
+@[expose] def atClock {F : Type} (time : F × F) (prior : MemoryMsg F) : Readback F :=
   ⟨#v[prior.addr0, prior.addr1, prior.addr2], prior.clk_high, prior.clk_low, time.1, time.2, prior.value⟩
 
 /-- Instruction predecessors use the original incoming State clock. -/
-def readback {F : Type} (incoming : StateMsg F) (prior : MemoryMsg F) : Readback F :=
+@[expose] def readback {F : Type} (incoming : StateMsg F) (prior : MemoryMsg F) : Readback F :=
   atClock (incoming.clk_high, incoming.clk_low) prior
 
 variable {p : ℕ} [Fact p.Prime] {Input Output : TypeMap} [ProvableType Input] [ProvableType Output]
@@ -32,7 +38,7 @@ theorem eval_atClock (env : Environment (ZMod p)) (time : Expression (ZMod p) ×
 
 /-- A positive private source comes from an actual positive original Memory pull in the same
 physical row, with its upper bound fixed by that row's own clock. -/
-def FromPredecessor (table : Table (ZMod p)) (upper : Environment (ZMod p) → ZMod p × ZMod p)
+@[expose] def FromPredecessor (table : Table (ZMod p)) (upper : Environment (ZMod p) → ZMod p × ZMod p)
     (record : Readback (ZMod p)) : Prop :=
   ∃ physical ∈ table.table,
     let env := table.environment physical
@@ -56,14 +62,14 @@ structure Layout (p : ℕ) [Fact p.Prime] (Input : TypeMap) [ProvableType Input]
 namespace Layout
 
 /-- All physical predecessors, including disabled and repeated pulls. -/
-def pulls (layout : Layout p Input) (input : Var Input (ZMod p)) (offset : ℕ) :=
+@[expose] def pulls (layout : Layout p Input) (input : Var Input (ZMod p)) (offset : ℕ) :=
   (layout.memory input offset).filter fun i => i.direction == .pull
 
 /-- Count actual pulls in the canonical row layout. -/
-def count (layout : Layout p Input) : ℕ := (layout.pulls (varFromOffset Input 0) (size Input)).length
+@[expose] def count (layout : Layout p Input) : ℕ := (layout.pulls (varFromOffset Input 0) (size Input)).length
 
 /-- Each symbolic instantiation exposes the same physical pull positions. -/
-def FixedShape (layout : Layout p Input) : Prop :=
+@[expose] def FixedShape (layout : Layout p Input) : Prop :=
   ∀ input offset, (layout.pulls input offset).length = layout.count
 
 private def atIndex (layout : Layout p Input) (fixed : layout.FixedShape) (i : Fin layout.count)
@@ -90,7 +96,7 @@ theorem projected (layout : Layout p Input) (fixed : layout.FixedShape)
     simp only [projections, List.getElem_map, List.getElem_ofFn, atIndex]
 
 /-- Add the private predecessor observations without changing the original component's layout. -/
-def circuit (layout : Layout p Input) (fixed : layout.FixedShape)
+@[expose] def circuit (layout : Layout p Input) (fixed : layout.FixedShape)
     (provider : GeneralFormalCircuit (ZMod p) Input Output) : GeneralFormalCircuit (ZMod p) Input Output :=
   Receipt.many provider readbackChannel (fun _ _ => trivial) (layout.projections fixed)
 

@@ -1,7 +1,10 @@
-import SP1Clean.Soundness.CoreRowBalance
-import SP1Clean.Soundness.SystemTouches
+module
+
+public import SP1Clean.Soundness.CoreRowBalance
+public import SP1Clean.Soundness.SystemTouches
 import SP1Clean.Soundness.ChipContracts
 import SP1Clean.Soundness.FetchDiscriminant
+public import SP1Clean.Soundness.CoreExecutionRow
 
 /-! # Shared local Memory-touch alignment
 
@@ -11,14 +14,13 @@ remain explicit until the enclosing assembly derives them from balance. No host 
 initial-state semantics is assumed by these component-level alignment lemmas.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.NativeCore
 
-open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics TimedGrounding
+open Clean.Air.Flat SP1Clean.Channels SP1Clean.Semantics TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-
-local instance coreTouchesField24 : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance coreTouchesField17 : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 /-- Local touch alignment, with the prior-clock conditions explicitly retained for grounding. -/
 structure AlignedFacts (aligned original : RowFacts p) : Prop where
@@ -52,7 +54,7 @@ theorem AlignedFacts.rowOKCore {aligned original : RowFacts p} (facts : AlignedF
   slotOfClkBound := fun touch member bound => facts.slot touch member bound (priorHigh touch member)
 
 omit [Fact p.Prime] [Fact (2 ^ 25 < p)] in
-theorem alignedFacts_of_touches (original : RowFacts p) (touches : List (Touch p))
+private theorem alignedFacts_of_touches (original : RowFacts p) (touches : List (Touch p))
     (projection : RowMemoryPermutation (alignedOf original touches) original)
     (addresses : PreservesAddresses touches)
     (localOK : ∀ touch ∈ touches, TouchOK (StateMsg.timeNat original.statePull) touch.1 touch.2)
@@ -81,8 +83,8 @@ theorem alignedFacts_of_touches (original : RowFacts p) (touches : List (Touch p
     rw [zipped]
     exact slot
 
-theorem syscall_operands_of_committed (row : SyscallInstrsChip.Inputs (ZMod p)) (program : Target.GuestProgram)
-    (committed : Target.committedInROM program (rowOfMsg (SyscallInstrsChip.programMessage row))) :
+theorem syscall_operands_of_committed (row : SyscallInstrsChip.Inputs (ZMod p)) (program : Semantics.GuestProgram)
+    (committed : Semantics.committedInROM program (rowOfMsg (SyscallInstrsChip.programMessage row))) :
     row.op_a = 5 ∧ row.op_b = 10 ∧ row.op_c = 11 := by
   have shape := (committed.ecall_of_opcode rfl).2
   exact ⟨congrArg (fun r : ProgramChip.ProgramRow (ZMod p) => r.op_a) shape,
@@ -144,8 +146,8 @@ theorem ordinary_aligned (data : ProverData (ZMod p)) (row : DecodedInstructionR
     (chipMem : row.chip ∈ supportedChips) (active : (row.toChipRow data).is_real = 1)
     (checked : row.chip.table.operations.ConstraintsHold (row.environment data))
     (byte : row.chip.table.operations.ChannelGuarantees byteChannel.toRaw (row.environment data))
-    (program : Target.GuestProgram)
-    (committed : Target.committedInROM program (programAccess (row.toChipRow data).view).toRow) :
+    (program : Semantics.GuestProgram)
+    (committed : Semantics.committedInROM program (programAccess (row.toChipRow data).view).toRow) :
     ∃ aligned, AlignedFacts aligned ((ExecutionRow.instruction row).facts data) := by
   have decode := committed.decoded_of_opcode_ne
     (supportedChip_fetchDiscriminantShape row.chip chipMem data row.physical checked byte active)

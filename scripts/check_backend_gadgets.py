@@ -60,6 +60,23 @@ def check_r1cs(cli, r1cs, witness, accepted, label):
             f"{label}: expected accepted={accepted}; snarkjs returned {checked.returncode}:\n{checked.stdout}")
 
 
+def check_layout(gadget, layout, constraints):
+    """The gadget fixtures put outputs first, followed by every public input in source order."""
+    name, inputs = gadget["name"], len(layout["inputNames"])
+    mapping, outputs = layout["originalCells"], layout["outputCells"]
+    cells = list(range(inputs + gadget["witnessCells"]))
+    require([cell["cell"] for cell in mapping] == cells, f"{name}: invalid cell inventory")
+    require(constraints["nOutputs"] == len(outputs) and constraints["nPrvInputs"] == 0 and
+            constraints["nPubInputs"] == inputs == gadget["inputCells"], f"{name}: wrong public layout")
+    order = outputs + cells[:inputs] + [i for i in cells[inputs:] if i not in outputs]
+    require(sorted(order) == cells, f"{name}: invalid output cells")
+    require([mapping[i]["signal"] for i in order] == list(range(1, len(cells) + 1)),
+            f"{name}: wrong original signal order")
+    require(layout["constantSignal"] == 0 and layout["auxiliarySignalsStart"] == len(cells) + 1,
+            f"{name}: wrong signal boundaries")
+    return mapping
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("artifacts", type=Path)
@@ -79,14 +96,10 @@ def main():
         scratch.mkdir(exist_ok=True)
         layout = load(directory / "layout.json")
         constraints = load(directory / "circuit.r1cs.json")
-        mapping = layout["originalCells"]
-        require([cell["cell"] for cell in mapping] == list(range(len(mapping))), "invalid cell inventory")
-        signals = [cell["signal"] for cell in mapping]
-        require(sorted(signals) == list(range(1, len(mapping) + 1)), "incomplete original signal map")
+        mapping = check_layout(gadget, layout, constraints)
         require(gadget["signals"] == constraints["nVars"] and
                 gadget["r1csConstraints"] == constraints["nConstraints"] == len(constraints["constraints"]),
                 "manifest R1CS cost mismatch")
-        require(layout["auxiliarySignalsStart"] == len(mapping) + 1, "wrong auxiliary boundary")
         cases = load(directory / "cases.json")
         require(cases and len(cases) == gadget["cases"], f"{name}: missing cases")
         require(len({case["id"] for case in cases}) == len(cases), f"{name}: duplicate cases")

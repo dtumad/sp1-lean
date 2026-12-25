@@ -14,7 +14,7 @@ of requests, and rows that serve no requests remain in the ledger at multiplicit
 
 @[expose] public section
 
-namespace Air.Flat.ReaderCounts
+namespace Clean.Air.Flat.ReaderCounts
 
 /-- Ordered, occurrence-preserving source attribution. Applying it to two identical queries
 selects two occurrences in the returned index list. The supplier list remains untouched. -/
@@ -115,4 +115,4 @@ theorem balanced {n : Nat} (target : Channel F Row) (payload : Fin n → Row F) 
   intro msg
   rw [balanceOf_append, balance_emitted, balance_pulled, add_neg_cancel]
 
-end Air.Flat.ReaderCounts
+end Clean.Air.Flat.ReaderCounts

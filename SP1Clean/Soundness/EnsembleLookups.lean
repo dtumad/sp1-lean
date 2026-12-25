@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.SP1Ensemble
-import ToClean.Air.LookupFree
+module
+
+public import SP1Clean.Soundness.SP1Ensemble
+public import ToClean.Air.LookupFree
 
 /-! # Lookup freedom of the core instruction/provider inventory
 
@@ -9,13 +11,13 @@ to the data derived from the committed tables (`LookupFree.constraintsHold_setDa
 guarantees and semantic commitment bindings are separate obligations.
 -/
 
+public section
+
 namespace SP1Clean.Soundness
 
-open Circuit Air.Flat
+open Clean.Air.Flat
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
-
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
 
 /-- Every native provider uses polynomial constraints and channel interactions only. -/
 theorem providerTableFor_lookups_empty (id : ProviderTableId) :
@@ -24,6 +26,8 @@ theorem providerTableFor_lookups_empty (id : ProviderTableId) :
   | byte provider =>
     cases provider <;>
       simp [providerTableFor, Component.lookups_eq, Component.rowOperations,
+        ByteChip.U8Range.component, ByteChip.MSB.component, ByteChip.AndByte.component,
+        ByteChip.OrByte.component, ByteChip.XorByte.component, ByteChip.Ltu.component,
         ByteChip.U8Range.circuit, ByteChip.MSB.circuit, ByteChip.AndByte.circuit,
         ByteChip.OrByte.circuit, ByteChip.XorByte.circuit, ByteChip.Ltu.circuit,
         ByteChip.U8Range.main, ByteChip.MSB.main, ByteChip.AndByte.main,
@@ -32,17 +36,18 @@ theorem providerTableFor_lookups_empty (id : ProviderTableId) :
         Gadgets.BitwiseByte.circuit, circuit_norm]
   | range width =>
     simp [providerTableFor, Component.lookups_eq, Component.rowOperations,
-      RangeChip.circuitFor, circuit_norm]
+      RangeChip.componentFor, RangeChip.circuitFor, circuit_norm]
   | program =>
     simp [providerTableFor, Component.lookups_eq, Component.rowOperations,
-      ProgramProviderChip.circuit, ProgramProviderChip.main,
+      ProgramProviderChip.component, ProgramProviderChip.circuit, ProgramProviderChip.main,
       Gadgets.ToBits.rangeCheck, Gadgets.ToBits.toBits, circuit_norm]
   | memoryInit =>
     simp [providerTableFor, Component.lookups_eq, Component.rowOperations,
-      MemoryProviderChip.circuit, MemoryProviderChip.main, WordRangeCheck.circuit, circuit_norm]
+      MemoryProviderChip.component, MemoryProviderChip.circuit, MemoryProviderChip.main,
+      WordRangeCheck.circuit, circuit_norm]
   | memoryFinalize =>
     simp [providerTableFor, Component.lookups_eq, Component.rowOperations,
-      MemoryFinalizeChip.circuit, MemoryFinalizeChip.main, circuit_norm]
+      MemoryFinalizeChip.component, MemoryFinalizeChip.circuit, MemoryFinalizeChip.main, circuit_norm]
   | memoryBump => exact MemoryBumpChip.lookups_empty
   | stateBump => exact StateBumpChip.lookups_empty
   | halt => exact HaltChip.lookups_empty

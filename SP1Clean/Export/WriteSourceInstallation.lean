@@ -1,20 +1,18 @@
-import SP1Clean.Export.WriteSourceRegistry
+module
+
+public import SP1Clean.Export.WriteSourceRegistry
 
 /-! # Native WRITE publishers in the supervisor ensemble -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Export.WriteSourceRegistry
 
 open Circuit Air.Flat Semantics Soundness WriteProbe WriteProbe.AccessInventory
 
 variable (image : ProgramImage) (source target : ExecutionSnapshot) (final : HostHintQueue.State (ZMod SP1Prime))
-
-private theorem verifier_ne (name stem : String) (endName : name.toList.getLast? ≠ some '_')
-    (ens : Ensemble (ZMod SP1Prime) SP1PublicIO) : name ≠ (VerifierChannel.channel stem ens).name := by
-  intro same
-  apply endName
-  rw [same]
-  change (VerifierChannel.channelName stem ens).toList.getLast? = _
-  simp [VerifierChannel.channelName, List.replicate_succ']
 
 /-- Protocol names are disjoint from the supervisor if they are absent from the underlying
 registry and have a different suffix from all generated verifier-check names. -/
@@ -30,8 +28,8 @@ theorem fresh_of_registry (name : String) (ending : name.toList.getLast? ≠ som
     HostLocalHandoff.ensemble, HostLocalCore.ensemble, HostLocalCore.baseEnsemble, List.map_append,
     List.map_cons, List.map_nil, List.mem_append, List.mem_cons, List.not_mem_nil, or_false]
   simp only [unlisted, false_or, not_or]
-  exact ⟨⟨⟨verifier_ne name _ ending _, verifier_ne name _ ending _⟩, verifier_ne name _ ending _⟩,
-    verifier_ne name _ ending _⟩
+  exact ⟨⟨⟨VerifierChannel.ne_channel_name ending _ _, VerifierChannel.ne_channel_name ending _ _⟩,
+    VerifierChannel.ne_channel_name ending _ _⟩, VerifierChannel.ne_channel_name ending _ _⟩
 
 private theorem fresh : (readbackChannel (p := SP1Prime)).name ∉ ((base image source target final).channels.map RawChannel.name) := by
   apply fresh_of_registry image source target final _ (by decide)
@@ -55,13 +53,15 @@ attribute [local irreducible] base
 
 /-- Register every physical source under the dedicated native read-back protocol before
 connecting the counted supplier. The verifier still owns the public program and snapshots. -/
-def withSources : Ensemble (ZMod SP1Prime) SP1PublicIO :=
+@[expose] def withSources : Ensemble (ZMod SP1Prime) SP1PublicIO :=
   let old := base image source target final
   { old with
     tables := old.tables.mapIdx decorate
     channels := readbackChannel.toRaw :: old.channels
-    unique_channel_names := List.nodup_cons.mpr ⟨fresh image source target final, old.unique_channel_names⟩
-    unique_names := (mapNames old.tables (sameName image source target final)) ▸ old.unique_names
+    unique_channel_names := by
+      exact List.nodup_cons.mpr ⟨fresh image source target final, old.unique_channel_names⟩
+    unique_names := by
+      exact (mapNames old.tables (sameName image source target final)) ▸ old.unique_names
     verifier_channels := fun _ used => List.mem_cons_of_mem _ (old.verifier_channels used)
     tables_channels := by
       intro table member ch used
@@ -82,6 +82,10 @@ def withSources : Ensemble (ZMod SP1Prime) SP1PublicIO :=
 /-- Decorate the existing table order, preserving the original public verifier and names. -/
 theorem tables_eq : (withSources image source target final).tables =
     (base image source target final).tables.mapIdx decorate := rfl
+
+/-- Adding the readback publishers preserves the complete supervisor's physical size. -/
+theorem withSources_length : (withSources image source target final).tables.length = 98 := by
+  rw [tables_eq, List.length_mapIdx, base_length]
 
 theorem names_eq : (withSources image source target final).tables.map (·.circuit.name) =
     (base image source target final).tables.map (·.circuit.name) :=

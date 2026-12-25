@@ -12,7 +12,7 @@ channel. The result is a regular `FormalAssertion` usable by arithmetic backends
 
 @[expose] public section
 
-namespace Air.Flat.SlotEnsemble
+namespace Clean.Air.Flat.SlotEnsemble
 open Circuit
 
 variable {F : Type} [FiniteField F] {P : TypeMap} [ProvableType P]
@@ -25,7 +25,7 @@ theorem eval_rebind {I : TypeMap} [ProvableType I] {W : Nat} (env : Environment 
     (wires : Var I F) (input : Var (fields W) F) :
     eval env (rebind wires input) = eval (Environment.fromArray (eval env input).toArray (.empty F)) wires := by
   apply ProvableType.toElements_inj_iff.mp
-  simp only [ProvableType.toElements_eval, rebind, ProvableType.toElements_fromElements, Vector.map_map,
+  simp only [ProvableType.Clean.toElements_eval, rebind, ProvableType.toElements_fromElements, Vector.map_map,
     Function.comp_def, RowConstraints.eval_onRow]
 
 /-- Wire a structured assertion to the expressions of a flat physical layout. -/
@@ -132,4 +132,4 @@ theorem circuit?_native_iff [ComputableRingChar F] {ens : Ensemble F P} {caps : 
         (EnsembleCheck.ofLookupFree free).checkWitness w = true :=
   (circuit?_accepts_iff built cells).trans (accepts_iff ens _ caps cells)
 
-end Air.Flat.SlotEnsemble
+end Clean.Air.Flat.SlotEnsemble

@@ -1,22 +1,26 @@
-import SP1Clean.Export.NativeSailEndpoint
+module
+
+public import SP1Clean.Export.NativeSailEndpoint
 import SP1Clean.Proofs.Completeness.WriteStreamExecution
+import SP1ToMathlib.MultisetWalk.Synchronization
 
 /-! # The outgoing host output streams and hook journal on the physical mixed execution -/
 
+public section
+
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding HostHintReadCPU
+open Clean.Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding HostHintReadCPU
   HostHintReadLocal WriteSourceRegistry HostHintQueue WriteEffects WriteAllocation
 
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables
 
-private def dispatchDelta (paths : MemoryPaths) (image : ProgramImage) (source : ExecutionSnapshot) (d : Dispatch F) : WriteStreams :=
+private def dispatchDelta (paths : MemoryPaths) (image : ProgramImage) (source : ExecutionSnapshot) (d : Dispatch SP1Field) : WriteStreams :=
   WriteStreams.ofEvent d.route {source.host with replies := source.host.replies.drop (Address.toNat d.previous.replies)}
     ((paths.writeBytes? image source d).getD [])
 
-private theorem delta_at {paths : MemoryPaths} {d : Dispatch F} {before after : HostState} {bytes : Bytes}
+private theorem delta_at {paths : MemoryPaths} {d : Dispatch SP1Field} {before after : HostState} {bytes : Bytes}
     (replies : before.replies = source.host.replies.drop (Address.toNat d.previous.replies))
     (read : paths.writeBytes? image source d = some bytes) (effect : d.route.Effect before bytes after) :
     (dispatchDelta paths image source d).Binds before after := by
@@ -58,12 +62,12 @@ private theorem stream_gap {valid : image.Valid} {c : GroundingCarrier (cpuBound
     intro yes
     exact gap ⟨row,atRow,yes⟩
 
-private theorem folded_streams {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
+private theorem folded_streams {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch SP1Field)}
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} {last : ExecutionState}
     (execution : NativeRealizedExecution w valid c paths last) (writes : SailWrites w valid c ds paths position)
     (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     (ds.foldl (fun (s : WriteStreams) d => s.append (dispatchDelta paths image source d)) {}).Binds source.host last.host := by
-  let stamp (d : Dispatch F) := c.timeline.stepOf (Address.toNat d.request.header.clock)
+  let stamp (d : Dispatch SP1Field) := c.timeline.stepOf (Address.toNat d.request.header.clock)
   let inv (n : ℕ) (s : WriteStreams) := ∀ current, c.pairedTrajectory valid n = some current → s.Binds source.host current.host
   have ranked (k : Fin ds.length) : stamp ds[k.val] = (position k).val := by
     change c.timeline.stepOf _ = _
@@ -137,12 +141,12 @@ private theorem routed_chunks {R : Type*} (select : R → WriteRoute) (state : R
    project_chunks _ _ _ (fun _ _ => rfl) rfl (fun d => public_chunk (select d) (state d) (readBytes d)) rows⟩
 
 private theorem output_fields (paths : MemoryPaths) (image : ProgramImage) (source : ExecutionSnapshot)
-    (ds : List (Dispatch F)) (s : WriteStreams) (total : ∀ d ∈ ds, ∃ bytes, paths.writeBytes? image source d = some bytes)
+    (ds : List (Dispatch SP1Field)) (s : WriteStreams) (total : ∀ d ∈ ds, ∃ bytes, paths.writeBytes? image source d = some bytes)
     (output : paths.output? image source .stdout ds = some s.stdout ∧ paths.output? image source .stderr ds = some s.stderr ∧
       paths.output? image source .publicValues ds = some s.publicOutput) :
     let trace := ds.foldl (fun (acc : WriteStreams) d => acc.append (dispatchDelta paths image source d)) {}
     trace.stdout = s.stdout ∧ trace.stderr = s.stderr ∧ trace.publicOutput = s.publicOutput := by
-  have chunks := routed_chunks (fun d : Dispatch F => d.route)
+  have chunks := routed_chunks (fun d : Dispatch SP1Field => d.route)
     (fun d => {source.host with replies := source.host.replies.drop (Address.toNat d.previous.replies)})
     (fun d => (paths.writeBytes? image source d).getD []) ds
   have read := paths.output_of_reads image source ds
@@ -166,7 +170,7 @@ private theorem same_streams {source last target : HostState} {trace s : WriteSt
 
 /-- Actual guest reads, their ordered public byte streams, and the checked hook count
 identify all five mutable WRITE transcript fields with the supplied target. -/
-theorem NativeRealizedExecution.target_streams {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
+theorem NativeRealizedExecution.target_streams {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch SP1Field)}
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} {last : ExecutionState} {store : Store}
     (execution : NativeRealizedExecution w valid c paths last) (writes : SailWrites w valid c ds paths position)
     (tape : ObservedWriteTape w store ds) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)

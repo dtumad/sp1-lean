@@ -1,6 +1,8 @@
-import SP1Clean.Native.Operations.HintQueueSeal
+module
+
+public import SP1Clean.Native.Operations.HintQueueSeal
 import SP1Clean.Proofs.Completeness.HintQueueSnapshot
-import ToClean.Air.TableBuild
+public import ToClean.Air.TableBuild
 
 /-! # Constructing the physical outgoing hint walk from its actual persistent store
 
@@ -8,14 +10,18 @@ The public target fixes the word shape. The witness follows the final private he
 buffer and retains its two node identities on every word, including its terminal padding.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.HostHintSnapshot
 
-open Circuit Air.Flat Semantics Semantics.HintQueue Soundness.Target
+open Circuit Air.Flat Semantics Semantics.HintQueue
 
 variable {p : ℕ} [Fact p.Prime]
 
 /-- Read the actual tail once per target buffer, keeping node identities on all of its words. -/
-def liveInputs (store : Store) (start head : ℕ) : List Bytes → List (Inputs (ZMod p))
+@[expose] def liveInputs (store : Store) (start head : ℕ) : List Bytes → List (Inputs (ZMod p))
   | [] => []
   | bytes :: rest =>
     let tail := ((node? store head).map Node.tail).getD 0
@@ -63,7 +69,7 @@ private theorem live_valid [Fact (2 ^ 17 < p)] {target : List Bytes} (fit : fits
       · exact ih suffix _ _ later
 
 /-- Populate exactly the preallocated height with the live walk and zero rows on padding. -/
-def inputsFor (store : Store) (head : ℕ) (hints : List Bytes) : List (Inputs (ZMod p)) :=
+@[expose] def inputsFor (store : Store) (head : ℕ) (hints : List Bytes) : List (Inputs (ZMod p)) :=
   let live := (liveInputs (p := p) store 0 head hints).toArray
   List.ofFn fun i : Fin (inventory (p := p) hints).height => live[i.val]?.getD (Shape.padding, 0, 0)
 
@@ -114,13 +120,13 @@ private theorem fixed_inputs (store : Store) (head : ℕ) (hints : List Bytes) (
   exact fixed_of_shape hints ⟨idx, inside⟩ row.2.1 row.2.2
 
 /-- Construct the outgoing physical reader using the actual store and head. -/
-def tableFor (store : Store) (head : ℕ) (hints : List Bytes) (fit : fits hints = true)
+@[expose] def tableFor (store : Store) (head : ℕ) (hints : List Bytes) (fit : fits hints = true)
     (data : ProverData (ZMod p)) : Table (ZMod p) :=
   let c := component (p := p) hints
   let rows := inputsFor store head hints
   let own := c.inputData rows data
-  Table.build c rows own (.empty _) ((inputs_length store head hints).trans_le (height_bound (p := p) hints).le)
-    (fixed_inputs store head hints fit _ _) (c.inputData_consistent rows data)
+  Table.build c rows own (.empty _) (by exact (inputs_length store head hints).trans_le (height_bound (p := p) hints).le)
+    (by exact fixed_inputs store head hints fit _ _) (c.inputData_consistent rows data)
 
 /-- A represented queue makes every live and padded row satisfy the component contract. -/
 theorem tableFor_valid [Fact (2 ^ 17 < p)] {store : Store} {head : ℕ} {hints : List Bytes} {tails : List ℕ}
@@ -136,16 +142,16 @@ theorem tableFor_valid [Fact (2 ^ 17 < p)] {store : Store} {head : ℕ} {hints :
       change Valid hints (Shape.padding, (0 : Links (ZMod p)), (0 : ZMod p))
       simp [Valid, Shape.padding, IsBool, fit]
   unfold tableFor
-  exact ⟨Table.build_constraints _ _ _ _ _ _ _ rows, Table.build_guarantees _ _ _ _ _ _ _ rows⟩
+  exact Table.build_valid _ _ _ _ _ _ _ rows
 
 namespace Seal
 open HostHintQueue WitnessGeneration
 
 /-- The single fixed registration constrains only its compulsory public ticket. -/
 theorem fixed_ticket (state : State (ZMod p)) : generation.FixedAt 0 (1,state,1) := by
-  let ticket : Witgen.M (ZMod p) (Witgen.FExpr (ZMod p)) := pure 1
+  let ticket : Witgen.M (ZMod p) (Clean.FExpr (ZMod p)) := pure 1
   have publicTicket : ticket.evalRow (Row := field) 0 = 1 := by
-    simp [ticket, Witgen.M.evalRow, Witgen.eval, Witgen.M.pure_def, Witgen.FExpr.eval, circuit_norm]
+    simp [ticket, Witgen.M.evalRow, Witgen.eval, Witgen.M.pure_def, Witgen.FExprOver.eval, circuit_norm]
   have fixed := PreallocatedMode.fixedAt_of_typed_prefix (mode := generation) (row := ticket) (i := 0)
     (state, 1) rfl (privateWithMultiplicity_unfixed _)
   simpa only [publicTicket] using fixed
@@ -161,12 +167,12 @@ private theorem fixed_input (hints : List Bytes) (state : State (ZMod p))
   exact fixed_ticket state
 
 /-- Construct the compulsory physical seal with all eight fields of the private final state. -/
-def tableFor (hints : List Bytes) (state : State (ZMod p)) (data : ProverData (ZMod p)) : Table (ZMod p) :=
+@[expose] def tableFor (hints : List Bytes) (state : State (ZMod p)) (data : ProverData (ZMod p)) : Table (ZMod p) :=
   let c := component (p := p) hints
   let rows : List (c.Input (ZMod p)) := [(1, state, 1)]
   let own := c.inputData rows data
   Table.build c rows own (.empty _) (by change 1 ≤ UInt64.size; decide)
-    (fixed_input hints state own _) (c.inputData_consistent rows data)
+    (by exact fixed_input hints state own _) (c.inputData_consistent rows data)
 
 /-- The generated singleton satisfies its full physical obligations for every private endpoint. -/
 theorem tableFor_valid (hints : List Bytes) (state : State (ZMod p)) (data : ProverData (ZMod p)) :
@@ -176,7 +182,7 @@ theorem tableFor_valid (hints : List Bytes) (state : State (ZMod p)) (data : Pro
     obtain rfl := List.mem_singleton.mp member
     exact ⟨rfl, rfl⟩
   unfold tableFor
-  exact ⟨Table.build_constraints _ _ _ _ _ _ _ (valid _), Table.build_guarantees _ _ _ _ _ _ _ (valid _)⟩
+  exact Table.build_valid _ _ _ _ _ _ _ (valid _)
 
 end Seal
 

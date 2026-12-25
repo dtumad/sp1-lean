@@ -13,7 +13,7 @@ through its public input and physical arrays.
 
 @[expose] public section
 
-namespace Air.Flat.WitnessGeneration
+namespace Clean.Air.Flat.WitnessGeneration
 variable {F : Type} [FiniteField F]
 
 /-- Complete physical rows of a component, ready for structural assembly. -/
@@ -69,4 +69,4 @@ theorem assembleCells?_of_witness {Public : TypeMap} [ProvableType Public] {ens 
   · rfl
   · simpa only [EnsembleWitness.ofTables_tables,withDerivedData_map_table] using cells
 
-end Air.Flat.WitnessGeneration
+end Clean.Air.Flat.WitnessGeneration

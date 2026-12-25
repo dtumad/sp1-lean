@@ -1,15 +1,19 @@
-import SP1Clean.Native.Witgen.StateDemand
-import Clean.Air.FlatComponent
+module
+
+public import SP1Clean.Native.Witgen.StateDemand
+public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
-import SP1Clean.Native.Chips.AddwChip.Defs
-import SP1Clean.FormalModel.Contracts.ChipAssumptions
+public import SP1Clean.Native.Chips.AddwChip.Defs
 import SP1Clean.Math.EvalVec
-import Clean.Air.Circuit
+public import Clean.Air.Circuit
+import ToClean.Circuit.InteractionRecovery
+import ToClean.Gadgets.Equality
 
-/-! # `SP1Clean.AddwChip` — contract: `Assumptions` / soundness / completeness / `circuit`
+/-! # Addw soundness, completeness and bundled circuit -/
 
-`Spec` (ALUTypeReader.Spec ∧ binary ∧ gated `RV64.addw`) + `Assumptions`/`ProverAssumptions` in
-`FormalModel/Contracts/`. -/
+public section
+
+open Clean
 
 namespace SP1Clean.AddwChip
 
@@ -19,7 +23,7 @@ open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /- `Assumptions` / `ProverAssumptions` are on the audit surface in
-`FormalModel/Contracts/ChipAssumptions.lean` (same `SP1Clean.AddwChip` namespace). -/
+`Semantics/Specs/Chips/Addw.lean` (same `SP1Clean.AddwChip` namespace). -/
 
 -- Runs at the plain defaults: the former 2000000 heartbeat ceiling was ~50x over (measured floor
 -- <= 40000), and the former 4000 recursion-depth ceiling was never needed at all.
@@ -139,7 +143,7 @@ Unlike the R-type six-pack, the op_c register pull/read-back pair is gated by **
 is a full `Word`).  The op_a write push carries the **sign-extended** W result
 `[v0, v1, msb·65535, msb·65535]` (witness cells `offset..offset+2`).  Keeping this list beside
 `circuit` makes Clean's exposure interface the single structural source consumed by semantic grounding. -/
-def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (memoryChannel (p := p))) :=
   [ memoryChannel.pulledIf input.is_real
       ⟨input.state.clk_high, input.adapter.op_a_memory.access_timestamp.prev_low,
@@ -148,16 +152,16 @@ def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
       ⟨input.state.clk_high, input.adapter.op_b_memory.access_timestamp.prev_low,
        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 3,
+      ⟨input.state.clk_high, input.state.clkLow + 3,
        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩,
     memoryChannel.pulledIf (input.is_real - input.adapter.imm_c)
       ⟨input.state.clk_high, input.adapter.op_c_memory.access_timestamp.prev_low,
        input.adapter.op_c[0], 0, 0, input.adapter.op_c_memory.prev_value⟩,
     memoryChannel.pushedIf (input.is_real - input.adapter.imm_c)
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 2,
+      ⟨input.state.clk_high, input.state.clkLow + 2,
        input.adapter.op_c[0], 0, 0, input.adapter.op_c_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+      ⟨input.state.clk_high, input.state.clkLow + 4,
        input.adapter.op_a, 0, 0,
        #v[var { index := offset }, var { index := offset + 1 },
           var { index := offset + 2 } * 65535, var { index := offset + 2 } * 65535]⟩ ]
@@ -183,24 +187,16 @@ theorem opCPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (off
 
 /-- The ADDW chip row as a `GeneralFormalCircuit`: semantic contract, composing the witnessed gadget +
 the CPUState + the immediate-capable register reader; output is the native `Columns` row. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
   { name := "sp1.native.addw", main, elaborated,
     Assumptions := Assumptions, Spec := Spec,
     ProverAssumptions := ProverAssumptions, ProverSpec := fun _ _ _ => True,
     soundness := soundness, completeness := completeness,
     channelsWithRequirements :=
       [stateChannel.toRaw, memoryChannel.toRaw],
-    -- W11 (A2): expose the State-bus `[pulledIf is_real cur, pushedIf is_real next]` pair (pc+4, clk+8)
-    -- as chip-owned interactions (the Clean `VmTables` re-base that motivated the shape was investigated
-    -- and deferred — roadmap W11); descends to the composed `CPUState` subcircuit's lone pull+push.
     exposedChannels := fun input offset =>
       expose stateChannel
-        [ stateChannel.pulledIf input.is_real
-            ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536,
-             input.state.pc[0], input.state.pc[1], input.state.pc[2]⟩,
-          stateChannel.pushedIf input.is_real
-            ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 8,
-             input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]⟩ ] ++
+        (Readers.CPUState.stateInteractions (Readers.CPUState.sequential input.state input.is_real)) ++
       expose memoryChannel (exposedMemoryInteractions input offset) ++
       -- The Program-bus instruction fetch (descended from the composed `ALUTypeReader`, gate
       -- `is_trusted = is_real`, opcode `ADDW = 19`), consumed by `Soundness/TypedProgram.lean`.
@@ -295,8 +291,16 @@ theorem lookups_empty :
     U16MSBOperation.main, Gadgets.Equality.main, circuit_norm]
 
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
-  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state)
+@[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
+  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Clean.FExpr (ZMod p)) => input.state)
     (fun input => input.is_real)
+
+/-- The Addw chip as a flat-AIR component: one circuit, checked independently on each row.
+
+A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
 
 end SP1Clean.AddwChip

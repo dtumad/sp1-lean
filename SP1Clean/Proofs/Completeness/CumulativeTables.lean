@@ -1,5 +1,7 @@
-import SP1Clean.Native.Operations.CumulativeTables
-import ToClean.Air.GuardedDemandTable
+module
+
+public import SP1Clean.Native.Operations.CumulativeTables
+public import ToClean.Air.GuardedDemandTable
 
 /-! # Canonical physical rows for shared cumulative accounting
 
@@ -7,6 +9,10 @@ Every active stamped charge produces one checked addition. The previous demand t
 unused height can be retained with disabled, all-zero additions. The terminal registry
 builds each fixed row at its public ordinal, independently of the claimed totals.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.CumulativeBudget
 open Circuit Air.Flat WitnessGeneration
@@ -16,7 +22,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)] (names : Names)
 abbrev Stamped (p : ℕ) := fields 3 (ZMod p) × ℕ
 
 /-- Generate consecutive nonwrapping sums for one resource's actual charge inventory. -/
-def additions (key : ZMod p) (previous : ℕ) : List (Stamped p) → List (Addition (ZMod p))
+@[expose] def additions (key : ZMod p) (previous : ℕ) : List (Stamped p) → List (Addition (ZMod p))
   | [] => []
   | (clock,amount) :: tail => ⟨key,clock,row previous amount,1⟩ :: additions key (previous+amount) tail
 
@@ -49,10 +55,10 @@ theorem additions_paid (key : ZMod p) (previous : ℕ) (work : List (Stamped p))
     · simpa only [Addition.prior,Addition.next,row,Nat.add_assoc] using congrArg (List.cons (key,Address.ofNat previous)) chain
 
 /-- Padding has no charge, leaves zero unchanged and disables all three interactions. -/
-def padding : Addition (ZMod p) := ⟨0,Address.ofNat 0,row 0 0,0⟩
+@[expose] def padding : Addition (ZMod p) := ⟨0,Address.ofNat 0,row 0 0,0⟩
 
 /-- Construct the demand table from the installed circuit and the actual prior table height. -/
-def additionTable (key : ZMod p) (work : List (Stamped p)) (height : ℕ) (enough : work.length ≤ height)
+@[expose] def additionTable (key : ZMod p) (work : List (Stamped p)) (height : ℕ) (enough : work.length ≤ height)
     (fitsHeight : height ≤ UInt64.size) (data : ProverData (ZMod p)) : Table (ZMod p) :=
   let rows : List (Addition (ZMod p)) := additions key 0 work ++ List.replicate (height-work.length) padding
   have bound : rows.length ≤ UInt64.size := by simp only [rows,List.length_append,additions_length,List.length_replicate]; omega
@@ -89,7 +95,7 @@ private theorem terminal_fill {n : ℕ} (limits : Vector ℕ n) (fits : n < UInt
   exact privateWithMultiplicity_unfixed _
 
 /-- The verifier-keyed fixed registry with complete private terminal totals. -/
-def terminalInputs {n : ℕ} (limits totals : Vector ℕ n) : List (Terminal (ZMod p)) :=
+@[expose] def terminalInputs {n : ℕ} (limits totals : Vector ℕ n) : List (Terminal (ZMod p)) :=
   List.ofFn fun i : Fin n => ((registry limits)[i.val],Address.ofNat totals[i.val],1)
 
 omit [Fact (2^17 < p)] in
@@ -120,12 +126,12 @@ private theorem terminalInputs_fixed {n : ℕ} (limits totals : Vector ℕ n) (f
   exact terminal_fill names limits fits ⟨i,h⟩ (Address.ofNat totals[i])
 
 /-- Build one physical terminal row per public resource from its final natural total. -/
-def terminalTable {n : ℕ} (limits totals : Vector ℕ n) (fits : n < UInt64.size) (data : ProverData (ZMod p)) : Table (ZMod p) :=
+@[expose] def terminalTable {n : ℕ} (limits totals : Vector ℕ n) (fits : n < UInt64.size) (data : ProverData (ZMod p)) : Table (ZMod p) :=
   let c := terminalComponent names limits fits
   let rows := terminalInputs (p := p) limits totals
   let own := c.inputData rows data
-  Table.build c rows own (.empty _) ((terminalInputs_length limits totals).le.trans fits.le)
-    (terminalInputs_fixed names limits totals fits own _) (c.inputData_consistent rows data)
+  Table.build c rows own (.empty _) (by exact (terminalInputs_length limits totals).le.trans fits.le)
+    (by exact terminalInputs_fixed names limits totals fits own _) (c.inputData_consistent rows data)
 
 theorem terminalTable_height {n : ℕ} (limits totals : Vector ℕ n) (fits : n < UInt64.size) (data : ProverData (ZMod p)) :
     (terminalTable names limits totals fits data).table.length = n :=
@@ -147,6 +153,6 @@ theorem terminalTable_valid {n : ℕ} (limits totals : Vector ℕ n) (fits : n <
     have := width i
     omega
   unfold terminalTable
-  exact ⟨Table.build_constraints _ _ _ _ _ _ _ (honest _),Table.build_guarantees _ _ _ _ _ _ _ (honest _)⟩
+  exact Table.build_valid _ _ _ _ _ _ _ (honest _)
 
 end SP1Clean.CumulativeBudget

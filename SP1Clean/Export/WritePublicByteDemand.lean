@@ -1,24 +1,29 @@
-import SP1Clean.Export.WriteByteProviderInstallation
+module
+
+public import SP1Clean.Export.WriteByteProviderInstallation
 import SP1Clean.Soundness.HostObservedConsumer
+import SP1Clean.Soundness.HostFinalMemoryDeclarations
 
 /-! # Authenticating the public verifier's original twelve Byte requests -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Export.WritePublicByteDemand
 open Circuit Air.Flat Semantics Soundness Channels WriteSourceRegistry ByteProviderDemand
 
-private abbrev F := ZMod SP1Prime
-
-private theorem state_sites (vars : Var SP1PublicIO F) :
+private theorem state_sites (vars : Var SP1PublicIO SP1Field) :
     ((sp1StateVerifierProgram (p := SP1Prime)).main vars).circuitOperations.interactions =
       ((sp1StateVerifierMain vars).operations 0).interactions := by
   simp only [sp1StateVerifierProgram,Verifier.ofInteractions_interactions]
 
 /-- Running the proved boundary circuit on its public header discharges all twelve original
 Byte guarantees from exactly the limb bounds of the declared clocks and program counters. -/
-theorem state_guarantees (data : ProverData F) (limbs : (data.getPublicInput SP1PublicIO).LimbBounds) :
+theorem state_guarantees (data : ProverData SP1Field) (limbs : (data.getPublicInput SP1PublicIO).LimbBounds) :
     (sp1StateVerifierProgram (p := SP1Prime)).circuitOperations.FullGuarantees data.publicEnvironment := by
-  let vars := varFromOffset (F := F) SP1PublicIO 0
-  let env : ProverEnvironment F := ⟨data.publicEnvironment,.empty F⟩
+  let vars := varFromOffset (F := SP1Field) SP1PublicIO 0
+  let env : ProverEnvironment SP1Field := ⟨data.publicEnvironment,.empty SP1Field⟩
   let ops := (sp1StateVerifierMain vars).operations 0
   have length : FlatOperation.localLength ops.toFlat = 0 :=
     FlatOperation.localLength_toFlat.trans ((sp1StateVerifier.localLength_eq vars 0).trans rfl)
@@ -37,7 +42,7 @@ theorem state_guarantees (data : ProverData F) (limbs : (data.getPublicInput SP1
 
 /-- Public Byte sites are unit pulls of the original circuit. Their exact direction and
 multiplicity hold for arbitrary public data before any balance argument. -/
-theorem state_reader (env : Environment F) (i : Interaction F)
+theorem state_reader (env : Environment SP1Field) (i : Interaction SP1Field)
     (seen : i ∈ (sp1StateVerifierProgram (p := SP1Prime)).circuitOperations.interactionValuesWith byteChannel.toRaw env) :
     i.direction = .pull ∧ i.mult = 1 := by
   obtain ⟨a,used,rfl⟩ := List.mem_map.mp seen
@@ -53,7 +58,7 @@ theorem state_reader (env : Environment F) (i : Interaction F)
 /-- The host, final-memory, source and observation boundaries preserve every original public
 Byte lookup. Ordered register/RAM endpoints emit only on their own channels. -/
 theorem supervisor_values (image : ProgramImage) (source target : ExecutionSnapshot)
-    (finish : HostHintQueue.State F) (env : Environment F) :
+    (finish : HostHintQueue.State SP1Field) (env : Environment SP1Field) :
     (base image source target finish).verifierOperations.interactionValuesWith byteChannel.toRaw env =
       (sp1StateVerifierProgram (p := SP1Prime)).circuitOperations.interactionValuesWith byteChannel.toRaw env := by
   rw [base,HostObserved.verifier_byte_values]
@@ -74,7 +79,7 @@ theorem supervisor_values (image : ProgramImage) (source target : ExecutionSnaps
 
 /-- Exactly twelve range checks authenticate the split public clock and program-counter limbs. -/
 theorem supervisor_count (image : ProgramImage) (source target : ExecutionSnapshot)
-    (finish : HostHintQueue.State F) (env : Environment F) :
+    (finish : HostHintQueue.State SP1Field) (env : Environment SP1Field) :
     ((base image source target finish).verifierOperations.interactionValuesWith byteChannel.toRaw env).length = 12 := by
   rw [supervisor_values]
   simp only [Operations.interactionValuesWith,List.length_map,Operations.interactionsWith]
@@ -85,8 +90,8 @@ theorem supervisor_count (image : ProgramImage) (source target : ExecutionSnapsh
 /-- Each real Byte read of the original supervisor is a unit demand whose complete payload
 is admitted by the released providers at the authenticated public header. -/
 theorem supervisor_readers (image : ProgramImage) (source target : ExecutionSnapshot)
-    (finish : HostHintQueue.State F) (data : ProverData F) (limbs : (data.getPublicInput SP1PublicIO).LimbBounds)
-    (i : Interaction F) (member : i ∈ (base image source target finish).verifierOperations.interactionValuesWith
+    (finish : HostHintQueue.State SP1Field) (data : ProverData SP1Field) (limbs : (data.getPublicInput SP1PublicIO).LimbBounds)
+    (i : Interaction SP1Field) (member : i ∈ (base image source target finish).verifierOperations.interactionValuesWith
       byteChannel.toRaw data.publicEnvironment) :
     i.direction = .pull ∧ i.mult = 1 ∧ ByteServable (messageKey i.msg) := by
   rw [supervisor_values] at member

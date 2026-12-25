@@ -13,6 +13,8 @@ Every slot activity bit, row and channel witness belongs to the private assignme
 -/
 @[expose] public section
 
+open Clean
+
 namespace CleanArkLib
 open Air.Flat Air.Flat.SlotEnsemble
 
@@ -32,7 +34,7 @@ private theorem opensHeader_iff (pub : P F) (cells : Vector F (width ens caps)) 
   have atI (i : Fin (ProvableType.size P)) :
       (ProvableType.toElements (header P (.fromArray cells.toArray (.empty F))))[i.val] =
       assertionPrefix (I := fields (width ens caps)) cells (headerFits ens caps) i := by
-    simp only [header, ProvableType.eval_varFromOffset, ProvableType.toElements_fromElements,
+    simp only [header, ProvableType.Clean.eval_varFromOffset, ProvableType.toElements_fromElements,
       assertionPrefix, ProvableType.toElements_fields]
     have inCells : i.val < width ens caps := i.isLt.trans_le (headerFits ens caps)
     change (Vector.mapRange (ProvableType.size P) (fun j => cells.toArray[0 + j]?.getD 0))[i.val] = cells[i.val]'inCells

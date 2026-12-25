@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Operations.WriteAllocation
-import ToClean.Air.EnsembleRelabel
-import ToClean.Circuit.Receipt
+module
+
+public import SP1Clean.Proofs.Operations.WriteAllocation
+public import ToClean.Air.EnsembleRelabel
+public import ToClean.Circuit.Receipt
 
 /-! # One suffix-occupancy obligation per physical allocation
 
@@ -9,12 +11,16 @@ node has no future reader. Its receipt contains all the pointer, tail and length
 cells from the same allocation. Padding contributes a zero-multiplicity occurrence.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.HintNodeOccupancy
 
 open Circuit Air.Flat Semantics.HintQueue
 
 /-- Every fresh node needs its own suffix-occupancy check. -/
-def nodeTicket {p : ℕ} : Channel (ZMod p) NodeRecord where
+@[expose] def nodeTicket {p : ℕ} : Channel (ZMod p) NodeRecord where
   name := "sp1.native.hint_suffix_node"
   Guarantees _ _ := True
 

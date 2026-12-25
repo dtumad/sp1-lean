@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.HostLocalCore
-import SP1Clean.Soundness.ProtectedLocalCorePermissions
+module
+
+public import SP1Clean.Soundness.HostLocalCore
+public import SP1Clean.Soundness.ProtectedLocalCorePermissions
 
 /-! # Byte permission authentication with host effects installed
 
@@ -9,14 +11,15 @@ padding on this channel. The extended ensemble's own balance authenticates every
 no projection of its Memory or permission balance is used.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.HostLocalCore
 
 open Circuit Air.Flat Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 /-- The fixed image provider is still the only possible positive permission contributor. -/
 theorem component_permission_source (image : ProgramImage) (source : ExecutionSnapshot)
@@ -82,7 +85,7 @@ theorem verifier_permission_silent (image : ProgramImage) (source : ExecutionSna
   change ((LocalSourceBoundary.checker image source).install
     (baseEnsemble image source auxiliary channels names channelNames tableChannels)).verifierOperations.interactionValuesWith _ env = []
   rw [PublicVerifier.install_verifier_interactions_of_mem _ _ _ _ (by simp [baseEnsemble, registry])]
-  apply LocalCore.boundaryVerifier_silent image source
+  apply (LocalCore.baseEnsemble (p := p) image source).verifier_silent
   simp [LocalCore.baseEnsemble, sp1Ensemble_channels, OrderedBoundary.channel,
     SnapshotMemoryEnsemble.channelName, OrderedFinalProvider.channelName,
     WritePermissionProvider.channel, circuit_norm]

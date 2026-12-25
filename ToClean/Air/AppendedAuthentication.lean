@@ -12,7 +12,7 @@ names identify the selected source table without an extra witness or a validity 
 
 @[expose] public section
 
-namespace Air.Flat
+namespace Clean.Air.Flat
 
 open Circuit
 
@@ -74,4 +74,4 @@ theorem Ensemble.AppendedTables.authenticated_pull (layout : Ensemble.AppendedTa
   have same : actual = r := ProvableType.toElements_inj_iff.mp (Vector.toArray_inj.mp (payload.symm.trans equal))
   exact same ▸ valid
 
-end Air.Flat
+end Clean.Air.Flat

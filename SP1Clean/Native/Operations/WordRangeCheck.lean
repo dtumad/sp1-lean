@@ -1,8 +1,10 @@
+module
+
 import ToClean.Gadgets.LookupProjection
-import SP1Clean.Math.Word
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Gadgets.Bits
+public import SP1Clean.Math.Word
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Gadgets.Bits
 import Clean.Utils.Tactics
 
 /-! # `WordRangeCheck` — the whole-`Word` 16-bit range check as a Clean `FormalAssertion`
@@ -20,16 +22,17 @@ the payload to the tautology `isU64 → isU64` and starve the consumer. Complete
 bounds — a `FormalAssertion`'s completeness receives the `Spec` (the prover must satisfy
 `Assumptions ∧ Spec` to use an assertion), which is exactly `Word.isU64 w`. -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.WordRangeCheck
 
 open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-local instance : NeZero p := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
-
-/-- `p > 2`, needed by `Gadgets.ToBits.rangeCheck`'s `Fact (p > 2)`. `local` so it does not leak. -/
-local instance : Fact (p > 2) := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
+attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 omit [Fact p.Prime] in
 /-- `2 ^ 16 < p` — the width bound `rangeCheck 16` needs for the limbs. -/
@@ -38,7 +41,7 @@ lemma two_pow_sixteen_lt : (2 : ℕ) ^ 16 < p := by
 
 /-- Range-check each of the four limbs of `w` to 16 bits (four genuine bit-decomposition
 `assertion`s — no witnesses of its own beyond the sub-gadgets' bit columns, no interactions). -/
-def main (w : Var Word (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (w : Var Word (ZMod p)) : Circuit (ZMod p) Unit := do
   assertion (Gadgets.ToBits.rangeCheck 16 two_pow_sixteen_lt) w[0]
   assertion (Gadgets.ToBits.rangeCheck 16 two_pow_sixteen_lt) w[1]
   assertion (Gadgets.ToBits.rangeCheck 16 two_pow_sixteen_lt) w[2]
@@ -47,20 +50,18 @@ def main (w : Var Word (ZMod p)) : Circuit (ZMod p) Unit := do
 instance elaborated : ElaboratedCircuit (ZMod p) Word unit main := by
   elaborate_circuit
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     ((elaborated (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p))) = [] := rfl
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma localLength_eq (x : Var Word (ZMod p)) :
     (elaborated (p := p)).localLength x = 64 := rfl
 
 /-- No preconditions: the four bit decompositions prove the limb bounds unconditionally. (The bounds a
 prover needs for completeness flow in through `Spec` — see the module doc-comment.) -/
-def Assumptions (_ : Word (ZMod p)) : Prop := True
+@[expose] def Assumptions (_ : Word (ZMod p)) : Prop := True
 
 /-- The whole-`Word` 16-bit range check: every limb `< 2^16`, as the single fact `Word.isU64`. -/
-def Spec (w : Word (ZMod p)) : Prop := Word.isU64 w
+@[expose] def Spec (w : Word (ZMod p)) : Prop := Word.isU64 w
 
 theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := by
   circuit_proof_start [Gadgets.ToBits.rangeCheck, Spec]
@@ -77,10 +78,9 @@ theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Sp
 
 /-- The whole-`Word` 16-bit range check as a Clean `FormalAssertion`: four per-limb
 `rangeCheck 16` bit decompositions, exposed as the single semantic `Spec` `Word.isU64 w`. -/
-def circuit : FormalAssertion (ZMod p) Word :=
+@[expose] def circuit : FormalAssertion (ZMod p) Word :=
   { main, elaborated, Assumptions, Spec, soundness, completeness }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Word (ZMod p)) :
     circuit.localLength x = 64 := rfl
 

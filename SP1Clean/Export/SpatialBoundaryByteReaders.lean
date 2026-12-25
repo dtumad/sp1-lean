@@ -1,6 +1,11 @@
-import SP1Clean.Export.SpatialOriginalSlots
+module
+
+public import SP1Clean.Export.SpatialOriginalSlots
 import SP1Clean.Export.WriteOriginalByteDirections
 import SP1Clean.Export.WriteSparseByteCapacity
+public import SP1Clean.Export.OrderedSnapshotCompilation
+import SP1Clean.Soundness.HostObservedConsumer
+import ToClean.Air.TableEvaluation
 
 /-! # Physical Byte requests of the spatial ordered Memory boundary
 
@@ -9,13 +14,14 @@ count is added. The outgoing order terminal uses its own checked generated row. 
 Byte ledger is preserved at its physical position through both resource installations.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteProbe WriteProbe.SparseBoundary
 open SnapshotMemoryEnsemble WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
-private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
-private abbrev finish (ctx : InstalledAssembly.Context) := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
-private abbrev supervisor (ctx : InstalledAssembly.Context) := base ctx.image ctx.source ctx.target (finish ctx)
+private abbrev supervisor (ctx : InstalledAssembly.Context) := base ctx.image ctx.source ctx.target ctx.rebasedHintQueue
 
 private inductive Role where
   | incoming (source : TableId)
@@ -27,26 +33,27 @@ private def Role.index : Role → Fin 98
   | .incoming .terminal => 2
   | .terminal => 5
 
-private def Role.original (s : MemorySnapshot) : Role → Component F
+private def Role.original (s : MemorySnapshot) : Role → Component SP1Field
   | .incoming id => (viewFor s id).component
   | .terminal => (OrderedMemoryEnsemble.terminalView OrderedFinalProvider.channelName (by decide)).component
 
-private def Role.component (s : MemorySnapshot) : Role → Component F
+private def Role.component (s : MemorySnapshot) : Role → Component SP1Field
   | .incoming id => OrderedMemoryGapProviders.component s id
   | .terminal => (OrderedMemoryEnsemble.terminalView OrderedFinalProvider.channelName (by decide)).component
 
-private def Role.generated (s : MemorySnapshot) (rows : List (Terminal F)) (data : ProverData F)
+private def Role.generated (s : MemorySnapshot) (rows : List (Terminal SP1Field)) (data : ProverData SP1Field)
     (fits : ∀ ram : Bool, WitnessGeneration.demandHeight (rows.filter (fun r => r.ram == ram)).length ≤ UInt64.size)
-    (opens : List (QuietOpening.Inputs F)) : Role → Table F
+    (opens : List (QuietOpening.Inputs SP1Field)) : Role → Table SP1Field
   | .incoming .registers => fundedInitial s false rows data (fits false) (openingEdges opens)
   | .incoming .ram => fundedInitial s true rows data (fits true) (openingEdges opens)
   | .incoming .terminal => fundedTerminal s rows data (openingEdges opens)
   | .terminal => terminalTable OrderedFinalProvider.channelName (by decide) rows data
 
-private theorem Role.selected (role : Role) (s : MemorySnapshot) (rows : List (Terminal F)) (data : ProverData F) (fits opens) :
+private theorem Role.selected (role : Role) (s : MemorySnapshot) (rows : List (Terminal SP1Field)) (data : ProverData SP1Field) (fits opens) :
     (role.generated s rows data fits opens).component = role.component s := by
   cases role with
-  | incoming id => cases id <;> rfl
+  | incoming id =>
+    cases id <;> simp only [generated, fundedInitial_component, fundedTerminal_component] <;> rfl
   | terminal => rfl
 
 private theorem Role.small (role : Role) : role.index.val < 6 := by
@@ -74,7 +81,7 @@ private theorem Role.registered (role : Role) (ctx : InstalledAssembly.Context) 
   | terminal => rfl
 
 private theorem Role.byte_width (role : Role) (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx)) :
-    (originalTable ctx w role.index).component.channelWidth byte =
+    (originalTable ctx w role.index).component.channelWidth Channels.byteChannel.toRaw =
       (role.original ctx.source.sail.memorySnapshot).rowOperations.interactions.countP WriteSparseByteCapacity.onByte := by
   have located := role.registered ctx
   have found : w.tables[role.index.val]? = some (originalTable ctx w role.index) :=
@@ -83,21 +90,21 @@ private theorem Role.byte_width (role : Role) (ctx : InstalledAssembly.Context) 
   rw [Option.some.inj located]
   refine Eq.trans ?_ (WriteSparseByteCapacity.named_width _ (List.mem_of_getElem? (role.original_at ctx)))
   cases role with
-  | incoming id => exact congrArg List.length (OrderedMemoryGapProviders.interactions _ id byte (ne_of_apply_ne RawChannel.name (by decide)))
+  | incoming id => exact congrArg List.length (OrderedMemoryGapProviders.interactions _ id Channels.byteChannel.toRaw (ne_of_apply_ne RawChannel.name (by decide)))
   | terminal => rfl
 
 /-- The register source has five Byte checks per padded row; both strict-order terminals have one. -/
 theorem boundary_source_widths (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx)) :
-    (originalTable ctx w 0).component.channelWidth byte = 5 ∧
-    (originalTable ctx w 2).component.channelWidth byte = 1 ∧ (originalTable ctx w 5).component.channelWidth byte = 1 := by
+    (originalTable ctx w 0).component.channelWidth Channels.byteChannel.toRaw = 5 ∧
+    (originalTable ctx w 2).component.channelWidth Channels.byteChannel.toRaw = 1 ∧ (originalTable ctx w 5).component.channelWidth Channels.byteChannel.toRaw = 1 := by
   obtain ⟨reg,_,last⟩ := WriteSparseByteCapacity.register_boundary_sites ctx.source.sail.memorySnapshot
   exact ⟨((Role.incoming .registers).byte_width ctx w).trans reg,((Role.incoming .terminal).byte_width ctx w).trans (last SnapshotMemoryEnsemble.channelName (by decide)),
     (Role.terminal.byte_width ctx w).trans (last OrderedFinalProvider.channelName (by decide))⟩
 
-private theorem Role.reads (role : Role) (ctx : InstalledAssembly.Context) (rows : List (Terminal F))
+private theorem Role.reads (role : Role) (ctx : InstalledAssembly.Context) (rows : List (Terminal SP1Field))
     (ordered : rows.Pairwise (fun a b => a.key < b.key)) (valid : ∀ r ∈ rows, r.Valid)
-    (data : ProverData F) (fits opens) :
-    WriteByteConsumers.Reads ((role.generated ctx.source.sail.memorySnapshot rows data fits opens).interactionsWith byte) := by
+    (data : ProverData SP1Field) (fits opens) :
+    WriteByteConsumers.Reads ((role.generated ctx.source.sail.memorySnapshot rows data fits opens).interactionsWith Channels.byteChannel.toRaw) := by
   let s := ctx.source.sail.memorySnapshot
   let t := role.generated s rows data fits opens
   have reg := role.original_at ctx
@@ -108,11 +115,11 @@ private theorem Role.reads (role : Role) (ctx : InstalledAssembly.Context) (rows
       cases id <;> simp [t,Role.generated,gapTables]
     | terminal => exact terminalTable_valid _ _ rows (fun r inside => (valid r inside).key_lt) data
   have selected : t.component = role.component s := role.selected s rows data fits opens
-  have traffic : t.component.operations.interactionsWith byte = (role.original s).operations.interactionsWith byte := by
+  have traffic : t.component.operations.interactionsWith Channels.byteChannel.toRaw = (role.original s).operations.interactionsWith Channels.byteChannel.toRaw := by
     rw [selected]
     cases role with
     | incoming id =>
-      exact OrderedMemoryGapProviders.interactions s id byte (fun h => Bool.noConfusion (congrArg (fun c => c.name == "SP1Byte") h))
+      exact OrderedMemoryGapProviders.interactions s id Channels.byteChannel.toRaw (fun h => Bool.noConfusion (congrArg (fun c => c.name == "SP1Byte") h))
     | terminal => rfl
   refine WriteByteConsumers.of_table t ?_ checks.2 ?_
   · intro row used
@@ -123,36 +130,36 @@ private theorem Role.reads (role : Role) (ctx : InstalledAssembly.Context) (rows
       | incoming id => simpa only [Role.component,Role.original,Operations.ConstraintsHold,
           OrderedMemoryGapProviders.constraints,OrderedMemoryGapProviders.lookups] using wide
       | terminal => exact wide
-    apply Operations.channelRequirements_of_interactionsWith_subset _ _ byte (by rw [traffic]) _
+    apply Operations.channelRequirements_of_interactionsWith_subset _ _ Channels.byteChannel.toRaw (by rw [traffic]) _
       (HostObserved.component_byte_requirements (image := ctx.image) (source := ctx.source) (target := ctx.target)
-        (final := finish ctx) _ (List.mem_of_getElem? reg) _ old)
+        (final := ctx.rebasedHintQueue) _ (List.mem_of_getElem? reg) _ old)
   · intro a used
     rw [traffic] at used
     exact WriteOriginalByteDirections.client _ _ _ _ reg (Or.inl (role.small.trans (by decide))) used
 
-private theorem physical_ledger {ctx : InstalledAssembly.Context} (w : EnsembleWitness (withCumulativeResources ctx)) (i : Fin 98) (t : Table F)
+private theorem physical_ledger {ctx : InstalledAssembly.Context} (w : EnsembleWitness (withCumulativeResources ctx)) (i : Fin 98) (t : Table SP1Field)
     (registered : (withCumulativeResources ctx).tables[i.val]? = some t.component)
     (cells : (w.tables.map Table.table)[i.val]? = some t.table) :
-    (originalTable ctx w i).interactionsWith byte = t.interactionsWith byte := by
+    (originalTable ctx w i).interactionsWith Channels.byteChannel.toRaw = t.interactionsWith Channels.byteChannel.toRaw := by
   have size : i.val < w.tables.length := by rw [← w.same_length,withCumulativeResources_count]; omega
   have found : w.tables[i.val]? = some (originalTable ctx w i) := List.getElem?_eq_getElem size
   rw [← w.tables_map_component,List.getElem?_map,found,Option.map_some] at registered
   rw [List.getElem?_map,found,Option.map_some] at cells
-  exact Table.interactionsWith_eq_of_rows _ _ byte (Option.some.inj cells)
-    (congrArg (fun c : Component F => c.operations.interactionsWith byte) (Option.some.inj registered))
+  exact Table.interactionsWith_eq_of_rows _ _ Channels.byteChannel.toRaw (Option.some.inj cells)
+    (congrArg (fun c : Component SP1Field => c.operations.interactionsWith Channels.byteChannel.toRaw) (Option.some.inj registered))
 
 /-- The full physical Byte ledgers of the three counted incoming providers and the outgoing
 order terminal are servable from the original execution, including every disabled row. -/
 theorem compiled_boundary_byte_readers (ctx : InstalledAssembly.Context) {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events) {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    (w : EnsembleWitness (NativeShard.assembly ctx)) (block extraRows : List (Table F)) (registered added) :
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    (w : EnsembleWitness (NativeShard.assembly ctx)) (block extraRows : List (Table SP1Field)) (registered added) :
     let ordered := OrderedGaps.withSnapshots ctx run routed data hint packets w
     let spatial := install ctx ordered block extraRows registered added
     let counted := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
     let full := CumulativeInstallation.compile (withEventCounter ctx) (dispatchSlot ctx) counted ctx.limits.readBytes
-    ∀ i : Fin 98, i.val < 3 ∨ i.val = 5 → WriteByteConsumers.Reads ((originalTable ctx full i).interactionsWith byte) := by
+    ∀ i : Fin 98, i.val < 3 ∨ i.val = 5 → WriteByteConsumers.Reads ((originalTable ctx full i).interactionsWith Channels.byteChannel.toRaw) := by
   intro ordered spatial counted full i selected
   let s := ctx.source.sail.memorySnapshot
   let stream := MixedMemoryHistory.stream ctx.image ctx.source events mixed

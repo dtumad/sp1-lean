@@ -1,0 +1,116 @@
+/-
+Authors: Devon Tuma
+-/
+module
+
+public import SP1Clean.Export.BootSlotBounds
+import ToClean.Air.DemandHeightInterval
+import SP1Clean.Export.BoundaryPayloadCompiledCells
+
+/-! # Retained WRITE rows and compiler-generated resource checks
+
+The counted packet trace survives the Byte provider rebuild, the resource
+receivers and queue extensions except for the singleton seal replaced in
+place. The two dynamic resource suffixes count host calls and fresh nodes.
+-/
+
+public section
+
+open Clean hiding Table
+
+namespace SP1Clean.Export.BootExecution.SlotCapacity
+
+open Circuit Air.Flat Semantics Machine FormalModel FormalModel.Shard TraceGen
+open NativeShard NativeShard.SpatialReads WitnessGeneration
+attribute [local irreducible] Payload.assembly HintPeaks.assembly SpatialReads.assembly OrderedGaps.assembly
+
+open HostResources WriteEffects.Witness
+
+variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
+  (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
+  (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset)
+  {output : EnsembleWitness (Payload.assembly ctx)} (made : SparseTape.compileBoundary? ctx events = some output)
+
+/-- Total fresh word inventory, including all nodes later consumed. -/
+@[expose] def historicalWords (limits : ResourceLimits) := (limits.boundaryBytes + limits.writeBytes - 125) / 8
+
+/-- Each fresh node stores at least one word. -/
+@[expose] def nodeCount (limits : ResourceLimits) := min limits.allocatedHints (historicalWords limits)
+
+include execution in
+theorem storedBounds (bounds : ctx.limits.LE (.native SP1Prime)) (readers : WriteAllocation.Readers)
+    {entries : List Entry} (collected : native? ctx.image ctx.source events readers = some entries) :
+    (inputs entries).nodes.length ≤ nodeCount ctx.limits ∧ (inputs entries).words.length ≤ historicalWords ctx.limits := by
+  have run := execution.1.1.mono bounds
+  have allocated := (WriteObservationAssembly.observer_allocation_count run readers collected).le.trans
+    (execution.1.1.2.2.1 .allocatedHints)
+  have stored := native_node_count run readers collected
+  have charged := word_charge execution.1.1 bounds readers collected
+  have words : (inputs entries).words.length ≤ historicalWords ctx.limits := by
+    unfold historicalWords
+    omega
+  exact ⟨le_min allocated (stored.trans words),words⟩
+
+/-- Numeric height bounds, irrespective of which provider pass supplied the arrays. -/
+@[expose] def Height {ens : Ensemble SP1Field SP1PublicIO} (w : EnsembleWitness ens) (i n : Nat) : Prop :=
+  ∀ h, w.heights[i]? = some h → h ≤ n
+
+private theorem hostHeight (w : EnsembleWitness (HostResources.base ctx)) (h : CompilerInputs ctx w) :
+    Height (HostResources.compile ctx w h) 121 (2^17) := by
+  intro n found
+  have shape := congrArg (List.map List.length) (compile_arrays ctx w h)
+  simp only [List.map_map,List.map_append] at shape
+  change (HostResources.compile ctx w h).heights = w.heights ++ (HostResources.suffix ctx w h).map Table.length at shape
+  have size : w.heights.length = 121 := by rw [EnsembleWitness.heights,List.length_map,← w.same_length,withEventCounter_count]
+  rw [shape,List.getElem?_append_right size.le,size] at found
+  have length := suffix_addition_height ctx w h
+  exact (Option.some.inj (found.symm.trans length)).trans_le (additionHeight_le ctx w h)
+
+include execution preset made in
+/-- The funded spatial layout preserves every suffix array except its widened queue seal. -/
+theorem extensions {counted : EnsembleWitness (SpatialReads.withEventCounter ctx)}
+    (was : countedWitness? execution preset = some counted) :
+    (∀ i : Nat, 98 ≤ i → i < 121 → i ≠ 109 → output.heights[i]? = counted.heights[i]?) ∧
+    Height output 121 (2^17) ∧ Height output 124 (demandHeight (nodeCount ctx.limits)) := by
+  obtain ⟨prior,generated,retained⟩ := compiled_prior_cells made
+  obtain ⟨typed,enough,before,entries,collected,fresh⟩ := Payload.compiled_host_cells execution preset was generated
+  let paid := fundedBase ctx counted typed
+  have keep (i : Nat) (inside : i < 125) : output.heights[i]? = prior.heights[i]? :=
+    sameHeight (retained i (by rw [← prior.same_length,HintPeaks.table_count]; exact inside))
+  refine ⟨?_,?_,?_⟩
+  · intro i after inside other
+    have index : i < (HostResources.base ctx).tables.length := by rw [withEventCounter_count]; exact inside
+    rw [keep i (by omega)]
+    apply sameHeight
+    rw [before i (by omega) other,compile_arrays,
+      List.getElem?_append_left (by rw [List.length_map,← paid.same_length]; exact index)]
+    exact fundedBase_cells ctx counted typed ⟨i,index⟩ (Or.inr (by change 55 ≤ i; omega))
+  · intro n found
+    rw [keep 121 (by decide),sameHeight (before 121 (by decide) (by decide))] at found
+    exact hostHeight paid enough n found
+  · intro n found
+    rw [keep 124 (by decide),fresh] at found
+    have bound := (storedBounds execution (InstalledAssembly.nativeBounds preset) _ collected).1
+    exact (Option.some.inj found.symm).trans_le (demandHeight_mono bound)
+
+/-- The two call headers each carry at most 65,536 charges, rounded together. -/
+@[expose] def charges : Rule where
+  position := 121
+  height _ := 2^17
+  covers := by
+    intro c hs w preset built
+    have run := (w.native.execution_of_check (compileOpened?_accepted built).2).1
+    obtain ⟨_,_,_,_,_,_,computed,_⟩ := SpatialReads.compiled (ctx := context c w.hints w.native.target) run preset (.empty SP1Field) (.empty SP1Field)
+    exact (extensions run preset (compileOpened?_rows built) (computed rfl rfl)).2.1
+
+/-- Every fresh suffix check is charged against the same allocated node inventory. -/
+@[expose] def fresh : Rule where
+  position := 124
+  height c := demandHeight (nodeCount c.limits)
+  covers := by
+    intro c hs w preset built
+    have run := (w.native.execution_of_check (compileOpened?_accepted built).2).1
+    obtain ⟨_,_,_,_,_,_,computed,_⟩ := SpatialReads.compiled (ctx := context c w.hints w.native.target) run preset (.empty SP1Field) (.empty SP1Field)
+    exact (extensions run preset (compileOpened?_rows built) (computed rfl rfl)).2.2
+
+end SP1Clean.Export.BootExecution.SlotCapacity

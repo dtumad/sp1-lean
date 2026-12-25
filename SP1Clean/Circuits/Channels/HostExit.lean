@@ -10,6 +10,8 @@ the complete exit word; the local boundary decides whether a receipt is required
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.HostExitBoundary
 
 open Circuit

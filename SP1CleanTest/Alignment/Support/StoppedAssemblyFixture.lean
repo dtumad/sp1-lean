@@ -1,4 +1,6 @@
-import SP1CleanTest.Alignment.Support.BranchEnsembleFixture
+module
+
+public import SP1CleanTest.Alignment.Support.BranchEnsembleFixture
 
 /-! # Stopped-source instances of the complete installed assembly
 
@@ -7,6 +9,8 @@ Optional terminal status and the two host banks remain independent instance fiel
 segment contributes zero to the numeric public Exit value even when its incoming host has a
 nonzero stopped code. All physical components and boundary terminals remain installed.
 -/
+
+public section
 
 namespace SP1CleanTest.Alignment.StoppedAssembly
 
@@ -34,17 +38,17 @@ def wide : Context :=
     commitments := ⟨host.committed, host.deferred, false, false⟩ }
 
 /-- No instruction retires, so every public clock/PC limb retains its incoming value. -/
-def header : SP1PublicIO Fp := zero.header
+@[expose] def header : SP1PublicIO SP1Field := zero.header
 
 /-- Canonical public fields of the independently supplied immutable statement. -/
-def wideHeader : SP1PublicIO Fp :=
+@[expose] def wideHeader : SP1PublicIO SP1Field :=
   wide.header
 
 /-- Changing a stopped code without execution violates the optional terminal boundary. -/
-def changedCode : Context := { wide with target.host.exitCode := some 0 }
+@[expose] def changedCode : Context := { wide with target.host.exitCode := some 0 }
 
 /-- Removing the optional exit from a stopped host also violates the terminal boundary. -/
-def restarted : Context := { wide with target.host.exitCode := none }
+@[expose] def restarted : Context := { wide with target.host.exitCode := none }
 
 /-- Advertising HALT-zero from a running source requires a real host-exit receipt. -/
 def fabricatedHalt : Context := { base with target.host.exitCode := some 0 }

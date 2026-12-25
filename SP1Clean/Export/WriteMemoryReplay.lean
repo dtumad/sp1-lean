@@ -1,4 +1,6 @@
-import SP1Clean.Export.WriteWordOwner
+module
+
+public import SP1Clean.Export.WriteWordOwner
 
 /-! # Memory record conservation for the eight-call CPU walk
 
@@ -8,15 +10,18 @@ The resulting CPU groups, refresh pairs and endpoint records account for the ori
 ledger, including the released register accesses of WRITE itself.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.WriteSourceRegistry
 
 open Circuit Air.Flat Channels Semantics Soundness HostHintReadCPU NativeCore TimedGrounding
 
-private abbrev Fp := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State Fp}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
 private theorem cpu_clocks (core : EnsembleWitness (LocalCore.ensemble (p := SP1Prime) image source))
-    (checked : core.Constraints) (ordering : LocalCore.OrderingChannels core) (data : ProverData Fp)
+    (checked : core.Constraints) (ordering : LocalCore.OrderingChannels core) (data : ProverData SP1Field)
     (cpu : List (ExecutionRow SP1Prime)) (exhaustive : cpu.Perm (LocalCore.executionRows core)) :
     (cpu.map (cpuClock data)).Nodup := by
   have unique := LocalCore.executionRows_clocks_nodup_of_orderingChannels core checked ordering
@@ -26,20 +31,20 @@ private theorem cpu_clocks (core : EnsembleWitness (LocalCore.ensemble (p := SP1
 /-- Eight-way signed dispatch assigns the actual word occurrences once, in any exhaustive
 order of the CPU events. The assignment uses their two original clock limbs. -/
 theorem words_partition (witness : EnsembleWitness (HostObserved.ensemble image source target final))
-    (checked : witness.Constraints) (packet : Table Fp) (installed : packet.component = WritePacket.component)
+    (checked : witness.Constraints) (packet : Table SP1Field) (installed : packet.component = WritePacket.component)
     (packetChecked : packet.Constraints) (balanced : BalancedInteractions
       (witness.interactionsWith HostCallChip.channel.toRaw ++ packet.interactionsWith HostCallChip.channel.toRaw))
     (cursor : witness.BalancedChannel HintReadWordChip.stateChannel.toRaw)
     (wordData : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees HostHintQueue.wordChannel.toRaw)
     (bytes : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees byteChannel.toRaw)
-    (ordering : LocalCore.OrderingChannels (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)))
-    (data : ProverData Fp) (cpu : List (ExecutionRow SP1Prime))
-    (exhaustive : cpu.Perm (LocalCore.executionRows (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)))) :
+    (ordering : LocalCore.OrderingChannels (HostObserved.coreWitness witness))
+    (data : ProverData SP1Field) (cpu : List (ExecutionRow SP1Prime))
+    (exhaustive : cpu.Perm (LocalCore.executionRows (HostObserved.coreWitness witness))) :
     let words := TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view
       (HostHintReadLocal.wordTables (hostWitness witness))
     (cpu.flatMap (wordsAt data words)).Perm words := by
   intro words
-  let core := HostFinalMemory.coreWitness (HostObserved.baseWitness witness)
+  let core := HostObserved.coreWitness witness
   have physical : core.Constraints := by exact HostLocalCore.localWitness_constraints _ (HostHintQueueBoundary.projected_constraints _
     (HostFinalMemory.baseWitness_constraints _ (HostObserved.baseWitness_constraints witness checked)))
   apply words_partition_of_owned data words cpu (cpu_clocks core physical ordering data cpu exhaustive)
@@ -55,15 +60,15 @@ theorem words_partition (witness : EnsembleWitness (HostObserved.ensemble image 
 /-- The physical Memory ledger conserves every source, CPU, refresh and final record at
 each location. The signed call balance includes the WRITE packet receiver. -/
 theorem execution_memory_balance (witness : EnsembleWitness (HostObserved.ensemble image source target final))
-    (checked : witness.Constraints) (packet : Table Fp) (installed : packet.component = WritePacket.component)
+    (checked : witness.Constraints) (packet : Table SP1Field) (installed : packet.component = WritePacket.component)
     (packetChecked : packet.Constraints) (balanced : BalancedInteractions
       (witness.interactionsWith HostCallChip.channel.toRaw ++ packet.interactionsWith HostCallChip.channel.toRaw))
     (cursor : witness.BalancedChannel HintReadWordChip.stateChannel.toRaw)
     (wordData : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees HostHintQueue.wordChannel.toRaw)
     (bytes : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees byteChannel.toRaw)
-    (ordering : LocalCore.OrderingChannels (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)))
+    (ordering : LocalCore.OrderingChannels (HostObserved.coreWitness witness))
     (memory : witness.BalancedChannel memoryChannel.toRaw) (loc : MemLoc) :
-    let core := HostFinalMemory.coreWitness (HostObserved.baseWitness witness)
+    let core := HostObserved.coreWitness witness
     let rows := sourceExecutionRows (HostFinalMemory.baseWitness (HostObserved.baseWitness witness))
     Multiset.filter (fun msg => MemoryMsg.locOf msg = loc)
         (↑((SnapshotMemoryEnsemble.inventory source.sail.memorySnapshot).records (LocalCore.sourceWitness core)) : Multiset _) +
@@ -84,18 +89,18 @@ theorem execution_memory_balance (witness : EnsembleWitness (HostObserved.ensemb
 /-- The same conservation law has single-record endpoints. Private ordering and fixed
 membership ledgers authenticate uniqueness on both sides of each location's history. -/
 theorem execution_memory_frontier (witness : EnsembleWitness (HostObserved.ensemble image source target final))
-    (checked : witness.Constraints) (packet : Table Fp) (installed : packet.component = WritePacket.component)
+    (checked : witness.Constraints) (packet : Table SP1Field) (installed : packet.component = WritePacket.component)
     (packetChecked : packet.Constraints) (balanced : BalancedInteractions
       (witness.interactionsWith HostCallChip.channel.toRaw ++ packet.interactionsWith HostCallChip.channel.toRaw))
     (cursor : witness.BalancedChannel HintReadWordChip.stateChannel.toRaw)
     (wordData : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees HostHintQueue.wordChannel.toRaw)
     (bytes : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees byteChannel.toRaw)
-    (ordering : LocalCore.OrderingChannels (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)))
+    (ordering : LocalCore.OrderingChannels (HostObserved.coreWitness witness))
     (memory : witness.BalancedChannel memoryChannel.toRaw)
     (boundaries : ∀ channel ∈ (OrderedBoundary.channel SnapshotMemoryEnsemble.channelName).toRaw ::
       (OrderedBoundary.channel OrderedFinalProvider.channelName).toRaw :: SnapshotMemoryEnsemble.membershipChannels source.sail.memorySnapshot,
       witness.BalancedChannel channel) (loc : MemLoc) :
-    let core := HostFinalMemory.coreWitness (HostObserved.baseWitness witness)
+    let core := HostObserved.coreWitness witness
     let rows := sourceExecutionRows (HostFinalMemory.baseWitness (HostObserved.baseWitness witness))
     optMS (LocalCore.memoryInitialFrontier core loc) + pushesAt rows loc +
         Multiset.filter (fun msg => MemoryMsg.locOf msg = loc) (↑((LocalCore.memoryRefreshes core).map Prod.snd) : Multiset _) =
@@ -104,7 +109,7 @@ theorem execution_memory_frontier (witness : EnsembleWitness (HostObserved.ensem
   intro core rows
   let boundary := HostFinalMemory.baseWitness (HostObserved.baseWitness witness)
   have physical := HostFinalMemory.baseWitness_constraints _ (HostObserved.baseWitness_constraints witness checked)
-  have project (ch : RawChannel Fp) (original : ch ∈ (LocalCore.baseEnsemble image source).channels)
+  have project (ch : RawChannel SP1Field) (original : ch ∈ (LocalCore.baseEnsemble image source).channels)
       (funded : witness.BalancedChannel ch) : (hostWitness witness).BalancedChannel ch := by
     change BalancedInteractions ((hostWitness witness).interactionsWith ch)
     rwa [host_core_ledger witness ch original]

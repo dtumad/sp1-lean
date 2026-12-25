@@ -1,7 +1,9 @@
-import SP1Clean.Semantics.Execution.CheckEventTape
-import SP1Clean.FormalModel.ShardRelease
-import SP1Clean.Math.SP1Field
-import SP1Clean.Semantics.Execution.RunToHalt
+module
+
+public import SP1Clean.Semantics.Execution.CheckEventTape
+public import SP1Clean.FormalModel.ShardRelease
+public import SP1Clean.Math.SP1Field
+public import SP1Clean.Semantics.Execution.RunToHalt
 
 /-! # Public observations of a single boot-to-halt SP1 execution
 
@@ -10,6 +12,8 @@ exit code, output bytes and two commitment banks belong to the claim. Only the s
 of the initial hint queue is supplied by the prover. Execution determines the complete
 event tape and both endpoints.
 -/
+
+public section
 
 namespace SP1Clean.FormalModel
 
@@ -33,19 +37,19 @@ structure BootClaim where
 namespace BootClaim
 
 /-- Construct the canonical boot boundary with the supplied private suffix. -/
-def boot (c : BootClaim) (hints : List Bytes) : ExecutionSnapshot :=
+@[expose] def boot (c : BootClaim) (hints : List Bytes) : ExecutionSnapshot :=
   c.image.sparseBoot { c.publicInputs with hints := c.publicInputs.hints ++ hints }
 
 /-- Compare the guest's exit, output bytes and two word banks. The public declaration flags
 record the presence of each code in the authenticated calls. -/
-def observesCalls (c : BootClaim) (host : HostState) (calls : List CoreSyscallEvent) : Bool :=
+@[expose] def observesCalls (c : BootClaim) (host : HostState) (calls : List CoreSyscallEvent) : Bool :=
   host.exitCode == some c.exitCode && host.io.publicOutput == c.output &&
     host.committed == c.commitments.committed && host.deferred == c.commitments.deferred &&
     calls.any (·.rawCode == SyscallKind.commit.code) == c.commitments.commit &&
     calls.any (·.rawCode == SyscallKind.commitDeferred.code) == c.commitments.commitDeferred
 
 /-- Compare the public observations of the supplied semantic execution. -/
-def observes (c : BootClaim) (host : HostState) (events : List ExecutionEvent) : Bool :=
+@[expose] def observes (c : BootClaim) (host : HostState) (events : List ExecutionEvent) : Bool :=
   c.observesCalls host (events.filterMap ExecutionEvent.syscall?)
 
 /-- Any ordering of the complete physical call inventory gives the same public observations. -/
@@ -61,15 +65,15 @@ theorem observes_halted {c : BootClaim} {host : HostState} {events : List Execut
   rfl
 
 /-- A language over public claims, defined directly on the existing Sail/PolyFun path. -/
-def Executes (c : BootClaim) (hints : List Bytes) : Prop :=
+@[expose] def Executes (c : BootClaim) (hints : List Bytes) : Prop :=
   ∃ target events, ReleaseStatementExecution c.limits SP1Prime c.commitments c.image (c.boot hints) target events ∧
     c.observes target.host events = true
 
 /-- A public claim is true when some private hint suffix realizes it. -/
-def Language (c : BootClaim) : Prop := ∃ hints, c.Executes hints
+@[expose] def Language (c : BootClaim) : Prop := ∃ hints, c.Executes hints
 
 /-- Discover the complete local trace using only the public budget and external inputs. -/
-def run? (c : BootClaim) (hints : List Bytes) : Option (List ExecutionEvent × ExecutionSnapshot) :=
+@[expose] def run? (c : BootClaim) (hints : List Bytes) : Option (List ExecutionEvent × ExecutionSnapshot) :=
   (c.boot hints).runToHalt? (policy SP1Prime c.image) c.image.program c.limits.events
 
 end BootClaim

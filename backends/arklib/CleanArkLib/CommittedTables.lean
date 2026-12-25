@@ -15,6 +15,8 @@ Each round uses a shared challenge and Clean's prefix assertion on every channel
 
 @[expose] public section
 
+open Clean
+
 namespace CleanArkLib.CommittedTables
 open Air.Flat EnsembleWiring LogUpCircuit OracleComp
 open scoped ENNReal

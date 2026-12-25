@@ -1,6 +1,12 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
 
 /-! # Lt instruction grounding -/
+
+public section
+
+open Clean
 
 open LeanRV64D
 
@@ -8,7 +14,6 @@ namespace SP1Clean.Soundness
 
 open Sail LeanRV64D LeanRV64D.Functions
 open Air.Flat Circuit
-open SP1Clean.Soundness.Target
 open SP1Clean.Soundness.TimedGrounding
 open SP1Clean.Semantics
 open SP1Clean.Channels (StateMsg MemoryMsg)
@@ -20,7 +25,6 @@ variable [Fact (2 ^ 25 < p)]
 /-- Lt's residue for the shared immediate-capable ALU constructor. -/
 theorem ltChip_aluTypeGroundingData :
     ALUTypeChipGroundingData (ltChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := ltChip_aluTypeMemoryInteractionShape.constrained
   viewClockBounds := ltChip_viewClockBounds
   timestampBounds := ltChip_activeTimestampBounds
@@ -43,9 +47,9 @@ theorem ltChip_aluTypeGroundingData :
     chip_subst ltChipDescriptor (p := p)
     let env := Environment.fromArray physical proverData
     change Word.isU64
-        (({ circuit := LtChip.circuit (p := p), Assumptions := (LtChip.circuit (p := p)).Assumptions, generation := LtChip.generation } : Component (ZMod p)).rowInput
+        ((LtChip.component (p := p)).rowInput
           env).adapter.op_b_memory.prev_value ∧
-      Word.isU64 (({ circuit := LtChip.circuit (p := p), Assumptions := (LtChip.circuit (p := p)).Assumptions, generation := LtChip.generation } : Component (ZMod p)).rowInput
+      Word.isU64 ((LtChip.component (p := p)).rowInput
         env).adapter.op_c_memory.prev_value
     rw [LtChip.inputOutputAdapter env]
     simpa only [LtChip.Inputs.op_b_val, LtChip.Inputs.op_c_val,
@@ -71,6 +75,5 @@ theorem ltChip_aluTypeGroundingData :
 theorem ltChip_groundingContracts :
     ChipGroundingContracts (ltChipDescriptor (p := p)) :=
   ltChip_aluTypeGroundingData.toContracts
-
 
 end SP1Clean.Soundness

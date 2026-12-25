@@ -1,5 +1,7 @@
-import SP1Clean.FormalModel.Contracts.HostCall
-import SP1Clean.FormalModel.Contracts.BoundedWord
+module
+
+public import SP1Clean.FormalModel.Contracts.HostCall
+public import SP1Clean.FormalModel.Contracts.BoundedWord
 
 /-! # Native terminal and constrained-replay control calls
 
@@ -10,6 +12,8 @@ host and guest memory in constrained replay.
 Neither contract imposes a restriction on unused guest arguments.
 -/
 
+public section
+
 namespace SP1Clean.HostHaltChip
 
 structure Inputs (F : Type) where
@@ -18,13 +22,13 @@ structure Inputs (F : Type) where
 deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
 
-def bound (p : ℕ) : ℕ := min p (2 ^ 32)
+@[expose] def bound (p : ℕ) : ℕ := min p (2 ^ 32)
 
-def CallSpec {p : ℕ} [Fact p.Prime] (call : HostCallChip.Message (ZMod p)) : Prop :=
+@[expose] def CallSpec {p : ℕ} [Fact p.Prime] (call : HostCallChip.Message (ZMod p)) : Prop :=
   call.code = 0 ∧ call.result = 0 ∧
     Word.isU64 call.arg1 ∧ Word.toNat call.arg1 < bound p
 
-def Spec {p : ℕ} [Fact p.Prime] (input : Inputs (ZMod p)) : Prop := CallSpec input.call
+@[expose] def Spec {p : ℕ} [Fact p.Prime] (input : Inputs (ZMod p)) : Prop := CallSpec input.call
 
 end SP1Clean.HostHaltChip
 
@@ -39,22 +43,22 @@ deriving DecidableEq
 abbrev Inputs := HostCallChip.Message
 
 /-- Exact full-width syscall word, with all reserved bytes zero. -/
-def codeWord {p : ℕ} (kind : Kind) : Word (ZMod p) :=
+@[expose] def codeWord {p : ℕ} (kind : Kind) : Word (ZMod p) :=
   match kind with
   | .enter => #v[3, 0, 0, 0]
   | .verify => #v[27, 0, 0, 0]
 
 /-- ENTER clears x5. VERIFY retains the syscall code in x5. -/
-def resultWord {p : ℕ} (kind : Kind) : Word (ZMod p) :=
+@[expose] def resultWord {p : ℕ} (kind : Kind) : Word (ZMod p) :=
   match kind with
-  | .enter => 0
+  | .enter => #v[0, 0, 0, 0]
   | .verify => codeWord .verify
 
 /-- No-effect calls leave both arguments unrestricted. -/
-def Spec {p : ℕ} (kind : Kind) (input : Inputs (ZMod p)) : Prop :=
+@[expose] def Spec {p : ℕ} (kind : Kind) (input : Inputs (ZMod p)) : Prop :=
   input.code = codeWord kind ∧ input.result = resultWord kind
 
 /-- Either of the released no-effect calls with its corresponding x5 result. -/
-def ChoiceSpec {p : ℕ} (input : Inputs (ZMod p)) : Prop := Spec .enter input ∨ Spec .verify input
+@[expose] def ChoiceSpec {p : ℕ} (input : Inputs (ZMod p)) : Prop := Spec .enter input ∨ Spec .verify input
 
 end SP1Clean.HostNoopChip

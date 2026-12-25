@@ -1,14 +1,23 @@
+module
+
 import SP1Clean.Native.Readers.CPUState.ChannelProjection
-import SP1Clean.Native.Witgen.StateDemand
-import Clean.Air.FlatComponent
+public import SP1Clean.Native.Witgen.StateDemand
+public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
-import SP1Clean.Native.Chips.JalrChip.Defs
+public import SP1Clean.Native.Chips.JalrChip.Defs
 import ToClean.Circuit.InteractionRecovery
 import SP1Clean.Math.EvalVec
-import Clean.Air.Circuit
-import Clean.Gadgets.Boolean
+public import Clean.Air.Circuit
+public import Clean.Gadgets.Boolean
+import ToClean.Circuit.ComputableWitnesses
 
-/-! # `SP1Clean.JalrChip` — contract: `Assumptions` / soundness / completeness / `circuit` -/
+/-! # Jalr soundness, completeness and bundled circuit
+
+The witness checks include the link address and the low bit discarded by the jump. -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.JalrChip
 
@@ -16,7 +25,7 @@ open Circuit
 open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-local instance : NeZero p := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
+attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 -- `jalr_proof_start` is `circuit_proof_start` with its `provable_struct_simp` step **hoisted above**
 -- the two `main`/`elaborated` unfolding steps.
@@ -71,20 +80,11 @@ local macro "jalr_proof_start" : tactic => `(tactic| (
   try dsimp only [field, id_eq, CircuitType.var_of_provableType,
     CircuitType.value_of_provableType, CircuitType.proverValue_of_provableType] at *))
 
-/-- Operands are 64-bit.  The pinned Rust padding gate and the
-`is_real`/`lsb` boolean gates are represented in `main`, so none is assumed at
-the verifier boundary. -/
-def Assumptions (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
-  Word.isU64 input.adapter.op_c_imm ∧
-  Word.isU64 (#v[input.adapter.op_b_memory.prev_value[0], input.adapter.op_b_memory.prev_value[1],
-    input.adapter.op_b_memory.prev_value[2], input.adapter.op_b_memory.prev_value[3]] : Word (ZMod p)) ∧
-  Word.isU64 (#v[input.state.pc[0], input.state.pc[1], input.state.pc[2], 0] : Word (ZMod p))
-
 /-- Honest prover-side row well-formedness: operand `isU64`s, `is_real`/`lsb` binary, CPUState + op_a/op_b
 timestamp bounds, a 48-bit jump target and an enabled 48-bit link, and the `is_real`-gated cleared-target 4-byte
 alignment (`(jump_target[0] - lsb) / 4 < 2^14`). The destination flag is exact: padding has
 `op_a_0 = 0`, while a real row may select either an ordinary write (`0`) or `jalr x0` (`1`). -/
-def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
+@[expose] def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
     (_ : ProverHint (ZMod p)) : Prop :=
   Word.isU64 input.adapter.op_c_imm ∧
   Word.isU64 (#v[input.adapter.op_b_memory.prev_value[0], input.adapter.op_b_memory.prev_value[1],
@@ -100,10 +100,10 @@ def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
     { cols := input.state, next_pc := input.state.pc, clk_inc := 8, is_real := input.is_real } ∧
   Readers.RegisterAccessCols.Spec
     ⟨input.adapter.op_a_memory, input.is_real,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4⟩ ∧
+      input.state.clkLow + 4⟩ ∧
   Readers.RegisterAccessCols.Spec
     ⟨input.adapter.op_b_memory, input.is_real,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 3⟩ ∧
+      input.state.clkLow + 3⟩ ∧
   (jumpTargetWord input)[3] = 0 ∧
   (input.is_real - input.adapter.op_a_0 = 1 → (linkTargetWord input)[3] = 0) ∧
   (input.is_real = 1 →
@@ -251,7 +251,7 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
 -- old 2.99M budget units were the un-hoisted `provable_struct_simp`. Here the scoped struct-eval pass inside
 -- `jalr_proof_start` is a no-op (completeness has no `h_holds`); only the hoist matters.
 /-- The selected target cells computed by this row's native witness generator. -/
-def GeneratedTarget (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) : Prop :=
+@[expose] def GeneratedTarget (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) : Prop :=
   cols.add_operation.value = jumpTargetWord input ∧ (input.is_real = 1 → cols.lsb = lsbBit input)
 
 theorem completeness :
@@ -413,7 +413,7 @@ theorem completeness :
   · intro _
     rcases h_gate2 with hg0 | hg1
     · rw [hval2_on hg0]
-      exact Word.isU64_of_cases (by simp) (by simp) (by simp) (by simp)
+      exact Word.isU64_zero
     · rw [hval2_off hg1]
       exact (AddOperation.spec_populate (h_pcU) h4U
         (input_is_real - input_adapter_op_a_0) hg1).1
@@ -426,26 +426,22 @@ theorem completeness :
   · exact h_op0_pad
   · rcases h_bin with h | h <;> rw [h] <;> simp
 
+/-- JALR clears the low bit using the separately constrained parity witness. -/
+@[expose, circuit_norm] def exposedNextPc (offset : ℕ) : Vector (Expression (ZMod p)) 3 :=
+  #v[var ⟨offset⟩ - var ⟨offset + 8⟩, var ⟨offset + 1⟩, var ⟨offset + 2⟩]
+
 /-- Exact State-channel pair emitted by the composed CPU-state reader.  JALR's
 successor PC is the witnessed jump target with its low bit cleared. -/
-def exposedStateInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def exposedStateInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (stateChannel (p := p))) :=
-  [ stateChannel.pulledIf input.is_real
-      ⟨input.state.clk_high,
-       input.state.clk_0_16 + input.state.clk_16_24 * 65536,
-       input.state.pc[0], input.state.pc[1], input.state.pc[2]⟩,
-    stateChannel.pushedIf input.is_real
-      ⟨input.state.clk_high,
-       input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 8,
-       var ⟨offset⟩ - var ⟨offset + 8⟩,
-       var ⟨offset + 1⟩, var ⟨offset + 2⟩⟩ ]
+  Readers.CPUState.stateInteractions ⟨input.state, exposedNextPc offset, 8, input.is_real⟩
 
 /-- Exact Byte-channel list emitted by the native JALR composition: CPU clock
 checks, both add-result limb checks, the destination/source register timestamp
 checks, and the cleared-target alignment check. -/
-def exposedByteInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def exposedByteInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (byteChannel (p := p))) :=
-  let clkLow := input.state.clk_0_16 + input.state.clk_16_24 * 65536
+  let clkLow := input.state.clkLow
   let linkGate := input.is_real - input.adapter.op_a_0
   [ byteChannel.pulledIf input.is_real
       ⟨6, (input.state.clk_0_16 - 1) * (8 : ZMod p)⁻¹,
@@ -498,7 +494,7 @@ the composed `ITypeReader`; the op_a write push from the composed `RegisterWrite
 witnessed link address `op_a_value` (cells `offset+4..7`, after the jump target `add_value`).
 Keeping this list beside `circuit` makes Clean's exposure interface the single structural source
 consumed by semantic grounding. -/
-def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (memoryChannel (p := p))) :=
   [ memoryChannel.pulledIf input.is_real
       ⟨input.state.clk_high, input.adapter.op_a_memory.access_timestamp.prev_low,
@@ -507,10 +503,10 @@ def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
       ⟨input.state.clk_high, input.adapter.op_b_memory.access_timestamp.prev_low,
        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 3,
+      ⟨input.state.clk_high, input.state.clkLow + 3,
        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+      ⟨input.state.clk_high, input.state.clkLow + 4,
        input.adapter.op_a, 0, 0, Vector.mapRange 4 fun i => var { index := offset + 4 + i }⟩ ]
 
 omit [Fact (2 ^ 17 < p)] in
@@ -532,7 +528,7 @@ theorem opBPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (off
   simp [exposedMemoryInteractions]
 
 /-- Exact Program fetch emitted by the I-type adapter. -/
-def exposedProgramInteractions (input : Var Inputs (ZMod p)) :
+@[expose] def exposedProgramInteractions (input : Var Inputs (ZMod p)) :
     List (ChannelInteraction (programChannel (p := p))) :=
   [ programChannel.pulledIf input.is_real
       ⟨input.state.pc[0], input.state.pc[1], input.state.pc[2], 47,
@@ -541,9 +537,8 @@ def exposedProgramInteractions (input : Var Inputs (ZMod p)) :
 
 /-- The JALR chip row as a `GeneralFormalCircuit`: register-indirect jump with LSB clearing, composing the
 two witnessed `AddOperation` gadgets and the I-type reader; output is the native `Columns` row. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
-  -- `byteChannel` dropped (W11 Phase 0c): the off-gate alignment byte-pull `Requirements` is discharged by
-  -- the inline `is_real` boolean gate in `main`; the residual buses are the readers'/add-ops'.
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
+  -- The boolean gate in main discharges the disabled alignment pull locally.
   { name := "sp1.native.jalr", main, elaborated,
     channelsWithRequirements := [stateChannel.toRaw, memoryChannel.toRaw],
     Assumptions := Assumptions, Spec := Spec,
@@ -554,10 +549,6 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
         Readers.RegisterWrite.circuit,
         ← IsBool.iff_mul_sub_one, IsBool]
       tauto,
-    -- W11: expose the State-bus `[pulledIf is_real cur, pushedIf is_real next]` pair as chip-owned
-    -- interactions (the Clean `VmTables` re-base that motivated the shape was investigated and deferred
-    -- — roadmap W11). `next_pc` is the **witnessed** LSB-cleared jump target the chip feeds `CPUState`:
-    -- low limb `add_value[0] - lsb` (cells `offset+0` minus `offset+8`), high limbs `add_value[1..2]`.
     exposedChannels := fun input offset =>
       expose stateChannel (exposedStateInteractions input offset) ++
       expose memoryChannel (exposedMemoryInteractions input offset) ++
@@ -589,10 +580,7 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
           Operations.interactionsWith_nil, List.nil_append]
         simp only [Operations.interactionsWith_subcircuit, FormalAssertion.toSubcircuit_interactions,
           Gadgets.Equality.main, circuit_norm, List.filter_nil, List.nil_append]
-        simp only [Channels.byteChannel_eq_stateChannel_false, ite_false, List.append_nil]
-        simp [Readers.CPUState.stateInteractions, Readers.CPUState.currentMsg,
-          Readers.CPUState.nextMsg]
-        exact ⟨rfl, rfl⟩
+        simp only [Channels.byteChannel_eq_stateChannel_false, ite_false]
       · -- Memory branch: compositional — the I-type reader keeps its three Memory interactions and
         -- `RegisterWrite` its write push via the reader-local `_subcircuit` lemmas; every other
         -- child is nil.
@@ -659,174 +647,10 @@ theorem interactionsWith_state_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
       (exposedStateInteractions input offset).map ChannelInteraction.toRaw⟩
     (by simp [circuit, expose])
 
-private def cpuByteInteractionsRaw
-    (input : Var Readers.CPUState.Inputs (ZMod p)) :
-    List (AbstractInteraction (ZMod p)) :=
-  [ (byteChannel.pulledIf input.is_real
-      ⟨6, (input.cols.clk_0_16 - 1) * (8 : ZMod p)⁻¹,
-       Expression.const ((13 : ℕ) : ZMod p), 0⟩).toRaw,
-    (byteChannel.pulledIf input.is_real
-      ⟨3, 0, input.cols.clk_16_24, 0⟩).toRaw ]
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem cpuByteInteractions_exact
-    (input : Var Readers.CPUState.Inputs (ZMod p)) (offset : ℕ) :
-    ((Readers.CPUState.main input).operations offset).interactionsWith byteChannel.toRaw =
-      cpuByteInteractionsRaw input := by
-  simp [Readers.CPUState.main, cpuByteInteractionsRaw, circuit_norm]
-
-private theorem cpuByteInteractions_subcircuit
-    (input : Var Readers.CPUState.Inputs (ZMod p))
-    (offset : ℕ) (ops : Operations (ZMod p)) :
-    Operations.interactionsWith byteChannel.toRaw
-        (.subcircuit ((Readers.CPUState.circuit (p := p)).toSubcircuit offset input) :: ops) =
-      cpuByteInteractionsRaw input ++
-        Operations.interactionsWith byteChannel.toRaw ops :=
-  InteractionRecovery.interactionsWith_generalSubcircuit_of_main_exact_list
-    Readers.CPUState.circuit byteChannel.toRaw input offset ops _
-    (cpuByteInteractions_exact input offset)
-
-private def addByteInteractionsRaw
-    (input : Var AddOperation.Inputs (ZMod p)) :
-    List (AbstractInteraction (ZMod p)) :=
-  [ (byteChannel.pulledIf input.is_real
-      ⟨6, input.cols.value[0], Expression.const ((16 : ℕ) : ZMod p), 0⟩).toRaw,
-    (byteChannel.pulledIf input.is_real
-      ⟨6, input.cols.value[1], Expression.const ((16 : ℕ) : ZMod p), 0⟩).toRaw,
-    (byteChannel.pulledIf input.is_real
-      ⟨6, input.cols.value[2], Expression.const ((16 : ℕ) : ZMod p), 0⟩).toRaw,
-    (byteChannel.pulledIf input.is_real
-      ⟨6, input.cols.value[3], Expression.const ((16 : ℕ) : ZMod p), 0⟩).toRaw ]
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem addByteInteractions_exact
-    (input : Var AddOperation.Inputs (ZMod p)) (offset : ℕ) :
-    ((AddOperation.main input).operations offset).interactionsWith byteChannel.toRaw =
-      addByteInteractionsRaw input := by
-  simp [AddOperation.main, addByteInteractionsRaw, circuit_norm]
-
-private theorem addByteInteractions_subcircuit
-    (input : Var AddOperation.Inputs (ZMod p))
-    (offset : ℕ) (ops : Operations (ZMod p)) :
-    Operations.interactionsWith byteChannel.toRaw
-        (.subcircuit ((AddOperation.circuit (p := p)).toSubcircuit offset input) :: ops) =
-      addByteInteractionsRaw input ++
-        Operations.interactionsWith byteChannel.toRaw ops :=
-  InteractionRecovery.interactionsWith_assertionSubcircuit_of_main_exact
-    AddOperation.circuit byteChannel.toRaw input offset ops _
-    (addByteInteractions_exact input offset)
-
-private def iTypeByteInteractionsRaw
-    (input : Var Readers.ITypeReader.Inputs (ZMod p)) :
-    List (AbstractInteraction (ZMod p)) :=
-  [ (byteChannel.pulledIf input.is_real
-      ⟨6, input.cols.op_a_memory.access_timestamp.diff_low_limb,
-       Expression.const ((16 : ℕ) : ZMod p), 0⟩).toRaw,
-    (byteChannel.pulledIf input.is_real
-      ⟨3, 0,
-       (input.clk_low + 4 - input.cols.op_a_memory.access_timestamp.prev_low - 1 -
-          input.cols.op_a_memory.access_timestamp.diff_low_limb) *
-            (65536 : ZMod p)⁻¹,
-       0⟩).toRaw,
-    (byteChannel.pulledIf input.is_real
-      ⟨6, input.cols.op_b_memory.access_timestamp.diff_low_limb,
-       Expression.const ((16 : ℕ) : ZMod p), 0⟩).toRaw,
-    (byteChannel.pulledIf input.is_real
-      ⟨3, 0,
-       (input.clk_low + 3 - input.cols.op_b_memory.access_timestamp.prev_low - 1 -
-          input.cols.op_b_memory.access_timestamp.diff_low_limb) *
-            (65536 : ZMod p)⁻¹,
-       0⟩).toRaw ]
-
-private theorem iTypeByteInteractions_exact
-    (input : Var Readers.ITypeReader.Inputs (ZMod p)) (offset : ℕ) :
-    ((Readers.ITypeReader.main input).operations offset).interactionsWith byteChannel.toRaw =
-      iTypeByteInteractionsRaw input := by
-  simp [Readers.ITypeReader.main, Readers.RegisterAccessCols.circuit,
-    Readers.RegisterAccessCols.main, Readers.RegisterAccessTimestamp.circuit,
-    Readers.RegisterAccessTimestamp.main, iTypeByteInteractionsRaw,
-    Gadgets.Equality.main, FormalAssertion.toSubcircuit_interactions,
-    circuit_norm]
-
-private theorem iTypeByteInteractions_subcircuit
-    (input : Var Readers.ITypeReader.Inputs (ZMod p))
-    (offset : ℕ) (ops : Operations (ZMod p)) :
-    Operations.interactionsWith byteChannel.toRaw
-        (.subcircuit
-          ((Readers.ITypeReader.circuit (p := p)).toSubcircuit offset input) :: ops) =
-      iTypeByteInteractionsRaw input ++
-        Operations.interactionsWith byteChannel.toRaw ops :=
-  InteractionRecovery.interactionsWith_generalSubcircuit_of_main_exact_list
-    Readers.ITypeReader.circuit byteChannel.toRaw input offset ops _
-    (iTypeByteInteractions_exact input offset)
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem registerWriteByteInteractions_exact
-    (input : Var Readers.RegisterWrite.Inputs (ZMod p)) (offset : ℕ) :
-    ((Readers.RegisterWrite.main input).operations offset).interactionsWith byteChannel.toRaw =
-      [] := by
-  simp [Readers.RegisterWrite.main, circuit_norm]
-
-private theorem registerWriteByteInteractions_subcircuit
-    (input : Var Readers.RegisterWrite.Inputs (ZMod p))
-    (offset : ℕ) (ops : Operations (ZMod p)) :
-    Operations.interactionsWith byteChannel.toRaw
-        (.subcircuit
-          ((Readers.RegisterWrite.circuit (p := p)).toSubcircuit offset input) :: ops) =
-      Operations.interactionsWith byteChannel.toRaw ops := by
-  simpa only [List.nil_append] using
-    InteractionRecovery.interactionsWith_assertionSubcircuit_of_main_exact
-      Readers.RegisterWrite.circuit byteChannel.toRaw input offset ops []
-      (registerWriteByteInteractions_exact input offset)
-
-private def jalrByteInteractionsRaw
-    (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    List (AbstractInteraction (ZMod p)) :=
-  let jumpValue : Word (Expression (ZMod p)) :=
-    Vector.mapRange 4 fun i => var { index := offset + i }
-  let linkValue : Word (Expression (ZMod p)) :=
-    Vector.mapRange 4 fun i => var { index := offset + 4 + i }
-  let lsb : Expression (ZMod p) := var { index := offset + 8 }
-  let cpuInput : Var Readers.CPUState.Inputs (ZMod p) :=
-    ⟨input.state, #v[jumpValue[0] - lsb, jumpValue[1], jumpValue[2]],
-      8, input.is_real⟩
-  let jumpAddInput : Var AddOperation.Inputs (ZMod p) :=
-    ⟨#v[input.adapter.op_b_memory.prev_value[0],
-        input.adapter.op_b_memory.prev_value[1],
-        input.adapter.op_b_memory.prev_value[2],
-        input.adapter.op_b_memory.prev_value[3]],
-      input.adapter.op_c_imm, { value := jumpValue }, input.is_real⟩
-  let linkAddInput : Var AddOperation.Inputs (ZMod p) :=
-    ⟨#v[input.state.pc[0], input.state.pc[1], input.state.pc[2], 0],
-      #v[4, 0, 0, 0], { value := linkValue },
-      input.is_real - input.adapter.op_a_0⟩
-  let readerInput : Var Readers.ITypeReader.Inputs (ZMod p) :=
-    ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536,
-      input.state.pc, 47, linkValue[0], linkValue[1],
-      linkValue[2], linkValue[3]⟩
-  cpuByteInteractionsRaw cpuInput ++
-    addByteInteractionsRaw jumpAddInput ++
-    addByteInteractionsRaw linkAddInput ++
-    iTypeByteInteractionsRaw readerInput ++
-    [ (byteChannel.pulledIf input.is_real
-        ⟨6, (jumpValue[0] - lsb) * (4 : ZMod p)⁻¹,
-         Expression.const ((14 : ℕ) : ZMod p), 0⟩).toRaw ]
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem jalrByteInteractionsRaw_eq_exposed
-    (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    jalrByteInteractionsRaw input offset =
-      (exposedByteInteractions input offset).map ChannelInteraction.toRaw := by
-  simp only [jalrByteInteractionsRaw, exposedByteInteractions,
-    cpuByteInteractionsRaw, addByteInteractionsRaw,
-    iTypeByteInteractionsRaw, circuit_norm, List.cons_append,
-    List.nil_append, Nat.add_assoc, Nat.reduceAdd]
-
-private theorem jalrByteInteractions_exact
-    (input : Var Inputs (ZMod p)) (offset : ℕ) :
+/-- The completed Jalr circuit emits exactly its fifteen Byte interactions. -/
+theorem interactionsWith_byte_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((main input).operations offset).interactionsWith byteChannel.toRaw =
-      jalrByteInteractionsRaw input offset := by
+      (exposedByteInteractions input offset).map ChannelInteraction.toRaw := by
   have heq := fun (n : ℕ) (inp : Var (ProvablePair field field) (ZMod p))
       (ops : Operations (ZMod p)) =>
     @InteractionRecovery.interactionsWith_assertionSubcircuit_eq_nil
@@ -840,21 +664,14 @@ private theorem jalrByteInteractions_exact
     Operations.localLength]
   simp only [Operations.interactionsWith_append,
     Operations.interactionsWith_witness,
-    cpuByteInteractions_subcircuit, addByteInteractions_subcircuit,
-    iTypeByteInteractions_subcircuit,
-    registerWriteByteInteractions_subcircuit, heq,
-    Operations.interactionsWith_assert,
-    Operations.interactionsWith_nil, List.nil_append]
-  simp only [jalrByteInteractionsRaw, cpuByteInteractionsRaw,
-    addByteInteractionsRaw, iTypeByteInteractionsRaw,
-    circuit_norm, List.cons_append, List.nil_append]
-
-/-- The completed Jalr circuit emits exactly its fifteen Byte interactions. -/
-theorem interactionsWith_byte_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    ((main input).operations offset).interactionsWith byteChannel.toRaw =
-      (exposedByteInteractions input offset).map ChannelInteraction.toRaw :=
-  (jalrByteInteractions_exact input offset).trans
-    (jalrByteInteractionsRaw_eq_exposed input offset)
+    Readers.CPUState.interactionsWith_byte_subcircuit,
+    AddOperation.interactionsWith_byte_subcircuit,
+    Readers.ITypeReader.interactionsWith_byte_subcircuit,
+    Readers.RegisterWrite.interactionsWith_byte_subcircuit, heq,
+    Operations.interactionsWith_assert, Operations.interactionsWith_nil, List.nil_append]
+  simp only [exposedByteInteractions, Readers.CPUState.byteInteractions,
+    AddOperation.byteInteractions, Readers.ITypeReader.byteInteractions,
+    Readers.RegisterAccessCols.byteInteractions, circuit_norm, Nat.add_assoc, Nat.reduceAdd]
 
 /-- The completed Jalr circuit exposes exactly the Memory interaction list above. -/
 theorem interactionsWith_memory_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
@@ -889,8 +706,16 @@ theorem lookups_empty :
     AddOperation.main, Gadgets.Equality.main, circuit_norm]
 
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
-  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state)
+@[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
+  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Clean.FExpr (ZMod p)) => input.state)
     (fun input => input.is_real)
+
+/-- The Jalr chip as a flat-AIR component: one circuit, checked independently on each row.
+
+A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
 
 end SP1Clean.JalrChip

@@ -14,7 +14,7 @@ constructs the complete normally retired state, preserving the execute stage's s
 @[expose] public section
 
 namespace SP1Clean.Semantics.SailSnapshot
-open Sail LeanRV64D LeanRV64D.Functions Machine Soundness.Target Advance TryStepReduction
+open Sail LeanRV64D LeanRV64D.Functions Machine Semantics Advance TryStepReduction
 
 /-- Prepare the register state on which the official instruction-specific execute function runs. -/
 def stageRetirement (source : SailSnapshot) (pc : BitVec 64) : SailSnapshot :=
@@ -67,8 +67,6 @@ private theorem finishRetirement_of_tail {post : SailSnapshot} {target : SailSta
       simpa only [Std.ExtDHashMap.get?_insert_self] using cleared.symm
     simpa only [Std.ExtDHashMap.get?_insert, beq_iff_eq, Ne.symm isMarker, Ne.symm isPc,
       Ne.symm isRetired, ↓reduceDIte, realize, skeleton] using (frame reg isPc isRetired isMarker).symm
-
-
 
 private theorem refreshedMip_skeleton (source : SailSnapshot) :
     refreshedMip source.realize = refreshedMip source.skeleton := by

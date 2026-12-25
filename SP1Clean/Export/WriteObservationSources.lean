@@ -1,6 +1,8 @@
-import SP1Clean.Export.WriteObservationProjection
-import SP1Clean.Export.WriteSourceLedger
-import ToClean.Air.AppendedTables
+module
+
+public import SP1Clean.Export.WriteObservationProjection
+public import SP1Clean.Export.WriteSourceLedger
+public import ToClean.Air.AppendedTables
 
 /-! # Recovering the genuine source of a physically installed WRITE version
 
@@ -9,13 +11,15 @@ read-back channel consists of its 31 original source tables and the installed co
 Raw LogUp acceptance supplies both balance and the characteristic bound.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteObservationAssembly
 
 open Circuit Air.Flat Semantics WriteProbe WriteProbe.AccessInventory WriteSourceRegistry Soundness
 
-private abbrev F := ZMod SP1Prime
-
-variable (image : ProgramImage) (source target : ExecutionSnapshot) (final : HostHintQueue.State F)
+variable (image : ProgramImage) (source target : ExecutionSnapshot) (final : HostHintQueue.State SP1Field)
 
 /-- The packet and host circuit tables form an actual suffix after the decorated supervisor. -/
 theorem appended : Ensemble.AppendedTables (withSources image source target final)
@@ -27,7 +31,7 @@ private theorem channels_installed : (preprocessing image source target final).c
 attribute [local irreducible] base withSources preprocessing
 
 /-- Every observer protocol is fresh in the decorated prefix. -/
-theorem protocol_fresh (ch : RawChannel F) (member : ch ∈ channels) :
+theorem protocol_fresh (ch : RawChannel SP1Field) (member : ch ∈ channels) :
     ch ∉ (withSources image source target final).channels := by
   have names := (preprocessing image source target final).unique_channel_names
   rw [channels_installed, List.map_append, List.nodup_append] at names
@@ -35,13 +39,13 @@ theorem protocol_fresh (ch : RawChannel F) (member : ch ∈ channels) :
   exact names.2.2 _ (List.mem_map_of_mem member) _ (List.mem_map_of_mem prior) rfl
 
 /-- Each observer protocol is registered in the enlarged ensemble. -/
-theorem protocol_installed (ch : RawChannel F) (member : ch ∈ channels) :
+theorem protocol_installed (ch : RawChannel SP1Field) (member : ch ∈ channels) :
     ch ∈ (preprocessing image source target final).channels := by
   rw [channels_installed]
   exact List.mem_append_left _ member
 
 /-- The supplier is the first appended table. -/
-def supplySlot : TableSlot (preprocessing image source target final).tables ReadbackSupply.component :=
+@[expose] def supplySlot : TableSlot (preprocessing image source target final).tables ReadbackSupply.component :=
   slot image source target final 0
 
 private theorem supply_position :
@@ -52,14 +56,13 @@ private theorem supply_position :
 /-- Decorating the physical supervisor sources introduces no legacy lookup operations. -/
 theorem supervisor_lookupFree : LookupFree (withSources image source target final).tables := by
   apply (sameRows image source target final).lookupFree
-  change LookupFree (base image source target final).tables
   unfold base
   exact HostObserved.lookupFree (image := image) (source := source) (target := target) (final := final)
 
 variable {image source target final}
 
 /-- Project away the preprocessing suffix and erase just the extra source publications. -/
-def supervisor (w : EnsembleWitness (preprocessing image source target final)) : EnsembleWitness (base image source target final) :=
+@[expose] def supervisor (w : EnsembleWitness (preprocessing image source target final)) : EnsembleWitness (base image source target final) :=
   WriteSourceRegistry.project ((appended image source target final).project w)
 
 theorem supervisor_constraints (w : EnsembleWitness (preprocessing image source target final)) (checked : w.Constraints) :
@@ -67,14 +70,14 @@ theorem supervisor_constraints (w : EnsembleWitness (preprocessing image source 
   project_constraints ((appended image source target final).project w)
     ((appended image source target final).constraints w (supervisor_lookupFree image source target final) checked)
 
-private theorem silent_of_name {components : List (Component F)} {ch : RawChannel F}
+private theorem silent_of_name {components : List (Component SP1Field)} {ch : RawChannel SP1Field}
     (absent : ch.name ∉ components.flatMap (fun c => c.circuit.channels.map RawChannel.name)) :
     ∀ c ∈ components, ch ∉ c.circuit.channels := by
   intro c member used
   exact absent (List.mem_flatMap.mpr ⟨c, member, List.mem_map_of_mem (f := RawChannel.name) used⟩)
 
 /-- WRITE observation never changes a physical State or Memory occurrence. -/
-theorem supervisor_ledger (w : EnsembleWitness (preprocessing image source target final)) (ch : RawChannel F)
+theorem supervisor_ledger (w : EnsembleWitness (preprocessing image source target final)) (ch : RawChannel SP1Field)
     (protocol : ch = Channels.stateChannel.toRaw ∨ ch = Channels.memoryChannel.toRaw) :
     w.interactionsWith ch = (supervisor w).interactionsWith ch := by
   have absent : ch.name ∉ (tables source target).flatMap (fun c => c.circuit.channels.map RawChannel.name) := by

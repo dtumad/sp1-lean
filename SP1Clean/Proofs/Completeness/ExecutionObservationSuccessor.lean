@@ -1,11 +1,15 @@
-import SP1Clean.Proofs.Completeness.ExecutionObservationTerminal
+module
+
+public import SP1Clean.Proofs.Completeness.ExecutionObservationTerminal
 import SP1Clean.FormalModel.ShardNextPC
 import SP1Clean.Proofs.Completeness.InstructionSuccessor
 
 /-! # Matching the last routed receipt to the semantic successor -/
 
+public section
+
 namespace SP1Clean.TraceGen
-open Semantics Machine FormalModel.Shard Soundness.Target LeanRV64D
+open Semantics Machine FormalModel.Shard LeanRV64D
 
 private theorem final_ordinary {events : List ExecutionEvent} (active : events.countP ExecutionEvent.isOrdinary ≠ 0) :
     ∃ before later, events = before ++ .ordinary :: later ∧ later.countP ExecutionEvent.isOrdinary = 0 := by

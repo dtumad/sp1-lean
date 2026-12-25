@@ -1,8 +1,10 @@
-import SP1Clean.Native.Operations.WriteQuietOpening
-import ToClean.Air.HintIndex
-import ToClean.Air.FixedPrefix
+module
+
+public import SP1Clean.Native.Operations.WriteQuietOpening
+public import ToClean.Air.HintIndex
+public import ToClean.Air.FixedPrefix
 import ToClean.Circuit.EmptyChannelInterface
-import ToClean.Circuit.Guarded
+public import ToClean.Circuit.Guarded
 
 /-! # Physical quiet word openings
 
@@ -10,6 +12,10 @@ Clean's demand scheduler counts repeated pulls of the same complete version on o
 row. The two unit reads pay for its fixed word and its original ordered Memory edge.
 Padding keeps the physical occurrences at zero weight.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.WriteProbe.QuietOpening
 
@@ -56,19 +62,21 @@ instance guardSupported (memory : ByteMemory) : Guarded.Supported (circuit (p :=
 abbrev RowInput := ProvablePair Inputs field
 
 /-- Gate both reads and the counted version publication with the physical row activity bit. -/
-def guarded (memory : ByteMemory) : GeneralFormalCircuit (ZMod p) RowInput unit :=
+@[expose] def guarded (memory : ByteMemory) : GeneralFormalCircuit (ZMod p) RowInput unit :=
   Guarded.circuit (circuit memory) (guardSupported memory)
 
-private def packed (a : Var (fields 3) (ZMod p)) : Witgen.U64Expr (ZMod p) :=
+/-- Pack the three key limbs for the private hint index. -/
+def packed (a : Var (fields 3) (ZMod p)) : Clean.U64Expr (ZMod p) :=
   a[0].val + a[1].val * 65536 + a[2].val * 4294967296
 
-private def hint (v : Var Version (ZMod p)) : (ProvablePair QuietRange.Inputs field) (Witgen.FExpr (ZMod p)) :=
+/-- Look up the candidate quiet interval at its two endpoints. -/
+def hint (v : Var Version (ZMod p)) : (ProvablePair QuietRange.Inputs field) (Clean.FExpr (ZMod p)) :=
   Witgen.HintIndex.inputKeys (Input := ProvablePair QuietRange.Inputs field)
     "sp1.native.write_quiet_opening" [packed v.firstKey,packed v.lastKey]
 
 /-- One physical row per distinct requested quiet version. The scheduler owns the count,
 and the typed private index supplies only the fixed word row and the original ranks. -/
-def generation : WitnessGeneration.Generation (ZMod p) RowInput := .demand {
+@[expose] def generation : WitnessGeneration.Generation (ZMod p) RowInput := .demand {
   channel := versionChannel
   trigger := .pull
   guard v := .and (.feq (hint v).2 1) (Witgen.HintIndex.messageEq (hint v).1.version v)
@@ -76,7 +84,7 @@ def generation : WitnessGeneration.Generation (ZMod p) RowInput := .demand {
 }
 
 /-- Native witness generation and guarded constraints of the counted quiet opening. -/
-def component (memory : ByteMemory) : Component (ZMod p) :=
+@[expose] def component (memory : ByteMemory) : Component (ZMod p) :=
   { circuit := guarded memory, generation, Assumptions := (guarded memory).Assumptions }
 
 end SP1Clean.WriteProbe.QuietOpening

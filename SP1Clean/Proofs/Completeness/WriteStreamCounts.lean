@@ -1,5 +1,8 @@
-import SP1Clean.Proofs.Completeness.WriteDispatchRows
-import SP1Clean.Proofs.Completeness.WriteProbeDemand
+module
+
+public import SP1Clean.Proofs.Completeness.WriteDispatchRows
+public import SP1Clean.Proofs.Completeness.WriteProbeDemand
+import SP1Clean.Proofs.Completeness.WriteStreamExecution
 
 /-! # Incremental WRITE stream positions on the mixed CPU tape
 
@@ -7,12 +10,14 @@ The packed dispatcher needs only four lengths. The actual register observation a
 the selected byte count, and every accepted hook advances its reply ordinal once.
 -/
 
+public section
+
 namespace SP1Clean.WriteEffects.StreamCounts
 
 open Semantics Machine FormalModel.Shard TraceGen
 
 /-- Advance the four positions using the same event and packet as the original dispatcher. -/
-def advance (s : StreamCounts) : ExecutionEvent → Option WriteObservations.Packet → StreamCounts
+@[expose] def advance (s : StreamCounts) : ExecutionEvent → Option WriteObservations.Packet → StreamCounts
   | .syscall call, some p => s.record (WriteRoute.ofDescriptor call.arg1) p.1.toNat
   | _, _ => s
 
@@ -32,7 +37,7 @@ private theorem write_count (earlier : WriteStreams) {source target : HostState}
   | _ => simp [advance,record,ofStreams,route,WriteStreams.append,WriteStreams.ofEvent,size]
 
 /-- Every real mixed step preserves the running-count invariant at the next host state. -/
-theorem advance_correct {host : HostPolicy} {program : Soundness.Target.GuestProgram}
+theorem advance_correct {host : HostPolicy} {program : Semantics.GuestProgram}
     {current next : ExecutionState} {event : ExecutionEvent} (step : ExecutionStep host program current event next)
     {packet : Option WriteObservations.Packet} (observed : WriteObservations.packetAt? current.sail event = some packet)
     {origin : HostState} {earlier : WriteStreams} (prior : earlier.Binds origin current.host) :

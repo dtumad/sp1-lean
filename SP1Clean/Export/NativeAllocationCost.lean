@@ -1,6 +1,10 @@
-import SP1Clean.Export.NativeDispatchAccounting
-import SP1Clean.Export.WriteAllocationCharges
+module
+
+public import SP1Clean.Export.NativeDispatchAccounting
+public import SP1Clean.Export.WriteAllocationCharges
 import SP1Clean.Semantics.Resources.HostReceiptResources
+import Mathlib.Tactic.IntervalCases
+import SP1Clean.Export.WriteAllocationBudget
 
 /-! # Exact allocation work of the recovered eight-call CPU tape
 
@@ -9,17 +13,18 @@ returned buffers, and all other retirements charge zero. Matching dispatcher tic
 to allocator walks identifies this semantic sum with the actual sealed frontier.
 -/
 
+public section
+
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Channels Machine Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding HostHintReadCPU
+open Clean.Air.Flat Channels Machine Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding HostHintReadCPU
   HostHintReadLocal WriteSourceRegistry WriteEffects WriteAllocation
 
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables
 
-private theorem write_allocations {policy : HostPolicy} {program : Target.GuestProgram} {current next : ExecutionState}
+private theorem write_allocations {policy : HostPolicy} {program : Semantics.GuestProgram} {current next : ExecutionState}
     {call : CoreSyscallEvent} (step : ExecutionStep policy program current (.syscall call) next)
     (code : call.rawCode = SyscallKind.write.code) :
     current.eventResources policy (.syscall call) .allocatedHints = next.host.io.hints.length - current.host.io.hints.length := by
@@ -30,11 +35,11 @@ private theorem write_allocations {policy : HostPolicy} {program : Target.GuestP
     simp [ExecutionState.eventResources,HostState.eventResources,success,HostState.executionResources,HostState.hintEvent,
       kind,HintQueue.Event.allocations]
 
-private theorem direct_count (t : QueueTicket F) (yes : t.direct = 1) : allocationTicketCount t = 1 := by
+private theorem direct_count (t : QueueTicket SP1Field) (yes : t.direct = 1) : allocationTicketCount t = 1 := by
   simp only [allocationTicketCount,yes,sub_self,zero_mul,add_zero]
-  exact (show Address.toNat (#v[1,0,0] : fields 3 F) = 1 by decide)
+  exact (show Address.toNat (#v[1,0,0] : fields 3 SP1Field) = 1 by decide)
 
-private theorem hook_count (d : Dispatch F) (direct : d.flags.direct = 0) (hook : d.flags.hook = 1) :
+private theorem hook_count (d : Dispatch SP1Field) (direct : d.flags.direct = 0) (hook : d.flags.hook = 1) :
     allocationTicketCount (d.ticket d.flags) = Address.toNat d.returned := by
   unfold allocationTicketCount
   apply congrArg Address.toNat
@@ -48,7 +53,7 @@ private def allocationCharge (route : WriteRoute) (returned : ℕ) : ℕ :=
   | .hook _ => returned
   | _ => 0
 
-private theorem charge_route (d : Dispatch F) (route : WriteRoute) (flags : d.flags = routeFlags route) :
+private theorem charge_route (d : Dispatch SP1Field) (route : WriteRoute) (flags : d.flags = routeFlags route) :
     dispatchAllocations d = allocationCharge route (Address.toNat d.returned) := by
   unfold dispatchAllocations
   cases route with
@@ -76,7 +81,7 @@ private theorem effect_allocations (route : WriteRoute) {prior next : HostState}
     exact hook fd rfl hints rest head
 
 private theorem cpu_allocations {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)}
-    {d : Dispatch F} {i : Fin c.ordered.length} (issued : DispatchAt c i d) {current next : ExecutionState}
+    {d : Dispatch SP1Field} {i : Fin c.ordered.length} (issued : DispatchAt c i d) {current next : ExecutionState}
     (step : ExecutionStep (FormalModel.Shard.policy SP1Prime image) (image.toGuestProgram valid) current c.ordered[i.val].event next) :
     current.eventResources (FormalModel.Shard.policy SP1Prime image) c.ordered[i.val].event .allocatedHints =
       next.host.io.hints.length - current.host.io.hints.length := by
@@ -87,12 +92,12 @@ private theorem cpu_allocations {valid : image.Valid} {c : GroundingCarrier (cpu
   rw [code]
   decide
 
-private theorem hook_gate {flags : DispatchFlags F} {fd : BitVec 32} (shape : flags = routeFlags (.hook fd)) :
+private theorem hook_gate {flags : DispatchFlags SP1Field} {fd : BitVec 32} (shape : flags = routeFlags (.hook fd)) :
     flags.hook = 1 ∧ flags.direct + flags.hook = 1 := by
   subst flags
   simp [routeFlags,DispatchFlags.hook]
 
-private theorem write_delta {store : Store} {ds : List (Dispatch F)} {d : Dispatch F} (tape : ObservedWriteTape w store ds)
+private theorem write_delta {store : Store} {ds : List (Dispatch SP1Field)} {d : Dispatch SP1Field} (tape : ObservedWriteTape w store ds)
     (live : d ∈ ds) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     {prior next : HostState} {bytes : Bytes} (remaining : prior.replies = source.host.replies.drop (Address.toNat d.previous.replies))
     (effect : d.route.Effect prior bytes next) :
@@ -106,7 +111,7 @@ private theorem write_delta {store : Store} {ds : List (Dispatch F)} {d : Dispat
   obtain ⟨reply,found,length,_⟩ := native_hook_reply w checked fit raw d (allocates gate) hook
   exact (congrArg List.length (returned_hints_at_cursor tape.endpoints found remaining head)).symm.trans length
 
-private theorem allocation_at_call {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
+private theorem allocation_at_call {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch SP1Field)}
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} {last : ExecutionState} {store : Store}
     (execution : NativeRealizedExecution w valid c paths last) (writes : SailWrites w valid c ds paths position)
     (tape : ObservedWriteTape w store ds) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
@@ -126,7 +131,7 @@ private theorem allocation_at_call {valid : image.Valid} {c : GroundingCarrier (
 
 /-- On one realized CPU execution, the semantic number of allocated hints is exactly
 the active physical node count, including retired nodes and hooks returning zero buffers. -/
-theorem NativeRealizedExecution.allocatedHints {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
+theorem NativeRealizedExecution.allocatedHints {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch SP1Field)}
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} {last : ExecutionState} {store : Store}
     (execution : NativeRealizedExecution w valid c paths last) (writes : SailWrites w valid c ds paths position)
     (tape : ObservedWriteTape w store ds) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
@@ -142,7 +147,7 @@ theorem NativeRealizedExecution.allocatedHints {valid : image.Valid} {c : Ground
 
 /-- The private seal of this same execution records its complete natural allocation
 frontier, including each immutable node that was allocated and then consumed. -/
-theorem NativeRealizedExecution.allocation_frontier {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
+theorem NativeRealizedExecution.allocation_frontier {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch SP1Field)}
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} {last : ExecutionState} {store : Store}
     (execution : NativeRealizedExecution w valid c paths last) (writes : SailWrites w valid c ds paths position)
     (tape : ObservedWriteTape w store ds) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :

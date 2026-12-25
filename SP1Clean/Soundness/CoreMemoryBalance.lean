@@ -1,5 +1,9 @@
-import SP1Clean.Soundness.CoreTables
-import SP1Clean.Soundness.MemoryFrontier
+module
+
+public import SP1Clean.Soundness.CoreTables
+public import SP1Clean.Soundness.MemoryFrontier
+import SP1Clean.Proofs.Chips.SyscallInstrsChip.Ledger
+import SP1Clean.Soundness.TypedSelectors
 
 /-! # Shared Memory balance rules for the native core
 
@@ -9,16 +13,18 @@ record permutation and per-location optional-frontier equation. No execution or 
 premise enters these algebraic rules.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.NativeCore
 
 open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
-
 /-- Every physical Memory interaction is disabled or has unit multiplicity. -/
-def MemoryBinary (component : Component (ZMod p)) : Prop :=
+@[expose] def MemoryBinary (component : Component (ZMod p)) : Prop :=
   ∀ data physical, component.operations.ConstraintsHold (Environment.fromArray physical data) →
     ∀ interaction ∈ component.operations.interactionValuesWith memoryChannel.toRaw
       (Environment.fromArray physical data),
@@ -72,7 +78,7 @@ private theorem memoryBinary_of_gated {Input Output : TypeMap}
     rw [selector]
     exact bound
 
-private theorem halt_memoryBinary : MemoryBinary ({ circuit := HaltChip.circuit, Assumptions := (HaltChip.circuit).Assumptions, generation := HaltChip.generation } : Component (ZMod p)) := by
+private theorem halt_memoryBinary : MemoryBinary (HaltChip.component (p := p)) := by
   apply memoryBinary_of_gated HaltChip.circuit HaltChip.generation (fun input => input.is_real) ?_
     HaltChip.selectorBinary_of_shallow
   intro input offset env
@@ -84,7 +90,7 @@ private theorem halt_memoryBinary : MemoryBinary ({ circuit := HaltChip.circuit,
     ChannelInteraction.toRaw, pulledIf_mult, pushedIf_mult]
 
 /-- The released ECALL uses its binary activity for every physical register access. -/
-theorem syscall_memoryBinary : MemoryBinary ({ circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation } : Component (ZMod p)) := by
+theorem syscall_memoryBinary : MemoryBinary (SyscallInstrsChip.component (p := p)) := by
   apply memoryBinary_of_gated SyscallInstrsChip.circuit SyscallInstrsChip.generation (fun input => input.is_real) ?_
     SyscallInstrsChip.selectorBinary_of_shallow
   intro input offset env
@@ -94,7 +100,7 @@ theorem syscall_memoryBinary : MemoryBinary ({ circuit := SyscallInstrsChip.circ
   rw [SyscallInstrsChip.Ledger.syscallInstrsInteractionsWith_memory]
   simp [ChannelInteraction.toRaw]
 
-private theorem memoryBump_memoryBinary : MemoryBinary ({ circuit := MemoryBumpChip.circuit, Assumptions := (MemoryBumpChip.circuit).Assumptions, generation := MemoryBumpChip.generation } : Component (ZMod p)) := by
+private theorem memoryBump_memoryBinary : MemoryBinary (MemoryBumpChip.component (p := p)) := by
   apply memoryBinary_of_gated MemoryBumpChip.circuit MemoryBumpChip.generation (fun input => input.is_real) ?_
     MemoryBumpChip.selectorBinary_of_shallow
   intro input offset env
@@ -217,13 +223,12 @@ theorem memoryBoundary_records_perm (initial final : List (ZMod p × MemoryMsg (
     (((initial.filter fun row => decide (row.1 = 1)).map Prod.snd) ++ producedMessages interior).Perm
       (((final.filter fun row => decide (row.1 = 1)).map Prod.snd) ++ consumedMessages interior) := by
   classical
-  have paired := producedMessages_perm_consumedMessages _ balanced
-    (memoryBoundary_binary initial final interior initialBinary finalBinary binary)
+  have paired := (TypedInteraction.balanced_iff _
+    (memoryBoundary_binary initial final interior initialBinary finalBinary binary)).mp balanced
   simpa only [producedMessages_append, consumedMessages_append,
     (initial_activeMessages _ initialBinary).1, (initial_activeMessages _ initialBinary).2,
     (final_activeMessages _ finalBinary).1, (final_activeMessages _ finalBinary).2,
     List.append_nil, List.nil_append] using paired
-
 
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 private theorem optMS_records_frontier (records : List (MemoryMsg (ZMod p)))

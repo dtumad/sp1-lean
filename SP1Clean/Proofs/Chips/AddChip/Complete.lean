@@ -1,33 +1,45 @@
-import SP1Clean.FormalModel.TraceGen.InstructionRegistry
-import SP1Clean.FormalModel.TraceGen.InstructionCompiler
-import SP1Clean.FormalModel.TraceGen.Readers
-import SP1Clean.Proofs.Chips.AddChip.Formal
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
-import ToClean.Air.TableBuild
+module
 
-/-! # `SP1Clean.AddChip` — from trace events to a valid AIR table (the completeness pilot)
+public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
+public import SP1Clean.FormalModel.TraceGen.RegisterInputs
+public import SP1Clean.Proofs.Chips.AddChip.Formal
 
-The first instance of the **trace-generation** chain, end to end: a list of well-formed R-type ALU
-trace events, run through the builder of `FormalModel/TraceGen/`, produces a flat-AIR table whose
-constraints and channel guarantees hold. Nothing about the *row* is hand-built — only the
-`size Inputs` committed input cells come from the event; every witnessed cell is computed by the
-chip circuit's own witness generators (`Air.Flat.Component.buildRow`, in
-`ToClean/Air/TableBuild.lean`).
+/-! # Add instruction inputs
 
-The chain, and where each link lives:
-
-1. `RTypeEvent.WellFormed` — plain-`ℕ` execution facts (`FormalModel/TraceGen/Events.lean`);
-2. `RTypeEvent.toAddInputs` — the typed input row (`FormalModel/TraceGen/Inputs.lean`);
-3. `proverAssumptions_of_event` — **this file**: the row satisfies the chip's honest-prover
-   contract. Ten of its eleven conjuncts are one citation each of a shared lemma from
-   `FormalModel/TraceGen/Readers.lean`; the eleventh (`is_real` is binary) is `Or.inr rfl`;
-4. `AddChip.computableWitnesses` — witness generation is honest (`Witgen.lean`);
-5. `Air.Flat.Table.build_constraints` / `build_guarantees` — the generic keystone.
-
-Rolling the next chip of the family into this layer is steps 2 and 3 only: a three-field `def`
-beside `toAddInputs`, and a copy of `proverAssumptions_of_event` with its chip's conjunct list.
+The compiler packs a valid R-type event into the CPU state and three register accesses.
+The reader lemmas supply their clock and decode bounds. The zero padding input still
+satisfies the two ungated operand range checks.
 -/
+
+public section
+
+namespace SP1Clean.TraceGen
+
+variable {p : ℕ}
+
+/-- The `Add` chip's committed input row for one event — a **real** row (`is_real = 1`). -/
+@[expose] def RTypeEvent.toAddInputs (e : RTypeEvent) : AddChip.Inputs (ZMod p) where
+  is_real := 1
+  state := cpuStateCols e.clk e.pc
+  adapter := rTypeReaderCols e
+
+lemma RTypeEvent.toAddInputs_is_real (e : RTypeEvent) :
+    (e.toAddInputs (p := p)).is_real = 1 := rfl
+
+lemma RTypeEvent.toAddInputs_state (e : RTypeEvent) :
+    (e.toAddInputs (p := p)).state = cpuStateCols e.clk e.pc := rfl
+
+lemma RTypeEvent.toAddInputs_adapter (e : RTypeEvent) :
+    (e.toAddInputs (p := p)).adapter = rTypeReaderCols e := rfl
+
+/-- The `Add` chip's padding row: every column zero, `is_real = 0`. -/
+@[expose] def addPaddingInputs : AddChip.Inputs (ZMod p) where
+  is_real := 0
+  state := zeroCPUStateCols
+  adapter := zeroRTypeReaderCols
+
+end SP1Clean.TraceGen
 
 namespace SP1Clean.AddChip
 
@@ -51,27 +63,8 @@ committed `ProverData`.
 theorem proverAssumptions_of_event {e : RTypeEvent} (h : e.WellFormed)
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
     ProverAssumptions (e.toAddInputs (p := p)) data hint := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  -- the two source operands, and the value the `op_a` write displaces: committed limb-wise, so
-  -- `isU64` regardless of the event (`RTypeEvent.WellFormed` owes no limb bound)
-  · exact wordOfNat_isU64 _
-  · exact wordOfNat_isU64 _
-  · exact fun _ => wordOfNat_isU64 _
-  -- the row is real
-  · exact Or.inr rfl
-  -- `rd ≠ x0`, so the `op_a_0` zeroing flag is off
-  · exact rTypeReaderCols_op_a_0_eq_zero h.opA_ne_zero
-  -- the shared reader contracts: the state block, then the three register accesses
-  · exact cpuState_spec e.clk e.pc h.clk_mod _ _ _
-  · exact registerAccessCols_spec_opA h.clk_mod h.prevTsA_lt
-  · exact registerAccessCols_spec_opB h.clk_mod h.prevTsB_lt
-  · exact registerAccessCols_spec_opC h.clk_mod h.prevTsC_lt
-  -- the decode bounds the Program-bus fetch carries
-  · exact fun _ => ⟨rTypeReaderCols_op_a_val_lt h.opA_lt, (cpuStateCols_pc_val_lt e.clk e.pc).1,
-      (cpuStateCols_pc_val_lt e.clk e.pc).2.1, (cpuStateCols_pc_val_lt e.clk e.pc).2.2⟩
-  -- G1: the three pulled prior records' 24-bit access clocks
-  · exact fun _ => ⟨registerAccessCols_prevLow_val_lt _ _ _,
-      registerAccessCols_prevLow_val_lt _ _ _, registerAccessCols_prevLow_val_lt _ _ _⟩
+  exact ⟨Word.isU64_ofNat _, Word.isU64_ofNat _, fun _ => Word.isU64_ofNat _, Or.inr rfl,
+    h.witnessAccess⟩
 
 omit [Fact (2 ^ 24 < p)] in
 /-- **A padding row satisfies the same contract.** SP1 pads a chip's trace to a power-of-two
@@ -80,99 +73,17 @@ two operand `isU64`s (ungated, since the prover needs them to witness the arithm
 row), which the zero word satisfies. -/
 theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
     ProverAssumptions (addPaddingInputs (p := p)) data hint := by
-  have hzero : Word.isU64 (#v[0, 0, 0, 0] : Word (ZMod p)) :=
-    Word.isU64_of_cases (by simp) (by simp) (by simp) (by simp)
+  have hzero := Word.isU64_zero (p := p)
   have hne : ¬((0 : ZMod p) = 1) := zero_ne_one
-  exact ⟨hzero, hzero, fun hr => absurd hr hne, Or.inl rfl, rfl, fun hr => absurd hr hne,
-    fun hr => absurd hr hne, fun hr => absurd hr hne, fun hr => absurd hr hne,
-    fun hr => absurd hr hne, fun hr => absurd hr hne⟩
+  exact ⟨hzero, hzero, fun hr => absurd hr hne, Or.inl rfl,
+    Readers.RTypeReader.WitnessAccess.padding rfl⟩
 
-/-! ## The built table -/
-
-/-- The Add chip as a flat-AIR component: one circuit, checked independently on each row.
-
-A plain `def`, deliberately not an `abbrev`: a reducible spelling makes the elaborator compare
-`component.provableInput` against the derived `ProvableType Inputs` instance structurally (a
-`whnf` blow-up on `ProvableStruct.combinedSize`), where the opaque one lets it iota-reduce the
-projection instead. Same shape as the perf doctrine's "make dangerous values opaque". -/
-def component : Air.Flat.Component (ZMod p) where
-  circuit := circuit
-  Assumptions := circuit.Assumptions
-  generation := generation
-
-/-- The rows a trace builds: one input row per event, then `padding` zero rows. Kept as a
-definition so the theorems below share one spelling. -/
-def traceInputs (events : List RTypeEvent) (padding : ℕ) : List (Inputs (ZMod p)) :=
-  events.map RTypeEvent.toAddInputs ++ List.replicate padding addPaddingInputs
-
-/-- Every row of a built trace — event row or padding row — satisfies the chip's honest-prover
-contract. -/
-theorem proverAssumptions_of_mem_traceInputs {events : List RTypeEvent} {padding : ℕ}
-    (h : ∀ e ∈ events, e.WellFormed) (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
-    ∀ input ∈ traceInputs (p := p) events padding, ProverAssumptions input data hint := by
-  intro input hin
-  rcases List.mem_append.mp hin with hin | hin
-  · obtain ⟨e, he, rfl⟩ := List.mem_map.mp hin
-    exact proverAssumptions_of_event (h e he) data hint
-  · rw [List.eq_of_mem_replicate hin]
-    exact proverAssumptions_padding data hint
-
-/--
-**The pilot theorem: a real trace builds a valid Add table.** For any list of well-formed R-type
-ALU events and any amount of zero padding, the table assembled by `Air.Flat.Table.build` — input
-cells from the events, every witnessed cell computed by the chip's own generators, one shared
-committed `ProverData` — satisfies `Air.Flat.Table.Constraints`: every `assertZero` of the whole
-flattened chip circuit (gadget arithmetic, boolean gates, reader glue, chip-owned tail) evaluates
-to zero on every row, and no static lookup is left unchecked.
--/
-theorem traceTable_constraints (events : List RTypeEvent) (padding : ℕ)
-    (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) (h : ∀ e ∈ events, e.WellFormed)
-    (bounded : (traceInputs (p := p) events padding).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events padding).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events padding) data
-      hint bounded (by trivial) consistent).Constraints :=
-  Air.Flat.Table.build_constraints _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data hint)
-
-/-- The same table satisfies its **channel guarantees** — every message it pushes onto the State,
-Memory, Program and Byte channels carries the payload its channel promises. This is the half of
-the row's assertion system the bus/balance layer consumes. -/
-theorem traceTable_guarantees (events : List RTypeEvent) (padding : ℕ)
-    (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) (h : ∀ e ∈ events, e.WellFormed)
-    (bounded : (traceInputs (p := p) events padding).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events padding).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events padding) data
-      hint bounded (by trivial) consistent).Guarantees :=
-  Air.Flat.Table.build_guarantees _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data hint)
-
-/-- The table's interaction list on a channel, in closed form: the per-row evaluated interactions,
-concatenated in row order. Downstream ledger/balance reasoning reads this instead of unfolding the
-built rows again. -/
-theorem traceTable_interactionsWith (events : List RTypeEvent) (padding : ℕ)
-    (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) (channel : RawChannel (ZMod p))
-    (bounded : (traceInputs (p := p) events padding).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events padding).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events padding) data
-        hint bounded (by trivial) consistent).interactionsWith channel =
-      (traceInputs (p := p) events padding).flatMap fun input =>
-        (component (p := p)).operations.interactionValuesWith channel
-          (Environment.fromArray ((component (p := p)).buildRow input data hint) data) :=
-  Air.Flat.Table.build_interactions _ _ _ _ bounded (by trivial) consistent channel
-
-end SP1Clean.AddChip
-
-namespace SP1Clean.AddChip
-open TraceGen
-
-/-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .add) (ProverAssumptions (p := SP1Prime)) where
+/-- The registered event encoder and padding row satisfy the chip's prover contract. -/
+@[expose, reducible] def compiler :
+    InstructionCompiler (InstructionChipId.Valid .add) (ProverAssumptions (p := p)) where
   active := RTypeEvent.toAddInputs
   padding := addPaddingInputs
-  active_valid := fun _ valid data hint => proverAssumptions_of_event valid data hint
+  active_valid _ valid := proverAssumptions_of_event valid
   padding_valid := proverAssumptions_padding
 
 end SP1Clean.AddChip

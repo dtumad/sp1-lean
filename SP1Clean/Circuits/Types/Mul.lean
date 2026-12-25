@@ -14,6 +14,8 @@ Five committed selectors determine activity; the arithmetic block is shared with
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.MulChip
 
 open Circuit
@@ -99,13 +101,13 @@ theorem eval_inputs {F : Type} [FiniteField F]
          isMul := Eval.eval env input.isMul, isMulh := Eval.eval env input.isMulh,
          isMulhu := Eval.eval env input.isMulhu, isMulhsu := Eval.eval env input.isMulhsu,
          isMulw := Eval.eval env input.isMulw } : Inputs F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 /-- Evaluation commutes with activity derived from the five input selectors. -/
 @[circuit_norm ←] theorem eval_isReal {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).is_real = Expression.eval env input.is_real := by
-  rw [← ProvableStruct.eval_eq_eval]
+    (ProvableStruct.Clean.eval env input).is_real = Expression.eval env input.is_real := by
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simpa only [Inputs.is_real, CircuitType.eval_expr, Expression.eval] using
     congrArg (fun value : Inputs F => value.is_real) (eval_inputs env input)
 
@@ -123,6 +125,6 @@ theorem eval_columns {F : Type} [FiniteField F]
          is_mulhsu := Eval.eval env cols.is_mulhsu
          is_mulw := Eval.eval env cols.is_mulw } :
         Columns F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 end SP1Clean.MulChip

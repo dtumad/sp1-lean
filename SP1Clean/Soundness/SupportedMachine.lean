@@ -1,30 +1,57 @@
-import SP1Clean.Semantics.ISA.InstructionRouting
-import SP1Clean.Alignment.Chips.AddChip.Bridge
-import SP1Clean.Alignment.Chips.AddiChip.Bridge
-import SP1Clean.Alignment.Chips.AddwChip.Bridge
-import SP1Clean.Alignment.Chips.SubChip.Bridge
-import SP1Clean.Alignment.Chips.SubwChip.Bridge
-import SP1Clean.Alignment.Chips.BitwiseChip.Bridge
-import SP1Clean.Alignment.Chips.LtChip.Bridge
-import SP1Clean.Alignment.Chips.ShiftLeftChip.Bridge
-import SP1Clean.Alignment.Chips.ShiftRightChip.Bridge
-import SP1Clean.Alignment.Chips.JalChip.Bridge
-import SP1Clean.Alignment.Chips.JalrChip.Bridge
-import SP1Clean.Alignment.Chips.BranchChip.Bridge
-import SP1Clean.Alignment.Chips.UTypeChip.Bridge
-import SP1Clean.Alignment.Chips.LoadByteChip.Bridge
-import SP1Clean.Alignment.Chips.LoadHalfChip.Bridge
-import SP1Clean.Alignment.Chips.LoadWordChip.Bridge
-import SP1Clean.Alignment.Chips.LoadDoubleChip.Bridge
-import SP1Clean.Alignment.Chips.LoadX0Chip.Bridge
-import SP1Clean.Alignment.Chips.StoreByteChip.Bridge
-import SP1Clean.Alignment.Chips.StoreHalfChip.Bridge
-import SP1Clean.Alignment.Chips.StoreWordChip.Bridge
-import SP1Clean.Alignment.Chips.StoreDoubleChip.Bridge
-import SP1Clean.Alignment.Chips.MulChip.Bridge
-import SP1Clean.Alignment.Chips.DivRemChip.Bridge
-import SP1Clean.Alignment.Chips.AluX0Chip.Bridge
-import Clean.Air.FlatComponent
+module
+
+public import SP1Clean.Semantics.ISA.InstructionRouting
+public import SP1Clean.Alignment.Chips.AddChip.Bridge
+public import SP1Clean.Proofs.Chips.AddChip.Formal
+public import SP1Clean.Alignment.Chips.AddiChip.Bridge
+public import SP1Clean.Proofs.Chips.AddiChip.Formal
+public import SP1Clean.Alignment.Chips.AddwChip.Bridge
+public import SP1Clean.Proofs.Chips.AddwChip.Formal
+public import SP1Clean.Alignment.Chips.SubChip.Bridge
+public import SP1Clean.Proofs.Chips.SubChip.Formal
+public import SP1Clean.Alignment.Chips.SubwChip.Bridge
+public import SP1Clean.Proofs.Chips.SubwChip.Formal
+public import SP1Clean.Alignment.Chips.BitwiseChip.Bridge
+public import SP1Clean.Proofs.Chips.BitwiseChip.Formal
+public import SP1Clean.Alignment.Chips.LtChip.Bridge
+public import SP1Clean.Proofs.Chips.LtChip.Formal
+public import SP1Clean.Alignment.Chips.ShiftLeftChip.Bridge
+public import SP1Clean.Proofs.Chips.ShiftLeftChip.Formal
+public import SP1Clean.Alignment.Chips.ShiftRightChip.Bridge
+public import SP1Clean.Proofs.Chips.ShiftRightChip.Formal
+public import SP1Clean.Alignment.Chips.JalChip.Bridge
+public import SP1Clean.Proofs.Chips.JalChip.Formal
+public import SP1Clean.Alignment.Chips.JalrChip.Bridge
+public import SP1Clean.Proofs.Chips.JalrChip.Formal
+public import SP1Clean.Alignment.Chips.BranchChip.Bridge
+public import SP1Clean.Proofs.Chips.BranchChip.Formal
+public import SP1Clean.Alignment.Chips.UTypeChip.Bridge
+public import SP1Clean.Proofs.Chips.UTypeChip.Formal
+public import SP1Clean.Alignment.Chips.LoadByteChip.Bridge
+public import SP1Clean.Proofs.Chips.LoadByteChip.Formal
+public import SP1Clean.Alignment.Chips.LoadHalfChip.Bridge
+public import SP1Clean.Proofs.Chips.LoadHalfChip.Formal
+public import SP1Clean.Alignment.Chips.LoadWordChip.Bridge
+public import SP1Clean.Proofs.Chips.LoadWordChip.Formal
+public import SP1Clean.Alignment.Chips.LoadDoubleChip.Bridge
+public import SP1Clean.Proofs.Chips.LoadDoubleChip.Formal
+public import SP1Clean.Alignment.Chips.LoadX0Chip.Bridge
+public import SP1Clean.Proofs.Chips.LoadX0Chip.Formal
+public import SP1Clean.Alignment.Chips.StoreByteChip.Bridge
+public import SP1Clean.Proofs.Chips.StoreByteChip.Formal
+public import SP1Clean.Alignment.Chips.StoreHalfChip.Bridge
+public import SP1Clean.Proofs.Chips.StoreHalfChip.Formal
+public import SP1Clean.Alignment.Chips.StoreWordChip.Bridge
+public import SP1Clean.Proofs.Chips.StoreWordChip.Formal
+public import SP1Clean.Alignment.Chips.StoreDoubleChip.Bridge
+public import SP1Clean.Proofs.Chips.StoreDoubleChip.Formal
+public import SP1Clean.Alignment.Chips.MulChip.Bridge
+public import SP1Clean.Proofs.Chips.MulChip.Formal
+public import SP1Clean.Alignment.Chips.DivRemChip.Bridge
+public import SP1Clean.Proofs.Chips.DivRemChip.Formal
+public import SP1Clean.Alignment.Chips.AluX0Chip.Bridge
+public import SP1Clean.Proofs.Chips.AluX0Chip.Formal
+public import Clean.Air.FlatComponent
 
 /-! # The supported native-machine descriptor
 
@@ -37,7 +64,13 @@ Released-Rust agreement is tested separately; no formal code-generation theorem 
 boundary tables remain separate from instruction identities; this module does not turn the
 supported subset into a monolithic full-machine descriptor. -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness
+
+open SP1Clean.Semantics
 
 open Air.Flat
 
@@ -66,21 +99,21 @@ section Descriptor
 variable [Fact (2 ^ 17 < p)]
 
 /-- The canonical opcode family, projected from the chip's neutral identity. -/
-def SupportedChip.opcodes (chip : SupportedChip p) : List Opcode :=
+@[expose] def SupportedChip.opcodes (chip : SupportedChip p) : List Opcode :=
   chip.id.route.opcodes
 
 /-- The canonical `rd == x0` guard, projected from the chip's neutral identity. -/
-def SupportedChip.rdGuard (chip : SupportedChip p) : RdGuard :=
+@[expose] def SupportedChip.rdGuard (chip : SupportedChip p) : RdGuard :=
   chip.id.route.rdGuard
 
 /-- The untyped Clean table projection used by `Ensemble`. -/
-def SupportedChip.table (chip : SupportedChip p) : Component (ZMod p) :=
+@[expose] def SupportedChip.table (chip : SupportedChip p) : Component (ZMod p) :=
   letI := chip.kind.provableInputs
   letI := chip.kind.provableCols
   { circuit := chip.circuit, Assumptions := (chip.circuit).Assumptions, generation := chip.generation }
 
 /-- Whether this descriptor claims an instruction dispatch key. -/
-def SupportedChip.claims (chip : SupportedChip p) (opcode : Opcode) (rdIsX0 : Bool) : Bool :=
+@[expose] def SupportedChip.claims (chip : SupportedChip p) (opcode : Opcode) (rdIsX0 : Bool) : Bool :=
   chip.id.route.claims opcode rdIsX0
 
 end Descriptor
@@ -91,7 +124,7 @@ variable [Fact (2 ^ 24 < p)]
 
 /-- Layer-local realization of a neutral instruction-chip identity. All circuit and Sail imports
 stay on this side of the boundary; `Model.InstructionChipId` remains independent of them. -/
-def supportedChipFor : InstructionChipId → SupportedChip p
+@[expose] def supportedChipFor : InstructionChipId → SupportedChip p
   | .add =>        ⟨.add,        AddChip.kind,        AddChip.circuit,        AddChip.generation, rfl⟩
   | .addi =>       ⟨.addi,       AddiChip.kind,       AddiChip.circuit,       AddiChip.generation, rfl⟩
   | .addw =>       ⟨.addw,       AddwChip.kind,       AddwChip.circuit,       AddwChip.generation, rfl⟩
@@ -150,7 +183,7 @@ theorem supportedChipFor_lookups_empty (id : InstructionChipId) :
 
 /-- The supported native instruction machine. The neutral identity enumeration fixes its order;
 changing that order is a public witness-format change, not a cosmetic reordering. -/
-def supportedChips : List (SupportedChip p) :=
+@[expose] def supportedChips : List (SupportedChip p) :=
   InstructionChipId.all.map (supportedChipFor (p := p))
 
 /-- Positional coverage: the circuit registry is exactly the pointwise realization of the neutral
@@ -170,7 +203,7 @@ theorem supportedChips_length : (supportedChips (p := p)).length = 25 := by
   simp [supportedChips]
 
 /-- The physical instruction components, in the neutral registry's stable order. -/
-def sp1Tables : List (Air.Flat.Component (ZMod p)) :=
+@[expose] def sp1Tables : List (Air.Flat.Component (ZMod p)) :=
   (supportedChips (p := p)).map (·.table)
 
 /-- The instruction inventory inherits its lookup metadata from each native circuit. -/
@@ -185,7 +218,7 @@ theorem sp1Tables_length : (sp1Tables (p := p)).length = 25 := by
   simpa [sp1Tables] using supportedChips_length (p := p)
 
 /-- Circuit-bearing realization of the pure semantic route selected by `routeId`. -/
-def routeChip (opcode : Opcode) (rdIsX0 : Bool) : Option (SupportedChip p) :=
+@[expose] def routeChip (opcode : Opcode) (rdIsX0 : Bool) : Option (SupportedChip p) :=
   (routeId opcode rdIsX0).map (supportedChipFor (p := p))
 
 end Realization

@@ -1,4 +1,7 @@
-import SP1Clean.Proofs.Completeness.MixedTargetLedgers
+module
+
+public import SP1Clean.Proofs.Completeness.MixedTargetLedgers
+import ToClean.Air.GuardedLedger
 
 /-! # Matching the ordered finalizer to the target's full-record receipt
 
@@ -6,20 +9,22 @@ Both the finalizer and its target checker carry the same original clock, address
 word on every active occurrence. Disabled rows count at their physical padded height.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.TraceGen.MixedTargetMemory
 
 open Circuit Air.Flat Semantics Machine Soundness Channels
 open WriteProbe WriteProbe.SparseBoundary WitnessGeneration
 
-private abbrev F := ZMod SP1Prime
-
-private theorem received (ram : Bool) (env : Environment F) :
+private theorem received (ram : Bool) (env : Environment SP1Field) :
     let c := originalFinal (p := SP1Prime) ram
     c.operations.interactionValuesWith (FinalMemoryValue.channel ram).toRaw env =
       [(FinalMemoryValue.channel ram).pushedIfValue (c.rowInput env).2 (c.rowInput env).1.payload] := by
   intro c
   let p := if ram then OrderedFinalProvider.ramCircuit (p := SP1Prime) else OrderedFinalProvider.registerCircuit
-  let v := varFromOffset (F := F) (OrderedMemoryProvider.RowInput MemoryMsg) 0
+  let v := varFromOffset (F := SP1Field) (OrderedMemoryProvider.RowInput MemoryMsg) 0
   let n := size (OrderedMemoryProvider.RowInput MemoryMsg)
   have off : (FinalMemoryValue.channel ram).toRaw ∉ p.channels := by
     intro used
@@ -34,14 +39,14 @@ private theorem received (ram : Bool) (env : Environment F) :
   rw [← eval_varFromOffset_valueFromOffset,eval_pair]
 
 /-- The ordered finalizer publishes one evaluated receipt for every physical padded row. -/
-theorem final_receipts (ram : Bool) (ts : List (Terminal F)) (data : ProverData F) (fit) :
+theorem final_receipts (ram : Bool) (ts : List (Terminal SP1Field)) (data : ProverData SP1Field) (fit) :
     (finalTable ram ts data fit).interactionsWith (FinalMemoryValue.channel ram).toRaw =
-      (guardedRows (F := F) (finalInputs ram 0 ts)).map (fun r => (FinalMemoryValue.channel ram).pushedIfValue r.2 r.1.payload) := by
+      (guardedRows (F := SP1Field) (finalInputs ram 0 ts)).map (fun r => (FinalMemoryValue.channel ram).pushedIfValue r.2 r.1.payload) := by
   rw [List.map_eq_flatMap]
   exact Table.ofInputs_ledger (originalFinal ram) _ data ((guardedRows_length _).trans_le fit) (fun _ => trivial) _ _ (received ram)
 
 /-- Generated final records and target checks cancel message by message at their full physical heights. -/
-theorem final_values (s t : MemorySnapshot) (ram : Bool) (ts : List (Terminal F)) (data : ProverData F)
+theorem final_values (s t : MemorySnapshot) (ram : Bool) (ts : List (Terminal SP1Field)) (data : ProverData SP1Field)
     (fit : demandHeight (ts.filter (fun r => r.ram == ram)).length ≤ UInt64.size) :
     let ht := demandHeight (ts.filter (fun r => r.ram == ram)).length
     let ledger := (finalTable ram ts data (by simpa only [finalInputs,orderedInputs_length] using fit)).interactionsWith (FinalMemoryValue.channel ram).toRaw ++

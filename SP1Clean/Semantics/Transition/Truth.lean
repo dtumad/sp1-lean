@@ -2,7 +2,7 @@ module
 
 public import SP1Clean.Semantics.Execution.ProgramCommitment
 public import SP1Clean.Semantics.Transition.MicroTime
-public import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Semantics.ISA.ProgramProjection
 
 /-! # Execution truth — conclusions of global grounding
 
@@ -27,7 +27,6 @@ open LeanRV64D
 namespace SP1Clean.Semantics
 
 open Sail LeanRV64D LeanRV64D.Functions
-open SP1Clean.Soundness.Target
 open SP1Clean.Channels (StateMsg MemoryMsg ProgramMsg)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]

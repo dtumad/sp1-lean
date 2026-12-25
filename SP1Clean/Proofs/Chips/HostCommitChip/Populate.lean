@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Chips.HostCommitChip.Formal
+module
+
+public import SP1Clean.Proofs.Chips.HostCommitChip.Formal
 
 /-! # Constructing native commitment rows
 
@@ -6,18 +8,18 @@ Only the selected call's semantic value bounds and strict clock order are suppli
 comparison and byte columns are computed, including for repeated updates of the same slot.
 -/
 
+public section
+
 namespace SP1Clean.HostCommitChip
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
-def populate (deferred : Bool) (call : HostCallChip.Message (ZMod p)) (previous : State (ZMod p)) :
+@[expose] def populate (deferred : Bool) (call : HostCallChip.Message (ZMod p)) (previous : State (ZMod p)) :
     Inputs (ZMod p) :=
   ⟨call, previous, LtOperationUnsigned.populate call.arg2 (BoundedWord.limit (bound p deferred)),
     U16toU8OperationSafe.populate call.arg2⟩
 
-def Domain (deferred : Bool) (slot : Fin 8) (call : HostCallChip.Message (ZMod p))
+@[expose] def Domain (deferred : Bool) (slot : Fin 8) (call : HostCallChip.Message (ZMod p))
     (previous : State (ZMod p)) : Prop :=
   CallSpec deferred slot call ∧
     ClockOrder.Spec ⟨previous.clk_high, previous.clk_low, call.clk_high, call.clk_low⟩

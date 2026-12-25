@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Chips.OrderedMemoryProvider
-import SP1Clean.Proofs.Chips.SnapshotRamProvider
-import SP1Clean.Proofs.Chips.SnapshotRegisterProvider
+module
+
+public import SP1Clean.Proofs.Chips.OrderedMemoryProvider
+public import SP1Clean.Proofs.Chips.SnapshotRamProvider
+public import SP1Clean.Proofs.Chips.SnapshotRegisterProvider
 
 /-! # Ordered source records authenticated by an arbitrary local snapshot
 
@@ -9,27 +11,31 @@ instantiates it for the snapshot's register and RAM providers and constructs all
 The source snapshot and the ordering channel are instance parameters, independent of boot.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.OrderedSnapshotProvider
 
-open Circuit SP1Clean.Semantics SP1Clean.Channels SP1Clean.Soundness.Target
+open Circuit SP1Clean.Semantics SP1Clean.Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 abbrev Inputs := OrderedMemoryProvider.RowInput
 
 variable {Payload : TypeMap} [ProvableType Payload]
 
-def circuit (name : String) (snapshot : MemorySnapshot)
+@[expose] def circuit (name : String) (snapshot : MemorySnapshot)
     (provider : GeneralFormalCircuit (ZMod p) Payload MemoryMsg) [Guarded.Supported provider]
     (binds : ∀ input output data, provider.Spec input output data → MemoryBoundary.SnapshotSpec snapshot output) :
     GeneralFormalCircuit (ZMod p) (Inputs Payload) MemoryMsg :=
   OrderedMemoryProvider.circuit name (MemoryBoundary.SnapshotSpec snapshot) provider binds
     (fun _ valid => valid.canonical)
 
-def ramCircuit (name : String) (snapshot : MemorySnapshot) :
+@[expose] def ramCircuit (name : String) (snapshot : MemorySnapshot) :
     GeneralFormalCircuit (ZMod p) (Inputs Word) MemoryMsg :=
   circuit name snapshot (SnapshotRamProvider.circuit snapshot) (fun _ _ _ valid => valid.1)
 
-def registerCircuit (name : String) (snapshot : MemorySnapshot) :
+@[expose] def registerCircuit (name : String) (snapshot : MemorySnapshot) :
     GeneralFormalCircuit (ZMod p) (Inputs SnapshotRegisterProvider.Inputs) MemoryMsg :=
   circuit name snapshot (SnapshotRegisterProvider.circuit snapshot) (fun _ _ _ valid => valid.1)
 
@@ -39,7 +45,7 @@ abbrev populate := @OrderedMemoryProvider.populate
 /-- A provider that preserves its query admits the ordered wrapper's honest constructor.
 In particular, the universally quantified internal output condition is discharged here rather
 than left as a compiler-readiness condition on an execution. -/
-theorem populate_assumptions (name : String) (snapshot : MemorySnapshot)
+private theorem populate_assumptions (name : String) (snapshot : MemorySnapshot)
     (provider : GeneralFormalCircuit (ZMod p) Payload MemoryMsg) [Guarded.Supported provider]
     (query : Payload (ZMod p) → ℕ)
     (bindsAt : ∀ input output data,
@@ -53,7 +59,7 @@ theorem populate_assumptions (name : String) (snapshot : MemorySnapshot)
     query bindsAt (fun _ valid => valid.canonical) payload previous data hint prover assumes bound increases
 
 /-- The complete ordered RAM row constructor has no proof inputs or external column hints. -/
-def populateRam? (previous address : ℕ) :
+@[expose] def populateRam? (previous address : ℕ) :
     Option (Inputs Word (ZMod p)) :=
   if previous < address + 1 then
     (SnapshotRamProvider.populate? address).map (fun payload => populate payload previous address)

@@ -1,9 +1,11 @@
-import SP1Clean.FormalModel.Contracts.SystemChips
-import SP1Clean.Circuits.Channels.Channels
-import SP1Clean.Circuits.Channels.ByteTable
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
+module
+
+public import SP1Clean.FormalModel.Contracts.SystemChips
+public import SP1Clean.Circuits.Channels.Channels
+public import SP1Clean.Circuits.Channels.ByteTable
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # The StateBump system table as a Clean circuit (W3, external report Finding 2)
@@ -22,19 +24,23 @@ cells are inputs (`localLength = 0`); the row struct and semantic `Spec` live on
 in `FormalModel/Contracts/SystemChips.lean`, the soundness/completeness proofs in
 `Proofs/Chips/StateBumpChip/Formal.lean`. -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.StateBumpChip
 
 open Circuit
 open SP1Clean.Channels (stateChannel byteChannel StateMsg)
 
-variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
+variable {p : ℕ} [Fact p.Prime]
 
 /-- The pulled (possibly non-canonical) State message. Shared by `main` and the trace layer. -/
-@[circuit_norm] def pulledMsg (r : Var Inputs (ZMod p)) : StateMsg (Expression (ZMod p)) :=
+@[expose, circuit_norm] def pulledMsg (r : Var Inputs (ZMod p)) : StateMsg (Expression (ZMod p)) :=
   ⟨r.clk_high, r.clk_low, r.pc0, r.pc1, r.pc2⟩
 
 /-- The pushed canonically-re-limbed State message. Shared by `main` and the trace layer. -/
-@[circuit_norm] def pushedMsg (r : Var Inputs (ZMod p)) : StateMsg (Expression (ZMod p)) :=
+@[expose, circuit_norm] def pushedMsg (r : Var Inputs (ZMod p)) : StateMsg (Expression (ZMod p)) :=
   ⟨r.next_clk_24_32 + r.next_clk_32_48 * 256, r.next_clk_0_16 + r.next_clk_16_24 * 65536,
     r.next_pc0, r.next_pc1, r.next_pc2⟩
 
@@ -42,7 +48,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 pull/push pair, the three pushed-clock byte checks (13-bit scaled low limb, 16-bit top limb, the two
 middle bytes as a `U8Range` pair), the `is_clk` boolean gate, the two `is_real`-gated clock-carry
 equations, the ungated pc borrow cascade, and the three pushed-pc 16-bit checks. -/
-def main (r : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (r : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   -- Inline shallow boolean gate (`assertZero`, visible to `ConstraintsHold.Shallow`) — it discharges
   -- every gated pull's off-gate `Requirements` without keeping `byteChannel` in
   -- `channelsWithRequirements`.
@@ -84,11 +90,9 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
     channelsWithGuarantees := [byteChannel.toRaw, stateChannel.toRaw]
   }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     ((elaborated (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p)))
       = [byteChannel.toRaw, stateChannel.toRaw] := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma localLength_eq (x : Var Inputs (ZMod p)) :
     (elaborated (p := p)).localLength x = 0 := rfl
 

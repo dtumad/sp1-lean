@@ -17,16 +17,8 @@ jobs:
       LAKE_NO_CACHE: "true"
     steps:
       - uses: actions/checkout@v4
-      - name: Check the Clean pin used to produce the fixture
-        run: |
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-          def clean(path):
-              packages = json.loads(Path(path).read_text())["packages"]
-              return next(p["rev"] for p in packages if p["name"] == "Clean")
-          assert clean("lake-manifest.json") == clean("backends/arklib/lake-manifest.json")
-          PY
+      - name: Check shared Lean dependencies and fixture provenance
+        run: python3 scripts/check_pins.py --source-only
       - uses: leanprover/lean-action@v1
         with:
           lake-package-directory: backends/arklib
@@ -36,6 +28,19 @@ jobs:
           lint: false
           use-github-cache: false
           use-mathlib-cache: true
+      - name: Exercise the pinned trust scanner on adversarial fixtures
+        working-directory: backends/arklib
+        run: lake env python3 ../../scripts/test_trust_integration.py --scope arklib
+      - name: Audit all compiled adapter and test modules
+        run: python3 scripts/check_trust.py --scope arklib
+      - name: Upload standalone trust diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trust-arklib-${{ github.run_id }}-${{ github.run_attempt }}
+          path: backends/arklib/.lake/build/trust/
+          if-no-files-found: ignore
+          retention-days: 14
       - uses: actions/setup-node@v4
         with:
           node-version: "22.16.0"

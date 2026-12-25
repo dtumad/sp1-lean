@@ -1,7 +1,14 @@
-import SP1Clean.Export.InstalledAssembly
+module
+
+public import SP1Clean.Export.InstalledAssembly
 import SP1Clean.Proofs.Completeness.HintQueueTerminal
+import SP1Clean.Export.InstalledHintProjection
 
 /-! # Extending a fixed-cursor host witness with its physical terminal -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Export.InstalledAssembly
 
@@ -27,38 +34,23 @@ def extend (w : EnsembleWitness (base context clock)) : EnsembleWitness (assembl
 private theorem extend_heights (w : EnsembleWitness (base context clock)) :
     (extend w).heights = w.heights ++ [1] := by
   simp only [extend, EnsembleWitness.heights, EnsembleWitness.ofTables_tables]
-  change List.map (fun t : Table Fp => t.table.length) (withDerivedData _ _ _) = _
-  rw [show (fun t : Table Fp => t.table.length) = List.length ∘ Table.table by rfl, ← List.map_map,
+  change List.map (fun t : Table SP1Field => t.table.length) (withDerivedData _ _ _) = _
+  rw [show (fun t : Table SP1Field => t.table.length) = List.length ∘ Table.table by rfl, ← List.map_map,
     withDerivedData_map_table, List.map_append, List.map_append, List.map_map]
   rfl
 
 attribute [local irreducible] assembly FixedHintAssembly.assembly
 
 private theorem extend_checked (w : EnsembleWitness (base context clock)) (valid : w.Constraints) : (extend w).Constraints := by
-  intro table member row used
-  have known := EnsembleWitness.component_mem_tables_of_mem member
-  have lookup : table.component.operations.lookups = [] := by
-    refine List.eq_nil_iff_forall_not_mem.mpr fun lookup occurs => ?_
-    obtain ⟨record, covered, _⟩ := (description context).lookups_complete table.component known lookup occurs
-    exact List.not_mem_nil covered
-  rw [extend, EnsembleWitness.ofTables_tables] at member
-  have mapped := List.mem_map_of_mem (f := fun t : Table Fp => (t.component, t.table)) member
-  rw [withDerivedData_map] at mapped
-  obtain ⟨old, retained, same⟩ := List.mem_map.mp mapped
-  have component := congrArg Prod.fst same
-  have rows := congrArg Prod.snd same
-  change old.component = table.component at component
-  change old.table = table.table at rows
-  have checked : old.Constraints := by
-    rcases List.mem_append.mp retained with original | terminal
-    · exact valid old original
-    · obtain rfl := List.mem_singleton.mp terminal
-      exact (tableFor_valid ..).1
-  have ok := checked row (rows ▸ used)
-  rw [component] at ok
-  exact table.component.constraintsHold_setData lookup ok
+  unfold extend
+  apply EnsembleWitness.ofTables_constraints (lookupFree context)
+  intro table member
+  rcases List.mem_append.mp member with original | terminal
+  · exact valid table original
+  · obtain rfl := List.mem_singleton.mp terminal
+    exact (tableFor_valid ..).1
 
-private theorem terminal_ledger (w : EnsembleWitness (base context clock)) (channel : RawChannel Fp) :
+private theorem terminal_ledger (w : EnsembleWitness (base context clock)) (channel : RawChannel SP1Field) :
     (terminalTable w).interactionsWith channel =
       (if channel = stateChannel.toRaw then
         [stateChannel.pulledValue (context.withClock clock).finalHints, stateChannel.pushedValue (publicCursor context)]
@@ -70,14 +62,14 @@ private theorem terminal_ledger (w : EnsembleWitness (base context clock)) (chan
     change channel ∉ [stateChannel.toRaw, stateChannel.toRaw]
     simp [same]
 
-private theorem tableLedger (w : EnsembleWitness (base context clock)) (channel : RawChannel Fp) :
+private theorem tableLedger (w : EnsembleWitness (base context clock)) (channel : RawChannel SP1Field) :
     (extend w).tables.flatMap (·.interactionsWith channel) =
       w.tables.flatMap (·.interactionsWith channel) ++ (terminalTable w).interactionsWith channel := by
   simp only [extend, EnsembleWitness.ofTables_tables, withDerivedData_interactionsWith, List.flatMap_append,
     List.flatMap_cons, List.flatMap_nil, List.append_nil]
 
-private theorem extend_ledgers (w : EnsembleWitness (base context clock)) (channel : RawChannel Fp) :
-    ∃ first last : List (Interaction Fp),
+private theorem extend_ledgers (w : EnsembleWitness (base context clock)) (channel : RawChannel SP1Field) :
+    ∃ first last : List (Interaction SP1Field),
       w.interactionsWith channel = first ++ (if channel = stateChannel.toRaw then
         [stateChannel.pulledValue (context.withClock clock).finalHints] else []) ++ last ∧
       (extend w).interactionsWith channel = first ++ (if channel = stateChannel.toRaw then
@@ -118,7 +110,7 @@ private theorem extend_balanced (w : EnsembleWitness (base context clock)) (old 
   · simpa only [ite_eq_right same, List.append_nil] using funds
 
 /-- The full occurrence count includes both terminal messages, also when the keys coincide. -/
-theorem extend_count (w : EnsembleWitness (base context clock)) (channel : RawChannel Fp) :
+theorem extend_count (w : EnsembleWitness (base context clock)) (channel : RawChannel SP1Field) :
     ((extend w).interactionsWith channel).length = (w.interactionsWith channel).length +
       (if channel = stateChannel.toRaw then 2 else 0) := by
   obtain ⟨first, last, prior, extended⟩ := extend_ledgers w channel
@@ -135,7 +127,7 @@ private theorem cursorRegistered (context : Context) :
 private theorem capacity_iff (w : EnsembleWitness (base context clock))
     (fit : (base context clock).interactionsFit .logUp w.heights) :
     (assembly context).interactionsFit .logUp (w.heights ++ [1]) ↔
-      (base context clock).interactionCount (stateChannel (p := SP1Prime)).toRaw.name w.heights + 2 < ringChar Fp := by
+      (base context clock).interactionCount (stateChannel (p := SP1Prime)).toRaw.name w.heights + 2 < ringChar SP1Field := by
   rw [← extend_heights w, (extend w).interactionsFit_iff]
   have registry : (base context clock).channels = (assembly context).channels := by
     unfold assembly
@@ -160,7 +152,7 @@ private theorem capacity_iff (w : EnsembleWitness (base context clock))
 /-- Any accepted 99-slot projection supplies the original physical arrays needed by the installed
 assembly. The installed relation checks the capacity of the complete inventory, including both terminal
 interactions on the queue state channel. -/
-theorem statement_of_fixedCursor (context : Context) (clock : BitVec 48) {header : SP1PublicIO Fp} {heights : List ℕ}
+theorem statement_of_fixedCursor (context : Context) (clock : BitVec 48) {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (accepted : (base context clock).Statement .logUp header heights)
     (capacity : (assembly context).interactionsFit .logUp (heights ++ [1])) :
     (assembly context).Statement .logUp header (heights ++ [1]) := by
@@ -179,7 +171,7 @@ private theorem heights_terminal (w : EnsembleWitness (assembly context)) :
 
 /-- The two native raw statements are related in both directions at every public height vector.
 The physical height and occurrence checks remain the exact checks of the installed layout. -/
-private theorem statement_iff_capacity (context : Context) {header : SP1PublicIO Fp} {heights : List ℕ} :
+private theorem statement_iff_capacity (context : Context) {header : SP1PublicIO SP1Field} {heights : List ℕ} :
     (assembly context).Statement .logUp header heights ↔
       (assembly context).interactionsFit .logUp heights ∧ heights = heights.take 99 ++ [1] ∧
         ∃ clock : BitVec 48, (base context clock).Statement .logUp header (heights.take 99) := by
@@ -193,11 +185,11 @@ private theorem statement_iff_capacity (context : Context) {header : SP1PublicIO
 
 /-- At the projected heights exactly two physical occurrences on the queue channel are added.
 Every other registered channel inherits its original capacity, including zero-weight rows. -/
-theorem statement_iff_fixedCursor (context : Context) {header : SP1PublicIO Fp} {heights : List ℕ} :
+theorem statement_iff_fixedCursor (context : Context) {header : SP1PublicIO SP1Field} {heights : List ℕ} :
     (assembly context).Statement .logUp header heights ↔
       heights = heights.take 99 ++ [1] ∧ ∃ clock : BitVec 48,
         (base context clock).Statement .logUp header (heights.take 99) ∧
-        (base context clock).interactionCount (stateChannel (p := SP1Prime)).toRaw.name (heights.take 99) + 2 < ringChar Fp := by
+        (base context clock).interactionCount (stateChannel (p := SP1Prime)).toRaw.name (heights.take 99) + 2 < ringChar SP1Field := by
   rw [statement_iff_capacity]
   constructor
   · rintro ⟨cap, shape, clock, accepted⟩

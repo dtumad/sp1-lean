@@ -1,4 +1,6 @@
-import SP1Clean.Native.Chips.CoreSyscallChip.Defs
+module
+
+public import SP1Clean.Native.Chips.CoreSyscallChip.Defs
 
 /-! # Soundness and completeness of the native syscall instruction boundary
 
@@ -7,13 +9,17 @@ full-register restriction is stricter than the released executor's truncating di
 Rust comparisons test the instruction and profile boundaries separately.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.CoreSyscallChip
 
 open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-def circuit : GeneralFormalCircuit (ZMod p) SyscallInstrsChip.Inputs unit where
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) SyscallInstrsChip.Inputs unit where
   main
   elaborated
   Spec input _ _ := Spec input

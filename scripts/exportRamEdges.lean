@@ -1,20 +1,20 @@
+import SP1Clean.Math.SP1Field
 import BootR1CS
 import SP1CleanTest.Alignment.Core.BootExecution
-import ToClean.Backends.Circom.PrivateInputs
+import Clean.Backends.Circom.R1CS
 import ToClean.Backends.Circom.ProductWitness
 
 /-! Export the same adjacent-byte verifier for both branches of the private-hint boot guest.
 Expected change bits come from original Sail endpoint bytes. A compact native RAM image
 exercises complete interval membership with empty and occupied private word slots. -/
 
-open Lean Backends.Circom SP1Clean Semantics Export.PrivateRamByte SP1CleanTest.Core.BootExecution
+open Lean Clean Backends.Circom SP1Clean Semantics Export.PrivateRamByte SP1CleanTest.Core.BootExecution
 
-private abbrev Fp := ZMod SP1Prime
-private abbrev EdgeCase := String × Bool × EdgeInput 8 Fp
-private abbrev Case := String × Bool × CutInput 8 Fp
+private abbrev EdgeCase := String × Bool × EdgeInput 8 SP1Field
+private abbrev Case := String × Bool × CutInput 8 SP1Field
 
-private def edgeAt (t : MemorySnapshot) (a b : Nat) : Edge Fp :=
-  let query := fun k => populate t (Soundness.Target.bitVecToWord (BitVec.ofNat 64 k))
+private def edgeAt (t : MemorySnapshot) (a b : Nat) : Edge SP1Field :=
+  let query := fun k => populate t (Word.ofBitVec64 (BitVec.ofNat 64 k))
   ⟨query a,query b,if t.memory.read a = t.memory.read b then 0 else 1⟩
 
 private def samples (hint : BitVec 8) : Option (List Case) := do
@@ -57,7 +57,7 @@ private def samples (hint : BitVec 8) : Option (List Case) := do
     ("unbound-candidate",false,(fields,⟨pointWord (destination+2),boundary.changed,boundary⟩))]
   return (ordinary ++ ends).map fun (name,ok,x) => (s!"hint-{hint.toNat}-{name}",ok,x)
 
-private def endSamples (hint : BitVec 8) : Option (List (String × Bool × EndsInput 8 Fp)) := do
+private def endSamples (hint : BitVec 8) : Option (List (String × Bool × EndsInput 8 SP1Field)) := do
   let (_,target) ← claim.run? [[hint]]
   let t := target.sail.memorySnapshot
   let slots ← claim.image.memorySnapshot.openPatch? t 8
@@ -83,7 +83,6 @@ private def endSamples (hint : BitVec 8) : Option (List (String × Bool × EndsI
     ("reversed",false,populateEnds t ⟨0x30000,0x10000,t.memory.read 0x30000⟩)]
   return cases.map fun (name,ok,e) => (s!"hint-{hint.toNat}-{name}",ok,(fields,e))
 
-
 /-- One public nonzero byte gives two source boundaries. The private slot either stays
 empty or sets the highest byte of an aligned word, making its ninth candidate essential. -/
 private def intervalSource : MemorySnapshot := {FinalMemoryChange.zeroSnapshot with memory := ⟨[(32,42)]⟩}
@@ -92,7 +91,7 @@ private def intervalTarget (hint : BitVec 8) : MemorySnapshot :=
   intervalSource.setWord (.ram (BitVec.ofNat 61 (0x2000/8))) ((hint.zeroExtend 64) <<< 56)
 
 private def intervalSamples (hint : BitVec 8) :
-    Option (List (String × Bool × Export.PrivateRamInterval.Input intervalSource 1 Fp)) := do
+    Option (List (String × Bool × Export.PrivateRamInterval.Input intervalSource 1 SP1Field)) := do
   let addr := 0x2000
   let limit := 2^48
   let t := intervalTarget hint
@@ -127,23 +126,22 @@ private def intervalSamples (hint : BitVec 8) :
     ("reroute-exclusive-word-edge",false,(good.1,good.2.setIfInBounds (good.2.size-1) redirect))]
   return cases.map fun (name,ok,x) => (s!"word-{hint.toNat}-{name}",ok,x)
 
-
 private def portSamples (hint : BitVec 8) :
-    Option (List (String × Bool × Export.PrivateRamPort.Input intervalSource 1 Fp)) := do
+    Option (List (String × Bool × Export.PrivateRamPort.Input intervalSource 1 SP1Field)) := do
   let addr := 0x2000
   let limit := 2^48
   let t := intervalTarget hint
   let slots ← intervalSource.openPatch? t 1
   let row ← t.memory.intervalAt? limit (addr+7)
   let cert := Export.PrivateRamInterval.populate (p := SP1Prime) intervalSource t slots row
-  let physical : StaticTable.Entry MemoryIntervalRow Fp := ⟨row.encode,1⟩
-  let forged : StaticTable.Entry MemoryIntervalRow Fp := ⟨(⟨0,limit,0⟩ : MemoryInterval).encode,7⟩
-  let cases : List (String × Bool × Export.PrivateRamPort.Port Fp) := [
+  let physical : StaticTable.Entry MemoryIntervalRow SP1Field := ⟨row.encode,1⟩
+  let forged : StaticTable.Entry MemoryIntervalRow SP1Field := ⟨(⟨0,limit,0⟩ : MemoryInterval).encode,7⟩
+  let cases : List (String × Bool × Export.PrivateRamPort.Port SP1Field) := [
     ("positive",true,(physical,1)),("negative",true,(physical,-3)),
     ("disabled-arbitrary",true,(forged,0)),("ineligible",false,({physical with eligible := 0},-1)),
     ("funded-merged",false,({forged with eligible := 1},2)),
     ("wrong-byte",false,({physical with payload := {physical.payload with value := 256}},1))]
-  let checked : List (String × Bool × Export.PrivateRamPort.Input intervalSource 1 Fp) ← cases.mapM fun (name,expected,e,w) => do
+  let checked : List (String × Bool × Export.PrivateRamPort.Input intervalSource 1 SP1Field) ← cases.mapM fun (name,expected,e,w) => do
     guard (Export.PrivateFinalMemory.checkRamPort intervalSource (intervalSource.patch t) e w == expected)
     let selected := Export.PrivateRamPort.certificate? intervalSource t slots (e,w)
     guard (selected.isSome == expected)
@@ -151,26 +149,25 @@ private def portSamples (hint : BitVec 8) :
   let other ← t.memory.intervalAt? limit 32
   guard (other != row)
   let wrong := Export.PrivateRamInterval.populate (p := SP1Prime) intervalSource t slots other
-  let all : List (String × Bool × Export.PrivateRamPort.Input intervalSource 1 Fp) :=
+  let all : List (String × Bool × Export.PrivateRamPort.Input intervalSource 1 SP1Field) :=
     checked ++ [("substituted-certificate",false,(wrong,(physical,-3)))]
   return all.map fun (name,ok,x) =>
     (s!"word-{hint.toNat}-{name}",ok,x)
 
-
 private abbrev SmallBatch := Export.BootRamPublications.Input intervalSource 0 1 4
 
-private def batchSamples (hint : BitVec 8) : Option (List (String × Bool × SmallBatch Fp)) := do
+private def batchSamples (hint : BitVec 8) : Option (List (String × Bool × SmallBatch SP1Field)) := do
   let t := intervalSource
   let slots ← t.openPatch? t 0
   let row ← t.memory.intervalAt? (2^48) (if hint == 0 then 32 else 33)
   let other ← t.memory.intervalAt? (2^48) 0
   guard (row != other)
-  let r : StaticTable.Entry MemoryIntervalRow Fp := ⟨row.encode,1⟩
-  let s : StaticTable.Entry MemoryIntervalRow Fp := ⟨other.encode,1⟩
+  let r : StaticTable.Entry MemoryIntervalRow SP1Field := ⟨row.encode,1⟩
+  let s : StaticTable.Entry MemoryIntervalRow SP1Field := ⟨other.encode,1⟩
   let inactive := {r with eligible := 0}
-  let forged : StaticTable.Entry MemoryIntervalRow Fp := ⟨(⟨0,2^48,0⟩ : MemoryInterval).encode,1⟩
-  let allOn := Vector.replicate 4 (1 : Fp)
-  let cases : List (String × Bool × Export.BootRamPublications.Block 4 Fp) := [
+  let forged : StaticTable.Entry MemoryIntervalRow SP1Field := ⟨(⟨0,2^48,0⟩ : MemoryInterval).encode,1⟩
+  let allOn := Vector.replicate 4 (1 : SP1Field)
+  let cases : List (String × Bool × Export.BootRamPublications.Block 4 SP1Field) := [
     ("cancelling",true,(allOn,#v[(r,3),(r,-3),(inactive,0),(forged,0)])),
     ("repeated-signed",true,(allOn,#v[(r,3),(r,-1),(r,2),(r,-5)])),
     ("no-funded-rows",true,(allOn,#v[(inactive,0),(s,0),(r,0),(forged,0)])),
@@ -185,12 +182,12 @@ private def batchSamples (hint : BitVec 8) : Option (List (String × Bool × Sma
     let used := (b.1.toList.takeWhile (· == 1)).length
     let mask := b.1.toList == List.replicate used 1 ++ List.replicate (4 - used) 0
     guard ((mask && valid && (Export.PrivateRamPublications.requests ps).length ≤ 1) == accepted)
-    let bank := (Export.PrivateRamPublications.populate t t slots ps 1).1
+    let bank := Export.PrivateRamPublications.populate t t slots ps 1
     return (s!"row-{hint.toNat}-{name}",accepted,(bank,b))
 
 private abbrev GuestPort := Export.PrivateRamPort.Input claim.image.memorySnapshot 8
 
-private def guestPortSamples (hint : BitVec 8) : Option (List (String × Bool × GuestPort Fp)) := do
+private def guestPortSamples (hint : BitVec 8) : Option (List (String × Bool × GuestPort SP1Field)) := do
   let (_,target) ← claim.run? [[hint]]
   let s := claim.image.memorySnapshot
   let t := target.sail.memorySnapshot
@@ -199,11 +196,11 @@ private def guestPortSamples (hint : BitVec 8) : Option (List (String × Bool ×
   let addr := 0x20000
   let row ← t.memory.intervalAt? limit addr
   guard (row.value == hint)
-  let live : StaticTable.Entry MemoryIntervalRow Fp := ⟨row.encode,1⟩
-  let weight : Fp := if hint == 0 then 1 else -2
+  let live : StaticTable.Entry MemoryIntervalRow SP1Field := ⟨row.encode,1⟩
+  let weight : SP1Field := if hint == 0 then 1 else -2
   let cert ← Export.PrivateRamPort.certificate? s t slots (live,weight)
   let whole : MemoryInterval := ⟨0,limit,t.memory.read 0⟩
-  let forged : StaticTable.Entry MemoryIntervalRow Fp := ⟨whole.encode,1⟩
+  let forged : StaticTable.Entry MemoryIntervalRow SP1Field := ⟨whole.encode,1⟩
   guard (!(Export.PrivateFinalMemory.checkRamPort s (s.patch t) forged weight))
   let bad := Export.PrivateRamInterval.populate (p := SP1Prime) s t slots whole
   let unused ← Export.PrivateRamPort.certificate? s t slots (forged,0)
@@ -213,7 +210,7 @@ private def guestPortSamples (hint : BitVec 8) : Option (List (String × Bool ×
 
 private abbrev GuestTable := Export.BootRamPublications.Input claim.image.memorySnapshot 8 2 129
 
-private def guestTableSamples (hint : BitVec 8) : Option (List (String × Bool × GuestTable Fp)) := do
+private def guestTableSamples (hint : BitVec 8) : Option (List (String × Bool × GuestTable SP1Field)) := do
   let some w := Export.BootExecution.compile? claim [[hint]] | none
   let t := w.target.sail.memorySnapshot
   let slots ← claim.image.memorySnapshot.openPatch? t 8
@@ -230,7 +227,7 @@ private def guestTableSamples (hint : BitVec 8) : Option (List (String × Bool �
   let current ← b.2[i]?
   let forged := {current.1 with payload := (⟨0,2^48,t.memory.read 0⟩ : MemoryInterval).encode}
   guard (!(Export.PrivateFinalMemory.checkRamPort claim.image.memorySnapshot (claim.image.memorySnapshot.patch t) forged current.2))
-  let mutate (index : Nat) (p : Export.PrivateRamPort.Port Fp) : GuestTable Fp :=
+  let mutate (index : Nat) (p : Export.PrivateRamPort.Port SP1Field) : GuestTable SP1Field :=
     (x.1,(b.1,b.2.setIfInBounds index p))
   let label := s!"hint-{hint.toNat}"
   return [(label++"-native",true,x),(label++"-forged-funded-row",false,mutate i (forged,current.2)),
@@ -240,7 +237,7 @@ private def guestTableSamples (hint : BitVec 8) : Option (List (String × Bool �
 private def ramCapacity : Export.BootProviders.RamCapacity := ⟨8,2,2⟩
 private abbrev GuestProviders := Export.BootProviders.Input claim (Export.BootExecution.hintCapacity 2 8 4) ramCapacity
 
-private def guestProviderSamples (hint : BitVec 8) : Option (List (String × Bool × GuestProviders Fp)) := do
+private def guestProviderSamples (hint : BitVec 8) : Option (List (String × Bool × GuestProviders SP1Field)) := do
   let some submission := Export.BootProviders.compile? claim 2 8 4 ramCapacity [[hint]] | none
   let h := submission.opening
   let bank := submission.bank
@@ -275,7 +272,7 @@ private def guestProviderSamples (hint : BitVec 8) : Option (List (String × Boo
 
 private abbrev GuestRegisterBalance := Export.BootRegisterBalance.Joint claim (Export.BootExecution.hintCapacity 2 8 4) ramCapacity 32
 
-private def registerBalanceSamples (hint : BitVec 8) : Option (List (String × Bool × GuestRegisterBalance Fp)) := do
+private def registerBalanceSamples (hint : BitVec 8) : Option (List (String × Bool × GuestRegisterBalance SP1Field)) := do
   let submission ← Export.BootProviders.compile? claim 2 8 4 ramCapacity [[hint]]
   let h := submission.opening
   guard (h.registerReaderCells.length == 8)
@@ -299,7 +296,7 @@ private def registerBalanceSamples (hint : BitVec 8) : Option (List (String × B
 
 private abbrev GuestSnapshot := Export.BootSnapshotRelease.Input claim (Export.BootExecution.hintCapacity 2 8 4) ramCapacity 32 3
 
-private def snapshotSamples (hint : BitVec 8) : Option (List (String × Bool × GuestSnapshot Fp)) := do
+private def snapshotSamples (hint : BitVec 8) : Option (List (String × Bool × GuestSnapshot SP1Field)) := do
   let submission ← Export.BootProviders.compile? claim 2 8 4 ramCapacity [[hint]]
   let h := submission.opening
   guard (h.ramReaderCells.length ≤ 2)
@@ -326,8 +323,8 @@ private def snapshotSamples (hint : BitVec 8) : Option (List (String × Bool × 
 private abbrev GuestReaders := Export.BootReaderRelease.Input claim (Export.BootExecution.hintCapacity 2 8 4) ramCapacity 32 3
 
 /-- Change a single physical column. The circuit recomputes its outgoing channel fields. -/
-private def changeReaderCell {width cap : Nat} (block : Air.Flat.TableSlots.Input width cap Fp)
-    (choose : Fin cap → Bool) (column : Expression Fp) : Option (Air.Flat.TableSlots.Input width cap Fp) := do
+private def changeReaderCell {width cap : Nat} (block : Air.Flat.TableSlots.Input width cap SP1Field)
+    (choose : Fin cap → Bool) (column : Expression SP1Field) : Option (Air.Flat.TableSlots.Input width cap SP1Field) := do
   let .var v := column | none
   let i ← (List.finRange cap).find? choose
   if h : v.index < width then
@@ -335,25 +332,25 @@ private def changeReaderCell {width cap : Nat} (block : Air.Flat.TableSlots.Inpu
     return (block.1,block.2.set i.val (row.set v.index (row[v.index]+1)))
   else none
 
-private def activeRow {width cap : Nat} (block : Air.Flat.TableSlots.Input width cap Fp)
-    (flag : Expression Fp) (i : Fin cap) : Bool :=
+private def activeRow {width cap : Nat} (block : Air.Flat.TableSlots.Input width cap SP1Field)
+    (flag : Expression SP1Field) (i : Fin cap) : Bool :=
   match flag with
   | .var v => block.1[i.val] == 1 && block.2[i.val][v.index]? == some 1
   | _ => false
 
 /-- Copy a complete active row into a vacant slot without changing the outer occupancy. -/
-private def copyIntoVacancy {width cap : Nat} (block : Air.Flat.TableSlots.Input width cap Fp)
-    (flag : Expression Fp) : Option (Air.Flat.TableSlots.Input width cap Fp) := do
+private def copyIntoVacancy {width cap : Nat} (block : Air.Flat.TableSlots.Input width cap SP1Field)
+    (flag : Expression SP1Field) : Option (Air.Flat.TableSlots.Input width cap SP1Field) := do
   let live ← (List.finRange cap).find? (activeRow block flag)
   let vacant ← (List.finRange cap).find? fun i => block.1[i] == 0
   return (block.1,block.2.set vacant.val block.2[live.val])
 
-private def readerSamples (hint : BitVec 8) : Option (List (String × Bool × GuestReaders Fp)) := do
+private def readerSamples (hint : BitVec 8) : Option (List (String × Bool × GuestReaders SP1Field)) := do
   let submission ← Export.BootProviders.compile? claim 2 8 4 ramCapacity [[hint]]
   let x ← Export.BootReaderRelease.input? claim ramCapacity 32 3 submission.opening submission.bank
   let (regs,ram) := x.2
-  let rv : Var FinalRegisterCheck.RowInput Fp := varFromOffset FinalRegisterCheck.RowInput 0
-  let mv : Var FinalRamCheck.RowInput Fp := varFromOffset FinalRamCheck.RowInput 0
+  let rv : Var FinalRegisterCheck.RowInput SP1Field := varFromOffset FinalRegisterCheck.RowInput 0
+  let mv : Var FinalRamCheck.RowInput SP1Field := varFromOffset FinalRamCheck.RowInput 0
   let badReg ← changeReaderCell regs (activeRow regs rv.2) rv.1.record.addr1
   let wrongRegisterPull ← changeReaderCell regs (activeRow regs rv.2) rv.1.record.value[0]
   let badRam ← changeReaderCell ram (activeRow ram mv.2) mv.1.record.value[0]
@@ -383,13 +380,13 @@ private def instructionCapacity : InstructionChipId → Nat
 private abbrev GuestInstructions :=
   Air.Flat.TableRegistry.Input Export.BootInstructionRows.component instructionCapacity InstructionChipId.all
 
-private def forgeSelector (rows : List (Array Fp)) (flag : Expression Fp) : Option (List (Array Fp)) := do
+private def forgeSelector (rows : List (Array SP1Field)) (flag : Expression SP1Field) : Option (List (Array SP1Field)) := do
   let .var v := flag | none
   let i ← rows.findIdx? (fun row => row[v.index]? == some 1)
   let row ← rows[i]?
   return rows.set i (row.setIfInBounds v.index 2)
 
-private def instructionSamples (hint : BitVec 8) : Option (List (String × Bool × GuestInstructions Fp)) := do
+private def instructionSamples (hint : BitVec 8) : Option (List (String × Bool × GuestInstructions SP1Field)) := do
   let some w := Export.BootExecution.compile? claim [[hint]] | none
   let ctx := Export.BootExecution.context claim w.hints w.target
   let rows := fun id => ((Export.BootInstructionRows.slot ctx id).table w.rows).table
@@ -414,28 +411,28 @@ private def byteCapacity (j : Fin 23) : Nat :=
 private abbrev GuestByteRows :=
   Air.Flat.TableRegistry.Input Export.BootByteRows.component byteCapacity (List.finRange 23)
 
-private def editFirstColumn (rows : List (Array Fp)) (column : Expression Fp) (f : Fp → Fp) :
-    Option (List (Array Fp)) := do
+private def editFirstColumn (rows : List (Array SP1Field)) (column : Expression SP1Field) (f : SP1Field → SP1Field) :
+    Option (List (Array SP1Field)) := do
   let .var v := column | none
   let row ← rows.head?
   let old ← row[v.index]?
   return rows.set 0 (row.setIfInBounds v.index (f old))
 
-private def byteSamples (hint : BitVec 8) : Option (List (String × Bool × GuestByteRows Fp)) := do
+private def byteSamples (hint : BitVec 8) : Option (List (String × Bool × GuestByteRows SP1Field)) := do
   let some w := Export.BootExecution.compile? claim [[hint]] | none
   let ctx := Export.BootExecution.context claim w.hints w.target
   let rows := fun j => ((Export.BootByteRows.slot ctx j).table w.rows).table
   guard ((List.finRange 23).all fun j => (rows j).length ≤ byteCapacity j)
   let pack := Air.Flat.TableRegistry.pack Export.BootByteRows.component byteCapacity (List.finRange 23)
-  let vars := varFromOffset ByteChip.U8Range.Inputs (F := Fp) 0
-  let rangeVars := varFromOffset RangeChip.Inputs (F := Fp) 0
-  let edit (j : Fin 23) (column : Expression Fp) (f : Fp → Fp) := do
+  let vars := varFromOffset ByteChip.PairInputs (F := SP1Field) 0
+  let rangeVars := varFromOffset RangeChip.Inputs (F := SP1Field) 0
+  let edit (j : Fin 23) (column : Expression SP1Field) (f : SP1Field → SP1Field) := do
     let changed ← editFirstColumn (rows j) column f
     return pack (Function.update rows j changed)
   let invalidByte ← edit 0 vars.b (fun _ => 256)
   let invalidRange ← edit 19 rangeVars.a (fun _ => 8192)
   guard ((rows 6).isEmpty)
-  let invalidZero := pack (Function.update rows 6 [(toElements (M := RangeChip.Inputs) (⟨1,0⟩ : RangeChip.Inputs Fp)).toArray])
+  let invalidZero := pack (Function.update rows 6 [(toElements (M := RangeChip.Inputs) (⟨1,0⟩ : RangeChip.Inputs SP1Field)).toArray])
   let changedCount ← edit 0 vars.multiplicity (· + 1)
   let label := s!"hint-{hint.toNat}"
   return [(label++"-native",true,pack rows),(label++"-byte-256",false,invalidByte),
@@ -457,12 +454,12 @@ private abbrev FullGuest := Export.BootTableRelease.Input claim (Export.BootExec
 
 private abbrev GuestSubmission := Export.BootProviders.Submission claim 2 8 4 ramCapacity
 
-private def replaceFamily (s : GuestSubmission) (f : Export.BootTableRows.Family) (rs : List (Array Fp)) : GuestSubmission :=
+private def replaceFamily (s : GuestSubmission) (f : Export.BootTableRows.Family) (rs : List (Array SP1Field)) : GuestSubmission :=
   {s with opening.remaining := s.opening.remaining.setIfInBounds (Export.BootTableRows.position f).val rs}
 
 private def changeByteCount (s : GuestSubmission) : Option GuestSubmission := do
   let byte := Export.BootTableRows.Family.byteProvider 0
-  let count := (varFromOffset ByteChip.U8Range.Inputs (F := Fp) 0).multiplicity
+  let count := (varFromOffset ByteChip.PairInputs (F := SP1Field) 0).multiplicity
   return replaceFamily s byte (← editFirstColumn (Export.BootTableRelease.cells s.opening byte) count (· + 1))
 
 private abbrev GuestControls :=
@@ -478,22 +475,22 @@ private def insertRefreshes (s : GuestSubmission) : Option GuestSubmission := do
   guard ((cells (.control .memoryBump)).isEmpty && (cells (.control .stateBump)).isEmpty)
   return replaceFamily (replaceFamily s (.control .memoryBump) [memory]) (.control .stateBump) [state]
 
-private def controlSamples (hint : BitVec 8) : Option (List (String × Bool × GuestControls Fp)) := do
+private def controlSamples (hint : BitVec 8) : Option (List (String × Bool × GuestControls SP1Field)) := do
   let s ← Export.BootProviders.compile? claim 2 8 4 ramCapacity [[hint]]
   let crossed ← insertRefreshes s
   let cells (source : GuestSubmission) (k : Export.BootControlRows.Kind) := Export.BootTableRelease.cells source.opening (.control k)
   let pack := Air.Flat.TableRegistry.pack Export.BootControlRows.component controlCapacity Export.BootControlRows.all
   guard (Export.BootControlRows.all.all fun k => (cells s k).length ≤ controlCapacity k)
-  let change (base : GuestSubmission) (k : Export.BootControlRows.Kind) (column : Expression Fp) (edit : Fp → Fp) := do
+  let change (base : GuestSubmission) (k : Export.BootControlRows.Kind) (column : Expression SP1Field) (edit : SP1Field → SP1Field) := do
     let rows ← editFirstColumn (cells base k) column edit
     return pack (Function.update (cells base) k rows)
   let memory ← change crossed .memoryBump (varFromOffset MemoryBumpChip.Inputs 0).access.access_timestamp.compare_low (fun _ => 1)
   let state ← change crossed .stateBump (varFromOffset StateBumpChip.Inputs 0).is_clk (fun _ => 0)
   let ecall ← change s .ecall (varFromOffset SyscallInstrsChip.Inputs 0).is_real (fun _ => 2)
   let halt ← change s .halt (varFromOffset HostHaltChip.Inputs 0).call.result[0] (· + 1)
-  let padding := [((toElements (M := HaltChip.Inputs) ({HaltChip.paddingInputs with is_real := 1} : HaltChip.Inputs Fp))).toArray]
-  let forgedGate (k : Export.BootControlRows.Kind) (gate : Expression Fp) := do
-    let blank := [Array.replicate (Export.BootControlRows.component k).width (0 : Fp)]
+  let padding := [((toElements (M := HaltChip.Inputs) ({HaltChip.paddingInputs with is_real := 1} : HaltChip.Inputs SP1Field))).toArray]
+  let forgedGate (k : Export.BootControlRows.Kind) (gate : Expression SP1Field) := do
+    let blank := [Array.replicate (Export.BootControlRows.component k).width (0 : SP1Field)]
     let changed ← editFirstColumn blank gate (fun _ => 2)
     return pack (Function.update (cells s) k changed)
   let noop ← forgedGate .noop (varFromOffset HostNoopChip.RowInput 0).2
@@ -509,7 +506,7 @@ private def controlSamples (hint : BitVec 8) : Option (List (String × Bool × G
 /-- Re-encode every case from a single native submission, with one public allocation.
 Changing a multiplicity alone preserves the provider's local equations. The compiled
 boot test also checks that this change fails the retained native Byte balance. -/
-private def tableSamples (hint : BitVec 8) : Option (List (String × Bool × FullGuest Fp)) := do
+private def tableSamples (hint : BitVec 8) : Option (List (String × Bool × FullGuest SP1Field)) := do
   let s ← Export.BootProviders.compile? claim 2 8 4 ramCapacity [[hint]]
   let encode := Export.BootTableRelease.input? claim ramCapacity 32 3 tableCapacity
   let original ← encode s
@@ -526,7 +523,7 @@ private def tableSamples (hint : BitVec 8) : Option (List (String × Bool × Ful
   guard ((encode (replace branch (cells branch ++ cells branch))).isNone)
   let byte := Export.BootTableRows.Family.byteProvider 0
   let range := Export.BootTableRows.Family.byteProvider 19
-  let vars := varFromOffset ByteChip.U8Range.Inputs (F := Fp) 0
+  let vars := varFromOffset ByteChip.PairInputs (F := SP1Field) 0
   let badByte ← editFirstColumn (cells byte) vars.b (fun _ => 256)
   let byteOverflow ← encode (replace byte badByte)
   let badRange ← editFirstColumn (cells range) (varFromOffset RangeChip.Inputs 0).a (fun _ => 8192)
@@ -562,12 +559,13 @@ private def checkTableOpenings : IO Unit := do
         ("forged-beq",replaceFamily honest branch forged,false,false)] do
       let some x := Export.BootTableRelease.input? claim ramCapacity 32 3 tableCapacity source
         | throw (IO.userError s!"{label} exceeds the fixture capacity")
-      let some z := ProductWitness.assertionAssignment? SP1Prime 1 ops (toElements (M := FullGuest) x).toArray
+      let some z := ProductWitness.assertionAssignment? SP1Prime 1 ops
+        (toElements (M := FullGuest) x).toArray (numPrvInputs := size FullGuest)
         | throw (IO.userError s!"could not construct {label} witness")
       let privateCells := z.extract 1 z.size
       if length : privateCells.size = system.signals - 1 then
         let wit := fun (i : Fin (system.signals - 1)) => privateCells[i.val]'(length.symm ▸ i.isLt)
-        unless z[0]? == some 1 && CleanArkLib.check system.rows (fun _ : Fin 0 => (0 : Fp)) wit == matrix do
+        unless z[0]? == some 1 && CleanArkLib.check system.rows (fun _ : Fin 0 => (0 : SP1Field)) wit == matrix do
           throw (IO.userError s!"{label} matrix verdict disagreed")
         unless Export.BootTableRelease.checkWitness system source wit == expected do
           throw (IO.userError s!"{label} opening verdict disagreed")
@@ -578,17 +576,17 @@ private def checkTableOpenings : IO Unit := do
 
 private def writeJson (path : System.FilePath) (value : Json) := IO.FS.writeFile path (value.compress ++ "\n")
 
-private def exportCases (dir : System.FilePath) (idx : TypeMap) [ProvableType idx] (a : FormalAssertion Fp idx)
-    (samples : BitVec 8 → Option (List (String × Bool × idx Fp))) (emitWasm := true) : IO Unit := do
+private def exportCases (dir : System.FilePath) (idx : TypeMap) [ProvableType idx] (a : FormalAssertion SP1Field idx)
+    (samples : BitVec 8 → Option (List (String × Bool × idx SP1Field))) (emitWasm := true) : IO Unit := do
   let n := size idx
   let ops := (a.main (varFromOffset idx 0)).operations n
   let names := (List.range n).map fun i => s!"v{i}"
-  let r1cs ← IO.ofExcept (compileR1CSWithPrivateInputs SP1Prime 0 n names [] ops 1)
+  let r1cs ← IO.ofExcept (compileR1CS SP1Prime n names [] ops 1 (numPrvInputs := n))
   IO.FS.createDirAll (dir / "inputs")
   IO.FS.createDirAll (dir / "witnesses")
   IO.FS.writeFile (dir / "circuit.r1cs.json") (r1cs ++ "\n")
   if emitWasm then
-    let wasm ← IO.ofExcept (compileModule SP1Prime n names [] ops 1)
+    let wasm ← IO.ofExcept (compileModule SP1Prime n names [] ops 1 (numPrvInputs := n))
     IO.FS.writeBinFile (dir / "circuit.wasm") wasm
   writeJson (dir / "layout.json") (Json.mkObj [("inputNames",toJson names),("publicInputNames",Json.arr #[])])
   let mut cases := #[]
@@ -596,7 +594,7 @@ private def exportCases (dir : System.FilePath) (idx : TypeMap) [ProvableType id
     let some rows := samples hint | throw (IO.userError s!"could not construct guest samples for input {hint.toNat}")
     for (name,accepted,input) in rows do
       let data := (toElements (M := idx) input).toArray
-      let some z := ProductWitness.assertionAssignment? SP1Prime 1 ops.toFlat data
+      let some z := ProductWitness.assertionAssignment? SP1Prime 1 ops.toFlat data (numPrvInputs := n)
         | throw (IO.userError s!"could not generate intermediate signals for {name}")
       writeJson (dir / "inputs" / s!"{name}.json") (Json.mkObj (names.zip (data.toList.map fun f => toJson (toString f.val))))
       writeJson (dir / "witnesses" / s!"{name}.json") (toJson (z.map fun f => toString f.val))

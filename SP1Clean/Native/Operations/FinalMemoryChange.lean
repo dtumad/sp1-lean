@@ -1,5 +1,7 @@
-import SP1Clean.FormalModel.Contracts.FinalMemoryChange
-import Clean.Gadgets.Boolean
+module
+
+public import SP1Clean.FormalModel.Contracts.FinalMemoryChange
+public import Clean.Gadgets.Boolean
 import ToClean.Circuit.InteractionRecovery
 
 /-! # Boolean selection of a validated final location
@@ -8,6 +10,10 @@ This operation is composed inside target-value checkers, with the same complete 
 publishes one tagged key when selected and retains the disabled physical interaction otherwise.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.FinalMemoryChange
 
 open Circuit Channels
@@ -15,7 +21,7 @@ open Circuit Channels
 variable {p : ℕ} [Fact p.Prime]
 
 /-- Check Boolean selection and publish this record's tagged key. -/
-def main (ram : Bool) (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (ram : Bool) (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertBool input.selected
   channel.pushIf input.selected (key ram input.record)
 
@@ -23,7 +29,7 @@ instance elaborated (ram : Bool) : ElaboratedCircuit (ZMod p) Inputs unit (main 
   elaborate_circuit
 
 /-- Proof-complete selection subcircuit; record authentication belongs to its caller. -/
-def circuit (ram : Bool) : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def circuit (ram : Bool) : GeneralFormalCircuit (ZMod p) Inputs unit where
   main := main ram
   elaborated := elaborated ram
   Spec input _ _ := Spec input
@@ -32,7 +38,7 @@ def circuit (ram : Bool) : GeneralFormalCircuit (ZMod p) Inputs unit where
   soundness := by circuit_proof_start [channel]; exact h_holds
   completeness := by circuit_proof_start [channel]; exact h_assumptions
 
-theorem eval_key (ram : Bool) (record : Var MemoryMsg (ZMod p)) (env : Environment (ZMod p)) :
+private theorem eval_key (ram : Bool) (record : Var MemoryMsg (ZMod p)) (env : Environment (ZMod p)) :
     eval env (key ram record) = key ram (eval env record) := by
   cases record
   cases ram <;> simp only [key, MemoryBoundary.address, circuit_norm]

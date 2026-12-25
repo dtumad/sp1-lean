@@ -37,13 +37,13 @@ def RdGuard.holds : RdGuard → Bool → Bool
 
 /-- Pure dispatch data for one instruction-table family. -/
 structure InstructionRoute where
-  opcodes : List Soundness.Opcode
+  opcodes : List Semantics.Opcode
   rdGuard : RdGuard
 deriving Repr
 
 /-- Whether this route claims an instruction dispatch key. -/
 def InstructionRoute.claims (route : InstructionRoute)
-    (opcode : Soundness.Opcode) (rdIsX0 : Bool) : Bool :=
+    (opcode : Semantics.Opcode) (rdIsX0 : Bool) : Bool :=
   route.opcodes.contains opcode && route.rdGuard.holds rdIsX0
 
 namespace InstructionChipId
@@ -83,19 +83,19 @@ end InstructionChipId
 
 /-- Pure instruction routing.  Canonical identity order supplies the deterministic priority for
 the opcode families that split on the `rd == x0` guard. -/
-def routeId (opcode : Soundness.Opcode) (rdIsX0 : Bool) : Option InstructionChipId :=
+def routeId (opcode : Semantics.Opcode) (rdIsX0 : Bool) : Option InstructionChipId :=
   InstructionChipId.all.find? fun id => id.route.claims opcode rdIsX0
 
 /-- The pure router covers exactly the non-system opcode alphabet, for either value of the `x0`
 dispatch bit.  Keeping this theorem below the circuit-bearing coverage layer lets semantic decode
 prove route existence without importing a Clean table. -/
-theorem routeId_isSome (opcode : Soundness.Opcode) (rdIsX0 : Bool) :
+theorem routeId_isSome (opcode : Semantics.Opcode) (rdIsX0 : Bool) :
     (routeId opcode rdIsX0).isSome =
       decide (opcode ≠ .ECALL ∧ opcode ≠ .EBREAK ∧ opcode ≠ .UNIMP) := by
   cases opcode <;> cases rdIsX0 <;> decide
 
 /-- Existential form of `routeId_isSome`, convenient at semantic relation boundaries. -/
-theorem routeId_exists {opcode : Soundness.Opcode} {rdIsX0 : Bool}
+theorem routeId_exists {opcode : Semantics.Opcode} {rdIsX0 : Bool}
     (covered : opcode ≠ .ECALL ∧ opcode ≠ .EBREAK ∧ opcode ≠ .UNIMP) :
     ∃ chipId, routeId opcode rdIsX0 = some chipId := by
   apply Option.isSome_iff_exists.mp

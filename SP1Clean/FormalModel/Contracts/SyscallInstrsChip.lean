@@ -1,8 +1,10 @@
-import SP1Clean.Math.Word
-import SP1Clean.FormalModel.Contracts.Readers
-import SP1Clean.Semantics.Specs.U16toU8Safe
-import SP1Clean.Circuits.Types.IsZeroOperation
-import SP1Clean.Circuits.Types.U16CompareOperation
+module
+
+public import SP1Clean.Math.Word
+public import SP1Clean.FormalModel.Contracts.Readers
+public import SP1Clean.Semantics.Specs.U16toU8Safe
+public import SP1Clean.Circuits.Types.IsZeroOperation
+public import SP1Clean.Circuits.Types.U16CompareOperation
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # System-table chip contract: the `SyscallInstrs` row
@@ -42,6 +44,8 @@ The five selectors are `IsZeroOperation` blocks on the identifier byte, at SP1's
 `0` HALT, `3` `ENTER_UNCONSTRAINED`, `16` `COMMIT`, `26` `COMMIT_DEFERRED_PROOFS`, `240` `HINT_LEN`.
 Every other identifier is a *generic* syscall, dispatched over the syscall bus. -/
 
+public section
+
 namespace SP1Clean.SyscallInstrsChip
 
 open SP1Clean.Circuits.Types
@@ -49,25 +53,25 @@ open SP1Clean.Circuits.Types
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- SP1's `SyscallCode::HALT`. -/
-def haltCode : ℕ := 0
+@[expose] def haltCode : ℕ := 0
 
 /-- SP1's `SyscallCode::ENTER_UNCONSTRAINED`. -/
-def enterUnconstrainedCode : ℕ := 3
+@[expose] def enterUnconstrainedCode : ℕ := 3
 
 /-- SP1's `SyscallCode::COMMIT`. -/
-def commitCode : ℕ := 16
+@[expose] def commitCode : ℕ := 16
 
 /-- SP1's `SyscallCode::COMMIT_DEFERRED_PROOFS`. -/
-def commitDeferredCode : ℕ := 26
+@[expose] def commitDeferredCode : ℕ := 26
 
 /-- SP1's `SyscallCode::HINT_LEN`. -/
-def hintLenCode : ℕ := 240
+@[expose] def hintLenCode : ℕ := 240
 
 /-- The bound both valid-field-element checks compare against: `0x7F00`, the second limb of
 KoalaBear's modulus `p = 0x7F000001`. A word whose upper two limbs vanish and whose limb 1 is at
 most this bound reduces to at most `p - 1`, so its single-cell reduction is injective — which is
 what makes the committed exit code decode back to `a0` with no wraparound. -/
-def fieldLimbBound : ℕ := 32512
+@[expose] def fieldLimbBound : ℕ := 32512
 
 /-- The `SyscallInstrs` row, grouped but in upstream column order (see the module docstring). -/
 structure Inputs (F : Type) where
@@ -102,7 +106,7 @@ upstream block changes shape. -/
 theorem inputs_size : size Inputs = 65 := rfl
 
 /-- The row's recombined 24-bit low clock, the standard `clk_0_16 + clk_16_24 · 2^16` spelling. -/
-def clkLow (r : Inputs (ZMod p)) : ZMod p :=
+@[expose] def clkLow (r : Inputs (ZMod p)) : ZMod p :=
   r.state.clk_0_16 + r.state.clk_16_24 * 65536
 
 /-- **The exit-code word is a valid field element.** SP1's halt arm pins `a0`'s upper two limbs and
@@ -113,20 +117,20 @@ needs KoalaBear's actual size and is derived where it is used, not asserted here
 
 This is what `HaltChip` omits. Pinning limb 1 to zero, as it does, is *strictly stronger* than SP1
 and costs the profile every exit code above `2^16`. -/
-def ExitCodeValid (w : Word (ZMod p)) : Prop :=
+@[expose] def ExitCodeValid (w : Word (ZMod p)) : Prop :=
   w[2] = 0 ∧ w[3] = 0 ∧
     (w[1].val < fieldLimbBound ∨ (w[1].val = fieldLimbBound ∧ w[0] = 0))
 
 /-- Byte 0 of the syscall identifier — the code the arms dispatch on. -/
-def syscallId (r : Inputs (ZMod p)) : ZMod p := r.syscall_id_bytes.low_bytes[0]
+@[expose] def syscallId (r : Inputs (ZMod p)) : ZMod p := r.syscall_id_bytes.low_bytes[0]
 
 /-- Byte 1 — SP1's "this handler has its own table" flag, and the multiplicity of the row's
 syscall-bus send. Balance against an unprovisioned channel forces it to zero. -/
-def tableByte (r : Inputs (ZMod p)) : ZMod p :=
+@[expose] def tableByte (r : Inputs (ZMod p)) : ZMod p :=
   (r.op_a_memory.prev_value[0] - r.syscall_id_bytes.low_bytes[0]) * (256 : ZMod p)⁻¹
 
 /-- The row's five booleanity gates, all asserted ungated upstream so they hold on padding too. -/
-def GatesBoolean (r : Inputs (ZMod p)) : Prop :=
+@[expose] def GatesBoolean (r : Inputs (ZMod p)) : Prop :=
   (r.is_real = 0 ∨ r.is_real = 1) ∧
   (r.is_commit.result = 0 ∨ r.is_commit.result = 1) ∧
   (r.is_commit_deferred.result = 0 ∨ r.is_commit_deferred.result = 1) ∧
@@ -136,7 +140,7 @@ def GatesBoolean (r : Inputs (ZMod p)) : Prop :=
 /-- **Arm selection.** Each `IsZeroOperation` result is the indicator of its canonical code, and
 `is_halt` is the HALT indicator already multiplied by `is_real` — upstream's `[31]`. A padding row
 selects nothing and dispatches nothing. -/
-def SelectorsValid (r : Inputs (ZMod p)) : Prop :=
+@[expose] def SelectorsValid (r : Inputs (ZMod p)) : Prop :=
   _root_.SP1Clean.U16toU8OperationSafe.Spec
     { u16_values := r.op_a_memory.prev_value, cols := r.syscall_id_bytes, is_real := r.is_real } ∧
   (r.is_real = 1 →
@@ -181,11 +185,11 @@ deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
 
 /-- Both gates are boolean — the row asserts this ungated, so it holds on padding too. -/
-def Assumptions (r : Inputs (ZMod p)) : Prop :=
+@[expose] def Assumptions (r : Inputs (ZMod p)) : Prop :=
   (r.is_real = 0 ∨ r.is_real = 1) ∧ (r.is_halt = 0 ∨ r.is_halt = 1)
 
 /-- `HALT` parks at `haltPc`; every other live arm advances one instruction. -/
-def Spec (r : Inputs (ZMod p)) : Prop :=
+@[expose] def Spec (r : Inputs (ZMod p)) : Prop :=
   (r.is_halt = 1 → r.next_pc[0] = 1 ∧ r.next_pc[1] = 0 ∧ r.next_pc[2] = 0) ∧
   (r.is_real = 1 → r.is_halt = 0 →
     r.next_pc[0] = r.pc[0] + 4 ∧ r.next_pc[1] = r.pc[1] ∧ r.next_pc[2] = r.pc[2])
@@ -209,7 +213,7 @@ provable_struct_eval_lemmas Inputs
 
 /-- The two commit selectors are boolean and mutually exclusive — a row cannot be both `COMMIT`
 and `COMMIT_DEFERRED_PROOFS`, since one identifier cannot equal two codes. -/
-def Assumptions (r : Inputs (ZMod p)) : Prop :=
+@[expose] def Assumptions (r : Inputs (ZMod p)) : Prop :=
   (r.is_real = 0 ∨ r.is_real = 1) ∧
   (r.is_commit = 0 ∨ r.is_commit = 1) ∧
   (r.is_commit_deferred = 0 ∨ r.is_commit_deferred = 1) ∧
@@ -217,14 +221,14 @@ def Assumptions (r : Inputs (ZMod p)) : Prop :=
     r.is_commit + r.is_commit_deferred = 1)
 
 /-- The bitmap's sum, one on a commit arm and zero elsewhere. -/
-def bitSum (r : Inputs (ZMod p)) : ZMod p :=
+@[expose] def bitSum (r : Inputs (ZMod p)) : ZMod p :=
   r.index_bits[0] + r.index_bits[1] + r.index_bits[2] + r.index_bits[3] +
     r.index_bits[4] + r.index_bits[5] + r.index_bits[6] + r.index_bits[7]
 
 /-- On a commit arm the bitmap is one-hot and its set position is `a0`'s low limb, so `a0` names a
 digest word index; `a1` then carries that word, packed two bytes to a limb. Off a commit arm no
 bit is set. -/
-def Spec (r : Inputs (ZMod p)) : Prop :=
+@[expose] def Spec (r : Inputs (ZMod p)) : Prop :=
   (∀ i : Fin 8, r.is_real = 1 → r.index_bits[i] = 0 ∨ r.index_bits[i] = 1) ∧
   (r.is_real = 1 → ∀ i : Fin 8, r.index_bits[i] = 1 → r.op_b[0] = (i.val : ℕ)) ∧
   (r.is_real = 1 → r.is_commit + r.is_commit_deferred = 1 → bitSum r = 1) ∧
@@ -253,7 +257,7 @@ provable_struct_eval_lemmas Inputs
 
 /-- `ENTER_UNCONSTRAINED` and `HINT_LEN` are boolean and mutually exclusive, and the `x0` flag is
 boolean (the Program fetch's `RowSpec` carries it). -/
-def Assumptions (r : Inputs (ZMod p)) : Prop :=
+@[expose] def Assumptions (r : Inputs (ZMod p)) : Prop :=
   (r.is_real = 0 ∨ r.is_real = 1) ∧
   (r.op_a_0 = 0 ∨ r.op_a_0 = 1) ∧
   (r.is_real = 1 → r.is_enter_unconstrained = 0 ∨ r.is_enter_unconstrained = 1) ∧
@@ -263,7 +267,7 @@ def Assumptions (r : Inputs (ZMod p)) : Prop :=
 /-- `ENTER_UNCONSTRAINED` zeroes `t0`; `HINT_LEN` leaves it free — the oracled hint length, which
 is why no arm determines it there; every other arm leaves it unchanged. A syscall row never
 targets `x0`, so the x0 zeroing is vacuous on a live row but still asserted. -/
-def Spec (r : Inputs (ZMod p)) : Prop :=
+@[expose] def Spec (r : Inputs (ZMod p)) : Prop :=
   (r.is_real = 1 → r.op_a_0 = 0) ∧
   (r.op_a_0 = 1 → ∀ i : Fin 4, r.op_a_value[i] = 0) ∧
   (r.is_real = 1 → r.is_enter_unconstrained = 1 → ∀ i : Fin 4, r.op_a_value[i] = 0) ∧
@@ -286,12 +290,12 @@ provable_struct_eval_lemmas Inputs
 
 /-- The gate is boolean, and on a live gate the word's second limb is a `u16` — it is read from a
 register, so the Memory bus already carries that. -/
-def Assumptions (r : Inputs (ZMod p)) : Prop :=
+@[expose] def Assumptions (r : Inputs (ZMod p)) : Prop :=
   (r.is_real = 0 ∨ r.is_real = 1) ∧ (r.is_real = 1 → r.word[1].val < 2 ^ 16)
 
 /-- On a live gate the word is a valid field element: `ExitCodeValid`, and the comparison bit is
 the strict-less-than indicator that decides which branch of it holds. -/
-def Spec (r : Inputs (ZMod p)) : Prop :=
+@[expose] def Spec (r : Inputs (ZMod p)) : Prop :=
   (r.bit = 0 ∨ r.bit = 1) ∧
   (r.is_real = 1 →
     r.bit = (if r.word[1].val < fieldLimbBound then 1 else 0) ∧ ExitCodeValid r.word)
@@ -309,11 +313,11 @@ deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
 
 /-- The identifier's table byte is boolean. -/
-def Assumptions (r : Inputs (ZMod p)) : Prop :=
+@[expose] def Assumptions (r : Inputs (ZMod p)) : Prop :=
   r.table_byte = 0 ∨ r.table_byte = 1
 
 /-- A syscall dispatched over the bus carries only three operand limbs, so the fourth vanishes. -/
-def Spec (r : Inputs (ZMod p)) : Prop :=
+@[expose] def Spec (r : Inputs (ZMod p)) : Prop :=
   r.table_byte = 1 → r.op_b[3] = 0 ∧ r.op_c[3] = 0
 
 end DispatchArm
@@ -325,35 +329,35 @@ Each arm constrains a slice of the row. These name that slice once, so the row's
 `main` agree on it by construction. -/
 
 /-- The program-counter arm's slice. -/
-def toPcArm (r : Inputs (ZMod p)) : PcArm.Inputs (ZMod p) :=
+@[expose] def toPcArm (r : Inputs (ZMod p)) : PcArm.Inputs (ZMod p) :=
   ⟨r.state.pc, r.next_pc, r.is_real, r.is_halt⟩
 
 /-- The `t0` write arms' slice. -/
-def toWriteArm (r : Inputs (ZMod p)) : WriteArm.Inputs (ZMod p) :=
+@[expose] def toWriteArm (r : Inputs (ZMod p)) : WriteArm.Inputs (ZMod p) :=
   ⟨r.op_a_memory.prev_value, r.op_a_value, r.op_a_0,
    r.is_enter_unconstrained.result, r.is_hint_len.result, r.is_real⟩
 
 /-- The generic-dispatch check's slice. -/
-def toDispatchArm (r : Inputs (ZMod p)) : DispatchArm.Inputs (ZMod p) :=
+@[expose] def toDispatchArm (r : Inputs (ZMod p)) : DispatchArm.Inputs (ZMod p) :=
   ⟨r.op_b_memory.prev_value, r.op_c_memory.prev_value, tableByte r⟩
 
 /-- The `HALT` exit-code bound's slice: `a0`, gated on `is_halt`. -/
-def toFieldBoundB (r : Inputs (ZMod p)) : FieldBoundArm.Inputs (ZMod p) :=
+@[expose] def toFieldBoundB (r : Inputs (ZMod p)) : FieldBoundArm.Inputs (ZMod p) :=
   ⟨r.op_b_memory.prev_value, r.op_b_cmp.bit, r.is_halt⟩
 
 /-- The `COMMIT_DEFERRED_PROOFS` bound's slice: `a1`, gated on that selector. -/
-def toFieldBoundC (r : Inputs (ZMod p)) : FieldBoundArm.Inputs (ZMod p) :=
+@[expose] def toFieldBoundC (r : Inputs (ZMod p)) : FieldBoundArm.Inputs (ZMod p) :=
   ⟨r.op_c_memory.prev_value, r.op_c_cmp.bit, r.is_commit_deferred.result⟩
 
 /-- The commit arms' slice. -/
-def toCommitArm (r : Inputs (ZMod p)) : CommitArm.Inputs (ZMod p) :=
+@[expose] def toCommitArm (r : Inputs (ZMod p)) : CommitArm.Inputs (ZMod p) :=
   ⟨r.digest_index_bits, r.digest_word, r.op_b_memory.prev_value, r.op_c_memory.prev_value,
    r.is_commit.result, r.is_commit_deferred.result, r.is_real⟩
 
 /-- **The facts the row's pulls carry.** A consumer of the Program and Memory buses derives these
 from the provider; the prover, running completeness in the other direction, must supply them. They
 are ordinary well-formedness of the fetched instruction and of the three prior register records. -/
-def PulledFacts (r : Inputs (ZMod p)) : Prop :=
+@[expose] def PulledFacts (r : Inputs (ZMod p)) : Prop :=
   r.is_real = 1 →
     r.op_a.val < 32 ∧
     r.state.pc[0].val < 2 ^ 16 ∧ r.state.pc[1].val < 2 ^ 16 ∧ r.state.pc[2].val < 2 ^ 16 ∧
@@ -377,7 +381,7 @@ This is the chip's `ProverAssumptions` — the completeness precondition — and
 reports what a consumer may rely on, while completeness must reconstruct every constraint the row
 emits, including the arm bookkeeping no consumer reads. `rowContract_toSpec` records that the
 former follows from the latter. -/
-def RowContract (r : Inputs (ZMod p)) : Prop :=
+@[expose] def RowContract (r : Inputs (ZMod p)) : Prop :=
   GatesBoolean r ∧
   Readers.CPUState.Spec
     { cols := r.state, next_pc := r.next_pc, clk_inc := 264, is_real := r.is_real } ∧
@@ -400,7 +404,7 @@ def RowContract (r : Inputs (ZMod p)) : Prop :=
 /-- **What a consumer may rely on.** The gates, the reader blocks at the syscall edge
 (`clk_inc = 264`, access clocks `+4`/`+3`/`+2`), and each arm's own meaning. Assembling it from the
 arm `Spec`s rather than restating them is what keeps the row and its decomposition from drifting. -/
-def Spec (r : Inputs (ZMod p)) : Prop :=
+@[expose] def Spec (r : Inputs (ZMod p)) : Prop :=
   GatesBoolean r ∧
   Readers.CPUState.Spec
     { cols := r.state, next_pc := r.next_pc, clk_inc := 264, is_real := r.is_real } ∧

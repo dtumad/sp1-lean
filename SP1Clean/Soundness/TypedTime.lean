@@ -1,7 +1,11 @@
+module
+
 import SP1Clean.Soundness.FinishedChannels
-import SP1Clean.Soundness.TimeExtraction
-import SP1Clean.Soundness.TypedState
-import SP1Clean.Native.Readers.MemoryAccess
+public import SP1Clean.Soundness.TimeExtraction
+public import SP1Clean.Soundness.TypedState
+public import SP1Clean.Native.Readers.MemoryAccess
+import ToClean.Gadgets.Equality
+import ToClean.Circuit.SubcircuitProjection
 
 /-! # Row-local clock facts from the actual chip interactions
 
@@ -9,6 +13,10 @@ This module connects the generic no-wraparound arithmetic in `TimeExtraction` to
 rows.  The contract is intentionally chip-level: it assumes the Byte-channel guarantees on the
 chip's actual flattened operations and concludes the exact time step denoted by its State edge.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness
 
@@ -116,7 +124,7 @@ structure CPUStateTimeBinding (cpuReal cpuClkHigh cpuClk0 cpuClk1 : ZMod p)
 /-- Chip-local audit contract for clock extraction.  It pins an actual `CPUState.circuit`
 subcircuit in the chip's canonical physical row and relates that reader's clock inputs to the
 public semantic row view.  No operation-level Rust bridge or chip `Spec` is involved. -/
-def CircuitCPUStateTimeContract {Input Output : TypeMap}
+@[expose] def CircuitCPUStateTimeContract {Input Output : TypeMap}
     [ProvableType Input] [ProvableType Output]
     (circuit : GeneralFormalCircuit (ZMod p) Input Output)
     (view : Input (ZMod p) → Output (ZMod p) → Trace.RowView (ZMod p)) : Prop :=
@@ -180,12 +188,12 @@ theorem Readers.CPUState.bounds_of_byteGuarantees
       (⟨6, (Expression.eval env input.cols.clk_0_16 - 1) * (8 : ZMod p)⁻¹, 13, 0⟩ :
         ByteRow (ZMod p)) := by
     dsimp only [first, Channel.pulledIf, pulledIf]
-    simp only [ProvableStruct.eval_eq_eval, ProvableStruct.structEvalLiteralProc,
+    simp only [ProvableStruct.Clean.eval_eq_eval, ProvableStruct.structEvalLiteralProc,
       eval_sub, Expression.eval]
   have secondMsgEq : Eval.eval env second.msg =
       (⟨3, 0, Expression.eval env input.cols.clk_16_24, 0⟩ : ByteRow (ZMod p)) := by
     dsimp only [second, Channel.pulledIf, pulledIf]
-    simp only [ProvableStruct.eval_eq_eval, ProvableStruct.structEvalLiteralProc, Expression.eval]
+    simp only [ProvableStruct.Clean.eval_eq_eval, ProvableStruct.structEvalLiteralProc, Expression.eval]
   rw [firstMsgEq] at firstSpec
   rw [secondMsgEq] at secondSpec
   constructor
@@ -255,14 +263,14 @@ theorem Readers.RegisterAccessTimestamp.bounds_of_byteGuarantees
       (⟨6, Expression.eval env input.cols.diff_low_limb, ((16 : ℕ) : ZMod p), 0⟩ :
         ByteRow (ZMod p)) := by
     dsimp only [first, Channel.pulledIf, pulledIf]
-    simp only [ProvableStruct.eval_eq_eval, ProvableStruct.structEvalLiteralProc,
+    simp only [ProvableStruct.Clean.eval_eq_eval, ProvableStruct.structEvalLiteralProc,
       Expression.eval]
   have secondMsgEq : Eval.eval env second.msg =
       (⟨3, 0, (Expression.eval env input.clk_target - Expression.eval env input.cols.prev_low - 1 -
         Expression.eval env input.cols.diff_low_limb) * (65536 : ZMod p)⁻¹, 0⟩ :
         ByteRow (ZMod p)) := by
     dsimp only [second, Channel.pulledIf, pulledIf]
-    simp only [ProvableStruct.eval_eq_eval, ProvableStruct.structEvalLiteralProc,
+    simp only [ProvableStruct.Clean.eval_eq_eval, ProvableStruct.structEvalLiteralProc,
       eval_sub, Expression.eval]
   rw [firstMsgEq] at firstSpec
   rw [secondMsgEq] at secondSpec
@@ -317,13 +325,13 @@ theorem Readers.MemoryAccess.diffBounds_of_byteGuarantees
       (⟨6, Expression.eval env input.mem.access_timestamp.diff_low_limb,
         ((16 : ℕ) : ZMod p), 0⟩ : ByteRow (ZMod p)) := by
     dsimp only [first, Channel.pulledIf, pulledIf]
-    simp only [ProvableStruct.eval_eq_eval, ProvableStruct.structEvalLiteralProc,
+    simp only [ProvableStruct.Clean.eval_eq_eval, ProvableStruct.structEvalLiteralProc,
       Expression.eval]
   have secondMsgEq : Eval.eval env second.msg =
       (⟨3, 0, Expression.eval env input.mem.access_timestamp.diff_high_limb, 0⟩ :
         ByteRow (ZMod p)) := by
     dsimp only [second, Channel.pulledIf, pulledIf]
-    simp only [ProvableStruct.eval_eq_eval, ProvableStruct.structEvalLiteralProc,
+    simp only [ProvableStruct.Clean.eval_eq_eval, ProvableStruct.structEvalLiteralProc,
       Expression.eval]
   rw [firstMsgEq] at firstSpec
   rw [secondMsgEq] at secondSpec
@@ -355,14 +363,14 @@ theorem Readers.MemoryAccess.timestampFacts_of_constraintsAndByteGuarantees
   simp only [Readers.MemoryAccess.main, Circuit.operations, Circuit.bind_def,
     assertion, assertZero, HasAssertEq.assert_eq,
     Expression.assertEquals, Channel.pullIf, Channel.pushIf, Operations.localLength,
-    operationsConstraintsHold_append] at constraints
+    Operations.constraintsHold_append] at constraints
   obtain ⟨_, compareConstraints, highConstraints, gapConstraints, _⟩ := constraints
   have compareEq :=
-    equality_of_singleton_constraintsHold env _ _ _ compareConstraints
+    Gadgets.Equality.eq_of_constraintsHold env _ _ _ compareConstraints
   have highEq :=
-    equality_of_singleton_constraintsHold env _ _ _ highConstraints
+    Gadgets.Equality.eq_of_constraintsHold env _ _ _ highConstraints
   have gapEq :=
-    equality_of_singleton_constraintsHold env _ _ _ gapConstraints
+    Gadgets.Equality.eq_of_constraintsHold env _ _ _ gapConstraints
   have bounds := Readers.MemoryAccess.diffBounds_of_byteGuarantees input offset env guarantees real
   dsimp only at compareEq highEq gapEq
   simp only [Expression.eval, eval_sub, real, one_mul] at compareEq highEq gapEq

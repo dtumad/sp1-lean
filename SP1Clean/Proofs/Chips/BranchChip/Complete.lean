@@ -1,17 +1,20 @@
-import SP1Clean.FormalModel.TraceGen.InstructionRegistry
-import SP1Clean.FormalModel.TraceGen.InstructionCompiler
-import SP1Clean.FormalModel.TraceGen.Arith
-import SP1Clean.Proofs.Chips.BranchChip.Formal
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
-import ToClean.Air.TableBuild
+module
 
-/-! # Branch event and table construction
+public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
+public import SP1Clean.FormalModel.TraceGen.Arith
+public import SP1Clean.Proofs.Chips.BranchChip.Formal
+import Mathlib.Tactic.IntervalCases
+import SP1Clean.Proofs.Chips.BranchChip.Populate
 
-Event opcodes supply the six committed selectors. Clean generates the comparison, branch
-bit and next PC without per-row hints. `WellFormedBranch` permits reading `x0`; `BranchTargets`
-bounds and aligns the selected target.
+/-! # Branch instruction inputs
+
+The event opcode determines the six committed selectors. Clean computes the
+comparison, branch bit and next PC. `WellFormedBranch` permits reading `x0` and
+`BranchTargets` bounds and aligns the selected target.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen
 
@@ -21,12 +24,12 @@ variable {p : ℕ}
 `is_blt`, `is_bge`, `is_bltu`, `is_bgeu`), read off the executor's opcode discriminant
 (`Opcode::{BEQ … BGEU} = 40 … 45` — the same numbers the chip's `branchOpcode` sends to the Program
 bus). -/
-def branchFlags (opcode : ℕ) : Vector (ZMod p) 6 :=
+@[expose] def branchFlags (opcode : ℕ) : Vector (ZMod p) 6 :=
   #v[if opcode = 40 then 1 else 0, if opcode = 41 then 1 else 0, if opcode = 42 then 1 else 0,
      if opcode = 43 then 1 else 0, if opcode = 44 then 1 else 0, if opcode = 45 then 1 else 0]
 
 /-- CPU state, immutable reads and selectors for one branch event. -/
-def ITypeEvent.toBranchInputs (e : ITypeEvent) : BranchChip.Inputs (ZMod p) where
+@[expose] def ITypeEvent.toBranchInputs (e : ITypeEvent) : BranchChip.Inputs (ZMod p) where
   state := cpuStateCols e.clk e.pc
   adapter := iTypeReaderCols e
   isBeq := (branchFlags e.opcode)[0]
@@ -36,14 +39,14 @@ def ITypeEvent.toBranchInputs (e : ITypeEvent) : BranchChip.Inputs (ZMod p) wher
   isBltu := (branchFlags e.opcode)[4]
   isBgeu := (branchFlags e.opcode)[5]
 
-lemma ITypeEvent.toBranchInputs_state (e : ITypeEvent) :
+private lemma ITypeEvent.toBranchInputs_state (e : ITypeEvent) :
     (e.toBranchInputs (p := p)).state = cpuStateCols e.clk e.pc := rfl
 
-lemma ITypeEvent.toBranchInputs_adapter (e : ITypeEvent) :
+private lemma ITypeEvent.toBranchInputs_adapter (e : ITypeEvent) :
     (e.toBranchInputs (p := p)).adapter = iTypeReaderCols e := rfl
 
 /-- Zero state, operands and selectors for padding. -/
-def branchPaddingInputs : BranchChip.Inputs (ZMod p) where
+@[expose] def branchPaddingInputs : BranchChip.Inputs (ZMod p) where
   state := zeroCPUStateCols
   adapter := zeroITypeReaderCols
   isBeq := 0
@@ -76,34 +79,34 @@ lemma ITypeEvent.toBranchInputs_is_real {e : ITypeEvent} (hop : e.IsBranch) :
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 /-- The `rs1` operand of a built row is the built word of the `op_a` source read. -/
 lemma rs1WordInput_toBranchInputs (e : ITypeEvent) :
-    BranchChip.rs1WordInput (e.toBranchInputs (p := p)) = wordOfNat e.prevA := by
+    BranchChip.rs1WordInput (e.toBranchInputs (p := p)) = Word.ofNat e.prevA := by
   rw [BranchChip.rs1WordInput]
   simp only [ITypeEvent.toBranchInputs_adapter, iTypeReaderCols_op_a_memory,
     registerAccessCols_prev_value]
-  exact word_eta _
+  exact Word.eta _
 
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 /-- The `rs2` operand of a built row is the built word of the `op_b` source read. -/
 lemma rs2WordInput_toBranchInputs (e : ITypeEvent) :
-    BranchChip.rs2WordInput (e.toBranchInputs (p := p)) = wordOfNat e.b := by
+    BranchChip.rs2WordInput (e.toBranchInputs (p := p)) = Word.ofNat e.b := by
   rw [BranchChip.rs2WordInput]
   simp only [ITypeEvent.toBranchInputs_adapter, iTypeReaderCols_op_b_memory,
     registerAccessCols_prev_value]
-  exact word_eta _
+  exact Word.eta _
 
 /-- The two operand words of a built row mean the event's two register values. -/
 lemma rs1BV_toBranchInputs (e : ITypeEvent) :
     Word.toBitVec64 (BranchChip.rs1WordInput (e.toBranchInputs (p := p))) = e.rs1BV := by
-  rw [rs1WordInput_toBranchInputs, toBitVec64_wordOfNat, ITypeEvent.rs1BV]
+  rw [rs1WordInput_toBranchInputs, Word.toBitVec64_ofNat, ITypeEvent.rs1BV]
 
-lemma rs2BV_toBranchInputs (e : ITypeEvent) :
+private lemma rs2BV_toBranchInputs (e : ITypeEvent) :
     Word.toBitVec64 (BranchChip.rs2WordInput (e.toBranchInputs (p := p))) = e.rs2BV := by
-  rw [rs2WordInput_toBranchInputs, toBitVec64_wordOfNat, ITypeEvent.rs2BV]
+  rw [rs2WordInput_toBranchInputs, Word.toBitVec64_ofNat, ITypeEvent.rs2BV]
 
 /-- The taken-side carry chain of a built row computes the built word of the executor's own
 wrapping `pc + imm`. -/
 lemma branchTargetWord_toBranchInputs {e : ITypeEvent} (h : e.pc < 2 ^ 48) :
-    BranchChip.branchTargetWord (e.toBranchInputs (p := p)) = wordOfNat e.branchTarget := by
+    BranchChip.branchTargetWord (e.toBranchInputs (p := p)) = Word.ofNat e.branchTarget := by
   rw [BranchChip.branchTargetWord]
   simp only [ITypeEvent.toBranchInputs_state, ITypeEvent.toBranchInputs_adapter,
     iTypeReaderCols_op_c_imm]
@@ -111,7 +114,7 @@ lemma branchTargetWord_toBranchInputs {e : ITypeEvent} (h : e.pc < 2 ^ 48) :
 
 /-- The fall-through carry chain of a built row computes the built word of `pc + 4`. -/
 lemma fallThroughWord_toBranchInputs {e : ITypeEvent} (h : e.pc < 2 ^ 48) :
-    BranchChip.fallThroughWord (e.toBranchInputs (p := p)) = wordOfNat ((e.pc + 4) % 2 ^ 64) := by
+    BranchChip.fallThroughWord (e.toBranchInputs (p := p)) = Word.ofNat ((e.pc + 4) % 2 ^ 64) := by
   rw [BranchChip.fallThroughWord]
   simp only [ITypeEvent.toBranchInputs_state]
   rw [wordOfNat_four, populate_pcWord h]
@@ -122,10 +125,10 @@ lemma populateBranching_toBranchInputs {e : ITypeEvent} (hop : e.IsBranch) :
       if e.branchTaken then (1 : ZMod p) else 0 := by
   have hrs1 : Word.isU64 (BranchChip.rs1WordInput (e.toBranchInputs (p := p))) := by
     rw [rs1WordInput_toBranchInputs]
-    exact wordOfNat_isU64 _
+    exact Word.isU64_ofNat _
   have hrs2 : Word.isU64 (BranchChip.rs2WordInput (e.toBranchInputs (p := p))) := by
     rw [rs2WordInput_toBranchInputs]
-    exact wordOfNat_isU64 _
+    exact Word.isU64_ofNat _
   have hf : ∀ i : Fin 6, (e.toBranchInputs (p := p)).flags[i] = 0 ∨
       (e.toBranchInputs (p := p)).flags[i] = 1 := by
     intro i
@@ -156,8 +159,8 @@ lemma committedNextPc_toBranchInputs {e : ITypeEvent} (hop : e.IsBranch)
     (h : e.pc < 2 ^ 48) :
     BranchChip.committedNextPc (e.toBranchInputs (p := p))
         (if e.branchTaken then (1 : ZMod p) else 0)
-      = #v[(wordOfNat (p := p) e.branchNextPc)[0], (wordOfNat (p := p) e.branchNextPc)[1],
-           (wordOfNat (p := p) e.branchNextPc)[2]] := by
+      = #v[(Word.ofNat (p := p) e.branchNextPc)[0], (Word.ofNat (p := p) e.branchNextPc)[1],
+           (Word.ofNat (p := p) e.branchNextPc)[2]] := by
   rw [BranchChip.committedNextPc, e.toBranchInputs_is_real hop, branchTargetWord_toBranchInputs h,
     fallThroughWord_toBranchInputs h, ITypeEvent.branchNextPc]
   cases hb : e.branchTaken <;>
@@ -178,7 +181,7 @@ lemma committedNextPc_bounds {e : ITypeEvent} (hop : e.IsBranch) (hpc : e.pc < 2
         (if e.branchTaken then (1 : ZMod p) else 0))[2].val < 2 ^ 16 := by
   simp only [committedNextPc_toBranchInputs hop hpc, Vector.getElem_mk, List.getElem_toArray,
     List.getElem_cons_zero, List.getElem_cons_succ]
-  obtain ⟨-, hl1, hl2, -⟩ := Word.lt_cases_of_isU64 (wordOfNat_isU64 (p := p) e.branchNextPc)
+  obtain ⟨-, hl1, hl2, -⟩ := Word.lt_cases_of_isU64 (Word.isU64_ofNat (p := p) e.branchNextPc)
   refine ⟨?_, hl1, hl2⟩
   have hb := wordOfNat_div_four_val_lt (p := p) (n := e.branchNextPc) (sub := 0)
     (Nat.zero_le _) (by simpa using halign)
@@ -202,28 +205,28 @@ theorem proverAssumptions_of_event {e : ITypeEvent} (h : e.WellFormedBranch) (ho
   obtain ⟨hbin, _hsum⟩ := branchFlags_spec (p := p) hop
   have hpc : e.pc < 2 ^ 48 := h.pc_lt
   simp only [ProverAssumptions, e.toBranchInputs_is_real hop]
-  refine ⟨wordOfNat_isU64 _, ?_, ?_, cpuStateCols_pcWord_isU64 e.clk e.pc, Or.inr trivial,
+  refine ⟨Word.isU64_ofNat _, ?_, ?_, cpuStateCols_pcWord_isU64 e.clk e.pc, Or.inr trivial,
     cpuState_spec e.clk e.pc h.clk_mod _ _ _,
     iTypeReaderImmutable_spec h.clk_mod h.opA_lt h.prevA_x0 h.prevTsA_lt h.prevTsB_lt _ _ _ _,
     ?_, ?_, ?_, ?_⟩
   · rw [rs1WordInput_toBranchInputs]
-    exact wordOfNat_isU64 _
+    exact Word.isU64_ofNat _
   · rw [rs2WordInput_toBranchInputs]
-    exact wordOfNat_isU64 _
+    exact Word.isU64_ofNat _
   · intro _ taken
     rw [populateBranching_toBranchInputs hop] at taken
     cases decision : e.branchTaken with
     | false => simp [decision] at taken
     | true =>
       rw [branchTargetWord_toBranchInputs hpc]
-      exact wordOfNat_three_eq_zero (by simpa only [ITypeEvent.branchNextPc, decision, ↓reduceIte] using bounded)
+      exact Word.ofNat_limb3_eq_zero (by simpa only [ITypeEvent.branchNextPc, decision, ↓reduceIte] using bounded)
   · intro _ untaken
     rw [populateBranching_toBranchInputs hop] at untaken
     cases decision : e.branchTaken with
     | true => simp [decision] at untaken
     | false =>
       rw [fallThroughWord_toBranchInputs hpc]
-      exact wordOfNat_three_eq_zero (by simpa only [ITypeEvent.branchNextPc, decision, Bool.false_eq_true, ↓reduceIte] using bounded)
+      exact Word.ofNat_limb3_eq_zero (by simpa only [ITypeEvent.branchNextPc, decision, Bool.false_eq_true, ↓reduceIte] using bounded)
   · intro i
     exact hbin i i.isLt
   · intro _
@@ -235,8 +238,7 @@ omit [Fact (2 ^ 24 < p)] in
 Both high-limb obligations are gated off. -/
 theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
     ProverAssumptions (branchPaddingInputs (p := p)) data hint := by
-  have hzero : Word.isU64 (#v[0, 0, 0, 0] : Word (ZMod p)) :=
-    Word.isU64_of_cases (by simp) (by simp) (by simp) (by simp)
+  have hzero := Word.isU64_zero (p := p)
   have hne : ¬((0 : ZMod p) = 1) := zero_ne_one
   have hreal : (branchPaddingInputs (p := p)).is_real = 0 := by simp [branchPaddingInputs]
   simp only [ProverAssumptions, hreal]
@@ -251,79 +253,12 @@ theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHin
     left
     fin_cases i <;> rfl
 
-/-! ## The built table -/
-
-/-- The Branch chip as a flat-AIR component: one circuit, checked independently on each row.
-
-A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
-def component : Air.Flat.Component (ZMod p) where
-  circuit := circuit
-  Assumptions := circuit.Assumptions
-  generation := generation
-
-/-- Real event inputs followed by zero padding inputs. -/
-def traceInputs (events : List ITypeEvent) (padding : ℕ) : List (Inputs (ZMod p)) :=
-  events.map ITypeEvent.toBranchInputs ++ List.replicate padding branchPaddingInputs
-
-/-- Each event or padding row satisfies the prover contract. -/
-theorem proverAssumptions_of_mem_traceInputs {events : List ITypeEvent} {padding : ℕ}
-    (h : ∀ e ∈ events, e.WellFormedBranch ∧ e.IsBranch ∧ e.BranchTargets)
-    (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
-    ∀ input ∈ traceInputs (p := p) events padding, ProverAssumptions input data hint := by
-  intro input hin
-  rcases List.mem_append.mp hin with hin | hin
-  · obtain ⟨e, he, rfl⟩ := List.mem_map.mp hin
-    exact proverAssumptions_of_event (h e he).1 (h e he).2.1 (h e he).2.2 data hint
-  · rw [List.eq_of_mem_replicate hin]
-    exact proverAssumptions_padding data hint
-
-/-- Clean's ordinary table builder satisfies every constraint. -/
-theorem traceTable_constraints (events : List ITypeEvent) (padding : ℕ)
-    (data : ProverData (ZMod p))
-    (h : ∀ e ∈ events, e.WellFormedBranch ∧ e.IsBranch ∧ e.BranchTargets)
-    (bounded : (traceInputs (p := p) events padding).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events padding).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events padding) data
-      (ProverHint.empty _) bounded (by trivial) consistent).Constraints :=
-  Air.Flat.Table.build_constraints _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data (ProverHint.empty _))
-
-/-- The built table satisfies its channel guarantees. -/
-theorem traceTable_guarantees (events : List ITypeEvent) (padding : ℕ)
-    (data : ProverData (ZMod p))
-    (h : ∀ e ∈ events, e.WellFormedBranch ∧ e.IsBranch ∧ e.BranchTargets)
-    (bounded : (traceInputs (p := p) events padding).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events padding).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events padding) data
-      (ProverHint.empty _) bounded (by trivial) consistent).Guarantees :=
-  Air.Flat.Table.build_guarantees _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data (ProverHint.empty _))
-
-/-- The table interaction list, preserving row order and multiplicities. -/
-theorem traceTable_interactionsWith (events : List ITypeEvent) (padding : ℕ)
-    (data : ProverData (ZMod p)) (channel : RawChannel (ZMod p))
-    (bounded : (traceInputs (p := p) events padding).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events padding).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events padding)
-        data (ProverHint.empty _) bounded (by trivial) consistent).interactionsWith channel =
-      (traceInputs (p := p) events padding).flatMap fun input =>
-        (component (p := p)).operations.interactionValuesWith channel
-          (Environment.fromArray ((component (p := p)).buildRow input data (ProverHint.empty _)) data) :=
-  Air.Flat.Table.build_interactions _ _ _ _ bounded (by trivial) consistent channel
-
-end SP1Clean.BranchChip
-
-namespace SP1Clean.BranchChip
-open TraceGen
-
-/-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .branch) (ProverAssumptions (p := SP1Prime)) where
+/-- The registered event encoder and padding row satisfy the chip's prover contract. -/
+@[expose, reducible] def compiler :
+    InstructionCompiler (InstructionChipId.Valid .branch) (ProverAssumptions (p := p)) where
   active := ITypeEvent.toBranchInputs
   padding := branchPaddingInputs
-  active_valid := fun _ valid data hint => proverAssumptions_of_event valid.1 valid.2.1 valid.2.2 data hint
+  active_valid _ valid := proverAssumptions_of_event valid.1 valid.2.1 valid.2.2
   padding_valid := proverAssumptions_padding
 
 end SP1Clean.BranchChip

@@ -1,9 +1,14 @@
-import SP1Clean.Semantics.Sail.SailControlFrame
-import SP1Clean.Semantics.Sail.SailWrap
-import SP1Clean.Math.Word
-import SP1Clean.Proofs.Chips.BranchChip.Formal
+module
+
+public import SP1Clean.Semantics.Sail.SailControlFrame
+public import SP1Clean.Semantics.Sail.SailWrap
+public import SP1Clean.Math.Word
+public import SP1Clean.Semantics.Specs.Chips.Branch
 import SP1Clean.Alignment.Chips.JalChip.Bridge
-import SP1Clean.Soundness.ChipRow
+public import SP1Clean.Soundness.ChipRow
+import SP1Clean.Proofs.Sail.Retire
+import SP1Clean.Semantics.ISA.Decode
+import SP1Clean.Semantics.Sail.SailControlExecute
 
 /-! # Native Sail bridge for BRANCH (+ `ChipKind` registration)
 
@@ -11,6 +16,8 @@ import SP1Clean.Soundness.ChipRow
 condition resolving `next_pc`. The taken arm's `jump_to` retires via `jump_to_of_mod4_eq_zero`; both arms
 land `nextPC ← next_pc_word`. `branch_chip_reaches_sail` is the six-way BEQ/BNE/BLT/BGE/BLTU/BGEU
 conjunction. The whole chain is axiom-clean. -/
+
+public section
 
 open LeanRV64D
 namespace SP1Clean.BranchSail
@@ -21,13 +28,13 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The RISC-V spec: stage `nextPC ← PC + 4` (the fall-through), then execute the Sail `BTYPE` (which
 reads rs1/rs2, evaluates the condition, and on a taken branch overwrites `nextPC ← PC + sign_extend imm`). -/
-noncomputable def spec_btype (imm : BitVec 13) (rs2 rs1 : regidx) (op : bop) : SailM Unit := do
+@[expose] noncomputable def spec_btype (imm : BitVec 13) (rs2 rs1 : regidx) (op : bop) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_BTYPE imm rs2 rs1 op
   pure ()
 
 /-- The SP1 chip emulation: set `nextPC` to the committed `next_pc` word. Branches write no register. -/
-def sp1_branch (next_pc_word : Word (ZMod p)) : SailM Unit := do
+@[expose] def sp1_branch (next_pc_word : Word (ZMod p)) : SailM Unit := do
   set_next_pc (Word.toBitVec64 next_pc_word)
 
 /-! ### Sail comparison functions ↔ `BitVec.slt`/`ult` -/
@@ -45,7 +52,6 @@ private lemma zopz0zKzJ_u_true_iff (x y : BitVec 64) :
     zopz0zKzJ_u x y = true ↔ x.ult y = false := by
   simp [zopz0zKzJ_u, BitVec.ult, Sail.BitVec.toNatInt]
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 17 < p)] in
 /-- Native Sail equivalence for a B-type branch. Both arms land `nextPC ← next_pc_word`: taken via
 `jump_to_of_mod4_eq_zero` + the per-`bop` comparison identities, not-taken via the staged write. -/
@@ -86,18 +92,18 @@ theorem correct_branch_native
       have htgt4 : (pc + sign_extend (m := 64) imm) % 4#64 = 0 := by
         rw [← hnpc]; apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_umod]; simpa using h_align
       have hjump := jump_to_of_mod4_eq_zero (pc + sign_extend (m := 64) imm) sp htgt4
-      cases op <;> simp only [branchCond, not_not, ne_eq] at hc ⊢ <;>
+      cases op <;> simp only [branchCond, ne_eq] at hc ⊢ <;>
         (simp [execute_BTYPE, run_rX_bits, hsp_rs1, hsp_rs2,
           Sail.run_readReg_bind_of_isInitialized _ _ hsp_init, hsp_pc, hjump, RETIRE_SUCCESS,
           zopz0zI_s_eq_slt, zopz0zI_u_eq_ult, zopz0zKzJ_s_true_iff, zopz0zKzJ_u_true_iff,
-          hsp.symm, hc]
+          hc]
          simp [hsp, hnpc]
          try (intro x hx; simp [Std.ExtDHashMap.get?_insert, hx]))
     · have hnpc := h_not_taken hc
       cases op <;> simp only [branchCond, not_not, ne_eq] at hc ⊢ <;>
         (simp [execute_BTYPE, run_rX_bits, hsp_rs1, hsp_rs2, RETIRE_SUCCESS,
           zopz0zI_s_eq_slt, zopz0zI_u_eq_ult, zopz0zKzJ_s_true_iff, zopz0zKzJ_u_true_iff,
-          hsp.symm, hc]
+          hc]
          simp [hsp, hnpc])
   simp [spec_btype, sp1_branch, Sail.run_readReg_bind_of_isInitialized _ _ hs, hpc_get, hsp.symm,
     hexec]
@@ -175,7 +181,7 @@ namespace SP1Clean.BranchChip
 
 open SP1Clean.BranchSail
 open Sail LeanRV64D LeanRV64D.Functions
-open SP1Clean SP1Clean.Soundness SP1Clean.Soundness.Target SP1Clean.Trace SP1Clean.Advance
+open SP1Clean SP1Clean.Soundness SP1Clean.Semantics SP1Clean.Trace SP1Clean.Advance
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
@@ -183,7 +189,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 cols.next_pc` the **data-dependent** branch target, `rdWrite = 0` and `commit = .noWrite` — branches write
 no register). Standalone (identical to the former inline `kind.view`) so `BranchChip.advance` can be
 supplied *as* `kind.advance`. -/
-def rowView (inp : Inputs (ZMod p)) (cols : BranchChip.Columns (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] def rowView (inp : Inputs (ZMod p)) (cols : BranchChip.Columns (ZMod p)) : Trace.RowView (ZMod p) :=
   ⟨cols.state, #v[cols.next_pc[0], cols.next_pc[1], cols.next_pc[2]],
     cols.adapter.toAdapterView, inp.is_real, #v[0, 0, 0, 0], branchOpcode cols, .noWrite⟩
 
@@ -240,8 +246,8 @@ theorem advance (inp : Inputs (ZMod p)) (cols : BranchChip.Columns (ZMod p)) (da
     have hidxa : (rs1.toNat : ZMod p) = cols.adapter.op_a := hopa.symm
     have hrs1 := hopa_bind rs1 hidxa
     have himm_dec : Word.toBitVec64 cols.adapter.op_c_imm = sign_extend (m := 64) imm := by
-      have h : cols.adapter.op_c_imm = bitVecToWord (imm.signExtend 64) := hopc
-      rw [h]; exact toBitVec64_bitVecToWord _
+      have h : cols.adapter.op_c_imm = Word.ofBitVec64 (imm.signExtend 64) := hopc
+      rw [h]; exact Word.toBitVec64_ofBitVec64 _
     have halign : (Word.toBitVec64 (BranchChip.nextPcWord cols)).toNat % 4 = 0 := by
       rw [Word.toBitVec64_toNat_mod_four]
       simpa only [BranchChip.nextPcWord, Vector.getElem_mk, List.getElem_toArray,
@@ -287,7 +293,7 @@ theorem advance (inp : Inputs (ZMod p)) (cols : BranchChip.Columns (ZMod p)) (da
 /-- BRANCH's `ChipKind` registration. `view := rowView` threads `next_pc = cols.next_pc`, I-type adapter,
 opcode `Σ is_b*·k`; `commit = .noWrite` (no destination write). `advance` is the six-way flag-dispatched
 `try_step` lift over the no-register-write `advance_of_ctrl` core. -/
-def kind : Soundness.ChipKind p where
+@[expose] def kind : Soundness.ChipKind p where
   name := "Branch"
   Inputs := BranchChip.Inputs
   Cols := BranchChip.Columns
@@ -296,6 +302,6 @@ def kind : Soundness.ChipKind p where
   advanceReady := fun _inp cols _ s =>
     ∀ idx : BitVec 5, (idx.toNat : ZMod p) = cols.adapter.op_a →
       s.get_reg? idx = some (Word.toBitVec64 cols.adapter.op_a_memory.prev_value)
-  advance := some (PLift.up advance)
+  advance := advance
 
 end SP1Clean.BranchChip

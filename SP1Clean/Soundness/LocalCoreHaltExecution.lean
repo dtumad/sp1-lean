@@ -1,8 +1,12 @@
-import SP1Clean.Soundness.LocalCoreTransport
+module
+
+public import SP1Clean.Soundness.LocalCoreTransport
 import SP1Clean.Soundness.WalkTimeline
 import SP1Clean.Soundness.CoreExecutionTrajectory
 import SP1Clean.Soundness.CoreInstructionExecution
 import SP1Clean.Soundness.CoreHaltExecution
+import SP1Clean.Soundness.HaltGrounding
+import SP1Clean.Soundness.TypedSelectors
 
 /-! # Stateful HALT grounding for local shards
 
@@ -12,15 +16,16 @@ the HALT step/frame obligation without a boot assumption or a caller-supplied HA
 ROM preservation and active SyscallInstrs effects remain explicit obligations.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.LocalCore
 
 open SP1Clean.Soundness.NativeCore (ExecutionRow haltEventOfRow)
 open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 private theorem halt_member {image : ProgramImage} {source : ExecutionSnapshot}
     {witness : EnsembleWitness (ensemble (p := p) image source)} {row : HaltChip.Inputs (ZMod p)}
@@ -36,7 +41,7 @@ theorem halt_program_committed_of_balance {image : ProgramImage} {source : Execu
     (witness : EnsembleWitness (ensemble (p := p) image source))
     (constraints : witness.Constraints) (balanced : witness.BalancedChannel programChannel.toRaw)
     {row : HaltChip.Inputs (ZMod p)} (member : ExecutionRow.halt row ∈ executionRows witness) :
-    Target.committedInROM (image.toGuestProgram valid) (rowOfMsg (HaltChip.programMessage row)) := by
+    Semantics.committedInROM (image.toGuestProgram valid) (rowOfMsg (HaltChip.programMessage row)) := by
   obtain ⟨physical, physicalMem, rfl, real⟩ := halt_member member
   let row := haltRow witness.data physical
   let message := HaltChip.programMessage row

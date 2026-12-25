@@ -1,4 +1,6 @@
-import SP1Clean.Native.Operations.HintQueueSeal
+module
+
+public import SP1Clean.Native.Operations.HintQueueSeal
 import ToClean.Circuit.SubcircuitProjection
 import ToClean.Air.MessageFilter
 
@@ -7,6 +9,10 @@ import ToClean.Air.MessageFilter
 Every row gets its scheduled word and indices from the fixed prefix. Its surviving cursor,
 node and word interactions retain their original multiplicities, including all padding rows.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.HostHintSnapshot
 open Circuit Air.Flat Semantics HostHintQueue
@@ -40,7 +46,7 @@ theorem ledger (hints : List Bytes) (r : Var Inputs (ZMod p)) (offset : ℕ) :
   simp [main, Operations.interactions, circuit_norm, FormalAssertion.toSubcircuit_interactions]
 
 /-- Both signed cursor occurrences of one physical word row, including inactive padding. -/
-def walkValues (r : Inputs (ZMod p)) : List (Interaction (ZMod p)) :=
+@[expose] def walkValues (r : Inputs (ZMod p)) : List (Interaction (ZMod p)) :=
   [channel.pulledIfValue r.2.2 (r.1.before r.2.1), channel.pushedIfValue r.1.active (r.1.after r.2.1)]
 
 /-- Select and evaluate the two physical walk occurrences at arbitrary row data. -/
@@ -54,7 +60,7 @@ theorem walk_values (hints : List Bytes) (r : Var Inputs (ZMod p)) (env : Enviro
   simp only [List.map_cons, List.map_nil, Channel.eval_pulledIf, Channel.eval_pushedIf, walkValues]
   rcases r with ⟨⟨_, _, _, _, _, _, _, _⟩, ⟨_, _⟩, _⟩
   simp only [Shape.before, Shape.after, circuit_norm]
-  simp only [ProvableType.eval_fields, Vector.map_map, Function.comp_def]
+  simp only [ProvableType.Clean.eval_fields, Vector.map_map, Function.comp_def]
 
 /-- Under the row's actual environment, the two immutable reads have precisely the public
 first-word and active-word multiplicities, including at padded rows. -/
@@ -71,9 +77,9 @@ theorem lookup_occurrences (hints : List Bytes) (env : Environment (ZMod p)) :
   simp only [List.map_cons, List.map_nil, Channel.eval_pulledIf, Channel.eval_pushedIf]
   have cells : eval env x = valueFromOffset Inputs 0 env := eval_varFromOffset_valueFromOffset ..
   rw [← cells]
-  have node : ProvableStruct.eval env (x.1.node x.2.1) = (eval env x).1.node (eval env x).2.1 := by
+  have node : ProvableStruct.Clean.eval env (x.1.node x.2.1) = (eval env x).1.node (eval env x).2.1 := by
     simp [Shape.node, circuit_norm]
-  have word : ProvableStruct.eval env (x.1.word x.2.1) = (eval env x).1.word (eval env x).2.1 := by
+  have word : ProvableStruct.Clean.eval env (x.1.word x.2.1) = (eval env x).1.word (eval env x).2.1 := by
     simp [Shape.word, circuit_norm]
   simp only [node, word, circuit_norm]
 
@@ -121,7 +127,7 @@ theorem physical_height (hints : List Bytes) (t : Table (ZMod p)) (same : t.comp
   exact fixed.1
 
 /-- The private clock, head and allocation frontier read from the one physical seal row. -/
-def physicalState (hints : List Bytes) (t : Table (ZMod p)) (same : t.component = component hints) : State (ZMod p) :=
+@[expose] def physicalState (hints : List Bytes) (t : Table (ZMod p)) (same : t.component = component hints) : State (ZMod p) :=
   let row := t.table[0]'(by rw [physical_height hints t same]; decide)
   (valueFromOffset Inputs 0 (t.environment row)).2.1
 
@@ -143,7 +149,7 @@ theorem walk_ledger (hints : List Bytes) (env : Environment (ZMod p)) :
   have cells : eval env r = valueFromOffset Inputs 0 env := eval_varFromOffset_valueFromOffset ..
   have head := congrArg (fun x : Inputs (ZMod p) => x.2.1.head) cells
   simp only [circuit_norm] at head
-  simp only [List.map_cons, List.map_nil, Channel.eval_pushed, Channel.eval_pulled, ProvableType.eval_const]
+  simp only [List.map_cons, List.map_nil, Channel.eval_pushed, Channel.eval_pulled, ProvableType.Clean.eval_const]
   simp [endpoint, circuit_norm, head, Address.ofNat_zero]
 
 /-- Recover both endpoints of the word walk directly from the complete physical seal table. -/

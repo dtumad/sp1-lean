@@ -13,6 +13,8 @@ from Verified-zkEVM/clean#489 at `97e290d5`. SP1 links rows through its Keccak i
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.Native.Keccak
 
 
@@ -199,7 +201,7 @@ lemma eval_row (row : Var Row (F p)) : eval env row = row.map (Expression.eval e
   simp only [circuit_norm, Row.map]
 
 lemma provableStructEval_row (row : Var Row (F p)) :
-    ProvableStruct.eval env row = row.map (Expression.eval env) := by
+    ProvableStruct.Clean.eval env row = row.map (Expression.eval env) := by
   obtain ⟨⟩ := row
   simp only [circuit_norm, Row.map]
 

@@ -1,10 +1,12 @@
-import SP1Clean.Proofs.Chips.StoreByteChip.Formal
-import SP1Clean.Proofs.Chips.StoreHalfChip.Formal
-import SP1Clean.Proofs.Chips.StoreWordChip.Formal
-import SP1Clean.Proofs.Chips.StoreDoubleChip.Formal
-import SP1Clean.FormalModel.Contracts.WritePermission
-import Clean.Circuit.Loops
-import Clean.Air.FlatComponent
+module
+
+public import SP1Clean.Proofs.Chips.StoreByteChip.Formal
+public import SP1Clean.Proofs.Chips.StoreHalfChip.Formal
+public import SP1Clean.Proofs.Chips.StoreWordChip.Formal
+public import SP1Clean.Proofs.Chips.StoreDoubleChip.Formal
+public import SP1Clean.FormalModel.Contracts.WritePermission
+public import Clean.Circuit.Loops
+public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
 
 /-! # Native store rows with byte-permission requests
@@ -15,13 +17,17 @@ fixed provider and balance. Rust instruction comparisons cover the underlying ch
 permission-provider comparisons test the added native boundary.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.ProtectedStore
 
 open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-def byte : GeneralFormalCircuit (ZMod p) StoreByteChip.Inputs StoreByteChip.Columns where
+@[expose] def byte : GeneralFormalCircuit (ZMod p) StoreByteChip.Inputs StoreByteChip.Columns where
   name := (StoreByteChip.circuit (p := p)).name
   main input := do
     let output ← StoreByteChip.circuit input
@@ -41,7 +47,7 @@ def byte : GeneralFormalCircuit (ZMod p) StoreByteChip.Inputs StoreByteChip.Colu
     circuit_proof_start [WritePermissionProvider.channel, StoreByteChip.circuit]
     exact h_assumptions
 
-def half : GeneralFormalCircuit (ZMod p) StoreHalfChip.Inputs StoreHalfChip.Columns where
+@[expose] def half : GeneralFormalCircuit (ZMod p) StoreHalfChip.Inputs StoreHalfChip.Columns where
   name := (StoreHalfChip.circuit (p := p)).name
   main input := do
     let output ← StoreHalfChip.circuit input
@@ -63,7 +69,7 @@ def half : GeneralFormalCircuit (ZMod p) StoreHalfChip.Inputs StoreHalfChip.Colu
     circuit_proof_start [WritePermissionProvider.channel, StoreHalfChip.circuit]
     exact h_assumptions
 
-def word : GeneralFormalCircuit (ZMod p) StoreWordChip.Inputs StoreWordChip.Columns where
+@[expose] def word : GeneralFormalCircuit (ZMod p) StoreWordChip.Inputs StoreWordChip.Columns where
   name := (StoreWordChip.circuit (p := p)).name
   main input := do
     let output ← StoreWordChip.circuit input
@@ -85,7 +91,7 @@ def word : GeneralFormalCircuit (ZMod p) StoreWordChip.Inputs StoreWordChip.Colu
     circuit_proof_start [WritePermissionProvider.channel, StoreWordChip.circuit]
     exact h_assumptions
 
-def double : GeneralFormalCircuit (ZMod p) StoreDoubleChip.Inputs StoreDoubleChip.Columns where
+@[expose] def double : GeneralFormalCircuit (ZMod p) StoreDoubleChip.Inputs StoreDoubleChip.Columns where
   name := (StoreDoubleChip.circuit (p := p)).name
   main input := do
     let output ← StoreDoubleChip.circuit input
@@ -106,6 +112,30 @@ def double : GeneralFormalCircuit (ZMod p) StoreDoubleChip.Inputs StoreDoubleChi
   completeness := by
     circuit_proof_start [WritePermissionProvider.channel, StoreDoubleChip.circuit]
     exact h_assumptions
+
+/-- Install the protected byte store with the original witness generator. -/
+@[expose] def byteComponent : Air.Flat.Component (ZMod p) where
+  circuit := byte
+  Assumptions := byte.Assumptions
+  generation := StoreByteChip.generation
+
+/-- Install the protected half store with the original witness generator. -/
+@[expose] def halfComponent : Air.Flat.Component (ZMod p) where
+  circuit := half
+  Assumptions := half.Assumptions
+  generation := StoreHalfChip.generation
+
+/-- Install the protected word store with the original witness generator. -/
+@[expose] def wordComponent : Air.Flat.Component (ZMod p) where
+  circuit := word
+  Assumptions := word.Assumptions
+  generation := StoreWordChip.generation
+
+/-- Install the protected double store with the original witness generator. -/
+@[expose] def doubleComponent : Air.Flat.Component (ZMod p) where
+  circuit := double
+  Assumptions := double.Assumptions
+  generation := StoreDoubleChip.generation
 
 /-- The permission requests preserve the original physical row width. -/
 theorem byte_width

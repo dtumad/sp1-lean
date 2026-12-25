@@ -1,10 +1,18 @@
-import SP1CleanTest.Core.HintSourceExport
-import Clean.Circuit.WitnessExport
-import SP1CleanTest.Core.HintReadFixtures
-import SP1Clean.Proofs.Chips.HostHintReadChip.Populate
-import SP1Clean.Proofs.Chips.HostHintReadChip.Bridge
+module
+
+meta import Clean.Circuit.WitnessExport
+meta import SP1Clean.Proofs.Chips.HostHintReadChip.Bridge
+meta import SP1Clean.Proofs.Chips.HostHintReadChip.Ledger
+meta import SP1Clean.Proofs.Chips.HostHintReadChip.Populate
+meta import SP1CleanTest.Core.HintReadFixtures
+public import SP1CleanTest.Core.HintSourceExport
+public import Clean.Circuit.WitnessExport
+public import SP1CleanTest.Core.HintReadFixtures
+public import SP1Clean.Proofs.Chips.HostHintReadChip.Populate
+public import SP1Clean.Proofs.Chips.HostHintReadChip.Bridge
 import SP1Clean.Proofs.Chips.HostHintReadChip.Ledger
 import SP1Clean.Native.Operations.HintQueueSource
+import SP1Clean.Native.Chips.HostCallChip.Defs
 
 /-! # Executed HINT_READ handler and complete word transfers
 
@@ -14,39 +22,41 @@ and RAM boundaries; Byte guarantees are checked directly. The instruction's othe
 remain external. These tests do not assert installation in the mixed shard ensemble.
 -/
 
+public section
+
+open Clean
+
 namespace SP1CleanTest.Core.HostHintRead
 
 open Circuit Air.Flat SP1Clean Semantics HintQueue HostChecks
 
-private abbrev Fp := ZMod SP1Prime
-
-private def host (hints : List Bytes) : HostState :=
+def host (hints : List Bytes) : HostState :=
   { io := ⟨hints, [4, 5]⟩, committed := Vector.replicate 8 17, deferred := Vector.replicate 8 19,
     stdout := [6], stderr := [7], requests := [⟨15, [8, 9]⟩] }
 
-private def policy : HostPolicy := ⟨{ readOnly := fun _ => false }, SP1Prime⟩
+def policy : HostPolicy := ⟨{ readOnly := fun _ => false }, SP1Prime⟩
 
-private def context (address length : ℕ) : HostReadContext where
+def context (address length : ℕ) : HostReadContext where
   register index := if index == 5 then some 241 else if index == 10 then some (BitVec.ofNat 64 address)
     else if index == 11 then some (BitVec.ofNat 64 length) else none
   byte _ := none
 
-private def input (actual : Bytes) (address : ℕ) (previousClock : ℕ := 0) (clock : ℕ := 1) :
-    HostHintReadChip.Inputs Fp :=
+def input (actual : Bytes) (address : ℕ) (previousClock : ℕ := 0) (clock : ℕ := 1) :
+    HostHintReadChip.Inputs SP1Field :=
   let (store, head) := ofList [actual]
   let executed := ((host [actual]).run policy (context address actual.length)).getD
     ⟨.hintRead, 0, 0, 0, ⟨host [actual], none⟩⟩
   HostHintReadChip.populate store head previousClock clock executed
 
-private def evaluate (row : HostHintReadChip.Inputs Fp) (corrupt : Option ℕ := none) : Bool × Ledger :=
+def evaluate (row : HostHintReadChip.Inputs SP1Field) (corrupt : Option ℕ := none) : Bool × Ledger :=
   evaluateProgram (HostHintReadChip.main (varFromOffset HostHintReadChip.Inputs 0))
     (toElements row).toList corrupt
 
-private def source (actual : Bytes) (row : NodeRecord Fp) : Bool × Ledger :=
+private def source (actual : Bytes) (row : NodeRecord SP1Field) : Bool × Ledger :=
   HintSourceExport.observe (HintSourceExport.nodes [actual]) row
 
-private def instruction (call : HostCallChip.Message Fp) : Bool × Ledger :=
-  let row : SyscallInstrsChip.Inputs Fp :=
+private def instruction (call : HostCallChip.Message SP1Field) : Bool × Ledger :=
+  let row : SyscallInstrsChip.Inputs SP1Field :=
     { state := ⟨0, 0, 1, #v[0, 2, 0]⟩
       op_a := 5, op_a_memory := ⟨call.code, ⟨0, 4⟩⟩, op_a_0 := 0
       op_b := 10, op_b_memory := ⟨call.arg1, ⟨0, 3⟩⟩
@@ -61,12 +71,12 @@ private def instruction (call : HostCallChip.Message Fp) : Bool × Ledger :=
   evaluateProgram (HostCallChip.main (varFromOffset SyscallInstrsChip.Inputs 0))
     (toElements row).toList (programAddress := 131072)
 
-private def boundaries (honest : HostHintReadChip.Inputs Fp) : Ledger :=
+private def boundaries (honest : HostHintReadChip.Inputs SP1Field) : Ledger :=
   (evaluateProgram (do
     HostHintQueue.stateChannel.push (const honest.previous)
     HostHintQueue.stateChannel.pull (const honest.next)) []).2
 
-private def joint (actual : Bytes) (address : ℕ) (row : HostHintReadChip.Inputs Fp)
+def joint (actual : Bytes) (address : ℕ) (row : HostHintReadChip.Inputs SP1Field)
     (words : List HintReadFixtures.Row) : Bool :=
   let handler := evaluate row
   let node := source actual row.node

@@ -1,4 +1,7 @@
-import SP1Clean.Export.SpatialReadProjection
+module
+
+public import SP1Clean.Export.SpatialReadProjection
+import ToClean.Air.TableEvaluation
 
 /-! # Authenticating the fixed source of arbitrary quiet-opening rows
 
@@ -7,17 +10,20 @@ on the original 120-table projection supplies the interval used by every active 
 at slot 118 of the accepted 123-table witness.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness TraceGen WriteProbe
-private abbrev F := ZMod SP1Prime
 private abbrev words (ctx : InstalledAssembly.Context) := QuietOpening.source (p := SP1Prime) ctx.source.sail.memory
 variable {ctx : InstalledAssembly.Context}
 
 /-- Decode the two opening inputs and activity bit from an arbitrary physical row. -/
-def openingInput (row : Array F) : QuietOpening.RowInput F :=
-  valueFromOffset QuietOpening.RowInput 0 (Environment.fromArray row (.empty F))
+@[expose] def openingInput (row : Array SP1Field) : QuietOpening.RowInput SP1Field :=
+  valueFromOffset QuietOpening.RowInput 0 (Environment.fromArray row (.empty SP1Field))
 
-private theorem fixed_sources (ctx : InstalledAssembly.Context) (c : Component F) (listed : c ∈ (assembly ctx).tables) :
+private theorem fixed_sources (ctx : InstalledAssembly.Context) (c : Component SP1Field) (listed : c ∈ (assembly ctx).tables) :
     c = (words ctx).component (WordIntervalReads.index_bound ctx.source.sail.memory _) ∨
       (words ctx).channel.toRaw ∉ c.circuit.channelsWithRequirements := by
   rw [(appended ctx).tables] at listed
@@ -54,10 +60,10 @@ attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialR
 /-- An active row in the physical opening table satisfies the clipping circuit, and the
 original fixed word table contains its exact encoded source. No row-generation hypothesis is needed. -/
 theorem opening_source_spec (w : EnsembleWitness (withCumulativeResources ctx)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (balance : w.Balanced .logUp) (row : Array F)
+    (fit : w.InteractionsFit .logUp) (balance : w.Balanced .logUp) (row : Array SP1Field)
     (found : row ∈ ((openingSlot ctx).table w).table) (active : (openingInput row).2 = 1) :
     let r := (openingInput row).1.1
-    (words ctx).Spec r.source ∧ QuietRange.Spec r := by
+    (QuietOpening.source (p := SP1Prime) ctx.source.sail.memory).Spec r.source ∧ QuietRange.Spec r := by
   let projected := projectSpatial ctx w
   let t := (spatialOpening ctx).table projected
   let c := QuietOpening.component (p := SP1Prime) ctx.source.sail.memory
@@ -83,7 +89,7 @@ theorem opening_source_spec (w : EnsembleWitness (withCumulativeResources ctx)) 
   exact facts.2 (decode ▸ active) |> fun valid => decode ▸ valid
 
 open scoped Classical in
-private theorem guarded_values (memory : ByteMemory) (env : Environment F) (ch : RawChannel F) :
+private theorem guarded_values (memory : ByteMemory) (env : Environment SP1Field) (ch : RawChannel SP1Field) :
     let r := valueFromOffset QuietOpening.RowInput 0 env
     (QuietOpening.component memory).operations.interactionValuesWith ch env =
       ((QuietOpening.rowLedger memory r.1).filter (fun i => decide (i.channel = ch))).map
@@ -95,10 +101,10 @@ private theorem guarded_values (memory : ByteMemory) (env : Environment F) (ch :
   rw [Guarded.main_interactionValuesWith]
   change (((QuietOpening.main memory _).operations _).interactionValuesWith ch env).map _ = _
   rw [QuietOpening.row_values]
-  have left (vars : Var QuietOpening.RowInput F) : eval env vars.1 = (eval env vars).1 := by simp only [circuit_norm]
+  have left (vars : Var QuietOpening.RowInput SP1Field) : eval env vars.1 = (eval env vars).1 := by simp only [circuit_norm]
   simp only [r,left,Guarded.eval_activity,eval_varFromOffset_valueFromOffset]
 
-private theorem gap_values (memory : ByteMemory) (env : Environment F) :
+private theorem gap_values (memory : ByteMemory) (env : Environment SP1Field) :
     let r := valueFromOffset QuietOpening.RowInput 0 env
     (QuietOpening.component memory).operations.interactionValuesWith OrderedMemoryGap.channel.toRaw env =
       [OrderedMemoryGap.channel.pulledIfValue r.2 (r.1.1.previous,r.1.1.current)] := by
@@ -111,7 +117,7 @@ private theorem gap_values (memory : ByteMemory) (env : Environment F) :
     show OrderedMemoryGap.channel.toRaw = gap.toRaw from rfl,decide_false,decide_true,Bool.false_eq_true,↓reduceIte,
     List.filter_nil,List.map_cons,List.map_nil,Channel.pulledIfValue,mul_one]
 
-private theorem version_values (memory : ByteMemory) (env : Environment F) :
+private theorem version_values (memory : ByteMemory) (env : Environment SP1Field) :
     let r := valueFromOffset QuietOpening.RowInput 0 env
     (QuietOpening.component memory).operations.interactionValuesWith versionChannel.toRaw env =
       [versionChannel.emittedValue (r.2 * r.1.2) r.1.1.version] := by
@@ -125,24 +131,24 @@ private theorem version_values (memory : ByteMemory) (env : Environment F) :
     List.filter_nil,List.map_cons,List.map_nil]
   rfl
 
-private theorem activity (memory : ByteMemory) (env : Environment F)
+private theorem activity (memory : ByteMemory) (env : Environment SP1Field)
     (checked : (QuietOpening.component memory).operations.ConstraintsHold env) :
     IsBool (valueFromOffset QuietOpening.RowInput 0 env).2 := by
-  let vars := varFromOffset QuietOpening.RowInput 0 (F := F)
+  let vars := varFromOffset QuietOpening.RowInput 0 (F := SP1Field)
   have bit := Guarded.activity_of_constraints (QuietOpening.circuit memory) (QuietOpening.guardSupported memory)
     vars (size QuietOpening.RowInput) env ((Component.constraintsHold_iff _).mp checked)
   simpa only [vars,Guarded.eval_activity,eval_varFromOffset_valueFromOffset] using bit
 
 /-- A real physical opening issues a unit pull of exactly its two full-width ranks on
 the whole 123-table gap ledger. This fact uses only the row's presence and activity. -/
-theorem opening_gap_pull (w : EnsembleWitness (withCumulativeResources ctx)) (row : Array F)
+theorem opening_gap_pull (w : EnsembleWitness (withCumulativeResources ctx)) (row : Array SP1Field)
     (found : row ∈ ((openingSlot ctx).table w).table) (active : (openingInput row).2 = 1) :
     let r := (openingInput row).1.1
     OrderedMemoryGap.channel.pulledValue (r.previous,r.current) ∈ w.interactionsWith OrderedMemoryGap.channel.toRaw := by
   intro r
   let t := (openingSlot ctx).table w
   apply (openingSlot ctx).table_interactions_subset w
-  rw [Table.interactionsWith_at t (.empty F)]
+  rw [Table.interactionsWith_at t (.empty SP1Field)]
   apply List.mem_flatMap.mpr
   refine ⟨row,found,?_⟩
   rw [(openingSlot ctx).table_component w,gap_values]
@@ -150,14 +156,14 @@ theorem opening_gap_pull (w : EnsembleWitness (withCumulativeResources ctx)) (ro
   rw [active]
   exact List.mem_singleton_self _
 
-private theorem gap_pull_not_push (pair : Word F × Word F) (gate : F) (boolean : IsBool gate) :
+private theorem gap_pull_not_push (pair : Word SP1Field × Word SP1Field) (gate : SP1Field) (boolean : IsBool gate) :
     ¬(OrderedMemoryGap.channel.pulledIfValue gate pair).Push := by
   apply Interaction.not_push_iff.mpr
   exact boolean.elim (fun zero => Or.inl zero) (fun one => Or.inr ⟨rfl,one⟩)
 
-private theorem gap_value_not_push (memory : ByteMemory) (env : Environment F)
+private theorem gap_value_not_push (memory : ByteMemory) (env : Environment SP1Field)
     (checked : (QuietOpening.component memory).operations.ConstraintsHold env)
-    (i : Interaction F) (member : i ∈ (QuietOpening.component memory).operations.interactionValuesWith OrderedMemoryGap.channel.toRaw env) : ¬i.Push := by
+    (i : Interaction SP1Field) (member : i ∈ (QuietOpening.component memory).operations.interactionValuesWith OrderedMemoryGap.channel.toRaw env) : ¬i.Push := by
   have gate := activity memory env checked
   rw [gap_values] at member
   exact (List.mem_singleton.mp member) ▸ gap_pull_not_push _ _ gate
@@ -165,13 +171,13 @@ private theorem gap_value_not_push (memory : ByteMemory) (env : Environment F)
 /-- A checked quiet-opening row can only issue a unit gap pull or an inactive occurrence.
 In particular its configurable version multiplicity cannot create a gap publisher. -/
 theorem opening_no_gap_push (w : EnsembleWitness (withCumulativeResources ctx)) (checked : w.Constraints)
-    (i : Interaction F) (member : i ∈ ((openingSlot ctx).table w).interactionsWith OrderedMemoryGap.channel.toRaw) : ¬i.Push := by
+    (i : Interaction SP1Field) (member : i ∈ ((openingSlot ctx).table w).interactionsWith OrderedMemoryGap.channel.toRaw) : ¬i.Push := by
   obtain ⟨row,found,emitted⟩ := List.mem_flatMap.mp member
   have valid := (openingSlot ctx).table_constraints w checked row found
   rw [(openingSlot ctx).table_component w] at valid emitted
   exact gap_value_not_push ctx.source.sail.memory _ valid i emitted
 
-private theorem live_version (r : QuietOpening.RowInput F) (i : Interaction F) (binary : IsBool r.2)
+private theorem live_version (r : QuietOpening.RowInput SP1Field) (i : Interaction SP1Field) (binary : IsBool r.2)
     (emitted : i = versionChannel.emittedValue (r.2 * r.1.2) r.1.1.version) (live : i.mult ≠ 0) :
     r.2 = 1 ∧ i = versionChannel.emittedValue r.1.2 r.1.1.version := by
   rcases binary with off | on
@@ -180,7 +186,7 @@ private theorem live_version (r : QuietOpening.RowInput F) (i : Interaction F) (
   · refine ⟨on,?_⟩
     rwa [on,one_mul] at emitted
 
-private theorem live_row_version (memory : ByteMemory) (row : Array F) (data : ProverData F) (i : Interaction F)
+private theorem live_row_version (memory : ByteMemory) (row : Array SP1Field) (data : ProverData SP1Field) (i : Interaction SP1Field)
     (checked : (QuietOpening.component memory).operations.ConstraintsHold (Environment.fromArray row data))
     (member : i ∈ (QuietOpening.component memory).operations.interactionValuesWith versionChannel.toRaw (Environment.fromArray row data))
     (live : i.mult ≠ 0) :
@@ -190,14 +196,14 @@ private theorem live_row_version (memory : ByteMemory) (row : Array F) (data : P
   have source : r = openingInput row := ProvableType.valueFromOffset_congr _ _ (fun _ _ => rfl)
   have emitted : i = versionChannel.emittedValue (r.2 * r.1.2) r.1.1.version :=
     List.mem_singleton.mp ((version_values memory env) ▸ member)
-  exact Eq.mp (congrArg (fun input : QuietOpening.RowInput F =>
+  exact Eq.mp (congrArg (fun input : QuietOpening.RowInput SP1Field =>
     input.2 = 1 ∧ i = versionChannel.emittedValue input.1.2 input.1.1.version) source)
     (live_version r i (activity memory env checked) emitted live)
 
 /-- Every live version publication on slot 118 identifies an active physical opening.
 Its exact payload and count are the unscaled version and count decoded from that row. -/
 theorem opening_version_origin (w : EnsembleWitness (withCumulativeResources ctx)) (checked : w.Constraints)
-    (i : Interaction F) (member : i ∈ ((openingSlot ctx).table w).interactionsWith versionChannel.toRaw)
+    (i : Interaction SP1Field) (member : i ∈ ((openingSlot ctx).table w).interactionsWith versionChannel.toRaw)
     (live : i.mult ≠ 0) :
     ∃ row ∈ ((openingSlot ctx).table w).table, (openingInput row).2 = 1 ∧
       i = versionChannel.emittedValue (openingInput row).1.2 (openingInput row).1.1.version := by
@@ -209,7 +215,7 @@ theorem opening_version_origin (w : EnsembleWitness (withCumulativeResources ctx
 /-- Every aligned word covered by any active physical opening equals the original
 verifier-fixed memory word and lies strictly inside the opening's advertised rank pair. -/
 theorem opening_word_read (w : EnsembleWitness (withCumulativeResources ctx)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (balance : w.Balanced .logUp) (row : Array F)
+    (fit : w.InteractionsFit .logUp) (balance : w.Balanced .logUp) (row : Array SP1Field)
     (found : row ∈ ((openingSlot ctx).table w).table) (active : (openingInput row).2 = 1)
     (key : ℕ) (aligned : key % 8 = 0) (before : Address.toNat (openingInput row).1.1.firstKey ≤ key)
     (after : key ≤ Address.toNat (openingInput row).1.1.lastKey) :

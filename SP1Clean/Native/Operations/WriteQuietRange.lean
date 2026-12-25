@@ -1,8 +1,10 @@
-import SP1Clean.FormalModel.Contracts.WriteQuietRange
-import SP1Clean.Native.Operations.AddressOrder
-import SP1Clean.Native.Operations.MemoryRank
-import SP1Clean.Native.Operations.WordOrder
-import SP1Clean.Native.Operations.WordRangeCheck
+module
+
+public import SP1Clean.FormalModel.Contracts.WriteQuietRange
+public import SP1Clean.Native.Operations.AddressOrder
+public import SP1Clean.Native.Operations.MemoryRank
+public import SP1Clean.Native.Operations.WordOrder
+public import SP1Clean.Native.Operations.WordRangeCheck
 
 /-! # Checking the endpoints of an untouched WRITE range
 
@@ -11,6 +13,10 @@ the exclusive endpoint beyond the last physical address. Only the requested byte
 use the three-limb address layout.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.WriteProbe.QuietRange
 
 open Circuit
@@ -18,7 +24,7 @@ open Circuit
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)]
 
 /-- Check both ends against the source row and the open interval of original ranks. -/
-def main (r : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (r : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let first := Address.asWord r.firstKey
   let last := Address.asWord r.lastKey
   assertion WordRangeCheck.circuit first
@@ -42,7 +48,7 @@ private theorem eval_word (env : Environment (ZMod p)) (key : Var (fields 3) (ZM
 
 /-- The fixed membership supplies canonical source endpoints. Both original ranks are
 range-checked by this circuit, alongside the two bounds advertised to probes. -/
-def circuit : FormalAssertion (ZMod p) Inputs where
+@[expose] def circuit : FormalAssertion (ZMod p) Inputs where
   main
   elaborated
   Assumptions r := Word.isU64 r.source.lower ∧ Word.isU64 r.source.upper

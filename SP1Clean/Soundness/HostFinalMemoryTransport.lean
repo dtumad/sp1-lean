@@ -1,4 +1,8 @@
-import SP1Clean.Soundness.HostFinalMemoryLedger
+module
+
+public import SP1Clean.Soundness.HostFinalMemoryLedger
+import Mathlib.Tactic.IntervalCases
+import SP1Clean.Soundness.FinalMemoryCheckLedger
 
 /-! # Exact channel transport to the installed target Memory checks
 
@@ -7,14 +11,16 @@ protocols. The projection retains every occurrence, including disabled selection
 so it transports both integer balance and the original count bounds.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.HostFinalMemory
 
 open Circuit Air.Flat Channels Semantics
 open scoped Classical
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-local instance finalTransportLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance finalTransportClockBound : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 variable {image : ProgramImage} {source : ExecutionSnapshot} {target : MemorySnapshot}
   {final : HostHintQueue.State (ZMod p)} {bankFinal : HostState}

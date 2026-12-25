@@ -1,5 +1,8 @@
-import SP1Clean.Soundness.HostFinalMemoryTransport
+module
+
+public import SP1Clean.Soundness.HostFinalMemoryTransport
 import SP1Clean.Soundness.HostFinalMemoryInventory
+import SP1Clean.Soundness.FinalMemoryCheckSoundness
 
 /-! # Complete target Memory comparison from raw host acceptance
 
@@ -9,13 +12,15 @@ outside the physical final inventory. No endpoint certificate or witness-selecte
 inventory is a premise. Full mixed Sail/host endpoint reconstruction remains a later consumer.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.HostFinalMemory
 
 open Circuit Air.Flat Channels Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-local instance finalSoundnessLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance finalSoundnessClockBound : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 variable {image : ProgramImage} {source : ExecutionSnapshot} {target : MemorySnapshot}
   {final : HostHintQueue.State (ZMod p)} {bankFinal : HostState}

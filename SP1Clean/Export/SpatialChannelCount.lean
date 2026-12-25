@@ -1,10 +1,16 @@
-import SP1Clean.Export.SpatialReadCompleteness
+module
+
+public import SP1Clean.Export.SpatialReadCompleteness
 
 /-! # Channel registrations of the cumulative spatial shard
 
 The count includes the verifier's registered channels as well as the channels shared
 by physical tables. It measures the length of the installed raw-channel list.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 
@@ -37,7 +43,10 @@ private theorem channelAt_of_registry (ctx : InstalledAssembly.Context) {i : Fin
 private theorem funded_eq_slots (ctx : InstalledAssembly.Context) :
     fundedChannels ctx = fundedSlots.map (channelAt ctx) := by
   simp only [fundedChannels,fundedSlots,List.cons_append,List.map_cons]
-  rw [channelAt_of_registry ctx (ExecutionBoundaryCheck.registry ctx .source),
+  rw [channelAt_of_registry ctx (i := 59) (streamCheck_registered ctx),
+    channelAt_of_registry ctx (i := 60) (StatementCheck.registry ctx .commitment),
+    channelAt_of_registry ctx (i := 61) (StatementCheck.registry ctx .resources),
+    channelAt_of_registry ctx (ExecutionBoundaryCheck.registry ctx .source),
     channelAt_of_registry ctx (ExecutionBoundaryCheck.registry ctx .sail),
     channelAt_of_registry ctx (ClosedBoundaryCheck.registry ctx .host),
     channelAt_of_registry ctx (ClosedBoundaryCheck.registry ctx .memory)]

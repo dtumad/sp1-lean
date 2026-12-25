@@ -1,8 +1,12 @@
-import SP1Clean.Math.Address
-import SP1Clean.Semantics.Transition.MicroTime
+module
+
+public import SP1Clean.Math.Address
+public import SP1Clean.Semantics.Transition.MicroTime
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # Canonical 48-bit clocks shared by State, Memory and native read-only observations -/
+
+public section
 
 namespace SP1Clean
 
@@ -22,19 +26,19 @@ deriving ProvableStruct
 provable_struct_eval_lemmas ClockParts
 
 /-- Upper Memory bus timestamp limb. -/
-def ClockParts.high24 {F} [Add F] [Mul F] [OfNat F 256] (parts : ClockParts F) : F :=
+@[expose] def ClockParts.high24 {F} [Add F] [Mul F] [OfNat F 256] (parts : ClockParts F) : F :=
   parts.midHigh + parts.high * 256
 
 /-- Lower Memory bus timestamp limb. -/
-def ClockParts.low24 {F} [Add F] [Mul F] [OfNat F 65536] (parts : ClockParts F) : F :=
+@[expose] def ClockParts.low24 {F} [Add F] [Mul F] [OfNat F 65536] (parts : ClockParts F) : F :=
   parts.low + parts.midLow * 65536
 
 /-- Version bus timestamp in its three 16-bit limbs. -/
-def ClockParts.address {F} [Add F] [Mul F] [OfNat F 256] (parts : ClockParts F) : fields 3 F :=
+@[expose] def ClockParts.address {F} [Add F] [Mul F] [OfNat F 256] (parts : ClockParts F) : fields 3 F :=
   #v[parts.low, parts.midLow + parts.midHigh * 256, parts.high]
 
 /-- Each of the four chunks fits its place in both timestamp encodings. -/
-def ClockParts.Bounded {p} (parts : ClockParts (ZMod p)) :=
+@[expose] def ClockParts.Bounded {p} (parts : ClockParts (ZMod p)) :=
   parts.low.val < 2 ^ 16 ∧ parts.midLow.val < 2 ^ 8 ∧
     parts.midHigh.val < 2 ^ 8 ∧ parts.high.val < 2 ^ 16
 
@@ -74,7 +78,7 @@ theorem ClockParts.time (parts : ClockParts (ZMod p)) (bound : parts.Bounded) :
   omega
 
 /-- Construct the four pieces from the two bounded Memory limbs. -/
-def ClockParts.split (hi lo : ZMod p) : ClockParts (ZMod p) :=
+@[expose] def ClockParts.split (hi lo : ZMod p) : ClockParts (ZMod p) :=
   ⟨(lo.val % 65536 : ℕ), (lo.val / 65536 : ℕ), (hi.val % 256 : ℕ), (hi.val / 256 : ℕ)⟩
 
 theorem ClockParts.split_spec (hi lo : ZMod p) (hiBound : hi.val < 2 ^ 24) (loBound : lo.val < 2 ^ 24) :

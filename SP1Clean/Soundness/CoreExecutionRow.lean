@@ -1,6 +1,10 @@
-import SP1Clean.Soundness.SystemMemoryRows
-import SP1Clean.Soundness.SystemStateRows
-import SP1Clean.Soundness.StateChronology
+module
+
+public import SP1Clean.Soundness.SystemMemoryRows
+public import SP1Clean.Soundness.StateChronology
+public import SP1Clean.Soundness.SyscallGrounding
+import SP1Clean.Soundness.TypedSelectors
+import ToClean.Air.TableBuild
 
 /-! # Shared execution-row semantics for native core assemblies
 
@@ -10,14 +14,16 @@ system-row progress lemmas. Ledger projections and ordering reuse this same carr
 local assemblies. Host effect correctness is a separate obligation.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.NativeCore
 
 open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics
 open TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
-
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
 
 /-- All real instruction events, including the legacy terminal row and inline syscalls. -/
 inductive ExecutionRow (p : ℕ) [Fact p.Prime] [Fact (2 ^ 24 < p)] where
@@ -27,7 +33,7 @@ inductive ExecutionRow (p : ℕ) [Fact p.Prime] [Fact (2 ^ 24 < p)] where
 
 /-- One row's semantic carrier. Subsequent alignment chooses read currency points; refresh
 elimination may replace prior records by equal-value earlier records. -/
-noncomputable def ExecutionRow.facts (data : ProverData (ZMod p)) : ExecutionRow p → RowFacts p
+@[expose] noncomputable def ExecutionRow.facts (data : ProverData (ZMod p)) : ExecutionRow p → RowFacts p
   | .instruction row => row.ordinaryRowFacts data
   | .halt row => haltRowFacts row
   | .syscall row => syscallRowFacts row
@@ -48,7 +54,7 @@ theorem ExecutionRow.facts_setData (row : ExecutionRow p) (data data' : ProverDa
   | halt _ | syscall _ => rfl
 
 /-- The complete State edge, before canonical re-limbing. -/
-noncomputable def ExecutionRow.edge (data : ProverData (ZMod p)) :
+@[expose] noncomputable def ExecutionRow.edge (data : ProverData (ZMod p)) :
     ExecutionRow p → StateMsg (ZMod p) × StateMsg (ZMod p)
   | .instruction row => decodedStateEdge data row
   | .halt row => (HaltChip.statePulledMessage row, HaltChip.statePushedMessage row)
@@ -59,12 +65,12 @@ theorem ExecutionRow.edge_eq_facts (data : ProverData (ZMod p)) (row : Execution
   cases row <;> rfl
 
 /-- The constrained event widths, in SP1 bus ticks. -/
-def ExecutionRow.duration : ExecutionRow p → ℕ
+@[expose] def ExecutionRow.duration : ExecutionRow p → ℕ
   | .instruction _ => 8
   | .halt _ | .syscall _ => 264
 
 /-- The State edge after canonical re-limbing. -/
-noncomputable def ExecutionRow.canonEdge (data : ProverData (ZMod p)) (row : ExecutionRow p) :=
+@[expose] noncomputable def ExecutionRow.canonEdge (data : ProverData (ZMod p)) (row : ExecutionRow p) :=
   (canonState (row.edge data).1, canonState (row.edge data).2)
 
 /-- A decoded physical row fixes its State edge independently of the prover-data view. -/
@@ -91,7 +97,7 @@ theorem activeSystemRows_member {α : Type} (table : Table (ZMod p))
 
 omit [Fact (2 ^ 25 < p)] in
 theorem syscall_halt_binary (table : Table (ZMod p)) (data : ProverData (ZMod p))
-    (component : table.component = { circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation }) (constraints : table.Constraints)
+    (component : table.component = SyscallInstrsChip.component) (constraints : table.Constraints)
     {physical : Array (ZMod p)} (member : physical ∈ table.table) :
     (syscallInstrsRow data physical).is_halt = 0 ∨ (syscallInstrsRow data physical).is_halt = 1 := by
   have checked := constraints physical member

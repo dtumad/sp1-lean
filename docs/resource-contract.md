@@ -1,95 +1,93 @@
 # Native resource contract
 
-The concrete native facade uses data-only numeric limits. A limit is an explicit policy choice;
-it is not evidence that the existing AIR enforces it or that every bounded execution compiles.
-The capstone needs both directions against the same domain. Current implementation and PR status
-belong to fork campaigns [#12](https://github.com/dtumad/sp1-lean/issues/12) and
-[#16](https://github.com/dtumad/sp1-lean/issues/16).
+A shard has two kinds of cost. A run spends ticks, moves bytes and changes the amount of
+live data. A witness occupies rows and emits a finite list of interactions on each channel.
+The [semantic predicate](../SP1Clean/FormalModel/Shard.lean) measures the first.
+The [physical inventory](../ToClean/Air/Footprint.lean) measures the second.
+
+## What the final assembly proves
+
+Use the results in `SP1Clean.Export.NativeShard.SpatialReads.Payload` for the complete
+native shard, including WRITE and the other seven host calls. An installation fixes the
+image, complete source and target snapshots, immutable commitment declarations and limits.
+
+| Question | Result |
+|---|---|
+| What does raw Clean acceptance imply? | [`soundness`](../SP1Clean/Export/BoundaryPayloadSoundness.lean) recovers the canonical header and a tape satisfying `ReleaseStatementExecution` for the supplied limits. It applies at arbitrary accepted heights. |
+| Can we build an accepted witness for that particular tape? | [`complete`](../SP1Clean/Export/BoundaryPayloadCompleteness.lean) constructs it when the limits are componentwise at most `fixedProviderPreset`. It proves that `compileBoundary?` returns the witness and that the checker accepts those events. |
+| Is a specific header and tape accepted? | [`exact_execution`](../SP1Clean/Export/NativeShardRealization.lean) gives the equivalence under the same preset hypothesis. The release predicate also checks the [link encoding and commitment matches](../SP1Clean/FormalModel/ShardRelease.lean). |
+| What changes at the public ELF boundary? | [`elf_executes_iff`](../backends/arklib/BootTables.lean) uses `releaseLayout` and preserves the particular private hint suffix. The installed relation checks the boot data and endpoint inside the assignment. See the [proof map](machine-tables.md). |
+
+The [native limits](../SP1Clean/Semantics/Resources/ResourceLimits.lean) allow $2^{24}$ elapsed
+ticks, $2^{21}$ events and $p-1$ units for each other field. The
+[fixed provider preset](../SP1Clean/Export/InstalledFixedPreset.lean) tightens two ceilings at
+the KoalaBear prime. It permits at most $2^{29}+124$ boundary bytes and $2^{24}$ cumulative
+host write bytes. The alternating-memory example below shows why the broader native profile
+alone cannot suffice for the fixed providers.
 
 ## Ranges and representation
 
-`AddressRange` owns lower/upper bounds, and `MemorySpan` owns requested byte intervals and their
-eight-byte-cell cover. Byte membership is half-open. Span containment checks the full natural
-sum before narrowing; an empty span may start at the upper endpoint, matching existing host
-reads. It may not start below the lower bound or beyond the upper bound.
+`AddressRange` contains half-open bounds. `MemorySpan` checks the natural sum before
+narrowing to the encoded width and determines the eight-byte cells touched by a request.
+An empty request may start at the upper endpoint. Every start must lie between the bounds.
 
-`NativeLayout.guestMemory = [2^16, 2^48)` is the SP1 PMA/guest-access instance.
-`NativeLayout.sailMemory = [0, 2^48)` is the byte-key domain represented by a complete Sail
-snapshot. These are distinct: an inaccessible byte can still be present in the memory map.
-`HostMemoryPolicy.range` consumes the shared range; its `lower`/`upper` names are compatibility
-projections, not additional stored bounds. Program-image checks use the same guest instance.
-Other range values are meaningful for the generic arithmetic/host interface, not a claim that
-arbitrary layouts have been proved against the fixed generated Sail model or SP1 chips.
+The guest accesses `[2^16, 2^48)`. The complete Sail snapshot can also contain bytes below
+the guest range, in `[0, 2^16)`. Both ranges come from `NativeLayout`. The broader Sail
+semantics permits misaligned accesses. The native encoding requires width alignment for
+ordinary loads and stores, including loads to x0.
 
-The clock encoding has two 24-bit limbs. Every active native CPU row also has phase one modulo
-eight: the shared `Native/Readers/CPUState.lean` circuit constrains `(clk_0_16 - 1) / 8` by a
-13-bit range lookup. Ordinary instruction and host rows both use it. `TimeExtraction.cpuState_clock_phase`
-derives the phase from that actual specification. Source validity and the broader Sail/host
-execution relation do not imply it. The native profile therefore requires the phase explicitly;
-empty/stopped identities do not. The generic scheduler needs only room for its four local offsets,
-and its window lemmas retain phase-one compatibility wrappers. Sail permits misaligned
-ordinary data accesses. The specific alignment imposed by native chip encodings is a separate
-representability condition, not a Sail fault assumption.
+The clock has two 24-bit limbs. Each active CPU source has phase one modulo eight.
+The [CPU reader](../SP1Clean/Native/Readers/CPUState.lean) enforces this with a 13-bit
+lookup on `(clk_0_16 - 1) / 8`. The phase leaves room for all four local clock offsets.
+The native profile records it explicitly because Sail retirement alone does not imply it.
+An empty identity, including an already stopped identity, keeps its clock. The final PC
+and clock must fit their encodings even when there is no next fetch.
+[Encoding proof](../SP1Clean/Soundness/HostFinalMemoryEncoding.lean)
 
 ## Quantities and proof ownership
 
-All `ResourceLimits` fields are inclusive ceilings. The `native` preset records count budgets:
-`2^24` elapsed ticks (`MAX_SHARD_SIZE` in pinned SP1 v6.10.0 `opts.rs`), `2^21` events, and `p-1`
-for the remaining finite inventories. The preset does not assert that all ceilings can be saturated
-simultaneously; construction must establish its complete expansion fits. It is not a theorem about
-the current mixed AIR's accepted language. In particular, `p-1` is a field-count ceiling, not a
-proof that all pointer/length encodings fit for an arbitrarily large characteristic. Fixed
-bit-width bounds and combined persistent-allocation bounds remain separate checks. The tick
-ceiling is the named constant `NativeLayout.maxShardTicks`.
+Every ceiling is inclusive. [`ResourceUsage.Fits`](../SP1Clean/Semantics/Resources/ResourceUsage.lean)
+covers the first ten quantities below. `PhysicalFits` handles the final two separately.
 
 | Quantity | Measurement | Enforcement / construction owner |
 |---|---|---|
-| events, ticks | Actual event tape and 8/264-tick durations | Ordered CPU occurrences and public clock boundary; execution scheduler |
-| readBytes | Requested WRITE bytes; VERIFY reads none | Bound host requests and byte observations; `HostFootprint`/`MemorySpan` |
-| writeBytes | Actual emitted host bytes, including mandatory HINT_READ padding | Word/write inventory and permission checks; hint word construction |
-| allocatedHints | Cumulative fresh hints, including hook replies, independently of later pops | Fresh-node inventory; persistent queue construction |
-| liveHints, liveHintBytes | Maximum actual queue occupancy over complete prefixes | Queue head/state binding; interpreter and queue representation |
-| requests | Peak complete request-list length, including incoming observations | Request-bound host tables; host interpreter |
+| events, ticks | Actual event tape and 8/264-tick durations | Ordered CPU occurrences and public clock boundary |
+| readBytes | Requested WRITE bytes. VERIFY reads none | Bound host requests and byte observations in `HostFootprint`/`MemorySpan` |
+| writeBytes | Actual emitted host bytes, including mandatory HINT_READ padding | Word/write inventory and permission checks with hint word construction |
+| allocatedHints | Cumulative fresh hints, including hook replies, independently of later pops | Persistent queue and fresh-node inventory |
+| liveHints, liveHintBytes | Maximum actual queue occupancy over complete prefixes | Queue state and authenticated peaks |
+| requests | Peak complete request-list length, including incoming observations | Request tables and host interpreter |
 | outputBytes | Accumulated public/stdout/stderr bytes | Complete host boundary and WRITE observations |
-| boundaryBytes | Live nonzero RAM plus length-prefixed host payload and Sail output strings, maximized over boundaries | Complete source/target verifier; finite snapshot normalization |
+| boundaryBytes | Live nonzero RAM plus length-prefixed host payload and Sail output strings, maximized over boundaries | Source verifier and charged changes at every retirement |
 | tableRows | Physical rows in each table, including providers/refresh/padding | Actual table inventory and all-table construction |
 | channelOccurrences | Complete occurrence count in each registered channel | Clean ledger capacity and exact footprint accounting |
 
-Numeric definitions do not close these rows. In particular the existing installed host inventory
-covers every supported call except WRITE. Constructing the full mixed witness and proving its capacity remain open. These installation obligations belong to A4–A6. The resource work must
-prove bounds for actual consumers and must not substitute a witness/readiness predicate for usage.
+## From endpoint checks to the peak over all cuts
 
-## Installed endpoint checks and remaining enforcement
+The [endpoint subcircuit](../SP1Clean/Native/Operations/ResourceBoundary.lean) checks finite
+occupancy, elapsed ticks and final PC and clock ranges. The outgoing State token binds
+the clock. Ordinary events cost eight ticks and host calls cost 264. An elapsed-tick
+bound alone cannot enforce a tighter independent event count or a byte budget.
+The [endpoint regression](../SP1CleanTest/Core/ShardResources.lean) passes both endpoints
+while exceeding the padded-write limit.
 
-`Native/Operations/ResourceBoundary.lean` implements a real verifier subcircuit checking the
-source and supplied target's finite occupancy, natural elapsed ticks, and target PC/clock range.
-Its clock equations bind that target clock to the actual outgoing State token.
-`Soundness/ResourceEnsemble.lean` installs it over the current source-hint assembly and derives
-actual elapsed-work bounds from raw constraints and balance. Every event consumes at least
-eight ticks; this proves the native preset's event ceiling, including 264-tick host calls.
-It does **not** enforce an arbitrarily tighter independent `events` ceiling.
+The full assembly counts the fetched events, authenticates the host effects and checks
+changes in occupancy. The [persistent hint inventory](../SP1Clean/Proofs/Completeness/HintInventory.lean)
+has the initial node count plus every allocation in the prefix. Popping a hint preserves
+its historical pointer. Every historical hint once contributed its length to the live-byte
+peak. The two count bounds at the native prime also keep the allocation frontier within 48 bits.
 
-`ToClean/Air/PublicVerifier.lean` preserves the literal tables and every existing channel ledger,
-including order, repetitions and zero-multiplicity occurrences. Its fresh assertion channel
-accounts for the endpoint checks. The installed statement is proved
-equivalent to the original raw statement plus the exact endpoint checks. The semantic domain
-proves these checks for completeness; no conservative expansion estimate is imposed here.
-Stopped identities retain their original clock and need no active-event phase.
+A run adds work across successive pieces and takes the maximum of live quantities over all
+cuts. Empty pieces still check their incoming occupancy. The finite snapshot counts live
+nonzero RAM after removing shadowed writes and zeros. Its payload measure also counts
+length-prefixed host data and Sail output strings. It measures variable content, excluding
+fixed platform fields.
 
-The enforcement obligations remain explicit:
-
-| Remaining conclusion | Owner / required evidence |
-|---|---|
-| Supplied target occupancy equals actual outgoing occupancy | A4 complete target authentication; clock equality alone is insufficient |
-| Every intermediate live queue/RAM/output/request peak fits | A4/A5 constrained resource accounting at actual prefixes |
-| Arbitrary independent event/read/write/allocation ceilings | A4/A5 exact occurrence/cost accounting, including padded writes and WRITE observations |
-| Fixed pointer/length widths and cumulative persistent allocation | A5 queue/request installation; individual field-count ceilings are insufficient |
-| Preserve `ExecutionPath.Encoded` when adding WRITE | The installed seven-handler proof derives the full predicate from each active CPU row and its actual replayed source. The full assembly must retain this grounding. |
-| Physical height and every channel's occurrence ceiling | Exact inventory accounting below; final A4/A5/A6 construction must prove its full expansion fits, and silent tables need explicit height bounds |
-
-These are unproved implementation obligations, not additional capstone premises. The endpoint
-checker regression deliberately accepts a boundary whose tape exceeds the padded-write budget:
-it prevents an endpoint-only check from being mistaken for complete resource enforcement.
+The [two-store example](../SP1CleanTest/Alignment/Core/BoundaryPayload.lean) writes one
+to a zero byte and clears it. A carried output stream puts both endpoints at $p-1$ bytes
+while the intermediate state costs $p$. The [prefix proof](../SP1Clean/Export/BoundaryPayloadSoundness.lean)
+uses `boundary_at_cut_le` for every position of the recovered execution. Thus an assignment
+for the final assembly cannot certify that tape under the smaller ceiling.
 
 ## Exact physical accounting
 
@@ -98,25 +96,14 @@ For each raw channel, `channelOccurrences` adds the verifier's occurrence count 
 height times its circuit's syntactic interaction width. `channelOccurrences_eq_length` proves
 this is exactly the evaluated ledger length. Repeated keys, zero multiplicities, refreshes and
 inactive padding all spend capacity. No deduplication or multiplicity filter is involved.
-`PhysicalFits` checks every table height and every registered channel against numeric ceilings;
+`PhysicalFits` checks every table height and every registered channel against numeric ceilings.
 `ChannelCapacity` is precisely Clean's existing strict field-characteristic bound.
 
-The retained ordinary compiler consumes `ChannelCapacity` in `NativeTraceAdmissible` and its
-functional completeness proof. `Proofs/Completeness/PhysicalFootprint.lean` proves its exact
-height and demand formulas from the existing event buckets and provider occurrence lists:
-one row per instruction event or provider occurrence, one mandatory Halt padding row, an empty
-ordinary SyscallInstrs table, and the separate public verifier ledger. Provider closure and refresh occurrences are
-already in those lists. The resulting `physicalFits_iff` and `channelCapacity_iff` are exact
-arithmetic equivalences; they do not replace the accepted language with an upper estimate.
-
-`Soundness/ResourceFootprint.lean` applies the same accounting to the installed host assembly.
-Raw balance gives the native `p-1` occurrence ceiling on **every registered channel**, including
-host/boundary channels. Any table with a positive syntactic interaction width on a registered
-channel inherits its native height bound. A silent table needs separate evidence. Installing
-the endpoint checker preserves every physical row and existing channel ledger. Its three
-assertions add exactly six occurrences on a fresh channel. Thus the installed witness fits
-exactly when the base witness fits and the channel ceiling is at least six. The lifting theorem
-keeps this equivalence explicit for arbitrary budgets; the native field bound covers this cost.
+The final compiler proves the registered ledgers fit the field for its actual witness,
+including the [additional boundary payload channels](../SP1Clean/Export/BoundaryPayloadFieldFit.lean).
+A tighter user-selected `PhysicalFits` bound requires a separate proof. In particular,
+setting `tableRows` to zero leaves semantic admissibility unchanged. The [public ELF layout](../backends/arklib/BootTables.lean)
+has its own per-family capacity policy.
 
 In a nonempty address window the fixed RAM inventory has one row plus the number of changes
 between neighboring byte values. The empty window has no logical rows. Every row covers
@@ -138,8 +125,8 @@ boundary overhead and the bound of two changes per live byte give at most $2^{30
 endpoint RAM provider. Each then leaves at least 1,056,964,608 occurrences on its own KoalaBear
 channel. Every checked instruction also pays for a distinct live source byte. Every writable
 gap ends at an instruction start or the address limit. Those facts bound each fixed Program and
-permission provider by $2^{29}$ rows at the same ceiling. The whole-assembly preset must include
-the remaining physical providers, consumers, public operations and padding on each channel.
+permission provider by $2^{29}$ rows at the same ceiling. The remaining providers, consumers, public operations and
+padding also spend capacity on their respective channels.
 [Fixed image capacity](../SP1Clean/Export/FixedImageCapacity.lean)
 
 The source boundary pays an eight-byte length prefix and the actual payload of every initial
@@ -149,70 +136,6 @@ at most $2^{28}$ physical rows. Its channel retains exactly one occurrence per r
 allocated during the shard have a separate inventory and cost.
 [Fixed hint providers](../SP1Clean/Export/FixedHintCapacity.lean)
 
-## Representation and retirement
-
-The only complete execution model is `ExecutionPath` over Sail/host/clock, with paired replay and
-`ExecutionSnapshot` boundaries. New resource records measure it; they do not carry a second path.
-`ExecutionResources` observes the existing replay, summing events/ticks/read/write/allocation work
-and taking maxima for live resources. It includes both sides of each real step; empty identities
-check their incoming occupancy separately. `resources_append` and `resources_split` prove the
-arithmetic at complete semantic cuts. `ExecutionSnapshot.resources_realize` computes occupancy
-without materializing dense Sail memory; `ByteMemory.supportBelow` removes zeros and shadowed
-writes. Both state and tape usage are invariant under equivalent complete snapshots.
-
-The release statement retains the existing `nativeProfile` and adds its separate per-jump
-link encoding condition. [Release statement](../SP1Clean/FormalModel/ShardRelease.lean)
-
-At the native preset, raw acceptance of the seven-handler assembly recovers a single tape whose
-every prefix meets nine semantic ceilings. Events are bounded by elapsed ticks. HINT_READ pays
-for the padded writes of the consumed hint prefix. Reads and fresh allocations are zero. The
-four host occupancies are bounded by the incoming host inventory. For arbitrary limits, event
-count and padded writes must each fit their own ceiling. Both endpoint payloads are checked.
-Peak intermediate `boundaryBytes` remains a separate obligation because ordinary stores can
-change the number of nonzero RAM bytes. [Installed seven-handler bounds](../SP1Clean/Export/InstalledExecutionResources.lean)
-
-The same tape satisfies `ReleaseStatementExecution` if and only if this peak fits the native
-ceiling. At arbitrary limits the exact criterion also compares event count and padded write bytes
-with their respective ceilings. The row proofs establish the clock phase, the full ordinary
-instruction encoding and the SP1 link-write condition. The raw statement supplies the complete
-endpoints and the commitment declarations. [Release criterion](../SP1Clean/Export/InstalledExecutionResources.lean)
-
-At every cut, the recovered tape's peak payload and the reached state's payload are at most
-the incoming payload plus eight bytes per ordinary retirement in the prefix. A decoded store
-can change at most eight byte addresses. HINT_READ consumes enough host payload to pay for the
-entire padded write, and the Sail output is preserved. Hence a raw native shard of any duration
-satisfies the complete native release statement whenever incoming payload plus elapsed ticks is at
-most `SP1Prime - 1`. For raw acceptance at `fixedProviderPreset`, the verified incoming payload
-is at most $2^{29}+124$ and the elapsed time is at most $2^{24}$ ticks. Their sum is below the
-native ceiling. Thus every accepted shard at that preset has a complete release execution at the
-broader native limits. The tighter preset's own peak and padded-write ceilings still require
-separate checks. [Payload bound and capstone theorems](../SP1Clean/Export/InstalledBoundaryGrowth.lean)
-
-Two normally retired RV64 byte stores witness the difference between endpoints and the peak.
-The first writes one to a zero byte, and the second clears it. A carried stdout stream puts
-both endpoints exactly at the native payload ceiling, `SP1Prime - 1`. The intermediate state
-uses `SP1Prime` bytes. Both endpoint checks pass, both instructions are encoded, and all nine
-other resource measurements fit. This example establishes the gap for a semantic execution.
-Whether the installed AIR accepts a witness for this execution remains open.
-[Two-store theorem](../SP1CleanTest/Alignment/Core/BoundaryPayload.lean)
-
-For an accepted native shard with fewer than 16 elapsed public ticks, the tape is empty or
-contains one ordinary instruction. Its complete release statement follows from the checked
-endpoints. A running-to-stopped shard with fewer than 272 elapsed ticks contains exactly one
-HALT, whose argument yields the public exit code. A chain of the shorter ordinary shards
-retains each local release statement and concatenates their tapes across the complete
-boundaries. These two endpoint clock conditions give instances of the public capstone
-`SoundnessTarget` at any accepted header and table heights. Each shard keeps its own resource limits.
-[Short-shard and HALT theorems](../SP1Clean/Export/ShortShard.lean) ·
-[Chain theorem](../SP1Clean/Export/ShortShardChain.lean)
-
-`nativeProfile` bounds the broader Sail execution. It requires width-aligned
-ordinary LOAD/STORE spans and phase one modulo eight at each active CPU source. The installed seven-handler assembly proves both conditions at every replay cut.
-Its load and store rows identify the actual RV64 base and signed offset, including loads to x0.
-Their complete spans lie between the guest-memory endpoints. The clock phase implies
-the low-clock window (`clock % 2^24 + 4 < 2^24`). Normal Sail retirement alone does not imply width alignment. Final PC/clock
-fit their native encodings but need no subsequent fetch. [Accepted encoding](../SP1Clean/Soundness/HostFinalMemoryEncoding.lean)
-
 Every HINT_READ with payload length `n` pays for exactly `n / 8` continuing words and one
 final word, including empty and word-aligned payloads. In each physical word row the installed
 circuit emits eight write-permission requests, two Memory occurrences, two host RAM occurrences
@@ -220,84 +143,47 @@ and twelve Byte occurrences. The call handler emits another twelve Byte occurren
 counts include padding and retain the cancelling RAM pair. At the separate demand heights of
 these three tables, permission occurrences cost at most twice the charged write bytes, each RAM
 ledger at most half, and Byte at most six times. Other producers and the providers also use
-these shared channels. Whole-assembly capacity still requires their combined physical counts.
+these shared channels. The final bound combines their physical counts.
 [Semantic charge](../SP1Clean/Semantics/Resources/HintReadDemand.lean) · [Physical bounds](../SP1Clean/Proofs/Completeness/HintReadCapacity.lean)
 
-`fixedProviderPreset` retains the native event and tick ceilings and sets the boundary payload
-ceiling to `2^29 + 124` bytes and cumulative write ceiling to `2^24` bytes. On any admissible
-mixed path within that preset, the channel budget covers the verifier, ten fixed providers
-and all three HINT_READ tables at their demand-padded heights. The word-table constructor
-builds the continuing and final word rows. Padding the call handler requires its own witness.
-The verifier emits one pull per changed native
-location, whose count is bounded by 32 register locations plus the two actual RAM supports.
-[HINT_READ word-table witnesses](../SP1Clean/Proofs/Completeness/HintReadTables.lean)
-Each ordinary event enters one of 25 chronological instruction buckets. Their independently
-padded heights sum to at most twice the ordinary count. The observation consumer has one
-active row per ordinary event, and the authenticated endpoints select one row across its three
-terminal tables. [Constructed ordinary heights](../SP1Clean/Export/CompiledOrdinaryPreset.lean) · [Observation tables](../SP1Clean/Export/InstalledObservationPreset.lean)
+Each ordinary event enters one of 25 chronological instruction buckets. Empty buckets
+have height zero. The sum of independently padded heights is at most twice the ordinary
+event count. DivRem uses a nonzero inactive divisor. Every row emits a successor receipt,
+including a zero-weight occurrence on the suffix. The [instruction tables](../SP1Clean/Proofs/Completeness/MixedInstructionTables.lean)
+use the frontier before the event. [ECALL decoding](../SP1Clean/Proofs/Completeness/MixedSyscallRows.lean)
+recovers all eight kinds of successful host calls from the 65-column instruction rows.
 
-| Installed tables covered alongside the verifier | Total tables covered | Minimum remaining occurrences per channel |
-|---|---:|---:|
-| Ten fixed providers and three HINT_READ tables | 13 | 822,082,528 |
-| Also the protected ordinary instruction tables | 38 | 293,600,224 |
-| Also the observation consumer and three terminal modes | 42 | 285,211,616 |
-| Also MemoryBump and StateBump | 44 | 222,297,056 |
+The [mixed bump inventory](../SP1Clean/Proofs/Completeness/MixedBumpInventory.lean)
+includes at most three register refreshes per instruction or ECALL. StateBump handles
+carries out of the 24-bit clock limb and either lower 16-bit PC limb. At the preset,
+MemoryBump has at most $2^{23}$ rows and StateBump at most $2^{21}$. Both emit six Byte
+occurrences per physical row and two on their own channel.
+[Carry examples](../SP1CleanTest/Alignment/Core/MixedStateBumpEdges.lean) ·
+[Constructed tables](../SP1Clean/Export/InstalledBumpTables.lean)
 
-The mixed compiler records the raw CPU-state push and ordered register refreshes at each tape
-position. A register access can refresh its preceding timestamp once, with at most three
-refreshes per instruction or ECALL. A StateBump is selected exactly when the clock low limb
-reaches `2^24` or either of the two lower PC limbs reaches `2^16`. A maximal upper clock or PC limb admits a lower-limb carry that
-stops before reaching it. A carry into an already maximal upper limb exceeds 48 bits. At the preset the two
-physical table heights are at most `2^23` for MemoryBump and `2^21` for StateBump. Both emit
-six Byte occurrences per physical row, including padding. Each emits two occurrences on its
-own Memory or State channel. Their constructed rows satisfy both circuits on shared prover data.
-Capacity for the other 56 tables depends on their combined channel use. [Carry boundary examples](../SP1CleanTest/Alignment/Core/MixedStateBumpEdges.lean) · [Mixed bump inventory](../SP1Clean/Proofs/Completeness/MixedBumpInventory.lean) · [Physical tables](../SP1Clean/Export/InstalledBumpTables.lean) · [44-table bound](../SP1Clean/Export/InstalledBumpPreset.lean)
+## Representation and retirement
 
-The compiler also projects active ECALL instruction inputs in chronological order. Lean proves
-that the full-word code guard and all 65 instruction columns satisfy the bundled circuit's
-prover assumptions, and that decoding each row recovers its complete syscall event. This
-covers all eight host calls, including WRITE. Host-effect receipts and their physical tables
-have separate construction and balance obligations. [ECALL trace theorem](../SP1Clean/Proofs/Completeness/MixedSyscallRows.lean)
+The following smaller results have independent hypotheses and uses.
 
-At the native field, each released mixed execution supplies the 25 physical ordinary tables.
-Their active rows carry the displaced values and timestamps from the mixed execution prefix.
-Empty buckets have height zero. Each nonempty bucket receives its registered padding to the
-next power of two. DivRem uses the released inactive divisor one. Every physical row issues a
-successor receipt with unit weight on the event prefix and zero weight throughout the suffix.
-Clean's canonicalization of the full inventory preserves their cells, local checks, guarantees
-and all literal channel occurrences. Global balance still requires the matching providers and
-consumers. [Mixed execution and installed tables](../SP1Clean/Proofs/Completeness/MixedInstructionTables.lean)
+- The [ordinary compiler footprint](../SP1Clean/Proofs/Completeness/PhysicalFootprint.lean)
+  counts one row per event or provider occurrence, an empty SyscallInstrs table and one
+  mandatory Halt padding row. [State and Memory](../SP1Clean/Proofs/Completeness/ChipLedger.lean)
+  require chronological agreement or chains by location. [Consumer closure](../SP1Clean/Proofs/Completeness/ConsumerClosure.lean)
+  derives Program polarity directly. Its Byte balance result assumes nonpositive demand
+  on the provider-free ledger. Both channel counts apply after rebuilding providers.
+- The [public endpoint extension](../SP1Clean/Soundness/ResourceFootprint.lean) preserves
+  all prior ledgers and charges six fresh occurrences. A positive interaction width on a
+  registered channel bounds that table's height. Silent tables need separate height bounds.
+- The [seven-handler assembly](../SP1Clean/Export/InstalledExecutionResources.lean)
+  excludes WRITE. Its intermediate release criterion isolates the peak payload condition.
+  [Growth by at most eight bytes per ordinary retirement](../SP1Clean/Export/InstalledBoundaryGrowth.lean)
+  suffices to recover the broader native bound at the fixed preset. The
+  [short shard](../SP1Clean/Export/ShortShard.lean) and [chain](../SP1Clean/Export/ShortShardChain.lean)
+  proofs give separate results from endpoint clock gaps.
+- The [preserved access plan](../SP1Clean/Proofs/Completeness/SemanticAccess.lean) and
+  [release rows](../SP1Clean/Proofs/Completeness/ReleaseInstructionRows.lean) recover
+  refreshes and ordered accesses for each instruction family at the preceding mixed
+  frontier. Alignment comes from the decoded access and link bounds from the release claim.
 
-The physical `tableRows` and
-`channelOccurrences` ceilings have actual witness consumers through `PhysicalFits`; they are
-not yet derived from `nativeProfile` for the full mixed constructor. Semantic measurements do
-not stand in for that proof. `boundaryBytes` is a variable-payload measure, not a full Sail
-serialization-size theorem: fixed public register/platform data and the final boundary circuit's
-actual row cost remain part of A4/R5. No bounded-ensemble instance is claimed by these definitions. `MemorySnapshot` remains the provider view.
-`HintQueue.storeAfter?` constructs the persistent node store along the same complete replay,
-including interleaved WRITE allocations, hook replies and HINT_READ pops. At every cut its size
-equals the initial hint count plus cumulative allocations. The suffix reuses that store and
-preserves every historical pointer. The native KoalaBear ceilings on those two terms imply that
-the head and allocation frontier both fit 48 bits. Every historical hint was live when added.
-The live-byte ceiling therefore bounds its length even after a pop. The canonical node record
-and every padded word row fit their encodings and bind that hint in the final store.
-Authentication of the new node and word rows
-belongs to the mixed host assembly. [Persistent hint inventory](../SP1Clean/Proofs/Completeness/HintInventory.lean)
-
-Older chip and Sail lemmas state the numeric ranges required by their encodings. When
-migrating a caller, derive its range bounds from `NativeLayout`.
-
-`ExecutionMemory` proves presence and outside-domain framing along the existing Sail/host path,
-including padded host writes, independently of AIR grounding. `ShardAccess` derives canonical
-access projection at every ordinary position. `Proofs/Completeness/SemanticAccess.admissibleExecution_compile_at`
-then derives event extraction, role ordering, valid refreshes and the outgoing frontier invariant
-for all 25 routed families. The family lemmas inspect the existing router and constructors;
-`instructionAccessSlots` only erases values from the canonical plan. No second instruction model
-or path is introduced. The release execution supplies the registered event validity for all
-25 ordinary families at every cut, using the preceding mixed access frontier. Each active
-link takes its bound from the release statement and each memory instruction obtains span and
-alignment from the decoded access. The complete mixed table construction and its joint ledgers
-remain A6. [Mixed instruction rows](../SP1Clean/Proofs/Completeness/ReleaseInstructionRows.lean)
-
-Native range/resource strengthening does not by itself establish agreement with released SP1.
-The native proofs and Rust comparison tests have separate scopes.
+The native proof concerns Lean's execution and constraint relations. The
+[released SP1 comparison](export.md) checks a separate implementation boundary.

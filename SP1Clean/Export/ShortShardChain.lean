@@ -1,5 +1,7 @@
-import SP1Clean.Export.ShortShard
-import SP1Clean.Export.ShardChain
+module
+
+public import SP1Clean.Export.ShortShard
+public import SP1Clean.Export.ShardChain
 
 /-! # Composing short native shards
 
@@ -7,6 +9,8 @@ Every piece of an accepted chain with public clock intervals shorter than sixtee
 satisfies its complete release statement. Their tapes concatenate to one authenticated
 execution, preserving native encodings at the joined cuts. The bounds belong to each shard.
 -/
+
+public section
 
 namespace SP1Clean.Export.InstalledAssembly
 
@@ -32,7 +36,7 @@ theorem AcceptedChain.short_release {image : ProgramImage} {commitments : Commit
   induction shards generalizing source with
   | nil =>
     have same := (ExecutionSnapshot.equivalent_iff source target).mp accepted
-    exact ⟨[], .nil, trace_iff_executionPath.mpr (ExecutionPath.nil_iff.mpr same.symm),
+    exact ⟨[], .nil, ExecutionPath.nil_iff.mpr same.symm,
       ExecutionPath.encoded_nil, ExecutionPath.releaseLinks_nil, commitments.matches_nil⟩
   | cons shard rest ih =>
     obtain ⟨imageEq, commitmentsEq, joined, raw, remaining⟩ := accepted
@@ -47,7 +51,7 @@ theorem AcceptedChain.short_release {image : ProgramImage} {commitments : Commit
     have links := statement.1.2
     rw [← same] at left encoded links
     exact ⟨xs :: ys, .cons ⟨facts, shape, statement⟩ pieces,
-      trace_iff_executionPath.mpr (left.append (trace_iff_executionPath.mp tailTrace)),
+      left.append tailTrace,
       (ExecutionPath.encoded_append_iff left).mpr ⟨encoded, tailEncoded⟩,
       (ExecutionPath.releaseLinks_append_iff left).mpr ⟨links, tailLinks⟩,
       (commitments.matches_append _ _).mpr ⟨statement.2.2, tailDecl⟩⟩

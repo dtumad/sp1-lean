@@ -1,5 +1,8 @@
-import SP1Clean.Soundness.HostHintReadMemoryOrder
-import SP1Clean.Soundness.LocalCoreTransport
+module
+
+public import SP1Clean.Soundness.HostHintReadMemoryOrder
+public import SP1Clean.Soundness.LocalCoreTransport
+import SP1Clean.Soundness.LocalCoreRowBalance
 
 /-! # Grounding carrier for complete CPU and hint RAM footprints
 
@@ -8,15 +11,16 @@ refresh-free Memory balance. The shared execution carrier retains each event's f
 its semantic premises concern those events, independently of alignment and refresh details.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.HostHintReadCPU
 
 open Circuit Air.Flat Channels Semantics NativeCore HostHintReadLocal TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))} [GroundingResources extra]
-
-local instance groundingClockBound : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance groundingLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 variable {image : ProgramImage} {source : ExecutionSnapshot}
   {final : HostHintQueue.State (ZMod p)} {bankFinal : HostState} {channels : List (RawChannel (ZMod p))}

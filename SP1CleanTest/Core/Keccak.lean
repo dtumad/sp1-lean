@@ -1,7 +1,10 @@
-import SP1Clean.Semantics.Execution.KeccakReplay
+module
+
+meta import SP1Clean.Proofs.Completeness.KeccakRows
+public import SP1Clean.Semantics.Execution.KeccakReplay
 import SP1Clean.Proofs.Completeness.KeccakRows
 import SP1Clean.FormalModel.Shard
-import SP1Clean.Math.SP1Field
+public import SP1Clean.Math.SP1Field
 
 /-! # Released supervisor Keccak calling convention and known-answer tests
 
@@ -9,8 +12,10 @@ Expected lanes follow XKCP's KeccakF-1600-IntermediateValues.txt, first and seco
 The second call consumes the guest bytes written by the first.
 -/
 
+public section
+
 namespace SP1CleanTest.Core.Keccak
-open SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.Soundness.Target LeanRV64D
+open SP1Clean SP1Clean.Semantics SP1Clean.Machine LeanRV64D
 
 private def once : Vector (BitVec 64) 25 := #v[
   0xF1258F7940E1DDE7, 0x84D5CCF933C0478A, 0xD598261EA65AA9EE, 0xBD1547306F80494D, 0x8B284E056253D057,

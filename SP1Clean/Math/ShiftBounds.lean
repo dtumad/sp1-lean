@@ -12,7 +12,7 @@ Common to `srl_within_byte_shift*` (`Proofs/Chips/ShiftRightChip/Core.lean`) and
 the ~100 `nlinarith` call sites to `exact`/one-liners. This is the opaque-helper pattern documented
 in `docs/agents/proof-patterns.md`.
 
-Every lemma is generic over byte-decomposition radices `M`, `N` with `M * N = 65536`. -/
+The arithmetic lemmas use the 16-bit limb decomposition radices `M`, `N` with `M * N = 65536`. -/
 
 @[expose] public section
 
@@ -20,6 +20,80 @@ namespace SP1Clean.ShiftBounds
 open SP1Clean
 
 variable {p : ℕ} [Fact (2 ^ 17 < p)]
+
+/-- The four low bits of the shift count give the displacement within a 16-bit limb.
+Both chips use this expression and its complement to size their Byte lookups. -/
+def withinLimb (bits : Vector (ZMod p) 6) : ZMod p :=
+  bits[0] * 1 + bits[1] * 2 + bits[2] * 4 + bits[3] * 8
+
+omit [Fact (2 ^ 17 < p)] in
+/-- Express the lookup width in the natural-cast form used by the power lemmas. -/
+lemma withinLimb_eq [Fact p.Prime] (bits : Vector (ZMod p) 6) :
+    withinLimb bits = bits[0] + bits[1] * ((2 : ℕ) : ZMod p) +
+      bits[2] * ((4 : ℕ) : ZMod p) + bits[3] * 8 := by
+  unfold withinLimb
+  push_cast
+  ring
+
+/-- The selector equations kill every nonmatching offset. The sum then pins
+the matching selector to one without needing separate bit assumptions on it. -/
+private lemma activeSelector [Fact p.Prime] {k s0 s1 s2 s3 : ZMod p}
+    (h0 : s0 * (k - 0) = 0) (h1 : s1 * (k - 1) = 0)
+    (h2 : s2 * (k - 2) = 0) (h3 : s3 * (k - 3) = 0)
+    (total : s0 + s1 + s2 + s3 = 1) :
+    (k = 0 → s0 = 1) ∧ (k = 1 → s1 = 1) ∧ (k = 2 → s2 = 1) ∧ (k = 3 → s3 = 1) := by
+  have inactive {s x y : ZMod p} (hs : s * (x - y) = 0) (hy : x.val ≠ y.val) : s = 0 := by
+    have h : x - y ≠ 0 := sub_ne_zero.mpr (fun e => hy (congrArg ZMod.val e))
+    exact mul_right_cancel₀ h (by rw [hs, zero_mul])
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro hk
+    rw [hk] at h1 h2 h3
+    rw [inactive h1 (by simp [ZMod.val_one]), inactive h2 (by simp), inactive h3 (by simp)] at total
+    simpa only [add_zero] using total
+  · intro hk
+    rw [hk] at h0 h2 h3
+    rw [inactive h0 (by simp [ZMod.val_one]), inactive h2 (by simp [ZMod.val_one]), inactive h3 (by simp [ZMod.val_one])] at total
+    simpa only [zero_add, add_zero] using total
+  · intro hk
+    rw [hk] at h0 h1 h3
+    rw [inactive h0 (by simp), inactive h1 (by simp [ZMod.val_one]), inactive h3 (by simp)] at total
+    simpa only [zero_add, add_zero] using total
+  · intro hk
+    rw [hk] at h0 h1 h2
+    rw [inactive h0 (by simp), inactive h1 (by simp [ZMod.val_one]), inactive h2 (by simp)] at total
+    simpa only [zero_add] using total
+
+/-- Word shifts ignore bit five. Bit four alone selects the limb. -/
+lemma wordSelector [Fact p.Prime] {b s0 s1 s2 s3 : ZMod p}
+    (bit : b = 0 ∨ b = 1)
+    (h0 : s0 * (b - 0) = 0) (h1 : s1 * (b - 1) = 0)
+    (h2 : s2 * (b - 2) = 0) (h3 : s3 * (b - 3) = 0)
+    (total : s0 + s1 + s2 + s3 = 1) :
+    (b = 0 ∧ s0 = 1) ∨ (b = 1 ∧ s1 = 1) := by
+  obtain ⟨at0, at1, -⟩ := activeSelector h0 h1 h2 h3 total
+  exact bit.imp (fun h => ⟨h, at0 h⟩) (fun h => ⟨h, at1 h⟩)
+
+/-- Bits four and five select one of four limb offsets in a 64-bit shift. -/
+lemma limbSelector [Fact p.Prime] {b4 b5 s0 s1 s2 s3 : ZMod p}
+    (low : b4 = 0 ∨ b4 = 1) (high : b5 = 0 ∨ b5 = 1)
+    (h0 : s0 * (b4 + b5 * 2 - 0) = 0) (h1 : s1 * (b4 + b5 * 2 - 1) = 0)
+    (h2 : s2 * (b4 + b5 * 2 - 2) = 0) (h3 : s3 * (b4 + b5 * 2 - 3) = 0)
+    (total : s0 + s1 + s2 + s3 = 1) :
+    (b4 = 0 ∧ b5 = 0 ∧ s0 = 1) ∨ (b4 = 1 ∧ b5 = 0 ∧ s1 = 1) ∨
+    (b4 = 0 ∧ b5 = 1 ∧ s2 = 1) ∨ (b4 = 1 ∧ b5 = 1 ∧ s3 = 1) := by
+  obtain ⟨at0, at1, at2, at3⟩ := activeSelector h0 h1 h2 h3 total
+  rcases high with h5 | h5 <;> rcases low with h4 | h4
+  · exact Or.inl ⟨h4, h5, at0 (by rw [h4, h5]; ring)⟩
+  · exact Or.inr (Or.inl ⟨h4, h5, at1 (by rw [h4, h5]; ring)⟩)
+  · exact Or.inr (Or.inr (Or.inl ⟨h4, h5, at2 (by rw [h4, h5]; ring)⟩))
+  · exact Or.inr (Or.inr (Or.inr ⟨h4, h5, at3 (by rw [h4, h5]; ring)⟩))
+
+/-- Replicating a bit across a limb gives a 16-bit value. -/
+lemma signFill_lt {b : ZMod p} (hb : b = 0 ∨ b = 1) :
+    (b * 65535).val < 2 ^ 16 := by
+  rcases hb with h | h
+  · rw [h, zero_mul, ZMod.val_zero]; norm_num
+  · rw [h, one_mul, val_65535_zmod_p]; norm_num
 
 /-- A factor of `65536` is at most `65536`. -/
 private lemma factor_le {M N : ℕ} (h_MN : M * N = 65536) : M ≤ 65536 :=

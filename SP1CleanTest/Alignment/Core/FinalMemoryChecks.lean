@@ -1,6 +1,11 @@
-import SP1Clean.Soundness.FinalMemoryCheckSoundness
+module
+
+meta import SP1Clean.Soundness.FinalMemoryCheckSoundness
+meta import SP1Clean.Soundness.FinishedChannels
+meta import SP1CleanTest.Core.StaticMembership
+public import SP1Clean.Soundness.FinalMemoryCheckSoundness
 import SP1Clean.Soundness.FinishedChannels
-import SP1Clean.Math.SP1Field
+public import SP1Clean.Math.SP1Field
 import SP1CleanTest.Core.StaticMembership
 
 /-! # Complete outgoing Memory assembly regression
@@ -11,28 +16,41 @@ auxiliary Memory provider supplies zero-clock records: this checks the boundary 
 an execution from the source snapshot. Mixed execution grounding authenticates those records.
 -/
 
+public section
+
+open Clean
+
 namespace SP1CleanTest.Alignment.Core.FinalMemoryChecks
 
 open Circuit Air.Flat SP1Clean SP1Clean.Soundness SP1Clean.Semantics
 
-private abbrev Fp := ZMod SP1Prime
-private abbrev Row := ℕ × List Fp
-private abbrev Ledger := List (String × List Fp × Fp)
+abbrev Row := ℕ × List SP1Field
+private abbrev Ledger := List (String × List SP1Field × SP1Field)
 
-private def source : MemorySnapshot := ⟨Vector.replicate 32 0, ⟨[]⟩⟩
-private def target : MemorySnapshot :=
+def source : MemorySnapshot := ⟨Vector.replicate 32 0, ⟨[]⟩⟩
+def target : MemorySnapshot :=
   ⟨source.registers.set 1 123, ⟨[(65536, 9), (65543, 17)]⟩⟩
 
-private def auxiliary : List (Component Fp) :=
-  { circuit := MemoryProviderChip.circuit, Assumptions := (MemoryProviderChip.circuit).Assumptions, generation := MemoryProviderChip.generation } :: (sp1ProviderTables (p := SP1Prime)).take 23
+def auxiliary : List (Component SP1Field) :=
+  MemoryProviderChip.component :: (sp1ProviderTables (p := SP1Prime)).take 23
 
 private theorem names (target : MemorySnapshot) :
     (((FinalMemoryEnsemble.inventory (p := SP1Prime)).views.map TransitionView.component ++
       (Soundness.FinalMemoryChecks.checkTables target ++ auxiliary)).map
-        (fun component : Component Fp => component.circuit.name)).Nodup := by
+        (fun component : Component SP1Field => component.circuit.name)).Nodup := by
   simp only [Soundness.FinalMemoryChecks.checkTables, List.map_append, List.map_cons, List.map_nil,
-    StaticTable.component, StaticTable.provider, FinalRegisterValue.membership, InitialMemoryLookup.membership]
-  exact of_decide_eq_true rfl
+    StaticTable.component, StaticTable.provider, FinalRegisterValue.membership, InitialMemoryLookup.membership,
+    FinalRegisterCheck.circuit, FinalRamCheck.circuit, Guarded.circuit,
+    FinalRegisterCheck.activeCircuit, FinalRamCheck.activeCircuit]
+  refine List.nodup_append.mpr ⟨?_, ?_, of_decide_eq_true rfl⟩
+  · rw [List.map_map]
+    exact FinalMemoryEnsemble.inventory_unique_names
+  refine List.nodup_append.mpr ⟨of_decide_eq_true rfl, ?_, of_decide_eq_true rfl⟩
+  rw [auxiliary, List.map_cons, List.nodup_cons]
+  refine ⟨of_decide_eq_true rfl, ?_⟩
+  have names := (sp1Ensemble (p := SP1Prime)).unique_names
+  rw [sp1Ensemble_tables, List.map_append] at names
+  exact (List.nodup_append.mp names).2.1.sublist ((List.take_sublist 23 _).map _)
 
 private theorem registered (target : MemorySnapshot) :
     ∀ component ∈ auxiliary,
@@ -58,7 +76,7 @@ private def assembly (target : MemorySnapshot) :=
 
 /-- The real provider family satisfies the static interface used by the soundness theorem. -/
 theorem resourceInterface (target : MemorySnapshot) : Soundness.FinalMemoryChecks.Interface target auxiliary := by
-  have members (component : Component Fp) (member : component ∈ auxiliary) :
+  have members (component : Component SP1Field) (member : component ∈ auxiliary) :
       component ∈ (sp1Ensemble (p := SP1Prime)).tables := by
     apply List.mem_append_right
     rcases List.mem_cons.mp member with rfl | provider
@@ -95,40 +113,40 @@ theorem resourceInterface (target : MemorySnapshot) : Soundness.FinalMemoryCheck
     rw [present] at silent
     simp at silent
 
-private def word (value : ℕ) : Word Fp := Target.bitVecToWord (BitVec.ofNat 64 value)
+private def word (value : ℕ) : Word SP1Field := Word.ofBitVec64 (BitVec.ofNat 64 value)
 
-private def record (address value : ℕ) : Channels.MemoryMsg Fp :=
+private def record (address value : ℕ) : Channels.MemoryMsg SP1Field :=
   ⟨0, 0, (word address)[0], (word address)[1], (word address)[2], word value⟩
 
 private def registers := record 1 123
 private def ram := record 65536 (target.memory.readWord 65536).toNat
 
-private def finalizer (index previous : ℕ) (record : Channels.MemoryMsg Fp) : Row :=
+private def finalizer (index previous : ℕ) (record : Channels.MemoryMsg SP1Field) : Row :=
   (index, (toElements (OrderedMemoryProvider.populate record previous
     (Word.toNat (MemoryBoundary.address record)))).toList)
 
-private def memory (record : Channels.MemoryMsg Fp) : Row :=
+private def memory (record : Channels.MemoryMsg SP1Field) : Row :=
   (7, (toElements (⟨record.clk_high, record.clk_low, record.addr0, record.addr1,
-    record.addr2, record.value, 1⟩ : MemoryProviderChip.Inputs Fp)).toList)
+    record.addr2, record.value, 1⟩ : MemoryProviderChip.Inputs SP1Field)).toList)
 
-private def registerCheck (record : Channels.MemoryMsg Fp) (selected : Fp) : Row :=
-  (3, (toElements (M := FinalRegisterCheck.RowInput) ((⟨record, selected⟩, 1) : FinalRegisterCheck.RowInput Fp)).toList)
+private def registerCheck (record : Channels.MemoryMsg SP1Field) (selected : SP1Field) : Row :=
+  (3, (toElements (M := FinalRegisterCheck.RowInput) ((⟨record, selected⟩, 1) : FinalRegisterCheck.RowInput SP1Field)).toList)
 
-private def ramCheck (record : Channels.MemoryMsg Fp) (selected : Fp) : Row :=
-  (4, (toElements (M := FinalRamCheck.RowInput) ((⟨record, selected⟩, 1) : FinalRamCheck.RowInput Fp)).toList)
+private def ramCheck (record : Channels.MemoryMsg SP1Field) (selected : SP1Field) : Row :=
+  (4, (toElements (M := FinalRamCheck.RowInput) ((⟨record, selected⟩, 1) : FinalRamCheck.RowInput SP1Field)).toList)
 
-private def terminal (previous : ℕ) : Row :=
+def terminal (previous : ℕ) : Row :=
   (2, (toElements (OrderedBoundaryEnd.populate (word previous)
     (OrderedMemoryEnsemble.endKey (p := SP1Prime)))).toList)
 
-private def rows : List Row :=
+def rows : List Row :=
   [finalizer 0 0 registers, finalizer 1 2 ram, terminal 65537,
     registerCheck registers 1, ramCheck ram 1, memory registers, memory ram]
 
-private def evaluate (_target : MemorySnapshot) (component : Component Fp) (inputs : List Fp) :
+private def evaluate (_target : MemorySnapshot) (component : Component SP1Field) (inputs : List SP1Field) :
     Bool × Ledger :=
   let program := component.circuit.main component.rowInputVar
-  let env := (program.proverEnvironment (.empty _) (ProverHint.empty Fp) inputs).toEnvironment
+  let env := (program.proverEnvironment (.empty _) (ProverHint.empty SP1Field) inputs).toEnvironment
   let operations := (program.operations component.rowOffset).toFlat
   let valid := inputs.length == component.rowOffset && operations.all fun operation =>
     match operation with
@@ -143,7 +161,7 @@ private def evaluateRow (target : MemorySnapshot) (row : Row) : Bool × Ledger :
   | none => (false, [])
   | some component => evaluate target component row.2
 
-private def byteProvider (entry : String × List Fp × Fp) : Option Row :=
+private def byteProvider (entry : String × List SP1Field × SP1Field) : Option Row :=
   if entry.1 != "SP1Byte" || entry.2.2 == 0 then none else
   match entry.2.1 with
   | [opcode, a, b, c] =>
@@ -155,12 +173,12 @@ private def byteProvider (entry : String × List Fp × Fp) : Option Row :=
   | _ => some (31, [])
 
 private def verifierLedger (target : MemorySnapshot) : Ledger :=
-  let env : Environment Fp := Environment.fromInput (Input := unit) () (.empty Fp)
+  let env : Environment SP1Field := Environment.fromInput (Input := unit) () (.empty SP1Field)
   (assembly target).verifierOperations.interactions.map fun interaction =>
     let value := AbstractInteraction.eval env interaction
     (value.channel.name, value.msg.toList, value.signedMult)
 
-private def check (target : MemorySnapshot) (rows : List Row) (supplyBytes : Bool := true) : Bool :=
+def check (target : MemorySnapshot) (rows : List Row) (supplyBytes : Bool := true) : Bool :=
   let initial := (true, verifierLedger target) :: rows.map (evaluateRow target)
   let providers := if supplyBytes then (initial.flatMap Prod.snd).filterMap byteProvider else []
   let evaluated := initial ++ providers.map (evaluateRow target)
@@ -178,7 +196,7 @@ private def check (target : MemorySnapshot) (rows : List Row) (supplyBytes : Boo
 /-- Changed register and sparse RAM pass the complete installed boundary AIR. -/
 theorem completeAcceptance : check target rows = true := by native_decide
 
-private def projectedByteBalance : Bool :=
+def projectedByteBalance : Bool :=
   let head := (true, verifierLedger target)
   let original := head :: rows.map (evaluateRow target)
   let providers := (original.flatMap Prod.snd).filterMap byteProvider
@@ -194,7 +212,7 @@ theorem projectionLosesByteBalance : projectedByteBalance = false := by native_d
 /-- Empty identity inventories still retain the canonical ordering terminal and its Byte closure. -/
 theorem emptyIdentity : check source [terminal 0] = true := by native_decide
 
-private def mutationResults : List Bool :=
+def mutationResults : List Bool :=
     [check target (rows.filter (fun row => row.1 != 4)),
      check target (rows ++ [ramCheck ram 1]),
      check target (rows.map fun row => if row.1 == 3 then registerCheck registers 0 else row),

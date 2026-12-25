@@ -26,7 +26,6 @@ The seam between the generated Sail model and this project's 5-bit register indi
 
 @[expose] public section
 
-set_option linter.unusedSimpArgs false
 
 open LeanRV64D
 /-- Every register has been initialized to some unspecified value. -/
@@ -37,7 +36,7 @@ open LeanRV64D
     s.isInitialized ↔ ∀ reg : Register, reg ∈ s.regs := Iff.rfl
 
 /-- `insert` preserves `isInitialized`: adding a register keeps every register present. -/
-@[aesop safe apply, simp]
+@[aesop safe apply]
 lemma SailState.isInitialized_insert (s : SailState) (hs : s.isInitialized)
     (reg : Register) (v : RegisterType reg) :
     SailState.isInitialized { s with regs := s.regs.insert reg v } := by

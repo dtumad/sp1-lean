@@ -1,6 +1,9 @@
-import SP1Clean.Native.Operations.HintQueueBoundary
-import SP1Clean.Native.Operations.HostCommitEndpoint
-import SP1Clean.Native.Operations.HostExitBoundary
+module
+
+public import SP1Clean.Native.Operations.HintQueueBoundary
+public import SP1Clean.Native.Operations.HostCommitEndpoint
+public import SP1Clean.Native.Operations.HostExitBoundary
+import ToClean.Circuit.SubcircuitProjection
 
 /-! # Native verifier boundaries for hints, commitment banks, and terminal status
 
@@ -10,13 +13,17 @@ Clean's public verifier preserves every boundary interaction and enforces the tw
 through a separate check channel. It allocates no physical rows or private witness cells.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.HostBoundary
 
 open Circuit Air.Flat Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-def main (hints : List Bytes) (queueFinal : HostHintQueue.State (ZMod p))
+@[expose] def main (hints : List Bytes) (queueFinal : HostHintQueue.State (ZMod p))
     (source target : Bool → Vector (Word (ZMod p)) 8)
     (sourceExit targetExit : Option (BitVec 32)) (_ : Var unit (ZMod p)) :
     Circuit (ZMod p) Unit := do
@@ -26,7 +33,7 @@ def main (hints : List Bytes) (queueFinal : HostHintQueue.State (ZMod p))
   let _ ← HostExitBoundary.circuit sourceExit targetExit ()
   pure ()
 
-def circuit (hints : List Bytes) (queueFinal : HostHintQueue.State (ZMod p))
+@[expose] def circuit (hints : List Bytes) (queueFinal : HostHintQueue.State (ZMod p))
     (source target : Bool → Vector (Word (ZMod p)) 8)
     (sourceExit targetExit : Option (BitVec 32)) :
     GeneralFormalCircuit (ZMod p) unit unit where
@@ -56,7 +63,7 @@ theorem values (hints : List Bytes) (queueFinal : HostHintQueue.State (ZMod p))
     HostCommitEndpoint.circuit, HostExitBoundary.circuit, List.filter_append, List.map_append, List.append_assoc]
 
 /-- Queue, bank, and terminal endpoints are invoked exactly once by the enclosing verifier. -/
-def closed (hints : List Bytes) (queueFinal : HostHintQueue.State (ZMod p))
+@[expose] def closed (hints : List Bytes) (queueFinal : HostHintQueue.State (ZMod p))
     (source target : Bool → Vector (Word (ZMod p)) 8)
     (sourceExit targetExit : Option (BitVec 32)) : ClosedVerifier (ZMod p) where
   name := "host-boundary"

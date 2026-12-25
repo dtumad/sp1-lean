@@ -13,6 +13,8 @@ normalized input determine the output independently of any neighboring physical 
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.Native.Keccak
 
 open Specs.Keccak256

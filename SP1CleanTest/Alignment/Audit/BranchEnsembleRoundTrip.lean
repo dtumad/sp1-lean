@@ -1,4 +1,9 @@
-import SP1CleanTest.Alignment.Support.BranchEnsembleInventory
+module
+
+meta import SP1CleanTest.Alignment.Audit.BranchCompilerRoundTrip
+meta import SP1CleanTest.Alignment.Support.BranchEnsembleFixture
+meta import SP1CleanTest.Alignment.Support.BranchEnsembleInventory
+public import SP1CleanTest.Alignment.Support.BranchEnsembleInventory
 
 /-! # One official branch step and an accepted complete local host-ensemble witness
 
@@ -7,24 +12,26 @@ official Sail retirement, canonical semantic projection, compiler payload, physi
 providers, fixed lookup meanings, complete target Memory and every registered channel meet here.
 -/
 
+public section
+
 namespace SP1Clean.Audit.BranchEnsemble
 
 open SP1CleanTest.Alignment.InstalledAssembly
 open SP1Clean.Export.InstalledAssembly
-open Circuit Air.Flat SP1Clean.Semantics
+open Clean.Air.Flat SP1Clean.Semantics
 open LeanRV64D LeanRV64D.Functions
 
 /-- Every concrete input seed has a valid physical slot and exact input length. -/
 theorem seeds_present : (seeds? target header consumerSeeds).isSome = true := by native_decide
 
 /-- Exact successful provider construction, without a fallback witness. -/
-def activeSeeds : List Seed := (seeds? target header consumerSeeds).get seeds_present
+@[expose] def activeSeeds : List Seed := (seeds? target header consumerSeeds).get seeds_present
 
 /-- The actual finite inventory fits Clean's physical row-count type. -/
 theorem activeSeeds_bounded : activeSeeds.length ≤ UInt64.size := by native_decide
 
 /-- The actual witness on `HostFinalMemory.ensemble`, retaining its complete original registry. -/
-def activeWitness : EnsembleWitness (assembly (context target)) := witness target header activeSeeds activeSeeds_bounded
+@[expose] def activeWitness : EnsembleWitness (assembly (context target)) := witness target header activeSeeds activeSeeds_bounded
 
 /-- All 100 tables remain installed, including empty instruction and host components. -/
 theorem activeWitness_length : activeWitness.tables.length = 100 := by
@@ -88,7 +95,7 @@ theorem joined (policy : HostPolicy) :
   exact BranchCompilerRoundTrip.execution_step policy
 
 /-- Named computed outcomes; exceptions and malformed outputs are rejected by the runner. -/
-def results : List (String × Bool × Bool) :=
+@[expose] def results : List (String × Bool × Bool) :=
   [("active-branch", true, check target header consumerSeeds),
     ("wrong-public-next-pc", false, check target { header with final_pc0 := 4096 } consumerSeeds),
     ("missing-authentication-row", false,

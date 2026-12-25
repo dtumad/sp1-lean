@@ -1,25 +1,29 @@
-import SP1Clean.Proofs.Completeness.KeccakRows
-import SP1Clean.Native.Chips.Keccak.Permission
-import SP1CleanTest.Core.ComponentExport
+module
+
+public import SP1Clean.Proofs.Completeness.KeccakRows
+public import SP1Clean.Native.Chips.Keccak.Permission
+public import SP1CleanTest.Core.ComponentExport
 
 /-! # Clean Rust export of the physical SP1 permutation row -/
 
+public section
+
 namespace SP1CleanTest.Core.KeccakExport
-open ComponentExport SP1Clean SP1Clean.Native.Keccak SP1Clean.Semantics SP1Clean.Machine SP1Clean.Soundness.Target LeanRV64D
+open ComponentExport SP1Clean SP1Clean.Native.Keccak SP1Clean.Semantics SP1Clean.Machine LeanRV64D
 
 local instance : Fact (2 ^ 16 < SP1Clean.SP1Prime) := ⟨by decide⟩
 
-def rust : Except String String := do
+@[expose] def rust : Except String String := do
   let zero := fun (_ _ : Fin 5) => (0 : BitVec 64)
   let padding := Permute.row (p := SP1Clean.SP1Prime) zero zero 0 0 0 #v[0, 0, 0] false
   exportRust Permute.circuit (toElements padding).toArray
 
 local instance : Fact (2 ^ 17 < SP1Clean.SP1Prime) := ⟨by decide⟩
 
-def controllerRust : Except String String := exportRust Controller.circuit
+@[expose] def controllerRust : Except String String := exportRust Controller.circuit
 
 /-- Export the protected controller through the same Clean lowering as the stock component. -/
-def protectedControllerRust : Except String String := exportRust Permission.circuit
+@[expose] def protectedControllerRust : Except String String := exportRust Permission.circuit
 
 private def entry : BitVec 64 := 0x78000000
 

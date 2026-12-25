@@ -1,8 +1,10 @@
-import SP1Clean.Semantics.Sail.SailMemory
-import SP1Clean.Semantics.Sail.SailWrap
-import SP1Clean.Math.Word
-import SP1Clean.Proofs.Chips.LoadDoubleChip.Formal
-import SP1Clean.Soundness.ChipRow
+module
+
+public import SP1Clean.Semantics.Sail.SailMemory
+public import SP1Clean.Semantics.Sail.SailWrap
+public import SP1Clean.Math.Word
+public import SP1Clean.Semantics.Specs.Chips.LoadDouble
+public import SP1Clean.Soundness.ChipRow
 import SP1Clean.Proofs.Sail.Advance
 
 /-! # Native Sail bridge for LoadDouble (LD)
@@ -24,6 +26,8 @@ memory bytes as direct hypotheses (in the full system these come from the reader
 `Word.toBitVec64` of the loaded word (`byteConcat8_toNat_eq_Word_toNat`), so the
 `extend_value` (zero-extend, width 8 → 64 with no extension) leaves it and the
 `wX_bits` writes on both sides match. -/
+
+public section
 
 open LeanRV64D
 namespace SP1Clean.LoadSail
@@ -100,13 +104,13 @@ The `is_unsigned := true` parameter is decoder-unreachable (`valid_load_encdec` 
 `(8, true)`; funct3 `011` decodes to `false`) and inert at width 8 — extension is the identity —
 and this helper is off the `kind.advance` proof path, which uses the decoder-canonical
 `loadOpcode 8 false`. -/
-noncomputable def spec_ld (imm : BitVec 12) (rs1 rd : BitVec 5) : SailM ExecutionResult := do
+@[expose] noncomputable def spec_ld (imm : BitVec 12) (rs1 rd : BitVec 5) : SailM ExecutionResult := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   execute_LOAD imm (.Regidx rs1) (.Regidx rd) (is_unsigned := true) (width := 8)
 
 /-- The SP1 chip emulation: write `nextPC = pc + 4` and the loaded word into the result
 register `rd` (x0-uniform via `wX_bits`, exactly as `execute_LOAD` writes its result). -/
-def sp1_ld (rd : BitVec 5) (pc : BitVec 64) (loaded : Word (ZMod p)) : SailM ExecutionResult := do
+@[expose] def sp1_ld (rd : BitVec 5) (pc : BitVec 64) (loaded : Word (ZMod p)) : SailM ExecutionResult := do
   LeanRV64D.writeReg Register.nextPC (pc + 4#64)
   wX_bits (.Regidx rd) (Word.toBitVec64 loaded)
   pure RETIRE_SUCCESS
@@ -291,7 +295,7 @@ namespace SP1Clean.LoadDoubleChip
 open SP1Clean.LoadSail
 open Sail Sail.ArchSem LeanRV64D LeanRV64D.Functions
 open SP1Clean.SailMem
-open SP1Clean.Soundness SP1Clean.Soundness.Target SP1Clean.Trace SP1Clean.Advance
+open SP1Clean.Soundness SP1Clean.Semantics SP1Clean.Trace SP1Clean.Advance
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
@@ -322,12 +326,12 @@ lemma loadDouble_hval (pv : Word (ZMod p)) (hpv : Word.isU64 pv) :
 /-- **LoadDouble's committed bus view** — standalone (identical to the former inline `kind.view`).
 Straight-line `next_pc = pc+4`, ITypeReader adapter, `rdWrite = memory_access.prev_value` (the full
 8-byte loaded word, no extension), opcode `35 = LD`, `commit = .regWrite`. -/
-def rowView (inp : Inputs (ZMod p)) (_cols : LoadDoubleChip.Columns (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] def rowView (inp : Inputs (ZMod p)) (_cols : LoadDoubleChip.Columns (ZMod p)) : Trace.RowView (ZMod p) :=
   ⟨inp.state, #v[inp.state.pc[0] + 4, inp.state.pc[1], inp.state.pc[2]],
     inp.adapter.toAdapterView, inp.is_real, inp.memory_access.prev_value, 35, .regWrite⟩
 
 /-- LoadDouble's exact aligned RAM-access projection. -/
-def ramAccessView (inp : Inputs (ZMod p)) (cols : LoadDoubleChip.Columns (ZMod p)) :
+@[expose] def ramAccessView (inp : Inputs (ZMod p)) (cols : LoadDoubleChip.Columns (ZMod p)) :
     Trace.RamAccessView (ZMod p) :=
   { compareLow := inp.memory_access.access_timestamp.compare_low
     prevHigh := inp.memory_access.access_timestamp.prev_high
@@ -342,7 +346,7 @@ def ramAccessView (inp : Inputs (ZMod p)) (cols : LoadDoubleChip.Columns (ZMod p
 /-- **LoadDouble's `advanceReady` bundle**: routing (`op_a ≠ 0`), the low-pc-limb bound, the four
 loaded-limb bounds (`memory_access.prev_value[i] < 2^16`, i.e. `isU64`), the **8-byte alignment**, the
 address bounds, and the **eight-byte memory-read binding** at `op_b_memory.prev_value + op_c_imm`. -/
-def AdvanceReady (inp : Inputs (ZMod p)) (_cols : LoadDoubleChip.Columns (ZMod p))
+@[expose] def AdvanceReady (inp : Inputs (ZMod p)) (_cols : LoadDoubleChip.Columns (ZMod p))
     (_prog : GuestProgram) (s : SailState) : Prop :=
   inp.adapter.op_a ≠ 0 ∧
   (inp.state.pc[0]).val < 2 ^ 16 ∧
@@ -416,7 +420,7 @@ theorem advance (inp : Inputs (ZMod p)) (cols : LoadDoubleChip.Columns (ZMod p))
 `is_real`, rd write-back of `memory_access.prev_value`, opcode 35. `advanceReady` packages the structural
 decode/fits/`isU64` and loaded-byte facts consumed by `advance`; `ld_chip_reaches_sail` remains a local
 bridge helper. -/
-def kind : Soundness.ChipKind p where
+@[expose] def kind : Soundness.ChipKind p where
   name := "LoadDouble"
   Inputs := LoadDoubleChip.Inputs
   Cols := LoadDoubleChip.Columns
@@ -424,6 +428,6 @@ def kind : Soundness.ChipKind p where
   ramAccess := fun inp cols => some (ramAccessView inp cols)
   chipSpec := fun inp cols data => LoadDoubleChip.Spec inp cols data
   advanceReady := AdvanceReady
-  advance := some (PLift.up advance)
+  advance := advance
 
 end SP1Clean.LoadDoubleChip

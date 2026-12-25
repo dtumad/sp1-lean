@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Chips.HostHintLengthChip.Formal
-import SP1Clean.Semantics.Host.HostQueue
+module
+
+public import SP1Clean.Proofs.Chips.HostHintLengthChip.Formal
+public import SP1Clean.Semantics.Host.HostQueue
 
 /-! # Current-queue HINT_LEN semantics
 
@@ -8,13 +10,15 @@ with the local handler contract they determine the entire host call: the exact r
 host state, and no guest-memory write. Neither premise is a channel payload guarantee.
 -/
 
+public section
+
 namespace SP1Clean.HostHintLengthChip
 
-open SP1Clean.Semantics SP1Clean.Soundness.Target
+open SP1Clean.Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-def execution (input : Inputs (ZMod p)) (host : HostState) : HostExecution :=
+@[expose] def execution (input : Inputs (ZMod p)) (host : HostState) : HostExecution :=
   ⟨.hintLength, Word.toBitVec64 input.call.arg1, Word.toBitVec64 input.call.arg2,
     Word.toBitVec64 input.call.result, ⟨host, none⟩⟩
 
@@ -42,7 +46,7 @@ theorem result_of_spec (empty : Bool) (input : Inputs (ZMod p)) (valid : Spec em
       have head := valid.2.2
       change input.previous.head = 0 ∧ input.call.result = emptyWord at head
       rw [head.1, head.2]
-      simp [HintQueue.hintLength?, Address.toNat, emptyWord, toBitVec64_bitVecToWord]
+      simp [HintQueue.hintLength?, Address.toNat, emptyWord, Word.toBitVec64_ofBitVec64]
   exact Option.some.inj (observed.symm.trans (HintQueue.hintLength?_of_represents current))
 
 /-- Register observations and authenticated current-queue data imply the full host transition. -/
@@ -57,7 +61,7 @@ theorem run_of_spec (empty : Bool) (input : Inputs (ZMod p)) (valid : Spec empty
     host.run policy context = some (execution input host) := by
   apply (host.run_eq_some_iff policy context (execution input host)).mpr
   refine ⟨running, ?_, arg1, arg2, ?_, rfl⟩
-  · simpa only [valid.1, codeWord, toBitVec64_bitVecToWord, execution] using code
+  · simpa only [valid.1, codeWord, Word.toBitVec64_ofBitVec64, execution] using code
   · exact result_of_spec empty input valid host store current binding
 
 end SP1Clean.HostHintLengthChip

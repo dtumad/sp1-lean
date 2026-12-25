@@ -1,7 +1,9 @@
-import SP1Clean.Soundness.CoreExecutionRow
-import SP1Clean.Soundness.SyscallRowSemantics
-import SP1Clean.Soundness.WalkTimeline
-import SP1Clean.Soundness.MixedRowTransport
+module
+
+public import SP1Clean.Soundness.CoreExecutionRow
+public import SP1Clean.Soundness.SyscallRowSemantics
+public import SP1Clean.Soundness.WalkTimeline
+public import SP1Clean.Soundness.MixedRowTransport
 
 /-! # Event labels and positions independent of source policy
 
@@ -10,16 +12,18 @@ alignment theorem identifies an occurrence from its derived clock, including rep
 Labels describe claims to be checked by stateful replay; decoding a result does not authenticate it.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.NativeCore
 
 universe u
 
-open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics TimedGrounding
+open SP1Clean.Channels SP1Clean.Semantics TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 /-- Decode the actual HALT register words, retaining the raw code until constraints prove it zero. -/
-noncomputable def haltEventOfRow (row : HaltChip.Inputs (ZMod p)) : Machine.CoreSyscallEvent where
+@[expose] noncomputable def haltEventOfRow (row : HaltChip.Inputs (ZMod p)) : Machine.CoreSyscallEvent where
   clock := StateMsg.timeNat (HaltChip.statePulledMessage row)
   pc := StateMsg.pcBits (HaltChip.statePulledMessage row)
   nextPc := Machine.haltPc
@@ -29,7 +33,7 @@ noncomputable def haltEventOfRow (row : HaltChip.Inputs (ZMod p)) : Machine.Core
   result := Word.toBitVec64 row.x5_memory.prev_value
 
 /-- The semantic event carried by a physical active row. -/
-noncomputable def ExecutionRow.event : ExecutionRow p → Machine.ExecutionEvent
+@[expose] noncomputable def ExecutionRow.event : ExecutionRow p → Machine.ExecutionEvent
   | .instruction _ => .ordinary
   | .halt row => .syscall (haltEventOfRow row)
   | .syscall row => .syscall (syscallEventOfRow row)

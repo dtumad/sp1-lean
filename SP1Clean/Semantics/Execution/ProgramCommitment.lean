@@ -25,7 +25,7 @@ its representability predicate `Encodable` remains part of the semantic program 
 
 namespace SP1Clean.Commit
 
-open SP1Clean.Soundness.Target
+open SP1Clean.Semantics
 
 variable {p : ℕ}
 

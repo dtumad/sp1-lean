@@ -1,11 +1,18 @@
+module
+
+import ToClean.Circuit.InteractionRecovery
 import SP1Clean.Native.Operations.AddOperation.Carries
 import SP1Clean.Native.Operations.AddOperation.Populate
-import SP1Clean.Native.Operations.AddOperation.Defs
+public import SP1Clean.Native.Operations.AddOperation.Defs
 
 /-! # `AddOperation` — the `FormalAssertion` (soundness / completeness / contract)
 
 The bundled addition assertion connects each result-limb byte lookup to `Word.isU64`
 and its four binary carries to addition modulo $2^{64}$. -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.AddOperation
 
@@ -18,7 +25,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 discharged by the composing chip's `is_real * (is_real - 1) = 0` gate). The `isU64` precondition is **gated
 on `is_real`**: a padding row owes nothing, so a chip feeding a *witnessed* operand (whose range check
 is itself `is_real`-gated, e.g. DivRem's `abs_remainder`) can still discharge this assumption. -/
-def Assumptions (input : Inputs (ZMod p)) : Prop :=
+@[expose] def Assumptions (input : Inputs (ZMod p)) : Prop :=
   (input.is_real = 1 → Word.isU64 input.a ∧ Word.isU64 input.b) ∧ (input.is_real = 0 ∨ input.is_real = 1)
 
 theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := by
@@ -75,7 +82,7 @@ theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Sp
         exact IsBool.iff_mul_sub_one.mp (binary 3)
 
 /-- The proof-oriented local addition gadget as a Clean-native `FormalAssertion`. -/
-def circuit : FormalAssertion (ZMod p) Inputs where
+@[expose] def circuit : FormalAssertion (ZMod p) Inputs where
   main
   elaborated
   Assumptions := Assumptions
@@ -89,11 +96,33 @@ def circuit : FormalAssertion (ZMod p) Inputs where
     intro env h_constraints
     exact bool_of_mul_pred h_constraints.1
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     circuit.localLength x = 0 := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithRequirements_eq :
     circuit.channelsWithRequirements = ([] : List (RawChannel (ZMod p))) := rfl
+
+/-- The four gated result-limb range checks in increasing limb order. -/
+@[expose] def byteInteractions (input : Var Inputs (ZMod p)) :
+    List (ChannelInteraction (byteChannel (p := p))) :=
+  [ byteChannel.pulledIf input.is_real
+      ⟨6, input.cols.value[0], Expression.const ((16 : ℕ) : ZMod p), 0⟩,
+    byteChannel.pulledIf input.is_real
+      ⟨6, input.cols.value[1], Expression.const ((16 : ℕ) : ZMod p), 0⟩,
+    byteChannel.pulledIf input.is_real
+      ⟨6, input.cols.value[2], Expression.const ((16 : ℕ) : ZMod p), 0⟩,
+    byteChannel.pulledIf input.is_real
+      ⟨6, input.cols.value[3], Expression.const ((16 : ℕ) : ZMod p), 0⟩ ]
+
+/-- An addition assertion contributes exactly the result-limb checks. -/
+theorem interactionsWith_byte_subcircuit (input : Var Inputs (ZMod p))
+    (offset : ℕ) (ops : Operations (ZMod p)) :
+    Operations.interactionsWith byteChannel.toRaw
+        (.subcircuit ((circuit (p := p)).toSubcircuit offset input) :: ops) =
+      (byteInteractions input).map ChannelInteraction.toRaw ++
+        Operations.interactionsWith byteChannel.toRaw ops := by
+  refine InteractionRecovery.interactionsWith_assertionSubcircuit_of_main_exact
+    circuit byteChannel.toRaw input offset ops _ ?_
+  change ((main input).operations offset).interactionsWith byteChannel.toRaw = _
+  simp [main, byteInteractions, circuit_norm]
 
 end SP1Clean.AddOperation

@@ -1,5 +1,7 @@
-import SP1Clean.Semantics.Memory.WordIntervals
-import SP1Clean.Semantics.Memory.MemorySpan
+module
+
+public import SP1Clean.Semantics.Memory.WordIntervals
+public import SP1Clean.Semantics.Memory.MemorySpan
 
 /-! # Partitioning source words for the read-only WRITE compiler
 
@@ -7,16 +9,18 @@ Each untouched region has one source value. Intersecting the partition with an a
 word footprint identifies the ranges that can share a physical opening.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.QuietWordIntervals
 
 open Semantics
 
 /-- A touched cell uses its chronological history. Each other cell keeps its original word. -/
-def sourceValue (memory : ByteMemory) (touched : Finset ℕ) (i : ℕ) : Option (BitVec 64) :=
+@[expose] def sourceValue (memory : ByteMemory) (touched : Finset ℕ) (i : ℕ) : Option (BitVec 64) :=
   if i ∈ touched then none else some (memory.readWord (i * 8))
 
 /-- The exact changes can occur only at a source change or on either side of an original touch. -/
-def partition (memory : ByteMemory) (limit : ℕ) (touched : Finset ℕ) :
+@[expose] def partition (memory : ByteMemory) (limit : ℕ) (touched : Finset ℕ) :
     MemoryInterval.ChangePoints (sourceValue memory touched) limit where
   points := ((memory.wordPartition limit).points ∪ touched ∪ touched.image Nat.succ).filter
     fun i => 0 < i ∧ i < limit ∧ sourceValue memory touched (i - 1) ≠ sourceValue memory touched i
@@ -83,7 +87,7 @@ def openingsFromRows (rows : List (MemoryInterval (Option (BitVec 64)))) (span :
   ((MemoryInterval.intersectingRows rows (span.address / 8) span.pastLastCell).filter fun r => r.value.isSome).map (clip span)
 
 /-- Emit one original source opening for each quiet region of the buffer, in physical order. -/
-def openings (memory : ByteMemory) (limit : ℕ) (touched : Finset ℕ) (span : MemorySpan) : List MemorySpan :=
+@[expose] def openings (memory : ByteMemory) (limit : ℕ) (touched : Finset ℕ) (span : MemorySpan) : List MemorySpan :=
   openingsFromRows (partition memory limit touched).rows span
 
 /-- Every nonempty opening pays for at least one real aligned cell in the buffer. -/

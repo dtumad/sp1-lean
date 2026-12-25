@@ -1,6 +1,8 @@
-import SP1Clean.Soundness.Shard.Trace
-import SP1Clean.FormalModel.Contracts.SailBoundary
-import SP1Clean.FormalModel.Contracts.HostHintTarget
+module
+
+public import SP1Clean.Soundness.Shard.Trace
+public import SP1Clean.FormalModel.Contracts.SailBoundary
+public import SP1Clean.FormalModel.Contracts.HostHintTarget
 
 /-! # The trace endpoint is the complete supplied target
 
@@ -15,9 +17,11 @@ registers and agreement of the host's hint suffix identify the final state with
 profile. The complete shard target asks for literal equality of the realized state.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.Shard
 
-open Circuit Air.Flat Channels Machine Semantics FormalModel.Shard
+open Channels Machine Semantics FormalModel.Shard
 open LeanRV64D (Register)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
@@ -49,8 +53,6 @@ theorem Endpoint.realize_eq {source target : ExecutionSnapshot} {final : HostHin
     (endpoint : Endpoint source target final header events actual)
     (boundary : SailBoundary.Spec source target header) (dynamic : DynamicMatch source target events)
     (host : HostHintTarget.Spec source.host target.host (Address.toNat final.head)) : actual = target.realize := by
-  have : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
   obtain ⟨clockBound, pcBound⟩ := boundary.ranges
   have finalPc : StateMsg.pcBits (finalBoundaryStateMessage header) = target.pc :=
     SailBoundary.TargetFor.pc pcBound boundary.2.1
@@ -78,12 +80,11 @@ theorem Endpoint.realize_eq {source target : ExecutionSnapshot} {final : HostHin
 /-- Equal authenticated clocks force an empty execution and identify the complete supplied target. -/
 theorem Endpoint.empty_of_equal_clock {source target : ExecutionSnapshot} {final : HostHintQueue.State (ZMod p)}
     {header : SP1PublicIO (ZMod p)} {events : List ExecutionEvent} {actual : ExecutionState}
-    {policy : HostPolicy} {program : Target.GuestProgram}
+    {policy : HostPolicy} {program : Semantics.GuestProgram}
     (endpoint : Endpoint source target final header events actual)
     (path : ExecutionPath policy program source.realize events actual) (boundary : SailBoundary.Spec source target header)
     (host : HostHintTarget.Spec source.host target.host (Address.toNat final.head))
     (clock : source.clock = target.clock) : events = [] ∧ actual = target.realize := by
-  have : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
   have bound : actual.clock = target.clock :=
     endpoint.clock.trans (SailBoundary.TargetFor.clock boundary.ranges.1 boundary.2.1)
   have elapsed := path.clock

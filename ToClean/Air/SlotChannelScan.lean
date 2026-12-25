@@ -13,7 +13,7 @@ balance polynomial vanishes exactly when the native witness balances this channe
 
 @[expose] public section
 
-namespace Air.Flat.SlotEnsemble
+namespace Clean.Air.Flat.SlotEnsemble
 open LogUpCircuit
 
 variable {F : Type} [FiniteField F] {P : TypeMap} [ProvableType P]
@@ -74,7 +74,7 @@ def scanAt (ens : Ensemble F P) (caps : Vector Nat ens.tables.length) (ch : {c /
   (channelScan ens caps ch.val ch.property).contramap
     (fun x => (select x.1.1, x.1.2, x.2)) (fun x => (select x.1.1, x.1.2, x.2))
     (fun env x => by
-      simp [select, channelPrefixes, circuit_norm, ProvableType.getElem_eval_fields]
+      simp [select, channelPrefixes, circuit_norm, ProvableType.Clean.getElem_eval_fields]
       rfl)
 
 /-- A single Clean assertion checks all channels in one round. Rows and random
@@ -131,4 +131,4 @@ theorem channelPolynomial_iff (ens : Ensemble F P) (caps : Vector Nat ens.tables
   simp only [List.filter_map, Function.comp_def, AbstractInteraction.eval_channel] at same
   exact ⟨same.symm.trans, same.trans⟩
 
-end Air.Flat.SlotEnsemble
+end Clean.Air.Flat.SlotEnsemble

@@ -1,5 +1,8 @@
-import SP1Clean.Proofs.Completeness.WriteObservations
-import SP1Clean.Soundness.WriteVersionIntervals
+module
+
+public import SP1Clean.Proofs.Completeness.WriteObservations
+public import SP1Clean.Soundness.WriteVersionIntervals
+import SP1Clean.Math.WordEquality
 
 /-! # Checking the untraced WRITE operands against a physical prefix
 
@@ -8,15 +11,17 @@ the held values from the incoming snapshot and the ordered physical pushes befor
 Its result consumes neither a guest Memory record nor any observation allowance.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.WriteObservations
 
-open Semantics Machine Soundness.Target Soundness.WriteObservationHistory
+open Semantics Machine Soundness.WriteObservationHistory
 
 variable {p : ℕ} [Fact p.Prime]
 
 /-- Check the actual raw four-limb operands for the released read-only WRITE. Only the supplied word count controls
 the number of RAM probes, even when a claimed x12 length disagrees with that count. -/
-def checkPacket (snapshot : MemorySnapshot) (rows : List (RowFacts p)) (cut : ℕ) (call : CoreSyscallEvent)
+@[expose] def checkPacket (snapshot : MemorySnapshot) (rows : List (RowFacts p)) (cut : ℕ) (call : CoreSyscallEvent)
     (length : Word (ZMod p)) (buffer : List (Word (ZMod p))) : Bool :=
   let address := call.arg2.toNat
   let size := length.toBitVec64.toNat
@@ -92,7 +97,7 @@ theorem checkPacket_iff {snapshot : MemorySnapshot} {rows : List (RowFacts p)} {
 
 /-- Generate the exact four-limb operands directly from the physical cut. A genuine WRITE operates
 on the complete aligned words even when its byte payload is empty. -/
-def makePacket? (snapshot : MemorySnapshot) (rows : List (RowFacts p)) (cut : ℕ) (call : CoreSyscallEvent) :
+@[expose] def makePacket? (snapshot : MemorySnapshot) (rows : List (RowFacts p)) (cut : ℕ) (call : CoreSyscallEvent) :
     Option (Word (ZMod p) × List (Word (ZMod p))) :=
   let length := wordAt snapshot rows cut (.reg 12)
   let address := call.arg2.toNat
@@ -123,7 +128,7 @@ theorem checkPacket_iff_makePacket {snapshot : MemorySnapshot} {rows : List (Row
 
 /-- Check the three ECALL argument registers from the same prefix as the untraced x12 and
 RAM observations. Clock, instruction fetch, and the outgoing result belong to the CPU row. -/
-def checkWriteInputs (snapshot : MemorySnapshot) (rows : List (RowFacts p)) (cut : ℕ) (call : CoreSyscallEvent)
+@[expose] def checkWriteInputs (snapshot : MemorySnapshot) (rows : List (RowFacts p)) (cut : ℕ) (call : CoreSyscallEvent)
     (length : Word (ZMod p)) (buffer : List (Word (ZMod p))) : Bool :=
   decide (call.rawCode = (wordAt snapshot rows cut (.reg 5)).toBitVec64 ∧
     call.arg1 = (wordAt snapshot rows cut (.reg 10)).toBitVec64 ∧

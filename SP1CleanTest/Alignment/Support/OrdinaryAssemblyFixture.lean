@@ -1,9 +1,12 @@
-import SP1CleanTest.Alignment.Support.BoundaryFixture
-import SP1Clean.Proofs.Completeness.InstructionEvent
+module
+
+public import SP1CleanTest.Alignment.Support.BoundaryFixture
+public import SP1Clean.Proofs.Chips.AddiChip.Complete
+public import SP1Clean.Proofs.Completeness.InstructionEvent
 import SP1Clean.Proofs.Completeness.Providers
-import SP1Clean.Proofs.Chips.LoadDoubleChip.Complete
-import SP1Clean.Proofs.Chips.StoreDoubleChip.Complete
-import SP1Clean.Proofs.Chips.BranchChip.Complete
+public import SP1Clean.Proofs.Chips.LoadDoubleChip.Complete
+public import SP1Clean.Proofs.Chips.StoreDoubleChip.Complete
+public import SP1Clean.Proofs.Chips.BranchChip.Complete
 
 /-! # Arithmetic, repeated RAM accesses and branches in one assembly
 
@@ -13,9 +16,11 @@ implement an interpreter or assert a general Sail retirement theorem. Sparse RAM
 only at the observed cell for the existing access-plan projection, never as the full 48-bit map.
 -/
 
+public section
+
 namespace SP1CleanTest.Alignment.OrdinaryAssembly
 
-open Circuit Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.Soundness
+open SP1Clean SP1Clean.Semantics SP1Clean.Soundness
 open SP1Clean.Semantics SP1Clean.TraceGen LeanRV64D
 open SP1CleanTest.Alignment.InstalledAssembly
 open SP1Clean.Export.InstalledAssembly
@@ -28,15 +33,15 @@ structure Step where
   word : BitVec 32
 
 /-- ADDI, SD, LD, ADDI, SD, LD, taken BEQ, skipped ADDI, ADDI, untaken BEQ. -/
-def image : ProgramImage :=
+@[expose] def image : ProgramImage :=
   ⟨([0x00410113, 0x0020b023, 0x0000b103, 0x00110113, 0x0020b023,
       0x0000b183, 0x00310463, 0x06310113, 0x00110113, 0x00310463] : List (BitVec 32)).zipIdx.map
     (fun (word, index) => (BitVec.ofNat 64 (131072 + 4 * index), word)), 131072, []⟩
 
 /-- Source values are independent of the generated circuit rows. -/
-def source : ExecutionSnapshot where
+@[expose] def source : ExecutionSnapshot where
   sail := {
-    registers := ((Target.configuredState 131072).regs.insert .x1 65536).insert .x2 3
+    registers := ((Semantics.configuredState 131072).regs.insert .x1 65536).insert .x2 3
     memory := image.initialMemory }
   host := {}
   clock := 9
@@ -78,20 +83,20 @@ private def observed (snapshot : SailSnapshot) : SailState :=
       (fun memory offset => memory.insert (65536 + offset) (snapshot.memory.read (65536 + offset))) ∅ }
 
 /-- Convert one routed payload using its production input constructor. -/
-def instructionSeed (routed : RoutedEvent) : Except String Seed := do
+@[expose] def instructionSeed (routed : RoutedEvent) : Except String Seed := do
   let cells ← match routed with
-    | ⟨.addi, event⟩ => pure (toElements (F := Fp) event.toAddiInputs).toList
-    | ⟨.branch, event⟩ => pure (toElements (F := Fp) event.toBranchInputs).toList
-    | ⟨.loadDouble, event⟩ => pure (toElements (F := Fp) event.toLoadDoubleInputs).toList
-    | ⟨.storeDouble, event⟩ => pure (toElements (F := Fp) event.toStoreDoubleInputs).toList
+    | ⟨.addi, event⟩ => pure (toElements (F := SP1Field) event.toAddiInputs).toList
+    | ⟨.branch, event⟩ => pure (toElements (F := SP1Field) event.toBranchInputs).toList
+    | ⟨.loadDouble, event⟩ => pure (toElements (F := SP1Field) event.toLoadDoubleInputs).toList
+    | ⟨.storeDouble, event⟩ => pure (toElements (F := SP1Field) event.toStoreDoubleInputs).toList
     | _ => throw "ordinary fixture routed outside its four families"
   return ⟨7 + InstructionChipId.all.idxOf routed.id, cells⟩
 
 /-- The canonical compiler owns routing and all displaced timestamps, including aliases. -/
 def compile (step : Step) (frontier : AccessFrontier) : Except String CompiledInstructionEvent := do
   let some pc := step.source.sail.registers.get? .PC | throw "absent ordinary PC"
-  let some routeKey := Target.instructionRouteKey step.decoded | throw "missing route key"
-  let some chipId := Target.instructionRouteId step.decoded | throw "missing route"
+  let some routeKey := Semantics.instructionRouteKey step.decoded | throw "missing route key"
+  let some chipId := Semantics.instructionRouteId step.decoded | throw "missing route"
   let view : SP1TransitionView := {
     pc, word := step.word, decoded := step.decoded, routeKey, chipId
     accessPlan? := instructionAccessPlan? step.decoded (observed step.source.sail) (observed step.target.sail) }
@@ -100,7 +105,7 @@ def compile (step : Step) (frontier : AccessFrontier) : Except String CompiledIn
   return compiled
 
 /-- Any contiguous local cut uses the same image and complete finite endpoints. -/
-def prepare (start : ℕ := 0) (count : ℕ := 9) : Except String (Context × List Seed × SP1PublicIO Fp) := do
+@[expose] def prepare (start : ℕ := 0) (count : ℕ := 9) : Except String (Context × List Seed × SP1PublicIO SP1Field) := do
   let selected := (steps.drop start).take count
   let incoming := (steps[start]?).map Step.source |>.getD ((steps.getLast?).map Step.target |>.getD source)
   let outgoing := (selected.getLast?).map Step.target |>.getD incoming

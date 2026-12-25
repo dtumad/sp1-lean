@@ -1,6 +1,9 @@
-import SP1Clean.Soundness.CoreTables
-import SP1Clean.Soundness.SnapshotMemoryEnsemble
-import SP1Clean.Native.Operations.LocalSourceBoundary
+module
+
+import Mathlib.Data.List.Infix
+public import SP1Clean.Soundness.CoreTables
+public import SP1Clean.Soundness.SnapshotMemoryEnsemble
+public import SP1Clean.Native.Operations.LocalSourceBoundary
 
 /-! # Native local-shard assembly with a checked complete source
 
@@ -18,15 +21,17 @@ outgoing state, and witness composition remain open; this assembly is not yet an
 Host state and Sail bookkeeping are retained source data, without a reset at a shard cut.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.LocalCore
 
 open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
-
-def verifierMain (image : ProgramImage) (source : ExecutionSnapshot)
+@[expose] def verifierMain (image : ProgramImage) (source : ExecutionSnapshot)
     (input : Var SP1PublicIO (ZMod p)) : Circuit (ZMod p) Unit := do
   let _ ← sp1StateVerifier input
   let _ ← LocalSourceBoundary.circuit image source input
@@ -35,7 +40,7 @@ def verifierMain (image : ProgramImage) (source : ExecutionSnapshot)
   let _ ← OrderedBoundaryVerifier.circuit OrderedFinalProvider.channelName
     OrderedMemoryEnsemble.startKey OrderedMemoryEnsemble.endKey ()
 
-def verifier (image : ProgramImage) (source : ExecutionSnapshot) : GeneralFormalCircuit (ZMod p) SP1PublicIO unit where
+@[expose] def verifier (image : ProgramImage) (source : ExecutionSnapshot) : GeneralFormalCircuit (ZMod p) SP1PublicIO unit where
   main := verifierMain image source
   Spec input _ _ := input.LimbBounds ∧ ExecutionSourceValid image source ∧
     input.SourceFor source ∧ input.PreservesStoppedClock source
@@ -53,7 +58,7 @@ def verifier (image : ProgramImage) (source : ExecutionSnapshot) : GeneralFormal
     exact h_assumptions
 
 /-- State and fixed ordering traffic share the existing certified verifier programs. -/
-def boundaryVerifier : Verifier.Program (ZMod p) SP1PublicIO where
+@[expose] def boundaryVerifier : Verifier.Program (ZMod p) SP1PublicIO where
   main input := do
     sp1StateVerifierProgram.main input
     (OrderedBoundaryVerifier.verifierProgram (PublicIO := unit) SnapshotMemoryEnsemble.channelName
@@ -80,11 +85,11 @@ theorem boundaryVerifier_requirements (env : Environment (ZMod p)) :
     OrderedBoundary.channel, Channel.toRaw, circuit_norm]
 
 /-- Native execution components followed by the source's fixed membership provider. -/
-def afterSourceTables (image : ProgramImage) (source : ExecutionSnapshot) : List (Component (ZMod p)) :=
+@[expose] def afterSourceTables (image : ProgramImage) (source : ExecutionSnapshot) : List (Component (ZMod p)) :=
   NativeCore.afterInitialTables image ++ [SnapshotMemoryEnsemble.registerMembership source.sail.memorySnapshot,
     SnapshotMemoryEnsemble.ramMembership source.sail.memorySnapshot]
 
-def tables (image : ProgramImage) (source : ExecutionSnapshot) : List (Component (ZMod p)) :=
+@[expose] def tables (image : ProgramImage) (source : ExecutionSnapshot) : List (Component (ZMod p)) :=
   (SnapshotMemoryEnsemble.inventory source.sail.memorySnapshot).views.map (·.component) ++ afterSourceTables image source
 
 /-- Byte guarantees suffice for the State verifier's endpoint bounds; ordering traffic is structural. -/
@@ -112,15 +117,37 @@ theorem boundaryVerifier_limbBounds (data : ProverData (ZMod p))
   simpa only [boundaryVerifier, ProverData.getPublicInput_eq_eval] using
     boundaryVerifier.soundness data guarantees
 
+
+/-- The native source and finalizer inventories replace the fixed providers.
+All surviving instruction and provider names inherit their uniqueness from SP1. -/
+private theorem table_names (image : ProgramImage) (source : ExecutionSnapshot) :
+    ((tables (p := p) image source).map (·.circuit.name)).Nodup := by
+  have subset : ((sp1ProviderTables (p := p)).take 23 ++ sp1ProviderTables.drop 26).Sublist
+      sp1ProviderTables := by
+    simpa only [List.dropSlice_eq] using List.dropSlice_sublist 23 3 (sp1ProviderTables (p := p))
+  have old := (sp1Ensemble (p := p)).unique_names
+  rw [sp1Ensemble_tables] at old
+  have retained := old.sublist (List.Sublist.map _
+    (subset.append_left sp1Tables))
+  simp only [List.map_append] at retained
+  simp only [tables, afterSourceTables, NativeCore.afterInitialTables, List.map_append,
+    List.map_cons, List.map_nil, SnapshotMemoryEnsemble.registerMembership,
+    SnapshotMemoryEnsemble.ramMembership, InitialMemoryLookup.membership, StaticTable.component,
+    StaticTable.provider, MemorySnapshot.registerTable, StaticTable.ofRows]
+  rw [List.append_assoc _ (List.map _ sp1Tables) _]
+  refine List.nodup_append.mpr ⟨?_, ?_, of_decide_eq_true rfl⟩
+  · rw [List.map_map]
+    exact SnapshotMemoryEnsemble.inventory_unique_names _
+  refine List.nodup_append.mpr ⟨?_, of_decide_eq_true rfl, of_decide_eq_true rfl⟩
+  refine List.nodup_append.mpr ⟨?_, retained, of_decide_eq_true rfl⟩
+  refine List.nodup_append.mpr ⟨?_, of_decide_eq_true rfl, of_decide_eq_true rfl⟩
+  rw [List.map_map]
+  exact FinalMemoryEnsemble.inventory_unique_names
+
 /-- The physical inventory and existing boundary traffic, before installing source assertions. -/
-def baseEnsemble (image : ProgramImage) (source : ExecutionSnapshot) : Ensemble (ZMod p) SP1PublicIO where
+@[expose] def baseEnsemble (image : ProgramImage) (source : ExecutionSnapshot) : Ensemble (ZMod p) SP1PublicIO where
   tables := tables image source
-  unique_names := by
-    simp only [tables, afterSourceTables, List.map_append, List.map_cons, List.map_nil,
-      SnapshotMemoryEnsemble.registerMembership, SnapshotMemoryEnsemble.ramMembership,
-      InitialMemoryLookup.membership, StaticTable.component, StaticTable.provider,
-      MemorySnapshot.registerTable, StaticTable.ofRows, InitialMemoryLookup.membership]
-    exact of_decide_eq_true rfl
+  unique_names := by exact table_names image source
   channels := (OrderedBoundary.channel SnapshotMemoryEnsemble.channelName).toRaw ::
     (OrderedBoundary.channel OrderedFinalProvider.channelName).toRaw ::
     source.sail.memorySnapshot.registerTable.channel.toRaw :: (InitialMemoryLookup.membership source.sail.memorySnapshot.memory (2 ^ 48) "sp1.native.initial_memory").channel.toRaw :: sp1Ensemble.channels
@@ -186,12 +213,12 @@ def baseEnsemble (image : ProgramImage) (source : ExecutionSnapshot) : Ensemble 
     aesop
 
 /-- The base assembly's channel names. None depends on the image or the source. -/
-def baseChannelNames : List String :=
+@[expose] def baseChannelNames : List String :=
   ["SP1NativeMemoryInitOrder", "SP1NativeMemoryFinalOrder", "sp1.native.source_registers",
     "sp1.native.initial_memory", "SP1State", "SP1Byte", "SP1Program", "SP1Memory", "SP1Exit",
     "SP1Syscall", "SP1PublicValues"]
 
-theorem baseEnsemble_channel_names (image : ProgramImage) (source : ExecutionSnapshot) :
+private theorem baseEnsemble_channel_names (image : ProgramImage) (source : ExecutionSnapshot) :
     (baseEnsemble (p := p) image source).channels.map RawChannel.name = baseChannelNames := by
   simp only [baseEnsemble, MemorySnapshot.registerTable, StaticTable.ofRows, StaticTable.channel,
     InitialMemoryLookup.membership, OrderedBoundary.channel, Channel.toRaw_name,
@@ -207,11 +234,11 @@ theorem not_mem_baseEnsemble_channels {image : ProgramImage} {source : Execution
   fresh (baseEnsemble_channel_names (p := p) image source ▸ List.mem_map_of_mem used)
 
 /-- Install all eight source checks with the generic public-assertion adapter. -/
-def ensemble (image : ProgramImage) (source : ExecutionSnapshot) : Ensemble (ZMod p) SP1PublicIO :=
+@[expose] def ensemble (image : ProgramImage) (source : ExecutionSnapshot) : Ensemble (ZMod p) SP1PublicIO :=
   (LocalSourceBoundary.checker image source).install (baseEnsemble image source)
 
 /-- The assertion channel is separated from registered names and all actual existing traffic. -/
-def sourceChannel (image : ProgramImage) (source : ExecutionSnapshot) : RawChannel (ZMod p) :=
+@[expose] def sourceChannel (image : ProgramImage) (source : ExecutionSnapshot) : RawChannel (ZMod p) :=
   (LocalSourceBoundary.checker image source).channel (baseEnsemble image source)
 
 /-- Source-channel balance enforces the complete original contract. -/

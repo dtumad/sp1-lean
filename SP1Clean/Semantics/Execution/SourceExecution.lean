@@ -15,7 +15,7 @@ clock endpoints for stopped sources; strict State progress then excludes active 
 
 namespace SP1Clean.Semantics
 
-open LeanRV64D LeanRV64D.Functions SP1Clean.Soundness.Target
+open LeanRV64D LeanRV64D.Functions SP1Clean.Semantics
 
 private instance (state : SailState) : Decidable state.isInitialized :=
   inferInstanceAs (Decidable (∀ reg : Register, reg ∈ state.regs))

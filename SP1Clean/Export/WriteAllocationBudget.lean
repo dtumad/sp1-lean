@@ -1,5 +1,8 @@
-import SP1Clean.Export.WriteAllocationStoreBinding
-import SP1Clean.Native.Operations.CumulativeBudget
+module
+
+public import SP1Clean.Export.WriteAllocationStoreBinding
+public import SP1Clean.Native.Operations.CumulativeBudget
+import SP1Clean.Export.WriteAllocationFrontier
 
 /-! # The immutable queue frontier as a native allocation meter
 
@@ -9,10 +12,11 @@ Its difference from the incoming inventory can consequently be compared with any
 natural public allocation ceiling using the existing cumulative terminal.
 -/
 
-namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteAllocation HostHintQueue
+public section
 
-private abbrev F := ZMod SP1Prime
+namespace SP1Clean.Export.WriteObservationAssembly
+open Clean.Air.Flat Semantics Semantics.HintQueue Soundness WriteAllocation HostHintQueue
+
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
 private theorem preserves_walk {Row State : Type*} {edge : Row → State × State} {P : State → Prop}
@@ -32,7 +36,7 @@ theorem native_sealed_frontier_bounded (w : EnsembleWitness (native image source
   obtain ⟨ops,allOps,walk,_⟩ := native_ordered_queue w checked fit raw
   obtain ⟨batches,paired,used⟩ := native_matched_allocations w checked fit raw
   have valid := (allocation_endpoints w checked fit raw).2
-  apply preserves_walk (P := fun (s : State F) => Address.Bounded s.allocated) walk (Address.bounded_ofNat _)
+  apply preserves_walk (P := fun (s : State SP1Field) => Address.Bounded s.allocated) walk (Address.bounded_ofNat _)
   intro op member before
   have belongs := allOps.mem_iff.mp member
   cases op with
@@ -45,7 +49,7 @@ theorem native_sealed_frontier_bounded (w : EnsembleWitness (native image source
     have hb : i < batches.length := paired.length_eq ▸ hi
     have batch := (paired.get hi hb).1
     rw [show ((allocationInputs (observed w)).1).get ⟨i,hi⟩ = o from eq] at batch
-    apply preserves_walk (P := fun (r : Cursor F) => Address.Bounded r.state.allocated) batch before
+    apply preserves_walk (P := fun (r : Cursor SP1Field) => Address.Bounded r.state.allocated) batch before
     intro r inBatch _
     have v := valid r (used.mem_iff.mp (List.mem_flatten.mpr ⟨_,List.getElem_mem hb,inBatch⟩))
     exact v.2.1.2.2.2.2.1.1

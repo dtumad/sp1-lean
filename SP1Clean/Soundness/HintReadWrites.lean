@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.HintReadCoverage
-import SP1Clean.Semantics.Host.HintQueueWordRecords
+module
+
+public import SP1Clean.Soundness.HintReadCoverage
+public import SP1Clean.Semantics.Host.HintQueueWordRecords
 
 /-! # Exact physical word writes from authenticated hint coverage
 
@@ -9,13 +11,17 @@ clipped index. The public inventory states complete address/value agreement with
 the internal nonfinal/final split. Word bindings and per-call table balance remain explicit.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.HintReadWrites
 
 open Circuit Air.Flat Semantics Semantics.HintQueue HintReadCoverage
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-def produced (row : Row (p := p)) : ℕ × BitVec 64 :=
+@[expose] def produced (row : Row (p := p)) : ℕ × BitVec 64 :=
   (Address.toNat (rowInput row).address, Word.toBitVec64 (rowInput row).ram.new_value)
 
 omit [Fact p.Prime] [Fact (2 ^ 25 < p)] in

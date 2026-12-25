@@ -1,5 +1,7 @@
+module
+
 import ToClean.Gadgets.Equality
-import SP1Clean.Native.Operations.ShiftRightOperation.Core
+public import SP1Clean.Native.Operations.ShiftRightOperation.Core
 import ToClean.Circuit.InteractionRecovery
 import Clean.Utils.Tactics
 
@@ -11,29 +13,31 @@ repeatedly normalizing the tail.  The five leading gate constraints remain in th
 combined gate is available to Clean's shallow channel-law proof.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.ShiftRightCore
 
 open Circuit
 
-variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
+variable {p : ℕ} [Fact p.Prime]
 
 /-- This block's constraints establish the chip's `CoreSpec` for every input. -/
-def Assumptions (_ : ShiftRightChip.Columns (ZMod p)) : Prop := True
+@[expose] def Assumptions (_ : ShiftRightChip.Columns (ZMod p)) : Prop := True
 
-omit [Fact (2 ^ 17 < p)] in
 theorem soundness :
     FormalAssertion.Soundness (ZMod p) main Assumptions ShiftRightChip.CoreSpec := by
   circuit_proof_start [ShiftRightChip.CoreSpec]
   exact h_holds
 
-omit [Fact (2 ^ 17 < p)] in
 theorem completeness :
     FormalAssertion.Completeness (ZMod p) main Assumptions ShiftRightChip.CoreSpec := by
   circuit_proof_start [ShiftRightChip.CoreSpec]
   exact h_spec
 
 /-- The 53-assert ShiftRight chip-local tail as a zero-witness Clean `FormalAssertion`. -/
-def circuit : FormalAssertion (ZMod p) ShiftRightChip.Columns where
+@[expose] def circuit : FormalAssertion (ZMod p) ShiftRightChip.Columns where
   main
   elaborated
   computableWitnesses := by
@@ -46,15 +50,12 @@ def circuit : FormalAssertion (ZMod p) ShiftRightChip.Columns where
   completeness := completeness
   channelsWithRequirements := []
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithRequirements_eq :
     (circuit (p := p)).channelsWithRequirements = ([] : List (RawChannel (ZMod p))) := rfl
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (cols : Var ShiftRightChip.Columns (ZMod p)) :
     circuit.localLength cols = 0 := rfl
 
-omit [Fact (2 ^ 17 < p)] in
 /-- The assertion-only core contributes no interaction on any channel when composed.  Keeping this
 as a named compositional lemma lets parent exposure proofs erase the folded core without unfolding
 its 53 assertions. -/

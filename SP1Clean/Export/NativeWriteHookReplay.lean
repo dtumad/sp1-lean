@@ -1,12 +1,15 @@
-import SP1Clean.Export.NativeWritePositions
-import SP1Clean.Semantics.Host.HookReplyReplay
+module
+
+public import SP1Clean.Export.NativeWritePositions
+public import SP1Clean.Semantics.Host.HookReplyReplay
 import SP1ToMathlib.ListCountPositions
 
 /-! # Every genuine WRITE succeeds on the actual host reached at its CPU cut -/
 
+public section
+
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore HostHintReadCPU WriteEffects
-private abbrev F := ZMod SP1Prime
+open Clean.Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore HostHintReadCPU WriteEffects
 attribute [local irreducible] WriteSourceRegistry.withSources preprocessing assembly SnapshotMemoryEnsemble.inventory
   OrderedMemoryEnsemble.Inventory.views HostLocalCore.tables LocalCore.tables
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
@@ -31,17 +34,17 @@ private theorem fold_routes {A : Type*} (route : A → WriteRoute) (length : A �
   fold_count (fun n a => n.record (route a) (length a)) StreamCounts.hooks
     (fun a => (route a).consumesReply) (fun n a => record_hooks n (route a) (length a)) xs s
 
-private theorem hooks_count (ds : List (Dispatch F)) (s : StreamCounts) :
+private theorem hooks_count (ds : List (Dispatch SP1Field)) (s : StreamCounts) :
     (dispatchCounts ds s).hooks = s.hooks + ds.countP (fun d => d.route.consumesReply) :=
   fold_routes Dispatch.route (fun d => d.request.header.length.toNat) ds s
 
-private theorem hook_at {c : GroundingCarrier (cpuBoundary w)} {i : Fin c.ordered.length} {d : Dispatch F}
+private theorem hook_at {c : GroundingCarrier (cpuBoundary w)} {i : Fin c.ordered.length} {d : Dispatch SP1Field}
     (h : DispatchAt c i d) : d.route.consumesReply = consumesHookReply c.ordered[i.val].event := by
   obtain ⟨_,input,event,code,descriptor,_,_⟩ := h
   rw [event]
   change _ = (decide (Word.toBitVec64 (HostCallChip.message input).code = SyscallKind.write.code) &&
     (WriteRoute.ofDescriptor (Word.toBitVec64 (HostCallChip.message input).arg1)).consumesReply)
-  have fixed : Word.toBitVec64 (#v[2,0,0,0] : Word F) = SyscallKind.write.code := by decide
+  have fixed : Word.toBitVec64 (#v[2,0,0,0] : Word SP1Field) = SyscallKind.write.code := by decide
   rw [code,descriptor,fixed,show decide (SyscallKind.write.code = SyscallKind.write.code) = true from decide_eq_true rfl,Bool.true_and]
   rfl
 
@@ -71,7 +74,7 @@ private theorem write_of_hook (checked : w.Constraints) {c : GroundingCarrier (c
     exact ⟨input,rfl,hook.1⟩
 
 private theorem current_replies {c : GroundingCarrier (cpuBoundary w)} (checked : w.Constraints)
-    {ds : List (Dispatch F)} {store : Store} (tape : ObservedWriteTape w store ds) (valid : image.Valid)
+    {ds : List (Dispatch SP1Field)} {store : Store} (tape : ObservedWriteTape w store ds) (valid : image.Valid)
     (position : Fin ds.length → Fin c.ordered.length) (inc : StrictMono position)
     (att : ∀ k, DispatchAt c (position k) ds[k.val])
     (covers : ∀ i : Fin c.ordered.length, (∃ input, c.ordered[i.val] = .syscall input ∧ (HostCallChip.message input).code.toBitVec64 = SyscallKind.write.code) →
@@ -107,7 +110,7 @@ private theorem ready_effect (route : WriteRoute) (host : HostState) (bytes : By
 /-- Exact ordered WRITE positions, their incoming reply queues and the complete host
 effects computed by the interpreter at each grounded CPU prefix. -/
 structure SailWrites (w : EnsembleWitness (native image source target)) (valid : image.Valid)
-    (c : GroundingCarrier (cpuBoundary w)) (ds : List (Dispatch F)) (paths : MemoryPaths)
+    (c : GroundingCarrier (cpuBoundary w)) (ds : List (Dispatch SP1Field)) (paths : MemoryPaths)
     (position : Fin ds.length → Fin c.ordered.length) : Prop where
   /-- Chronological dispatcher positions are strictly increasing in the CPU sequence. -/
   increasing : StrictMono position
@@ -127,7 +130,7 @@ structure SailWrites (w : EnsembleWitness (native image source target)) (valid :
 
 /-- The number of hooks on the actual CPU tape equals the whole verified reply prefix,
 including hooks that consume one reply and return zero buffers. -/
-theorem SailWrites.hook_count {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
+theorem SailWrites.hook_count {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch SP1Field)}
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} (writes : SailWrites w valid c ds paths position)
     (checked : w.Constraints) {store : Store} (tape : ObservedWriteTape w store ds) :
     c.events.countP consumesHookReply = (WriteStreams.fromEndpoints source.host target.host).hooks.length := by
@@ -139,7 +142,7 @@ theorem SailWrites.hook_count {valid : image.Valid} {c : GroundingCarrier (cpuBo
   rw [hooks_count, Nat.zero_add] at total
   simpa only [ExecutionCarrier.events, List.countP_map, Function.comp_def, StreamCounts.ofStreams] using count.symm.trans total
 
-private theorem source_reply {paths : MemoryPaths} {store : Store} {d : Dispatch F}
+private theorem source_reply {paths : MemoryPaths} {store : Store} {d : Dispatch SP1Field}
     (inputs : RealizedWriteInput paths image source target store d) {bytes : Bytes}
     (read : paths.writeBytes? image source d = some bytes) (fd : BitVec 32) (selected : d.route = .hook fd) :
     ∃ reply, source.host.replies[Address.toNat d.previous.replies]? = some reply ∧ reply.request = ⟨fd,bytes⟩ := by
@@ -172,7 +175,7 @@ private theorem drop_reply {rs : List HookReply} {n : Nat} {request : HookReques
 
 private theorem execute_at (cpu : ReplayInputs w) (coverage : DispatchReadCoverage w) {paths : MemoryPaths}
     (replay : RealizedMemoryReplay w paths) (authentic : ReceiptsAuthentic w paths) (c : GroundingCarrier (cpuBoundary w)) (valid : image.Valid)
-    {d : Dispatch F} {i : Fin c.ordered.length} (physical : d ∈ physicalDispatches (observed w)) (atCall : DispatchAt c i d)
+    {d : Dispatch SP1Field} {i : Fin c.ordered.length} (physical : d ∈ physicalDispatches (observed w)) (atCall : DispatchAt c i d)
     {store : Store} (inputs : RealizedWriteInput paths image source target store d)
     (replies : ∀ current, c.pairedTrajectory valid i.val = some current → current.host.replies = source.host.replies.drop (Address.toNat d.previous.replies))
     (earlier : PrefixSteps c valid i.val) : ∃ current bytes after, c.pairedTrajectory valid i.val = some current ∧
@@ -189,7 +192,7 @@ succeeds with its authentic complete host effect. Hook reply availability follow
 earlier actual CPU events and the source snapshot, including hooks returning no buffers. -/
 theorem ObservedWriteTape.sail_writes (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     (cpu : ReplayInputs w)
-    {ds : List (Dispatch F)} {store : Store} (tape : ObservedWriteTape w store ds)
+    {ds : List (Dispatch SP1Field)} {store : Store} (tape : ObservedWriteTape w store ds)
     {paths : MemoryPaths} (replay : RealizedMemoryReplay w paths) (authentic : ReceiptsAuthentic w paths)
     (inputs : ∀ d ∈ ds, RealizedWriteInput paths image source target store d)
     (c : GroundingCarrier (cpuBoundary w)) (valid : image.Valid) :
@@ -206,7 +209,7 @@ unique persistent store and every actual WRITE transition on their common tape. 
 theorem native_sail_write_order (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     ∃! store, PersistentQueue w store ∧ ∃ (valid : image.Valid) (c : GroundingCarrier (cpuBoundary w))
-      (ds : List (Dispatch F)) (paths : MemoryPaths) (position : Fin ds.length → Fin c.ordered.length),
+      (ds : List (Dispatch SP1Field)) (paths : MemoryPaths) (position : Fin ds.length → Fin c.ordered.length),
       ObservedWriteTape w store ds ∧ RealizedMemoryReplay w paths ∧ SailWrites w valid c ds paths position ∧
       let streams := WriteStreams.fromEndpoints source.host target.host
       paths.output? image source .stdout ds = some streams.stdout ∧ paths.output? image source .stderr ds = some streams.stderr ∧

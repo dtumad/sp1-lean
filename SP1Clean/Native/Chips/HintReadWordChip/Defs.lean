@@ -1,8 +1,10 @@
-import SP1Clean.FormalModel.Contracts.HintReadWord
-import SP1Clean.FormalModel.Contracts.WritePermission
-import SP1Clean.Proofs.Operations.HintReadStep
-import SP1Clean.Proofs.Chips.HostRamAccessChip.Formal
-import Clean.Circuit.Loops
+module
+
+public import SP1Clean.FormalModel.Contracts.HintReadWord
+public import SP1Clean.FormalModel.Contracts.WritePermission
+public import SP1Clean.Proofs.Operations.HintReadStep
+public import SP1Clean.Proofs.Chips.HostRamAccessChip.Formal
+public import Clean.Circuit.Loops
 
 /-! # A physical padded hint word consumer
 
@@ -11,15 +13,17 @@ successor. Every written byte, including padding, requests writable permission. 
 coordination pair cancels internally; the private cursor accounts for the entire row inventory.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.HintReadWordChip
 
 open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
-def main (last : Bool) (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (last : Bool) (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let _ ← HostRamAccessChip.circuit input.ram
   let _ ← HintReadStep.circuit last (input.step last)
   HostRamAccessChip.channel.pull input.ram.message

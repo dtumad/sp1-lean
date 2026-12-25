@@ -1,6 +1,12 @@
-import SP1Clean.Native.Chips.WritePacket.Defs
+module
+
+public import SP1Clean.Native.Chips.WritePacket.Defs
 
 /-! # Soundness and completeness of WRITE packet binding -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.WritePacket
 
@@ -9,7 +15,7 @@ open Circuit
 variable {p : Nat} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- An active packet binds one instruction and one observed length at the same absolute clock. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
   name := "sp1.native.write_packet_header"
   main
   elaborated

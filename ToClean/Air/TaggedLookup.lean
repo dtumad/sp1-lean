@@ -12,7 +12,7 @@ authenticate a batch of publications on their nonzero field multiplicities.
 
 @[expose] public section
 
-namespace Air.Flat.FiniteLookup
+namespace Clean.Air.Flat.FiniteLookup
 open Circuit
 
 variable {F : Type} [FiniteField F] {C Row : TypeMap} [ProvableType C] [ProvableType Row] {n : Nat}
@@ -40,7 +40,7 @@ theorem eval_input (env : Environment F) (x : Var (ProvablePair C Row) F) :
     eval env (input rows.wires x) = input rows.values (eval env x) := by
   have serialized (v : Var (Tagged Row) F) :
       eval env (toElements (M := Tagged Row) v) = toElements (M := Tagged Row) (eval env v) :=
-    (ProvableType.eval_fields ..).trans (ProvableType.map_eval_toElements (α := Tagged Row) env v)
+    (ProvableType.Clean.eval_fields ..).trans (ProvableType.Clean.map_eval_toElements (α := Tagged Row) env v)
   simp only [circuit_norm]
   apply Prod.ext
   · simp only [input, serialized, circuit_norm]
@@ -101,4 +101,4 @@ def decidePublications [DecidableEq (Row F)] {count : Nat}
   exact decidable_of_iff _ (rows.publications_spec x).symm
 
 end TaggedRows
-end Air.Flat.FiniteLookup
+end Clean.Air.Flat.FiniteLookup

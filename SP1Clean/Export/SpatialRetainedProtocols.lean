@@ -1,4 +1,6 @@
-import SP1Clean.Export.SpatialRetainedLedgers
+module
+
+public import SP1Clean.Export.SpatialRetainedLedgers
 import SP1Clean.Export.WriteJointObservation
 
 /-! # Channel scope of the retained HINT and WRITE handoffs
@@ -8,10 +10,13 @@ tables replaced by spatial installation. Their original occurrences therefore
 survive at the same payloads and multiplicities.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Machine Semantics Soundness TraceGen FormalModel.Shard
 open WriteObservationAssembly WriteProbe SnapshotMemoryEnsemble
-private abbrev F := ZMod SP1Prime
 
 /-- HINT, control and WRITE handoffs already funded on the original physical observer. -/
 inductive RetainedProtocol where
@@ -23,7 +28,7 @@ inductive RetainedProtocol where
   deriving DecidableEq
 
 /-- The registered protocol at its native Clean field and payload type. -/
-def RetainedProtocol.channel : RetainedProtocol → RawChannel F
+@[expose] def RetainedProtocol.channel : RetainedProtocol → RawChannel SP1Field
   | .hintNode => HostHintQueue.nodeChannel.toRaw
   | .hintWord => HostHintQueue.wordChannel.toRaw
   | .hintState => HostHintQueue.stateChannel.toRaw
@@ -43,12 +48,12 @@ def RetainedProtocol.channel : RetainedProtocol → RawChannel F
   | .commit d => (HostCommitChip.stateChannel d).toRaw
 
 /-- All transferred protocols in the order used by the release compiler. -/
-def RetainedProtocol.all : List RetainedProtocol :=
+@[expose] def RetainedProtocol.all : List RetainedProtocol :=
   [.hintNode,.hintWord,.hintTransfer,.permission,.hostExit,.queueTicket,.slice,.hintSnapshot,.record,.request,.octets,
    .block,.allocationCursor,.contents,.wordCursor,.commit false,.commit true,.hintState]
 
 /-- Zero-based channel position in the original public observer. -/
-def RetainedProtocol.observerIndex : RetainedProtocol → Nat
+@[expose] def RetainedProtocol.observerIndex : RetainedProtocol → Nat
   | .hintNode => 36 | .hintWord => 35 | .hintTransfer => 34 | .permission => 21 | .hostExit => 38
   | .queueTicket => 12 | .slice => 13 | .hintSnapshot => 10 | .record => 8 | .request => 6 | .octets => 7
   | .block => 14 | .allocationCursor => 16 | .contents => 17 | .wordCursor => 18
@@ -82,14 +87,14 @@ private theorem named (k : RetainedProtocol) : k.channel.name ∈ names := by
 
 private def separateFromProtocols (xs : List String) := names.all fun n => !(xs.contains n)
 
-private theorem outside {ch : RawChannel F} (known : ch.name ∈ names) (c : Component F)
+private theorem outside {ch : RawChannel SP1Field} (known : ch.name ∈ names) (c : Component SP1Field)
     (separate : separateFromProtocols (c.circuit.channels.map RawChannel.name) = true) : ch ∉ c.circuit.channels :=
   fun used => by
     have absent := List.all_eq_true.mp separate ch.name known
     rw [List.contains_iff_mem.mpr (List.mem_map_of_mem (f := RawChannel.name) used)] at absent
     contradiction
 
-private theorem scope_of_name (ctx : InstalledAssembly.Context) {ch : RawChannel F} (known : ch.name ∈ names) :
+private theorem scope_of_name (ctx : InstalledAssembly.Context) {ch : RawChannel SP1Field} (known : ch.name ∈ names) :
     RetainedLedger ctx ch where
   original id := by
     cases id <;> apply outside known

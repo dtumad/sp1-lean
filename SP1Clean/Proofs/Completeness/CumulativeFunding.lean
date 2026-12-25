@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Operations.CumulativeFunding
-import SP1Clean.Proofs.Completeness.CumulativeTables
+module
+
+public import SP1Clean.Proofs.Operations.CumulativeFunding
+public import SP1Clean.Proofs.Completeness.CumulativeTables
 
 /-! # Funding the canonical shared accumulator witness
 
@@ -8,13 +10,17 @@ state bus is funded by the exact nonwrapping chain, including the empty-work cas
 Both balances below are raw signed field equations on the actual padded rows.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.CumulativeBudget
 open Circuit Air.Flat
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)] (names : Names)
 
 /-- Physical addition inputs with precisely the spare inactive rows of the source table. -/
-def filled (key : ZMod p) (work : List (Stamped p)) (pad : ℕ) : List (Addition (ZMod p)) :=
+@[expose] def filled (key : ZMod p) (work : List (Stamped p)) (pad : ℕ) : List (Addition (ZMod p)) :=
   additions key 0 work ++ List.replicate pad padding
 
 private theorem live_filled (key : ZMod p) (work : List (Stamped p)) (pad : ℕ) (width : (work.map Prod.snd).sum < 2^48) :

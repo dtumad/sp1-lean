@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """handoff_restore.py — restore a completed pull-request build instead of rebuilding it.
 
-Every successful pull-request run uploads its packed `.lake` tree as `lake-full-build-<head sha>`
-(.github/workflows/lean_action_ci.yml, "Hand off the completed PR build"). Two later runs can start
-from it:
+The PR build job uploads its packed `.lake` tree as `lake-full-build-<head sha>` before any
+downstream export and Rust jobs. Only a successful workflow for a PR head in this repository
+can supply a build. Two later runs can use it:
 
   main   a push to `main` that merges a PR: the merged head is `HEAD^2`. The artifact is consumed
          once and deleted.
@@ -11,8 +11,7 @@ from it:
          branch's head, so `HEAD^1` is the parent PR's head. The lineage cache (`cache_pick.py`)
          can only offer `main`, which may predate the whole stack; the parent's hand-off differs
          from this tree only by this PR's own commits. The artifact is kept for the parent's own
-         merge. If the parent's run for that head is still queued or running, wait for it (bounded
-         by `--timeout`) rather than rebuild everything in parallel.
+         merge. Wait up to `--timeout` for an eligible parent run at that head to finish.
 
 Prints `restored=true` (for `$GITHUB_OUTPUT`) when it extracted a build; otherwise prints nothing and
 the job falls back to the lineage cache. Never fails the job: every error degrades to a fallback.
@@ -49,16 +48,15 @@ def wanted_sha(mode: str, base_ref: str | None, parents: list[str]) -> str | Non
 
 
 def decide(artifacts: list[dict], runs: list[dict], repo: str, sha: str) -> tuple[str, int | None]:
-    """What to do now: ("restore", artifact id), ("wait", None) while a run for the head is still
-    going, or ("fallback", None). Pure."""
-    succeeded = {r["id"] for r in runs if r.get("id") and r.get("event") == "pull_request"
-                 and r.get("status") == "completed" and r.get("conclusion") == "success"
-                 and r.get("head_sha") == sha and (r.get("head_repository") or {}).get("full_name") == repo}
+    """Restore a successful build, wait for an eligible producer, or fall back to lineage."""
+    eligible = [r for r in runs if r.get("id") and r.get("event") == "pull_request"
+                and r.get("head_sha") == sha and (r.get("head_repository") or {}).get("full_name") == repo]
+    succeeded = {r["id"] for r in eligible if r.get("status") == "completed" and r.get("conclusion") == "success"}
     live = [a for a in artifacts if not a.get("expired") and a.get("name") == ARTIFACT_PREFIX + sha
             and (a.get("workflow_run") or {}).get("id") in succeeded]
     if live:
         return "restore", max(live, key=lambda a: a.get("created_at", ""))["id"]
-    if any(r.get("status") in WAITING for r in runs):
+    if any(r.get("status") in WAITING for r in eligible):
         return "wait", None
     return "fallback", None
 

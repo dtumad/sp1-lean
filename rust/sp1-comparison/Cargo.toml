@@ -25,7 +25,7 @@ sp1-hypercube = { git = "https://github.com/succinctlabs/sp1", rev = "d83ed91f96
 sp1-primitives = { git = "https://github.com/succinctlabs/sp1", rev = "d83ed91f96701209613720708f36ffce0e98ed33", optional = true }
 
 # The backend and emitter use the same published Clean revision as lake-manifest.json.
-clean_backend = { git = "https://github.com/Verified-zkEVM/clean", rev = "5b02ac505f63ce0a3e94dc0fcfbbd15b739d7bb3", optional = true }
+clean_backend = { git = "https://github.com/Verified-zkEVM/clean", rev = "3859ca0010487f06c433e97fc78ca1b55e47c622", optional = true }
 p3-air = { git = "https://github.com/Plonky3/Plonky3", rev = "0571a85", optional = true }
 p3-field = { git = "https://github.com/Plonky3/Plonky3", rev = "0571a85", optional = true }
 p3-matrix = { git = "https://github.com/Plonky3/Plonky3", rev = "0571a85", optional = true }
@@ -59,6 +59,10 @@ clean-export = ["dep:clean_backend", "dep:p3-air", "dep:p3-field", "dep:p3-matri
 name = "sp1-clean-comparison"
 path = "src/main.rs"
 required-features = ["inventory"]
+
+[[example]]
+name = "addi_to_plonky3"
+required-features = ["assembly-export"]
 
 [[test]]
 name = "release_semantics"

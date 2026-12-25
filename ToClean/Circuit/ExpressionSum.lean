@@ -12,7 +12,7 @@ Move this helper into Clean's expression API when upstream accepts it.
 
 @[expose] public section
 
-namespace Expression
+namespace Clean.Expression
 
 variable {F : Type} [Field F]
 
@@ -27,4 +27,4 @@ def sum {n : ℕ} (xs : Vector (Expression F) n) : Expression F :=
   rw [sum, eval_foldl _ _ _ _ (by intros; simp [circuit_norm])]
   simp only [circuit_norm, Fin.foldl_to_sum]
 
-end Expression
+end Clean.Expression

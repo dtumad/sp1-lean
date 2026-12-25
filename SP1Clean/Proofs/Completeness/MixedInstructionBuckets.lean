@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.ExecutionObservation
-import SP1Clean.Proofs.Completeness.ReleaseInstructionRows
+module
+
+public import SP1Clean.Proofs.Completeness.ExecutionObservation
+public import SP1Clean.Proofs.Completeness.ReleaseInstructionRows
 
 /-! # Chronological instruction buckets of a mixed execution
 
@@ -7,8 +9,12 @@ Each bucket member comes from its actual ordinary tape position. The chronologic
 the per-position compiler use the same displaced Memory timestamps, including across host calls.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.TraceGen
-open Semantics Machine FormalModel.Shard Soundness.Target
+open Semantics Machine FormalModel.Shard
 
 private theorem ordinary_cut (events : List ExecutionEvent) {rank : ℕ}
     (bound : rank < events.countP ExecutionEvent.isOrdinary) :

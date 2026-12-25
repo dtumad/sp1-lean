@@ -1,5 +1,9 @@
-import SP1Clean.Alignment.Chips.ShiftRightChip.Bridge
+module
+
+public import SP1Clean.Alignment.Chips.ShiftRightChip.Bridge
+public import SP1Clean.Proofs.Chips.ShiftRightChip.Formal
 import SP1Clean.Soundness.TypedMemory
+import ToClean.Circuit.SubcircuitProjection
 
 /-! # ShiftRight — circuit-grounding contracts
 
@@ -7,6 +11,10 @@ Folded structural facts used by whole-machine grounding. Arithmetic meaning rema
 `ShiftRightChip.Spec`; this file projects only the retained reader, state/adapter passthrough, and
 the chip-owned selector/routing constraints from the physical circuit.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness
 
@@ -24,7 +32,7 @@ structure ShiftRightChip.ControlFacts
   opA0Zero : opA0 = 0
 
 /-- The exact one-hot selector proposition consumed by ShiftRight's `advanceReady`. -/
-def ShiftRightChip.ActiveSelector (cols : ShiftRightChip.Columns (ZMod p)) : Prop :=
+@[expose] def ShiftRightChip.ActiveSelector (cols : ShiftRightChip.Columns (ZMod p)) : Prop :=
   (cols.is_srl = 1 ∧ cols.is_sra = 0 ∧ cols.is_srlw = 0 ∧ cols.is_sraw = 0) ∨
   (cols.is_sra = 1 ∧ cols.is_srl = 0 ∧ cols.is_srlw = 0 ∧ cols.is_sraw = 0) ∨
   (cols.is_srlw = 1 ∧ cols.is_srl = 0 ∧ cols.is_sra = 0 ∧ cols.is_sraw = 0) ∨
@@ -64,7 +72,7 @@ theorem ShiftRightChip.controlFacts_of_mainConstraints
     (input.isSraw * (input.isSraw - 1) - 0)
     (ShiftRightChip.srawBool_mem_constraints input offset)
   let coreInput := ShiftRightChip.coreInput input offset
-  have coreConstraints := constraintsHold_assertionSubcircuit_of_mem env
+  have coreConstraints := Operations.constraintsHold_assertionSubcircuit_of_mem env
     ((ShiftRightChip.main input).operations offset) ShiftRightCore.circuit coreInput
     (offset + 33) (ShiftRightChip.core_mem_subcircuits input offset) constraints
   have coreGuarantees :
@@ -150,17 +158,16 @@ theorem ShiftRightChip.selectorActive_of_mainConstraints
 
 /-- ShiftRight passes its independent state input through to the completed row. -/
 theorem ShiftRightChip.inputOutputState (env : Environment (ZMod p)) :
-    (({ circuit := ShiftRightChip.circuit (p := p), Assumptions := (ShiftRightChip.circuit (p := p)).Assumptions, generation := ShiftRightChip.generation } : Component (ZMod p)).rowInput env).state =
-      (({ circuit := ShiftRightChip.circuit (p := p), Assumptions := (ShiftRightChip.circuit (p := p)).Assumptions, generation := ShiftRightChip.generation } : Component (ZMod p)).rowOutput env).state := by
+    ((ShiftRightChip.component (p := p)).rowInput env).state =
+      ((ShiftRightChip.component (p := p)).rowOutput env).state := by
   let input : Var ShiftRightChip.Inputs (ZMod p) :=
     varFromOffset ShiftRightChip.Inputs 0
   let offset := size ShiftRightChip.Inputs
   have inputEq : Eval.eval env input =
-      (({ circuit := ShiftRightChip.circuit (p := p), Assumptions := (ShiftRightChip.circuit (p := p)).Assumptions, generation := ShiftRightChip.generation } : Component (ZMod p)).rowInput env) :=
+      ((ShiftRightChip.component (p := p)).rowInput env) :=
     eval_varFromOffset_valueFromOffset ShiftRightChip.Inputs 0 env
   have outputEq : Eval.eval env ((ShiftRightChip.circuit (p := p)).output input offset) =
-      (({ circuit := ShiftRightChip.circuit (p := p), Assumptions := (ShiftRightChip.circuit (p := p)).Assumptions, generation := ShiftRightChip.generation } : Component (ZMod p)).rowOutput env) := by
-    simp only [input, offset, Component.rowOutput, circuit_norm]
+      ((ShiftRightChip.component (p := p)).rowOutput env) := rfl
   rw [← inputEq, ← outputEq]
   change (Eval.eval env input).state =
     (Eval.eval env ((ShiftRightChip.elaborated (p := p)).output input offset)).state
@@ -169,17 +176,16 @@ theorem ShiftRightChip.inputOutputState (env : Environment (ZMod p)) :
 
 /-- ShiftRight passes its independent ALU adapter input through to the completed row. -/
 theorem ShiftRightChip.inputOutputAdapter (env : Environment (ZMod p)) :
-    (({ circuit := ShiftRightChip.circuit (p := p), Assumptions := (ShiftRightChip.circuit (p := p)).Assumptions, generation := ShiftRightChip.generation } : Component (ZMod p)).rowInput env).adapter =
-      (({ circuit := ShiftRightChip.circuit (p := p), Assumptions := (ShiftRightChip.circuit (p := p)).Assumptions, generation := ShiftRightChip.generation } : Component (ZMod p)).rowOutput env).adapter := by
+    ((ShiftRightChip.component (p := p)).rowInput env).adapter =
+      ((ShiftRightChip.component (p := p)).rowOutput env).adapter := by
   let input : Var ShiftRightChip.Inputs (ZMod p) :=
     varFromOffset ShiftRightChip.Inputs 0
   let offset := size ShiftRightChip.Inputs
   have inputEq : Eval.eval env input =
-      (({ circuit := ShiftRightChip.circuit (p := p), Assumptions := (ShiftRightChip.circuit (p := p)).Assumptions, generation := ShiftRightChip.generation } : Component (ZMod p)).rowInput env) :=
+      ((ShiftRightChip.component (p := p)).rowInput env) :=
     eval_varFromOffset_valueFromOffset ShiftRightChip.Inputs 0 env
   have outputEq : Eval.eval env ((ShiftRightChip.circuit (p := p)).output input offset) =
-      (({ circuit := ShiftRightChip.circuit (p := p), Assumptions := (ShiftRightChip.circuit (p := p)).Assumptions, generation := ShiftRightChip.generation } : Component (ZMod p)).rowOutput env) := by
-    simp only [input, offset, Component.rowOutput, circuit_norm]
+      ((ShiftRightChip.component (p := p)).rowOutput env) := rfl
   rw [← inputEq, ← outputEq]
   change (Eval.eval env input).adapter =
     (Eval.eval env ((ShiftRightChip.elaborated (p := p)).output input offset)).adapter
@@ -187,15 +193,15 @@ theorem ShiftRightChip.inputOutputAdapter (env : Environment (ZMod p)) :
     ShiftRightChip.eval_columns]
 
 /-- The completed ShiftRight columns at one physical component row. -/
-noncomputable def ShiftRightChip.physicalCols (env : Environment (ZMod p)) :
+@[expose] noncomputable def ShiftRightChip.physicalCols (env : Environment (ZMod p)) :
     ShiftRightChip.Columns (ZMod p) :=
-  ({ circuit := ShiftRightChip.circuit (p := p), Assumptions := (ShiftRightChip.circuit (p := p)).Assumptions, generation := ShiftRightChip.generation } : Component (ZMod p)).rowOutput env
+  (ShiftRightChip.component (p := p)).rowOutput env
 
 /-- The completed ShiftRight row view at one physical component row. -/
-noncomputable def ShiftRightChip.physicalView (env : Environment (ZMod p)) :
+@[expose] noncomputable def ShiftRightChip.physicalView (env : Environment (ZMod p)) :
     Trace.RowView (ZMod p) :=
   ShiftRightChip.rowView
-    (({ circuit := ShiftRightChip.circuit (p := p), Assumptions := (ShiftRightChip.circuit (p := p)).Assumptions, generation := ShiftRightChip.generation } : Component (ZMod p)).rowInput env)
+    ((ShiftRightChip.component (p := p)).rowInput env)
     (ShiftRightChip.physicalCols env)
 
 /-- The folded physical view's selector is exactly the evaluated typed input selector. -/
@@ -203,18 +209,14 @@ theorem ShiftRightChip.physicalView_isReal (env : Environment (ZMod p)) :
     (ShiftRightChip.physicalView env).is_real =
       (Eval.eval env
         (varFromOffset (F := ZMod p) ShiftRightChip.Inputs 0)).is_real := by
-  have inputEq : Eval.eval env (varFromOffset ShiftRightChip.Inputs 0) =
-      ({ circuit := ShiftRightChip.circuit (p := p), Assumptions := (ShiftRightChip.circuit (p := p)).Assumptions, generation := ShiftRightChip.generation } : Component (ZMod p)).rowInput env :=
-    eval_varFromOffset_valueFromOffset ShiftRightChip.Inputs 0 env
-  simpa only [ShiftRightChip.physicalView, ShiftRightChip.rowView] using
-    congrArg (fun input : ShiftRightChip.Inputs (ZMod p) => input.is_real) inputEq.symm
+  exact congrArg (fun input : ShiftRightChip.Inputs (ZMod p) => input.is_real)
+    (eval_varFromOffset_valueFromOffset ShiftRightChip.Inputs 0 env).symm
 
 /-- Component-level form of ShiftRight's physical non-`x0` route. -/
 theorem ShiftRightChip.rowViewOpA0_eq_zero_of_constraints
     (env : Environment (ZMod p))
     (constraints :
-      ({ circuit := ShiftRightChip.circuit (p := p), Assumptions := (ShiftRightChip.circuit (p := p)).Assumptions, generation := ShiftRightChip.generation } :
-        Component (ZMod p)).operations.ConstraintsHold env) :
+      (ShiftRightChip.component (p := p)).operations.ConstraintsHold env) :
     (ShiftRightChip.physicalView env).adapter.op_a_0 = 0 := by
   let input : Var ShiftRightChip.Inputs (ZMod p) :=
     varFromOffset ShiftRightChip.Inputs 0
@@ -224,10 +226,9 @@ theorem ShiftRightChip.rowViewOpA0_eq_zero_of_constraints
   have route :=
     (ShiftRightChip.controlFacts_of_mainConstraints input offset env mainConstraints).opA0Zero
   have inputEq : Eval.eval env input =
-      ({ circuit := ShiftRightChip.circuit (p := p), Assumptions := (ShiftRightChip.circuit (p := p)).Assumptions, generation := ShiftRightChip.generation } : Component (ZMod p)).rowInput env :=
+      (ShiftRightChip.component (p := p)).rowInput env :=
     eval_varFromOffset_valueFromOffset ShiftRightChip.Inputs 0 env
-  change (({ circuit := ShiftRightChip.circuit (p := p), Assumptions := (ShiftRightChip.circuit (p := p)).Assumptions, generation := ShiftRightChip.generation } :
-    Component (ZMod p)).rowOutput env).adapter.op_a_0 = 0
+  change ((ShiftRightChip.component (p := p)).rowOutput env).adapter.op_a_0 = 0
   rw [← ShiftRightChip.inputOutputAdapter env, ← inputEq,
     ShiftRightChip.eval_inputAdapter, Readers.ALUTypeReader.eval_opA0]
   exact route
@@ -236,8 +237,7 @@ theorem ShiftRightChip.rowViewOpA0_eq_zero_of_constraints
 theorem ShiftRightChip.rowViewSelectorActive_of_constraints
     (env : Environment (ZMod p))
     (constraints :
-      ({ circuit := ShiftRightChip.circuit (p := p), Assumptions := (ShiftRightChip.circuit (p := p)).Assumptions, generation := ShiftRightChip.generation } :
-        Component (ZMod p)).operations.ConstraintsHold env)
+      (ShiftRightChip.component (p := p)).operations.ConstraintsHold env)
     (real : (ShiftRightChip.physicalView env).is_real = 1) :
     ShiftRightChip.ActiveSelector (ShiftRightChip.physicalCols env) := by
   let input : Var ShiftRightChip.Inputs (ZMod p) :=
@@ -253,9 +253,7 @@ theorem ShiftRightChip.rowViewSelectorActive_of_constraints
     ShiftRightChip.selectorActive_of_mainConstraints input offset env mainConstraints realInput
   have outputEq : Eval.eval env
       ((ShiftRightChip.circuit (p := p)).output input offset) =
-      ShiftRightChip.physicalCols env := by
-    simp only [input, offset, ShiftRightChip.physicalCols,
-      Component.rowOutput, circuit_norm]
+      ShiftRightChip.physicalCols env := rfl
   rw [ShiftRightChip.ActiveSelector, ← outputEq]
   change ShiftRightChip.ActiveSelector
     (Eval.eval env ((ShiftRightChip.elaborated (p := p)).output input offset))
@@ -267,8 +265,7 @@ theorem ShiftRightChip.rowViewSelectorActive_of_constraints
 theorem ShiftRightChip.rowViewOpCBinding_of_constraints
     (env : Environment (ZMod p))
     (constraints :
-      ({ circuit := ShiftRightChip.circuit (p := p), Assumptions := (ShiftRightChip.circuit (p := p)).Assumptions, generation := ShiftRightChip.generation } :
-        Component (ZMod p)).operations.ConstraintsHold env)
+      (ShiftRightChip.component (p := p)).operations.ConstraintsHold env)
     (immediate : (ShiftRightChip.physicalView env).adapter.imm_c = 1) :
     (ShiftRightChip.physicalView env).adapter.op_c_memory.prev_value =
       (ShiftRightChip.physicalView env).adapter.op_c := by
@@ -278,26 +275,23 @@ theorem ShiftRightChip.rowViewOpCBinding_of_constraints
   let readerInput := ShiftRightChip.aluReaderInput input offset
   have mainConstraints : ((ShiftRightChip.main input).operations offset).ConstraintsHold env :=
     (Component.constraintsHold_iff env).mp constraints
-  have readerConstraints := constraintsHold_generalSubcircuit_of_mem env
+  have readerConstraints := Operations.constraintsHold_generalSubcircuit_of_mem env
     ((ShiftRightChip.main input).operations offset) Readers.ALUTypeReader.circuit
     readerInput (offset + 33)
     (ShiftRightChip.aluReader_mem_subcircuits input offset) mainConstraints
   have inputEq : Eval.eval env input =
-      ({ circuit := ShiftRightChip.circuit (p := p), Assumptions := (ShiftRightChip.circuit (p := p)).Assumptions, generation := ShiftRightChip.generation } : Component (ZMod p)).rowInput env :=
+      (ShiftRightChip.component (p := p)).rowInput env :=
     eval_varFromOffset_valueFromOffset ShiftRightChip.Inputs 0 env
   have immediateInput : Expression.eval env readerInput.cols.imm_c = 1 := by
     change Expression.eval env input.adapter.imm_c = 1
-    change (({ circuit := ShiftRightChip.circuit (p := p), Assumptions := (ShiftRightChip.circuit (p := p)).Assumptions, generation := ShiftRightChip.generation } :
-      Component (ZMod p)).rowOutput env).adapter.imm_c = 1 at immediate
+    change ((ShiftRightChip.component (p := p)).rowOutput env).adapter.imm_c = 1 at immediate
     rw [← ShiftRightChip.inputOutputAdapter env, ← inputEq,
       ShiftRightChip.eval_inputs, Readers.ALUTypeReader.eval_immC] at immediate
     exact immediate
   have binding := Readers.ALUTypeReader.eval_opCPrev_eq_opC_of_mainConstraints
     readerInput (offset + 33) env readerConstraints immediateInput
-  change (({ circuit := ShiftRightChip.circuit (p := p), Assumptions := (ShiftRightChip.circuit (p := p)).Assumptions, generation := ShiftRightChip.generation } :
-    Component (ZMod p)).rowOutput env).adapter.op_c_memory.prev_value =
-      (({ circuit := ShiftRightChip.circuit (p := p), Assumptions := (ShiftRightChip.circuit (p := p)).Assumptions, generation := ShiftRightChip.generation } :
-        Component (ZMod p)).rowOutput env).adapter.op_c
+  change ((ShiftRightChip.component (p := p)).rowOutput env).adapter.op_c_memory.prev_value =
+      ((ShiftRightChip.component (p := p)).rowOutput env).adapter.op_c
   rw [← ShiftRightChip.inputOutputAdapter env, ← inputEq,
     ShiftRightChip.eval_inputs, Readers.ALUTypeReader.eval_opCPrev,
     Readers.ALUTypeReader.eval_opC]
@@ -339,7 +333,7 @@ private theorem ShiftRightChip.flagCombo_ne_ecall {x y z w : ZMod p}
 (the committed-fragment re-base's per-chip strengthening fact). -/
 theorem ShiftRightChip.physicalViewOpcode_ne_ecall (env : Environment (ZMod p))
     (constraints :
-      ({ circuit := ShiftRightChip.circuit (p := p), Assumptions := (ShiftRightChip.circuit (p := p)).Assumptions, generation := ShiftRightChip.generation } : Component (ZMod p)).operations.ConstraintsHold env)
+      (ShiftRightChip.component (p := p)).operations.ConstraintsHold env)
     (real : (ShiftRightChip.physicalView env).is_real = 1) :
     (ShiftRightChip.physicalView env).opcode ≠ (50 : ZMod p) := by
   have active := ShiftRightChip.rowViewSelectorActive_of_constraints env constraints real

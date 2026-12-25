@@ -1,4 +1,7 @@
-import SP1Clean.Proofs.Completeness.HintHandlerLedger
+module
+
+public import SP1Clean.Proofs.Completeness.HintHandlerLedger
+import ToClean.Air.GuardedLedger
 
 /-! # Physical HINT_READ handler and transfer handoff on the same mixed tape
 
@@ -7,13 +10,16 @@ The five original readers keep every occurrence on the immutable channels, inclu
 padding. Native ticks and paid padded bytes bound the heights without additional premises.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.TraceGen.HintHandlers
 
 open Channels Circuit Air.Flat Semantics HintQueue Machine FormalModel.Shard Soundness HostHintQueue WitnessGeneration
-private abbrev F := ZMod SP1Prime
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
-  (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (data : ProverData F)
+  (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (data : ProverData SP1Field)
 
 include run in
 /-- Every physical read header carries its own event's original x11 length in tape order. -/
@@ -50,7 +56,7 @@ private theorem active_cursors :
 /-- Two actual header cursor sites at every physical row, with the same gate on both. -/
 theorem readTable_cursors :
     (readTable run data).interactionsWith HintReadWordChip.stateChannel.toRaw =
-      (guardedRows (F := F) (readRows (history image source events))).flatMap (fun r =>
+      (guardedRows (F := SP1Field) (readRows (history image source events))).flatMap (fun r =>
         [HintReadWordChip.stateChannel.pushedIfValue r.2 r.1.first, HintReadWordChip.stateChannel.pulledIfValue r.2 r.1.final]) := by
   apply Table.ofInputs_ledger
   case bound =>
@@ -74,7 +80,7 @@ theorem transfer_closed :
   have sum := closed msg
   rw [balanceOf_append, balanceOf_append] at sum ⊢
   rw [readTable_cursors]
-  let values (r : HostHintReadChip.Inputs F × F) :=
+  let values (r : HostHintReadChip.Inputs SP1Field × SP1Field) :=
     [HintReadWordChip.stateChannel.pushedIfValue r.2 r.1.first, HintReadWordChip.stateChannel.pulledIfValue r.2 r.1.final]
   have zero : balanceOf (values 0) msg = 0 := by
     simp only [values, balanceOf_cons]
@@ -91,7 +97,7 @@ theorem transfer_matches :
     let ledger := (readTable run data).interactionsWith channel ++ (transferTable run false data).interactionsWith channel ++
       (transferTable run true data).interactionsWith channel
     ledger.length = 2 * ((readTable run data).length + (transferTable run false data).length + (transferTable run true data).length) ∧
-      (Balance.logUp (F := F)).fits ledger.length = true ∧ BalancedInteractions ledger := by
+      (Balance.logUp (F := SP1Field)).fits ledger.length = true ∧ BalancedInteractions ledger := by
   dsimp only
   obtain ⟨headHeight, headBound, _, transferHeight⟩ := tables_heights run data
   have count (last : Bool) :
@@ -112,7 +118,7 @@ theorem transfer_matches :
     rw [List.length_append, List.length_append, heads, count false, count true]
     omega
   refine ⟨total, ?_⟩
-  have fit : (Balance.logUp (F := F)).fits ledger.length = true := by
+  have fit : (Balance.logUp (F := SP1Field)).fits ledger.length = true := by
     rw [total]
     simp only [Balance.logUp, decide_eq_true_eq, ComputableRingChar.char_eq, ZMod.ringChar_zmod_n]
     have safety : 2*(2^16 + 2*2^28) < SP1Prime := by decide

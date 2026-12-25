@@ -1,7 +1,9 @@
-import SP1Clean.Soundness.WriteSourceRows
-import SP1Clean.Proofs.Completeness.WriteCountedRouting
-import SP1Clean.Proofs.Completeness.WritePacketAssembly
-import SP1Clean.Math.SP1Field
+module
+
+public import SP1Clean.Soundness.WriteSourceRows
+public import SP1Clean.Proofs.Completeness.WriteCountedRouting
+public import SP1Clean.Proofs.Completeness.WritePacketAssembly
+public import SP1Clean.Math.SP1Field
 
 /-! # Executable five-table native observer front
 
@@ -10,13 +12,16 @@ physical rows. The WRITE headers and buffer reads select these occurrences and f
 the publisher rows that answer them. The five tables use their own actual guarded heights.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.WriteProbe.Counted
 open Circuit Air.Flat Semantics Machine TraceGen AccessInventory
-private abbrev F := ZMod SP1Prime
 
 /-- Emit the readback supplier, probes, guest headers, buffer spans and aligned words in verifier order. -/
-def readFront? (original : Source → Table F) (batch : List (WriteBuffer.PacketRows F)) (data : ProverData F) :
-    Option (List (Table F)) :=
+@[expose] def readFront? (original : Source → Table SP1Field) (batch : List (WriteBuffer.PacketRows SP1Field)) (data : ProverData SP1Field) :
+    Option (List (Table SP1Field)) :=
   let physical := live (records original)
   match route? physical ((WriteBuffer.readDemand batch).map Prod.snd) with
   | none => none
@@ -34,7 +39,7 @@ def readFront? (original : Source → Table F) (batch : List (WriteBuffer.Packet
     else none
 
 /-- At the original certified routing and physical heights this front is exactly the five previously installed tables. -/
-theorem readFront?_of_route (original : Source → Table F) (batch : List (WriteBuffer.PacketRows F)) (data : ProverData F)
+theorem readFront?_of_route (original : Source → Table SP1Field) (batch : List (WriteBuffer.PacketRows SP1Field)) (data : ProverData SP1Field)
     {requests} (routed : route? (live (records original)) ((WriteBuffer.readDemand batch).map Prod.snd) = some requests)
     (hc hq hp hs hw) : readFront? original batch data = some
       [table (allocated (live (records original)) requests) data hc,WriteProbe.table (probes (live (records original)) requests) data hq,

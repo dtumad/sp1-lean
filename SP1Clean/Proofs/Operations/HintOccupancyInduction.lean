@@ -1,4 +1,6 @@
-import SP1Clean.Native.Operations.HintOccupancyStep
+module
+
+public import SP1Clean.Native.Operations.HintOccupancyStep
 
 /-! # Authentication along physical suffix lookups
 
@@ -8,13 +10,15 @@ the authenticated tail pointer rules out cycles, including when inputs are reord
 and the child will never be read.
 -/
 
+public section
+
 namespace SP1Clean.HintNodeOccupancy
 open Semantics Semantics.HintQueue
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)]
 
 /-- The allocator's true node contents and length, shared by its complete unit ticket. -/
-def Step.Stored (store : Store) (r : Step (ZMod p)) : Prop :=
+@[expose] def Step.Stored (store : Store) (r : Step (ZMod p)) : Prop :=
   ∃ (original : WriteAllocation.Step (ZMod p)) (bytes : Bytes), original.node.node = r.node ∧
     node? store (Address.toNat r.node.pointer) = some ⟨bytes,Address.toNat r.node.tail⟩ ∧
     Address.toNat original.length = bytes.length

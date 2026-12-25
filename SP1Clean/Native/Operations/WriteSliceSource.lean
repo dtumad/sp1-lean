@@ -1,5 +1,8 @@
-import SP1Clean.FormalModel.Contracts.WriteSlice
-import ToClean.Air.StaticProvider
+module
+
+public import SP1Clean.FormalModel.Contracts.WriteSlice
+public import ToClean.Air.StaticProvider
+public import ToClean.Circuit.StaticTable
 
 /-! # Fixed source for grouped WRITE alignment and lane selection
 
@@ -7,13 +10,17 @@ All legal windows, including empty selections, are small verifier-independent co
 A precise byte selection can be generated from an authenticated address and payload interval.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.WriteEffects
 open Circuit Air.Flat
 
 variable {p : Nat} [Fact p.Prime]
 
 /-- Fixed inventory of every legal guest interval and destination offset. -/
-def planTable : StaticTable (ZMod p) SlicePlan := .ofRows "sp1.native.write_slice_plan" slicePlans
+@[expose] def planTable : StaticTable (ZMod p) SlicePlan := .ofRows "sp1.native.write_slice_plan" slicePlans
 
 omit [Fact p.Prime] in
 /-- The fixed plan inventory has 352 legal windows and occupies 512 physical rows. -/
@@ -29,8 +36,8 @@ omit [Fact p.Prime] in
 private theorem plan_height : (planTable (p := p)).height < UInt64.size := by rw [planTable_height]; decide
 
 /-- Preallocated provider of lane masks for grouped word placement. -/
-def planComponent : Component (ZMod p) :=
-  planTable.payloadComponent sliceChannel (by intros; trivial) plan_height
+@[expose] def planComponent : Component (ZMod p) :=
+  planTable.payloadComponent sliceChannel (by intros; trivial) (by exact plan_height)
 
 theorem plan_authenticates (table : Table (ZMod p)) (installed : table.component = planComponent) (checked : table.Constraints) :
     table.Authenticates sliceChannel fun plan =>

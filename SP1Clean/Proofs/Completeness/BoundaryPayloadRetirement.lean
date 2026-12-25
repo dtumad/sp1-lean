@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.BoundaryPayloadParts
+module
+
+public import SP1Clean.Proofs.Completeness.BoundaryPayloadParts
 
 /-! # Compiling a complete signed change at one retirement
 
@@ -7,12 +9,12 @@ number of guest events. The canonical clock cursor advances directly to this
 event's successor rank. Only the completed event carries a public peak test.
 -/
 
+public section
+
 namespace SP1Clean.BoundaryPayload
-open Circuit
-private abbrev F := ZMod SP1Prime
 
 /-- The canonical retirement row with its two authenticated whole-cut payloads. -/
-def Retirement.encode (clock count previous before after consumed produced : ℕ) : Retirement F :=
+@[expose] def Retirement.encode (clock count previous before after consumed produced : ℕ) : Retirement SP1Field :=
   ⟨Address.ofNat clock,Address.ofNat count,Address.ofNat previous,Address.ofNat (clock+1),
     BoundaryPayload.encode SP1Prime before after consumed produced,1⟩
 

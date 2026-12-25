@@ -1,5 +1,8 @@
-import SP1Clean.Semantics.Host.HostTape
-import SP1Clean.Math.SP1Field
+module
+
+meta import SP1Clean.Semantics.Host.HostTape
+public import SP1Clean.Semantics.Host.HostTape
+public import SP1Clean.Math.SP1Field
 
 /-! # Complete finite-boundary and host-execution regressions
 
@@ -8,13 +11,15 @@ bookkeeping, runtime output, and host state. The active finite interpreter perfo
 HINT_READ and preserves those full-state fields. No dense Sail memory is evaluated by a test.
 -/
 
+public section
+
 namespace SP1CleanTest.Core.ExecutionSnapshot
 
-open SP1Clean SP1Clean.Semantics SP1Clean.Soundness.Target SP1Clean.Machine LeanRV64D
+open SP1Clean SP1Clean.Semantics SP1Clean.Machine LeanRV64D
 
-private def policy : HostPolicy := ⟨⟨fun _ => false, NativeLayout.guestMemory⟩, SP1Prime⟩
+def policy : HostPolicy := ⟨⟨fun _ => false, NativeLayout.guestMemory⟩, SP1Prime⟩
 
-private def program : GuestProgram where
+def program : GuestProgram where
   rom := [(65536, 0x73)]
   pc_start := 65536
   memImage := []
@@ -23,7 +28,7 @@ private def program : GuestProgram where
   rom_in_window := by simp
   rom_full_width := by simp
 
-private def source : ExecutionSnapshot where
+def source : ExecutionSnapshot where
   sail := {
     registers := ((((((∅ : SailRegisterFile.Map).insert Register.PC 65536).insert
       Register.x5 241).insert Register.x10 70000).insert Register.x11 8).insert
@@ -34,7 +39,7 @@ private def source : ExecutionSnapshot where
   host := { io := ⟨[[1, 2, 3, 4, 5, 6, 7, 8], [9]], [10]⟩, stdout := [11] }
   clock := 1000
 
-private def expected : ExecutionSnapshot :=
+def expected : ExecutionSnapshot :=
   { source with
     sail := { source.sail with
       registers := (source.sail.registers.insert Register.x5 241).insert Register.PC 65540

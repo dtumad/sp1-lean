@@ -1,4 +1,6 @@
-import SP1Clean.Semantics.Specs.Chips.Branch
+module
+
+public import SP1Clean.Semantics.Specs.Chips.Branch
 import SP1Clean.Math.Gate
 
 /-! # `SP1Clean.BranchChip` — the six-way decision dispatch (shared field lemmas)
@@ -23,10 +25,12 @@ selector is `is_signed = is_blt + is_bge = b2 + b3`; `is_eq = 1 - sum` where `su
 `u16_flags`; and
 `decision = b0·(1-sum) + b1·(1-(1-sum)) + (b3+b5)·(1-bit) + (b2+b4)·bit`. -/
 
+public section
+
 namespace SP1Clean.BranchChip
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-local instance : NeZero p := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
+attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 /-! ## Field micro-lemmas (binary-element algebra) -/
 
@@ -47,7 +51,7 @@ lemma one_hot6 {b0 b1 b2 b3 b4 b5 : ZMod p}
     (h3 : b3 = 0 ∨ b3 = 1) (h4 : b4 = 0 ∨ b4 = 1) (h5 : b5 = 0 ∨ b5 = 1)
     (hsum : (b0 + b1 + b2 + b3 + b4 + b5) * (b0 + b1 + b2 + b3 + b4 + b5 - 1) = 0) :
     b0.val + b1.val + b2.val + b3.val + b4.val + b5.val ≤ 1 := by
-  have hp : (7 : ℕ) < p := by have := Fact.out (p := 2 ^ 17 < p); omega
+  have hp : (7 : ℕ) < p := lt_of_limb_bound (by decide)
   set S := b0 + b1 + b2 + b3 + b4 + b5 with hS
   have v0 := bool_val_le h0; have v1 := bool_val_le h1; have v2 := bool_val_le h2
   have v3 := bool_val_le h3; have v4 := bool_val_le h4; have v5 := bool_val_le h5
@@ -124,7 +128,7 @@ lemma flags_zero_of_sum_zero {b0 b1 b2 b3 b4 b5 : ZMod p}
     (h3 : b3 = 0 ∨ b3 = 1) (h4 : b4 = 0 ∨ b4 = 1) (h5 : b5 = 0 ∨ b5 = 1)
     (hsum : b0 + b1 + b2 + b3 + b4 + b5 = 0) :
     b0 = 0 ∧ b1 = 0 ∧ b2 = 0 ∧ b3 = 0 ∧ b4 = 0 ∧ b5 = 0 := by
-  have hp : 6 < p := by have := Fact.out (p := 2 ^ 17 < p); omega
+  have hp : 6 < p := lt_of_limb_bound (by decide)
   have v0 := bool_val_le h0
   have v1 := bool_val_le h1
   have v2 := bool_val_le h2
@@ -216,7 +220,7 @@ lemma branch_conditions_of_decision_eq {rs1 rs2 : Word (ZMod p)}
     have hsig1 : b2 + b3 = 1 := by rw [hf, e3]; simp
     rw [hf, e0, e1, e3, e4, e5] at hbrdec
     simp only [ite_eq_left hsig1] at h_bit
-    rw [slt_true_iff]
+    rw [BitVec.slt_iff_toInt_lt]
     exact eq_one_iff_of_ite (x := br) (by linear_combination hbrdec + h_bit)
   · -- BGE: `br = 1 - bit`; `is_signed = 1`; `br = 1 ↔ ¬ rs1 <ₛ rs2`.
     obtain ⟨e0, e1, e2, e4, e5⟩ := rest_zero hf hb0 hb1 hb2 hb4 hb5 (by linear_combination hone)
@@ -232,7 +236,7 @@ lemma branch_conditions_of_decision_eq {rs1 rs2 : Word (ZMod p)}
     have hsig0 : ¬ (b2 + b3 = 1) := by rw [e2, e3, add_zero]; exact zero_ne_one'
     rw [hf, e0, e1, e2, e3, e5] at hbrdec
     simp only [ite_eq_right hsig0] at h_bit
-    rw [ult_true_iff, Word.toBitVec64_toNat hrs1U, Word.toBitVec64_toNat hrs2U]
+    rw [BitVec.ult_iff_toNat_lt, Word.toBitVec64_toNat hrs1U, Word.toBitVec64_toNat hrs2U]
     exact eq_one_iff_of_ite (x := br) (by linear_combination hbrdec + h_bit)
   · -- BGEU: `br = 1 - bit`; `is_signed = 0`; `br = 1 ↔ ¬ rs1 <ᵤ rs2`.
     obtain ⟨e0, e1, e2, e3, e4⟩ := rest_zero hf hb0 hb1 hb2 hb3 hb4 (by linear_combination hone)
@@ -279,7 +283,7 @@ lemma branch_decision_eq_of_conditions {rs1 rs2 : Word (ZMod p)}
   · -- BLT (`b2 = 1`): `br = bit`, `is_signed = 1`.
     have hsig1 : b2 + b3 = 1 := by rw [hf2, e3, add_zero]
     simp only [eq_true hsig1] at h_bit
-    have hbreq := (bool_eq_ite_of_iff hbr ((hd2 hf2).trans (slt_true_iff _ _))).trans h_bit.symm
+    have hbreq := (bool_eq_ite_of_iff hbr ((hd2 hf2).trans BitVec.slt_iff_toInt_lt)).trans h_bit.symm
     rw [e0, e1, hf2, e3, e4, e5]
     linear_combination hbreq
   · -- BGE (`b3 = 1`): `br = 1 - bit`, `is_signed = 1`.
@@ -290,7 +294,7 @@ lemma branch_decision_eq_of_conditions {rs1 rs2 : Word (ZMod p)}
   · -- BLTU (`b4 = 1`): `br = bit`, `is_signed = 0`.
     have hsigne : ¬ (b2 + b3 = 1) := by rw [e2, e3, add_zero]; exact zero_ne_one'
     simp only [eq_false hsigne] at h_bit
-    have hiff := (hd4 hf4).trans (ult_true_iff _ _)
+    have hiff := (hd4 hf4).trans BitVec.ult_iff_toNat_lt
     rw [Word.toBitVec64_toNat hrs1U, Word.toBitVec64_toNat hrs2U] at hiff
     rw [e0, e1, e2, e3, hf4, e5]
     linear_combination (bool_eq_ite_of_iff hbr hiff).trans h_bit.symm

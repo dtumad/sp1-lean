@@ -1,15 +1,18 @@
-import SP1Clean.Proofs.Operations.WriteClassifiedRoute
-import SP1ToMathlib.MultisetWalk
+module
+
+public import SP1Clean.Proofs.Operations.WriteClassifiedRoute
+public import SP1ToMathlib.MultisetWalk
 
 /-! # Semantic byte and reply prefixes on a physical WRITE tape -/
 
+public section
+
 namespace SP1Clean.WriteEffects
-open Semantics Soundness
-private abbrev F := ZMod SP1Prime
+open Semantics
 
 /-- Replay the external byte counts and consumed reply ordinals of an actual dispatch
 tape, using only its released descriptors and original x12 lengths. -/
-def dispatchCounts (rows : List (Dispatch F)) (start : StreamCounts := ⟨0,0,0,0⟩) : StreamCounts :=
+@[expose] def dispatchCounts (rows : List (Dispatch SP1Field)) (start : StreamCounts := ⟨0,0,0,0⟩) : StreamCounts :=
   rows.foldl (fun s d => s.record d.route d.request.header.length.toNat) start
 
 private theorem fold_walk {R V S : Type} (edge : R → V × V) (read : V → S) (step : S → R → S)
@@ -31,12 +34,12 @@ private theorem fold_walk {R V S : Type} (edge : R → V × V) (read : V → S) 
 
 /-- Both the terminal cursor and every incoming cursor equal their chronological
 semantic prefixes. This preserves all repeated occurrences and all empty writes. -/
-theorem dispatch_walk_counts {start stop : StreamCursor F} {path : List (Dispatch F)}
-    (walk : Multiset.Walk.IsWalk (fun d : Dispatch F => (d.previous,d.next d.flags)) start stop path)
+theorem dispatch_walk_counts {start stop : StreamCursor SP1Field} {path : List (Dispatch SP1Field)}
+    (walk : Multiset.Walk.IsWalk (fun d : Dispatch SP1Field => (d.previous,d.next d.flags)) start stop path)
     (valid : ∀ d ∈ path, d.Valid ∧ d.request.Valid) :
     StreamCounts.ofCursor stop = dispatchCounts path (StreamCounts.ofCursor start) ∧
       ∀ i : Fin path.length, StreamCounts.ofCursor path[i.val].previous = dispatchCounts (path.take i.val) (StreamCounts.ofCursor start) := by
-  apply fold_walk (fun d : Dispatch F => (d.previous,d.next d.flags)) StreamCounts.ofCursor
+  apply fold_walk (fun d : Dispatch SP1Field => (d.previous,d.next d.flags)) StreamCounts.ofCursor
     (fun s d => s.record d.route d.request.header.length.toNat) walk
   intro d md
   obtain ⟨v,c⟩ := valid d md

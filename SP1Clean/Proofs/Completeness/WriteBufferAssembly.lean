@@ -1,7 +1,10 @@
-import SP1Clean.Proofs.Completeness.WriteBufferTables
-import SP1Clean.Proofs.Completeness.WriteBufferBatch
-import SP1Clean.Math.SP1Field
+module
+
+public import SP1Clean.Proofs.Completeness.WriteBufferTables
+public import SP1Clean.Proofs.Completeness.WriteBufferBatch
+public import SP1Clean.Math.SP1Field
 import ToClean.Air.GuardedLedger
+import ToClean.Air.WalkLedger
 
 /-! # The batched physical WRITE span and aligned-word tables
 
@@ -9,14 +12,18 @@ All calls in the mixed tape share one span table and one word table. Each table 
 once, so per-call table heights do not inflate the installed ledgers or the resource preset.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.WriteBuffer
 
-open Circuit Air.Flat Semantics Machine FormalModel.Shard TraceGen Soundness Soundness.Target
+open Circuit Air.Flat Semantics Machine FormalModel.Shard TraceGen Soundness
 
 variable {p : ℕ} [Fact p.Prime]
 
 /-- Honest physical inputs and an exact consecutive traversal for each real WRITE. -/
-def PacketRows.Valid (r : PacketRows (ZMod p)) : Prop :=
+@[expose] def PacketRows.Valid (r : PacketRows (ZMod p)) : Prop :=
   r.span.Honest ∧ (∀ word ∈ r.steps, word.Honest) ∧
     Multiset.Walk.IsWalk (fun w : Step (ZMod p) => (w.source, w.target)) r.span.source r.span.target r.steps
 
@@ -35,21 +42,8 @@ omit [Fact (2 ^ 17 < p)] in
 private theorem one_cursor (r : PacketRows (ZMod p)) (valid : r.Valid) (m : Array (ZMod p)) :
     balanceOf (spanCursors (r.span, 1)) m + balanceOf (r.steps.flatMap (fun w => wordCursors (w, 1))) m = 0 := by
   let edge := fun w : Step (ZMod p) => (w.source, w.target)
-  have ends := Multiset.RankedGrounding.endpointBalanced_of_isWalk edge valid.2.2
-  have permutation : (r.span.source :: r.steps.map Step.target).Perm (r.span.target :: r.steps.map Step.source) := by
-    simpa only [Multiset.RankedGrounding.EndpointBalanced, Multiset.map_coe, Multiset.cons_coe, Multiset.coe_eq_coe, edge] using ends
-  have raw := (channel.transitionLedger_balanced_iff r.span.source r.span.target r.steps edge).mpr permutation
-  have isUnit : ∀ i ∈ channel.transitionLedger r.span.source r.span.target r.steps edge, IsBool i.mult := by
-    intro i member
-    have grouped := (channel.transitionLedger_perm r.span.source r.span.target r.steps edge).mem_iff.mp member
-    rcases List.mem_append.mp grouped with put | get
-    · obtain ⟨_, _, rfl⟩ := List.mem_map.mp put
-      exact Or.inr rfl
-    · obtain ⟨_, _, rfl⟩ := List.mem_map.mp get
-      exact Or.inr rfl
-  have zero := raw.logUp_of_isBool isUnit m
   rw [← balanceOf_append]
-  exact zero
+  exact Multiset.Walk.transition_logUp channel edge valid.2.2 m
 
 /-- The signed cursor ledger closes across both globally padded tables at every message. -/
 theorem batch_cursor (batch : List (PacketRows (ZMod p))) (valid : ∀ r ∈ batch, r.Valid)

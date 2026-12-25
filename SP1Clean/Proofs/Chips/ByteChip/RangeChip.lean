@@ -1,11 +1,13 @@
-import Clean.Air.WitnessGeneration.Generation
+module
+
+public import Clean.Air.FlatComponent
 import ToClean.Gadgets.LookupProjection
-import SP1Clean.Circuits.Channels.Channels
-import SP1Clean.Circuits.Channels.ByteTable
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
-import Clean.Gadgets.Bits
+public import SP1Clean.Circuits.Channels.Channels
+public import SP1Clean.Circuits.Channels.ByteTable
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
+public import Clean.Gadgets.Bits
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # The in-circuit `RangeChip` provider (push side of SP1's variable-width range table)
@@ -33,6 +35,10 @@ the order `allWidths = List.finRange 17`.
 
 Sibling: `Proofs/Chips/ByteChip/ByteChip.lean` (the `ByteChip` provider, opcodes 0..5 over `(b,c)`). -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.RangeChip
 
 open Circuit
@@ -40,19 +46,6 @@ open SP1Clean (ByteRow ByteRowSpec)
 open SP1Clean.Channels (byteChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-
-/-- `p > 2` (needed by `Gadgets.ToBits.rangeCheck`'s `Fact (p > 2)`), from `2^17 < p`. Kept **`local`** so
-importing this provider (its wiring into `SP1Clean.lean`) does not leak a global `Fact (p > 2)` derived
-from `Fact (2^17 < p)` — which would make downstream `omit [Fact (2^17 < p)]` clauses illegal (cf. the
-`local instance : NeZero p` note in `Circuits/Channels/ByteTable.lean`). -/
-local instance : Fact (p > 2) := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
-
-omit [Fact p.Prime] in
-/-- `2^n < p` for any width `n ≤ 16` SP1's table uses (`bits ≤ 16`), from `2^17 < p`. -/
-lemma two_pow_lt {n : ℕ} (h : n ≤ 16) : (2 : ℕ) ^ n < p := by
-  have hp := Fact.out (p := 2 ^ 17 < p)
-  have h1 : (2 : ℕ) ^ n ≤ 2 ^ 16 := Nat.pow_le_pow_right (by norm_num) h
-  omega
 
 /-- The committed value `a` — the `a` slot of SP1's `RangeChip` send `⟨6, a, bits, 0⟩`. The bit-width
 `bits` is the compile-time parameter `n`. -/
@@ -67,7 +60,7 @@ provable_struct_eval_lemmas Inputs
 /-- Range-checks `a < 2^n` in-circuit (Clean `rangeCheck n` — a genuine bit decomposition, *not* a byte
 lookup, so the provider owes nothing to the bus it provides), and pushes the `Range` row
 `⟨6, a, (n : F), 0⟩` at the explicit input multiplicity. -/
-def main (n : ℕ) (hn : 2 ^ n < p) (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (n : ℕ) (hn : 2 ^ n < p) (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertion (Gadgets.ToBits.rangeCheck n hn) input.a
   byteChannel.pushIf input.multiplicity
     (⟨6, input.a, Expression.const ((n : ℕ) : ZMod p), 0⟩ : ByteRow (Expression (ZMod p)))
@@ -76,12 +69,12 @@ def main (n : ℕ) (hn : 2 ^ n < p) (input : Var Inputs (ZMod p)) : Circuit (ZMo
 abbrev Width := Fin 17
 
 /-- The canonical increasing order of all fixed-width provider tables. -/
-def allWidths : List Width := List.finRange 17
+@[expose] def allWidths : List Width := List.finRange 17
 
 /-- The native provider associated with this width in the released preprocessed Range table. -/
-def circuitFor (width : Width) : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def circuitFor (width : Width) : GeneralFormalCircuit (ZMod p) Inputs unit where
   name := s!"sp1.native.range.{width.val}"
-  main := main width.val (two_pow_lt (Nat.le_of_lt_succ width.isLt))
+  main := main width.val (pow_lt_of_limb_bound width.isLt.le)
   Spec input _ _ := input.a.val < 2 ^ width.val
   ProverAssumptions input _ _ := input.a.val < 2 ^ width.val
   channelsWithRequirements := [byteChannel.toRaw]
@@ -100,7 +93,7 @@ omit [Fact (2 ^ 17 < p)] in
   simp [main, Gadgets.ToBits.rangeCheck, Gadgets.ToBits.toBits, circuit_norm]
 
 /-- Route the Range opcode by its declared width and count repeated full messages. -/
-def generation (width : ℕ) : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
+@[expose] def generation (width : ℕ) : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
   .demand {
     channel := byteChannel
     trigger := .pull
@@ -108,5 +101,11 @@ def generation (width : ℕ) : Air.Flat.WitnessGeneration.Generation (ZMod p) In
       (.feq (.expr message.b) (.const (width : ZMod p)))
     input message := pure ⟨message.a, .multiplicity⟩
   }
+
+/-- The flat-AIR component at one width in SP1's complete `0, …, 16` profile. -/
+@[expose] def componentFor (width : Width) : Air.Flat.Component (ZMod p) where
+  circuit := circuitFor width
+  Assumptions := (circuitFor width).Assumptions
+  generation := generation width
 
 end SP1Clean.RangeChip

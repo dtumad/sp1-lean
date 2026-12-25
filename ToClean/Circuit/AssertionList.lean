@@ -12,7 +12,7 @@ specification, channel requirements and local witness computation.
 
 @[expose] public section
 
-namespace FormalAssertion
+namespace Clean.FormalAssertion
 open Circuit
 
 variable {F : Type} [FiniteField F] {I : TypeMap} [ProvableType I]
@@ -183,4 +183,4 @@ def reject : FormalAssertion F I where
   soundness := by circuit_proof_start
   completeness := by circuit_proof_start
 
-end FormalAssertion
+end Clean.FormalAssertion

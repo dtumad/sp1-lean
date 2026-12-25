@@ -1,5 +1,7 @@
-import SP1Clean.Native.Operations.WriteAllocationWords
-import SP1Clean.Proofs.Operations.WriteBufferPhysical
+module
+
+public import SP1Clean.Native.Operations.WriteAllocationWords
+public import SP1Clean.Proofs.Operations.WriteBufferPhysical
 import ToClean.Circuit.EmptyChannelInterface
 import ToClean.Air.Footprint
 
@@ -8,6 +10,10 @@ import ToClean.Air.Footprint
 The node opens a mandatory walk. Every word emits a persistent queue record and carries both
 private block occurrences, including zero-weight occurrences for padding and unused modes.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.WriteAllocation.Words
 open Circuit Air.Flat WriteEffects
@@ -40,7 +46,7 @@ instance seedSupported : Guarded.Supported (seedCircuit (p := p)) :=
       rfl)
 
 /-- The actual demand index selects an exact fresh contents authorization. -/
-def seedComponent : Component (ZMod p) where
+@[expose] def seedComponent : Component (ZMod p) where
   circuit := Guarded.circuit seedCircuit inferInstance
   generation := Witgen.HintIndex.unitDemandKeys (seedCircuit (p := p)).name contentsChannel .push
     (fun c => [WriteBuffer.hintKey c.pointer]) (fun r => r.1) (fun r => r.2)
@@ -126,7 +132,7 @@ theorem guarded_word_valid (r : Var (ProvablePair Row field) (ZMod p)) (n : Nat)
   · exact Operations.channelGuarantees_of_trivial _ (by simp [blockChannel,Channel.toRaw]) _ _
 
 /-- One physical demand row per pointer and padded index. -/
-def wordComponent : Component (ZMod p) where
+@[expose] def wordComponent : Component (ZMod p) where
   circuit := Guarded.circuit wordCircuit inferInstance
   generation := Witgen.HintIndex.unitDemandKeys (wordCircuit (p := p)).name cursorChannel .push
     (fun c => [WriteBuffer.hintKey c.contents.pointer,WriteBuffer.hintKey c.index]) (fun r => r.1.prior) (fun r => r.2)

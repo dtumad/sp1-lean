@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Regenerate Clean exports twice and compare them with released SP1 in Rust."""
 import argparse
+from collections import Counter
 from contextlib import contextmanager
 import fcntl
 import hashlib
@@ -15,6 +16,7 @@ import tempfile
 from time import monotonic
 
 from check_release_surface import CHIPS
+from lake_build import build_complete
 
 ROOT = Path(__file__).resolve().parents[1]
 RUST_TESTS = {
@@ -25,7 +27,7 @@ RUST_TESTS = {
     "assembly_boundaries_export": 5, "assembly_stopped_export": 5,
     "assembly_hint_read_export": 3, "assembly_halt_export": 3,
     "assembly_commitments_export": 3, "assembly_ordinary_export": 3,
-    "assembly_payload_export": 3, "assembly_hints_export": 4, "assembly_enter_export": 3, "write_allocation_export": 3,
+    "assembly_payload_export": 4, "assembly_hints_export": 4, "assembly_enter_export": 3, "write_allocation_export": 3,
 }
 
 
@@ -73,17 +75,21 @@ def artifact_names():
               for name in ["installed_ordinary", "installed_ordinary_prefix", "installed_ordinary_suffix",
                            "installed_ordinary_empty", "installed_hints_empty", "installed_hints_tail",
                            "installed_hints_aligned", "installed_enter", "installed_enter_once",
-                           "installed_complete_payload", "installed_complete_payload_empty"]
+                           "installed_complete_payload", "installed_complete_payload_empty",
+                           "installed_complete_handlers"]
               for suffix in [".rs", ".reference.json"]]
     return files + ["shared_assemblies.rs", "shared_assemblies.json"]
 
 
 def shared_artifact_names(directory, expected):
-    """Bind the shared catalog to the independently enumerated assembly fixtures."""
-    manifest = directory / "shared_assemblies.json"
-    if manifest.is_symlink():
-        raise ValueError("Shared manifest must be a regular file")
-    record = json.loads(manifest.read_text())
+    """Check each declaration and slot alias against the ordered assembly inventory."""
+    def read(name):
+        path = directory / name
+        if path.is_symlink():
+            raise ValueError("Shared assembly artifacts must be regular files")
+        return path.read_text()
+
+    record = json.loads(read("shared_assemblies.json"))
     components, assemblies = record["components"], record["assemblies"]
     if not isinstance(components, list) or not components or components != [
             f"shared_component_{i}.rs" for i in range(len(components))]:
@@ -92,14 +98,32 @@ def shared_artifact_names(directory, expected):
                 if name.startswith("installed_") and name.endswith(".rs")}
     if not isinstance(assemblies, dict) or set(assemblies) != profiles:
         raise ValueError("Shared assembly inventory differs from expected fixtures")
-    used = set()
+    users = Counter()
     for indices in assemblies.values():
         if not isinstance(indices, list) or not indices or any(
                 type(i) is not int or not 0 <= i < len(components) for i in indices):
             raise ValueError("Invalid shared component reference")
-        used.update(indices)
-    if used != set(range(len(components))):
+        users.update(set(indices))
+    if set(users) != set(range(len(components))):
         raise ValueError("Unreferenced shared component")
+
+    # A fixture that uses the same module twice owns one declaration and both aliases.
+    def declarations(indices):
+        return [line for i in indices for line in
+                (f'#[path = "{components[i]}"]', f"pub mod shared_component_{i};")]
+
+    library = read("shared_assemblies.rs").splitlines()
+    shared = (i for i in range(len(components)) if users[i] > 1)
+    if [line for line in library if not line.startswith("//")] != declarations(shared):
+        raise ValueError("Shared library does not match multi-fixture components")
+    for name, indices in assemblies.items():
+        header, _, body = read(f"{name}.rs").partition("\n\n")
+        required = declarations(i for i in dict.fromkeys(indices) if users[i] == 1)
+        for position, i in enumerate(indices):
+            scope = "shared" if users[i] > 1 else "self"
+            required.append(f"pub use {scope}::shared_component_{i} as component_{position};")
+        if not body or header.splitlines() != required:
+            raise ValueError(f"Component declarations or aliases differ for {name}")
     return components
 
 
@@ -184,6 +208,15 @@ def check_rust_log(log, expected=RUST_TESTS):
     return binaries
 
 
+def check_demo_log(log):
+    """Require the positive and negative proof checks to finish in order."""
+    verified = r"Plonky3 verified [1-9]\d* tables, [1-9]\d* rows and [1-9]\d* public header cells"
+    rejected = "Same proof with final PC advanced by 4 rejected"
+    if ("warning:" in log or log.count("Plonky3 verified") != 1 or log.count(rejected) != 1
+            or not re.search(rf"(?m)^{verified}\n{rejected}\n\Z", log)):
+        raise ValueError("Incomplete or noisy ADDI proof demo")
+
+
 def write_json(path, value):
     path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
 
@@ -224,13 +257,6 @@ def timed_run(command, log, env):
         return run_logged(command, log, env)
     finally:
         write_json(log.with_suffix(".timing.json"), {"seconds": monotonic() - started})
-
-
-def build_complete(output, no_build):
-    """Lake reports a different final status when rebuilding is forbidden."""
-    status = "All targets up-to-date" if no_build else "Build completed successfully"
-    last_line = output.rstrip().rpartition("\n")[2]
-    return re.fullmatch(re.escape(status) + r" \([1-9][0-9]* jobs?\)\.", last_line) is not None
 
 
 def prepare(driver, env, no_build=False):
@@ -378,21 +404,30 @@ def compare_rust(out, env, group="all", configuration="all"):
     if configuration != "all":
         configurations = {configuration: configurations[configuration]}
     out.mkdir(parents=True, exist_ok=True)
+    # Large generated expressions are expensive for LLVM to optimize. Keep release
+    # dependencies intact and use the same comparison profile for every family.
+    options = [
+        "--config", "profile.release.package.sp1-clean-comparison.opt-level=0",
+        "--config", "profile.release.package.sp1-clean-comparison.debug-assertions=false",
+    ]
+    # The unoptimized DIV/REM constraint evaluator needs more than the default
+    # test-thread stack. Honor an explicit stack setting from the caller.
+    env = {"RUST_MIN_STACK": str(8 * 1024 * 1024), **env}
     for name, features in configurations.items():
         logs = []
         for group_name, expected in groups.items():
             group_features = features + ",assembly-export" if group_name.startswith("assembly_") else features
-            options = [] if group_name == "components" else [
-                "--config", "profile.release.package.sp1-clean-comparison.opt-level=0",
-                "--config", "profile.release.package.sp1-clean-comparison.debug-assertions=false",
-            ]
+            args = ["--locked", "--release", "--manifest-path", "rust/sp1-comparison/Cargo.toml",
+                    "--no-default-features", "--features", group_features, *options]
             tests = [argument for test in expected for argument in ["--test", test]]
-            log = timed_run(["cargo", "test", "--locked", "--release", "--manifest-path",
-                            "rust/sp1-comparison/Cargo.toml", "--no-default-features",
-                            "--features", group_features, *options, *tests],
-                           out / f"{name}-{group_name}.log", env)
+            log = timed_run(["cargo", "test", *args, *tests], out / f"{name}-{group_name}.log", env)
             check_rust_log(log, expected)
             logs.append(log)
+            # Share the payload batch's compiled library. Keep binary test counts independent.
+            if name == "default" and group_name == "assembly_payload_export":
+                demo = timed_run(["cargo", "run", *args, "--example", "addi_to_plonky3"],
+                                 out / "addi_to_plonky3.log", env)
+                check_demo_log(demo)
         combined = "\n".join(logs)
         check_rust_log(combined, {test: n for tests in groups.values() for test, n in tests.items()})
         (out / f"{name}.log").write_text(combined)

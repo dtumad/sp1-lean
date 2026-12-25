@@ -40,6 +40,11 @@ theorem changePoints_card_le (memory : ByteMemory) (limit : ℕ) :
 /-- The canonical nonempty maximal byte runs, ordered by increasing address. -/
 @[no_expose] def intervals (memory : ByteMemory) (limit : ℕ) : List MemoryInterval := (memory.cuts limit).rows
 
+/-- Canonical intervals start at zero and form an ordered partition without redundant cuts. -/
+theorem intervals_partition (memory : ByteMemory) (limit : ℕ) :
+    MemoryInterval.Partition limit 0 none (memory.intervals limit) :=
+  (memory.cuts limit).partition
+
 /-- The value and two consecutive boundaries determine a complete byte-provider row. -/
 theorem mem_intervals_iff (memory : ByteMemory) (limit : Nat) (r : MemoryInterval) :
     r ∈ memory.intervals limit ↔ r.lower < r.upper ∧ r.upper ≤ limit ∧ r.value = memory.read r.lower ∧

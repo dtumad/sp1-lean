@@ -1,10 +1,14 @@
-import SP1Clean.Export.NativeExecutionPath
+module
+
+public import SP1Clean.Export.NativeExecutionPath
 import SP1Clean.Soundness.HostHintReadFinalSnapshot
 
 /-! # Native endpoint PC, clock, and the complete bounded Memory observation -/
 
+public section
+
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Channels Semantics Soundness HostHintReadCPU WriteSourceRegistry
+open Clean.Air.Flat Channels Semantics Soundness HostHintReadCPU WriteSourceRegistry
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables

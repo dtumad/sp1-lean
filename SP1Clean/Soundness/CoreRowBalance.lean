@@ -1,5 +1,7 @@
+module
+
 import SP1Clean.Soundness.CoreExecutionRow
-import SP1Clean.Soundness.RefreshWiring
+public import SP1Clean.Soundness.RefreshWiring
 
 /-! # Memory alignment and refresh elimination independent of source policy
 
@@ -9,13 +11,13 @@ chronology, retaining each row, read time, pushed record, and final value/locati
 assemblies derive these inputs from their own physical ledgers.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.NativeCore
 
-open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics TimedGrounding
+open SP1Clean.Channels SP1Clean.Semantics TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
-
-local instance coreRowBalanceField17 : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
 
 /-- Per-row Memory equivalence, leaving read currency points and State normalization independent. -/
 structure RowMemoryPermutation (left right : RowFacts p) : Prop where
@@ -50,7 +52,7 @@ theorem rowAggregates_of_permutation {left right : List (RowFacts p)}
       exact congrArg (· + pullsAt rs loc) (Multiset.coe_eq_coe.mpr (aligned.pulls.filter _))
 
 /-- Pair the aligned row's pulls with its pushes. `RowOKCore.touches` guarantees no truncation. -/
-def rowTouches (row : RowFacts p) : List (Touch p) := row.memPulls.zip row.memPushes
+@[expose] def rowTouches (row : RowFacts p) : List (Touch p) := row.memPulls.zip row.memPushes
 
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 theorem rowTouches_projections (initialClock : ℕ) (row : RowFacts p)
@@ -127,6 +129,5 @@ theorem refresh_free_of_balance (rows : List (RowFacts p))
   · intro loc message present
     obtain ⟨earlier, present, same, time⟩ := finalRewrite loc message present
     exact ⟨earlier, present, congrArg Prod.fst same, congrArg Prod.snd same, time⟩
-
 
 end SP1Clean.Soundness.NativeCore

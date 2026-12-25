@@ -11,7 +11,7 @@ each retirement. The resource observer assigns this dimension no per-event work.
 @[expose] public section
 
 namespace SP1Clean.Semantics
-open Machine Soundness.Target
+open Machine Semantics
 
 /-- Every complete retirement cut bounds the semantic peak boundary size of this tape. -/
 theorem ExecutionPath.boundaryBytes_le_of_cuts {policy : HostPolicy} {program : GuestProgram}

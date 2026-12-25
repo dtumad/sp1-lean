@@ -1,4 +1,6 @@
-import SP1Clean.FormalModel.Contracts.WritePacketHeader
+module
+
+public import SP1Clean.FormalModel.Contracts.WritePacketHeader
 import SP1Clean.FormalModel.Contracts.AddressDiv8
 
 /-! # Aligned word coverage of a clock-bound WRITE packet
@@ -6,6 +8,10 @@ import SP1Clean.FormalModel.Contracts.AddressDiv8
 The endpoints and cursor carry word indices. The exclusive upper index at the end of
 48-bit guest memory is representable even though its byte address is one-past memory.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.WriteBuffer
 
@@ -19,22 +25,22 @@ deriving ProvableStruct, DecidableEq
 provable_struct_eval_lemmas Cursor
 
 /-- The header seeds and closes one walk per packet; a word row advances it by one. -/
-def channel {p : ℕ} : Channel (ZMod p) Cursor where
+@[expose] def channel {p : ℕ} : Channel (ZMod p) Cursor where
   name := "sp1.native.write_buffer_cursor"
   Guarantees _ _ := True
 
 /-- Every checked span supplies its complete packet to the host effect receiver, including empty spans. -/
-def effectHeaderChannel {p : ℕ} : Channel (ZMod p) WritePacket.Header where
+@[expose] def effectHeaderChannel {p : ℕ} : Channel (ZMod p) WritePacket.Header where
   name := "sp1.native.write_effect_header"
   Guarantees _ _ := True
 
 /-- Every checked word supplies its full clock, aligned RAM key, and value to the effect receiver. -/
-def wordChannel {p : ℕ} : Channel (ZMod p) WriteProbe.Read where
+@[expose] def wordChannel {p : ℕ} : Channel (ZMod p) WriteProbe.Read where
   name := "sp1.native.write_buffer_value"
   Guarantees _ _ := True
 
 /-- Natural cell index obtained by rounding the full byte endpoint down or up. -/
-def cellIndex (roundUp : Bool) (byte : ℕ) : ℕ := (byte + if roundUp then 7 else 0) / 8
+@[expose] def cellIndex (roundUp : Bool) (byte : ℕ) : ℕ := (byte + if roundUp then 7 else 0) / 8
 
 /-- An inclusive byte endpoint in the range from zero to one-past guest memory. -/
 structure Endpoint (F : Type) where
@@ -78,12 +84,12 @@ deriving ProvableStruct
 provable_struct_eval_lemmas Step
 
 /-- The cursor endpoints emitted by the packet owner. -/
-def Span.source {F : Type} (s : Span F) : Cursor F := ⟨s.header.clock, s.first⟩
+@[expose] def Span.source {F : Type} (s : Span F) : Cursor F := ⟨s.header.clock, s.first⟩
 /-- The stop cursor consumed by the packet owner. -/
-def Span.target {F : Type} (s : Span F) : Cursor F := ⟨s.header.clock, s.stop⟩
+@[expose] def Span.target {F : Type} (s : Span F) : Cursor F := ⟨s.header.clock, s.stop⟩
 /-- The word row consumes this cursor. -/
-def Step.source {F : Type} (s : Step F) : Cursor F := ⟨s.read.clock, s.index⟩
+@[expose] def Step.source {F : Type} (s : Step F) : Cursor F := ⟨s.read.clock, s.index⟩
 /-- The word row advances the same packet clock to its exact successor. -/
-def Step.target {F : Type} (s : Step F) : Cursor F := ⟨s.read.clock, s.next⟩
+@[expose] def Step.target {F : Type} (s : Step F) : Cursor F := ⟨s.read.clock, s.next⟩
 
 end SP1Clean.WriteBuffer

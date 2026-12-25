@@ -370,4 +370,98 @@ theorem minimal (cuts : ChangePoints read limit) (rs : List (MemoryInterval α))
 
 end MemoryInterval.ChangePoints
 
+namespace MemoryInterval
+
+variable {α : Type} {read : ℕ → α} {limit start : ℕ} {previous : Option α}
+
+/-- A row-local description of maximal runs. Consecutive rows abut and change
+value. The last row stops exactly at the end of the window. -/
+def Partition (limit : ℕ) : ℕ → Option α → List (MemoryInterval α) → Prop
+  | lower, _, [] => lower = limit
+  | lower, prev, r :: rs => r.lower = lower ∧ lower < r.upper ∧ prev ≠ some r.value ∧
+      Partition limit r.upper (some r.value) rs
+
+theorem Partition.le {rs : List (MemoryInterval α)} (h : Partition limit start previous rs) :
+    start ≤ limit := by
+  induction rs generalizing start previous with
+  | nil => exact Nat.le_of_eq h
+  | cons r rs ih => exact h.2.1.le.trans (ih h.2.2.2)
+
+/-- A complete ordered partition representing a given function is unique. -/
+theorem Partition.unique {xs ys : List (MemoryInterval α)}
+    (left : Partition limit start previous xs) (right : Partition limit start previous ys)
+    (sound : ∀ x ∈ xs, ∀ q, x.Contains q → read q = x.value)
+    (agrees : ∀ y ∈ ys, ∀ q, y.Contains q → read q = y.value) : xs = ys := by
+  have end_le {start : ℕ} {x y : MemoryInterval α} {rs : List (MemoryInterval α)}
+      (base : y.lower = start) (stop : y.upper ≤ limit) (value : x.value = y.value)
+      (first : start < x.upper) (tail : Partition limit x.upper (some x.value) rs)
+      (each : ∀ r ∈ rs, ∀ q, r.Contains q → read q = r.value)
+      (other : ∀ q, y.Contains q → read q = y.value) : y.upper ≤ x.upper := by
+    cases rs with
+    | nil =>
+      change x.upper = limit at tail
+      rwa [tail]
+    | cons r rs =>
+      by_contra! lt
+      obtain ⟨eq, hi, ne, _⟩ := tail
+      have old := other x.upper ⟨base ▸ first.le, lt⟩
+      have new := each r List.mem_cons_self x.upper ⟨eq.le, hi⟩
+      exact ne (congrArg some (value.trans (old.symm.trans new)))
+  induction xs generalizing ys start previous with
+  | nil =>
+    cases ys with
+    | nil => rfl
+    | cons y ys =>
+      have lt := right.2.1.trans_le (Partition.le right.2.2.2)
+      exact (lt.ne left).elim
+  | cons x xs ih =>
+    cases ys with
+    | nil =>
+      have lt := left.2.1.trans_le (Partition.le left.2.2.2)
+      exact (lt.ne right).elim
+    | cons y ys =>
+      obtain ⟨lx, hx, _, px⟩ := left
+      obtain ⟨ly, hy, _, py⟩ := right
+      simp only [List.forall_mem_cons] at sound agrees
+      have value := (sound.1 start ⟨lx.le, hx⟩).symm.trans (agrees.1 start ⟨ly.le, hy⟩)
+      have same : x.upper = y.upper :=
+        le_antisymm (end_le lx (Partition.le px) value.symm hy py agrees.2 sound.1)
+          (end_le ly (Partition.le py) value hx px sound.2 agrees.1)
+      have eq : x = y := by cases x; cases y; simp_all only
+      subst y
+      exact congrArg (x :: ·) (ih px py sound.2 agrees.2)
+
+namespace ChangePoints
+
+/-- The sparse generator returns its maximal intervals in physical order. -/
+theorem partition (cuts : ChangePoints read limit) : Partition limit 0 none cuts.rows := by
+  have aux (lo : ℕ) (prev : Option α) (points : List ℕ)
+      (ordered : (lo :: points).Pairwise (· < ·))
+      (bound : ∀ n ∈ points, n < limit)
+      (inside : ∀ r ∈ runRows read limit lo points, r ∈ cuts.rows)
+      (upper : lo ≤ limit) (different : prev ≠ some (read lo)) :
+      Partition limit lo prev (runRows read limit lo points) := by
+    induction points generalizing lo prev with
+    | nil =>
+      rw [runRows]
+      split
+      · next lt => exact ⟨rfl, lt, different, rfl⟩
+      · exact le_antisymm upper (by omega)
+    | cons next rest ih =>
+      rw [runRows] at inside ⊢
+      have hi := bound next List.mem_cons_self
+      have lt := (List.pairwise_cons.mp ordered).1 _ List.mem_cons_self
+      have member := inside _ List.mem_cons_self
+      have cut := (cuts.bounds member).2.2.resolve_left hi.ne
+      have old := (cuts.sound member (next - 1) ⟨by dsimp; omega, by dsimp; omega⟩).2
+      refine ⟨rfl, lt, different, ih next (some (read lo)) (List.pairwise_cons.mp ordered).2
+        (fun n hn => bound n (List.mem_cons_of_mem _ hn))
+        (fun r h => inside r (List.mem_cons_of_mem _ h)) hi.le ?_⟩
+      exact fun eq => ((cuts.mem_iff _).mp cut).2.2 (old.trans (Option.some.inj eq))
+  exact aux 0 none _ cuts.ordered cuts.bounded (fun _ h => h) (Nat.zero_le _) (by simp)
+
+end ChangePoints
+
+end MemoryInterval
+
 end SP1Clean.Semantics

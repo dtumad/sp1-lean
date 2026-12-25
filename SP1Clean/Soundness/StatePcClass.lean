@@ -1,5 +1,7 @@
+module
+
 import SP1Clean.Soundness.TypedTime
-import SP1Clean.Soundness.RowSoundness
+public import SP1Clean.Soundness.RowSoundness
 
 /-! # Per-row pc-limb classification of decoded State edges
 
@@ -15,6 +17,10 @@ The registry-wide theorem `witness_realDecodedRows_pcClass` derives this classif
 active canonically decoded row from physical constraints and channel balance alone — no chip
 `Assumptions`, Memory currency, or grounding position is involved, so it is available to the W3
 StateBump goodness-filter pass before the timed walk is constructed. -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness
 
@@ -48,7 +54,7 @@ theorem val_lt_of_byteRangePull_guarantee
         ByteRow (Expression (ZMod p)))).msg =
       (⟨6, Expression.eval env limb, ((16 : ℕ) : ZMod p), 0⟩ : ByteRow (ZMod p)) := by
     dsimp only [Channel.pulledIf, pulledIf]
-    simp only [ProvableStruct.eval_eq_eval, ProvableStruct.structEvalLiteralProc, Expression.eval]
+    simp only [ProvableStruct.Clean.eval_eq_eval, ProvableStruct.structEvalLiteralProc, Expression.eval]
   rw [msgEq] at spec
   exact (byteRowSpec_u16 _).mp spec
 
@@ -227,7 +233,7 @@ theorem circuitPushedPcBound_of_shallowNextPcContract {Input Output : TypeMap}
 
 /-- The jump-target `AddOperation` input retained by the JAL row: base `pc ++ 0`, addend the J-type
 immediate, result the four target witness cells, gate the row selector. -/
-def jalTargetAddInput (input : Var JalChip.Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def jalTargetAddInput (input : Var JalChip.Inputs (ZMod p)) (offset : ℕ) :
     Var AddOperation.Inputs (ZMod p) :=
   ⟨#v[input.state.pc[0], input.state.pc[1], input.state.pc[2], 0],
     input.adapter.op_b_imm,
@@ -247,7 +253,7 @@ theorem jalChip_jumpTargetContract :
 
 /-- The jump-target `AddOperation` input retained by the JALR row: base the rs1 register read-back,
 addend the I-type immediate, result the four target witness cells, gate the row selector. -/
-def jalrTargetAddInput (input : Var JalrChip.Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def jalrTargetAddInput (input : Var JalrChip.Inputs (ZMod p)) (offset : ℕ) :
     Var AddOperation.Inputs (ZMod p) :=
   ⟨#v[input.adapter.op_b_memory.prev_value[0], input.adapter.op_b_memory.prev_value[1],
       input.adapter.op_b_memory.prev_value[2], input.adapter.op_b_memory.prev_value[3]],
@@ -285,7 +291,7 @@ theorem branchChip_shallowNextPcContract :
 /-- A supported descriptor's active physical rows either preserve both upper pc limbs across their
 State edge (straight-line chips, definitionally) or push genuinely 16-bit upper limbs (control-flow
 chips, from their own Byte range checks). -/
-def StatePcClassShape (chip : SupportedChip p) : Prop :=
+@[expose] def StatePcClassShape (chip : SupportedChip p) : Prop :=
   ∀ data physical,
     chip.table.operations.ChannelGuarantees byteChannel.toRaw
       (Environment.fromArray physical data) →
@@ -331,37 +337,37 @@ theorem addChip_statePcClassShape : StatePcClassShape
     (⟨.add, AddChip.kind, AddChip.circuit, AddChip.generation, rfl⟩ : SupportedChip p) :=
   statePcClassShape_preserve_of_view _ fun _ _ => ⟨rfl, rfl⟩
 
-theorem addiChip_statePcClassShape : StatePcClassShape
+private theorem addiChip_statePcClassShape : StatePcClassShape
     (⟨.addi, AddiChip.kind, AddiChip.circuit, AddiChip.generation, rfl⟩ : SupportedChip p) :=
   statePcClassShape_preserve_of_view _ fun _ _ => ⟨rfl, rfl⟩
 
-theorem addwChip_statePcClassShape : StatePcClassShape
+private theorem addwChip_statePcClassShape : StatePcClassShape
     (⟨.addw, AddwChip.kind, AddwChip.circuit, AddwChip.generation, rfl⟩ : SupportedChip p) :=
   statePcClassShape_preserve_of_view _ fun _ _ => ⟨rfl, rfl⟩
 
-theorem subChip_statePcClassShape : StatePcClassShape
+private theorem subChip_statePcClassShape : StatePcClassShape
     (⟨.sub, SubChip.kind, SubChip.circuit, SubChip.generation, rfl⟩ : SupportedChip p) :=
   statePcClassShape_preserve_of_view _ fun _ _ => ⟨rfl, rfl⟩
 
-theorem subwChip_statePcClassShape : StatePcClassShape
+private theorem subwChip_statePcClassShape : StatePcClassShape
     (⟨.subw, SubwChip.kind, SubwChip.circuit, SubwChip.generation, rfl⟩ : SupportedChip p) :=
   statePcClassShape_preserve_of_view _ fun _ _ => ⟨rfl, rfl⟩
 
-theorem bitwiseChip_statePcClassShape : StatePcClassShape
+private theorem bitwiseChip_statePcClassShape : StatePcClassShape
     (⟨.bitwise, BitwiseChip.kind, BitwiseChip.circuit, BitwiseChip.generation, rfl⟩ :
       SupportedChip p) :=
   statePcClassShape_preserve_of_view _ fun _ _ => ⟨rfl, rfl⟩
 
-theorem ltChip_statePcClassShape : StatePcClassShape
+private theorem ltChip_statePcClassShape : StatePcClassShape
     (⟨.lt, LtChip.kind, LtChip.circuit, LtChip.generation, rfl⟩ : SupportedChip p) :=
   statePcClassShape_preserve_of_view _ fun _ _ => ⟨rfl, rfl⟩
 
-theorem shiftLeftChip_statePcClassShape : StatePcClassShape
+private theorem shiftLeftChip_statePcClassShape : StatePcClassShape
     (⟨.shiftLeft, ShiftLeftChip.kind, ShiftLeftChip.circuit, ShiftLeftChip.generation, rfl⟩ :
       SupportedChip p) :=
   statePcClassShape_preserve_of_view _ fun _ _ => ⟨rfl, rfl⟩
 
-theorem shiftRightChip_statePcClassShape : StatePcClassShape
+private theorem shiftRightChip_statePcClassShape : StatePcClassShape
     (⟨.shiftRight, ShiftRightChip.kind, ShiftRightChip.circuit, ShiftRightChip.generation, rfl⟩ :
       SupportedChip p) :=
   statePcClassShape_preserve_of_view _ fun _ _ => ⟨rfl, rfl⟩
@@ -396,57 +402,57 @@ theorem branchChip_statePcClassShape : StatePcClassShape
   apply circuitPushedPcBound_of_shallowNextPcContract
   exact branchChip_shallowNextPcContract
 
-theorem uTypeChip_statePcClassShape : StatePcClassShape
+private theorem uTypeChip_statePcClassShape : StatePcClassShape
     (⟨.uType, UTypeChip.kind, UTypeChip.circuit, UTypeChip.generation, rfl⟩ : SupportedChip p) :=
   statePcClassShape_preserve_of_view _ fun _ _ => ⟨rfl, rfl⟩
 
-theorem loadByteChip_statePcClassShape : StatePcClassShape
+private theorem loadByteChip_statePcClassShape : StatePcClassShape
     (⟨.loadByte, LoadByteChip.kind, LoadByteChip.circuit, LoadByteChip.generation, rfl⟩ : SupportedChip p) :=
   statePcClassShape_preserve_of_view _ fun _ _ => ⟨rfl, rfl⟩
 
-theorem loadHalfChip_statePcClassShape : StatePcClassShape
+private theorem loadHalfChip_statePcClassShape : StatePcClassShape
     (⟨.loadHalf, LoadHalfChip.kind, LoadHalfChip.circuit, LoadHalfChip.generation, rfl⟩ : SupportedChip p) :=
   statePcClassShape_preserve_of_view _ fun _ _ => ⟨rfl, rfl⟩
 
-theorem loadWordChip_statePcClassShape : StatePcClassShape
+private theorem loadWordChip_statePcClassShape : StatePcClassShape
     (⟨.loadWord, LoadWordChip.kind, LoadWordChip.circuit, LoadWordChip.generation, rfl⟩ : SupportedChip p) :=
   statePcClassShape_preserve_of_view _ fun _ _ => ⟨rfl, rfl⟩
 
-theorem loadDoubleChip_statePcClassShape : StatePcClassShape
+private theorem loadDoubleChip_statePcClassShape : StatePcClassShape
     (⟨.loadDouble, LoadDoubleChip.kind, LoadDoubleChip.circuit, LoadDoubleChip.generation, rfl⟩ : SupportedChip p) :=
   statePcClassShape_preserve_of_view _ fun _ _ => ⟨rfl, rfl⟩
 
-theorem loadX0Chip_statePcClassShape : StatePcClassShape
+private theorem loadX0Chip_statePcClassShape : StatePcClassShape
     (⟨.loadX0, LoadX0Chip.kind, LoadX0Chip.circuit, LoadX0Chip.generation, rfl⟩ : SupportedChip p) :=
   statePcClassShape_preserve_of_view _ fun _ _ => ⟨rfl, rfl⟩
 
-theorem storeByteChip_statePcClassShape : StatePcClassShape
+private theorem storeByteChip_statePcClassShape : StatePcClassShape
     (⟨.storeByte, StoreByteChip.kind, StoreByteChip.circuit, StoreByteChip.generation, rfl⟩ : SupportedChip p) :=
   statePcClassShape_preserve_of_view _ fun _ _ => ⟨rfl, rfl⟩
 
-theorem storeHalfChip_statePcClassShape : StatePcClassShape
+private theorem storeHalfChip_statePcClassShape : StatePcClassShape
     (⟨.storeHalf, StoreHalfChip.kind, StoreHalfChip.circuit, StoreHalfChip.generation, rfl⟩ : SupportedChip p) :=
   statePcClassShape_preserve_of_view _ fun _ _ => ⟨rfl, rfl⟩
 
-theorem storeWordChip_statePcClassShape : StatePcClassShape
+private theorem storeWordChip_statePcClassShape : StatePcClassShape
     (⟨.storeWord, StoreWordChip.kind, StoreWordChip.circuit, StoreWordChip.generation, rfl⟩ : SupportedChip p) :=
   statePcClassShape_preserve_of_view _ fun _ _ => ⟨rfl, rfl⟩
 
-theorem storeDoubleChip_statePcClassShape : StatePcClassShape
+private theorem storeDoubleChip_statePcClassShape : StatePcClassShape
     (⟨.storeDouble, StoreDoubleChip.kind, StoreDoubleChip.circuit, StoreDoubleChip.generation, rfl⟩ : SupportedChip p) :=
   statePcClassShape_preserve_of_view _ fun _ _ => ⟨rfl, rfl⟩
 
-theorem mulChip_statePcClassShape : StatePcClassShape
+private theorem mulChip_statePcClassShape : StatePcClassShape
     (⟨.mul, MulChip.kind, MulChip.circuit, MulChip.generation, rfl⟩ :
       SupportedChip p) :=
   statePcClassShape_preserve_of_view _ fun _ _ => ⟨rfl, rfl⟩
 
-theorem divRemChip_statePcClassShape : StatePcClassShape
+private theorem divRemChip_statePcClassShape : StatePcClassShape
     (⟨.divRem, DivRemChip.kind, DivRemChip.circuit, DivRemChip.generation, rfl⟩ :
       SupportedChip p) :=
   statePcClassShape_preserve_of_view _ fun _ _ => ⟨rfl, rfl⟩
 
-theorem aluX0Chip_statePcClassShape : StatePcClassShape
+private theorem aluX0Chip_statePcClassShape : StatePcClassShape
     (⟨.aluX0, AluX0Chip.kind, AluX0Chip.circuit, AluX0Chip.generation, rfl⟩ :
       SupportedChip p) :=
   statePcClassShape_preserve_of_view _ fun _ _ => ⟨rfl, rfl⟩

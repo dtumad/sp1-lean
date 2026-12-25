@@ -1,13 +1,15 @@
-import SP1Clean.Proofs.Chips.HaltChip.Formal
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
-import ToClean.Gadgets.BitwiseByte
-import ToClean.Air.TableBuild
+module
 
-/-! # Halt table: component, padding row, and honest witness generation
+public import SP1Clean.Proofs.Chips.HaltChip.Formal
+public import Clean.Circuit.Theorems
+public import Clean.Circuit.Subcircuit
+import ToClean.Gadgets.BitwiseByte
+public import ToClean.Air.TableBuild
+
+/-! # Halt table padding row and honest witness generation
 
 The build-side substrate shared by the deterministic completeness compiler
-(`Proofs/Completeness/Providers.lean`): the flat-AIR component, the all-zero padding row with its `Spec`
+(`Proofs/Completeness/Providers.lean`) supplies the all-zero padding row with its `Spec`
 proof, and the vacuous `ComputableWitnesses` (the halt table declares no cells — its composed
 readers are zero-witness input-takers).
 
@@ -16,6 +18,10 @@ Every shard's halt table carries **exactly one** row: the padding row on ordinar
 `⟨exit_code⟩` pull and forces `exit_code = 0`), or the one real ECALL witness row on halting
 shards. -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.HaltChip
 
 open Circuit
@@ -23,12 +29,8 @@ open Air.Flat
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-/-- The Halt table as a flat-AIR component. -/
-def component : Component (ZMod p) :=
-  { circuit := circuit, Assumptions := circuit.Assumptions, generation }
-
 /-- The all-zero Halt row: the selector off, so every gated conjunct is vacuous. -/
-def paddingInputs : Inputs (ZMod p) where
+@[expose] def paddingInputs : Inputs (ZMod p) where
   state := { clk_high := 0, clk_16_24 := 0, clk_0_16 := 0, pc := #v[0, 0, 0] }
   x5_memory :=
     { prev_value := #v[0, 0, 0, 0], access_timestamp := { prev_low := 0, diff_low_limb := 0 } }
@@ -48,7 +50,7 @@ theorem spec_paddingInputs : Spec (paddingInputs (p := p)) := by
 row. The deterministic compiler emits no real halt rows yet — `Occurrence .halt := Empty` makes
 that type-level; the 2.4b tranche replaces `Empty` with the semantic halt event and this map with
 the real row builder. -/
-def haltTraceInputs (events : List Empty) : List (Inputs (ZMod p)) :=
+@[expose] def haltTraceInputs (events : List Empty) : List (Inputs (ZMod p)) :=
   match events with
   | [] => [paddingInputs]
   | e :: _ => e.elim

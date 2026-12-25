@@ -1,5 +1,7 @@
-import SP1CleanTest.Core.ComponentExport
-import SP1Clean.Proofs.Chips.ByteChip.ByteChip
+module
+
+public import SP1CleanTest.Core.ComponentExport
+public import SP1Clean.Proofs.Chips.ByteChip.ByteChip
 
 /-! # Built-in export of all six native byte providers
 
@@ -8,12 +10,14 @@ with polynomial constraints. Rust comparisons check the emitted messages against
 preprocessed table and AIR; the physical row layouts intentionally differ.
 -/
 
+public section
+
 namespace SP1CleanTest.Core.ByteProviderExport
 
 open SP1Clean ComponentExport
 
 /-- Byte providers in SP1's opcode order. The multiplicity stays a caller-supplied input. -/
-def rustExports : List (String × Except String String) := [
+@[expose] def rustExports : List (String × Except String String) := [
   ("and_byte_provider.rs", exportRust ByteChip.AndByte.circuit),
   ("or_byte_provider.rs", exportRust ByteChip.OrByte.circuit),
   ("xor_byte_provider.rs", exportRust ByteChip.XorByte.circuit),

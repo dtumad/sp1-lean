@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.OrdinaryMemoryMessageShape
-import SP1Clean.Proofs.Completeness.OrdinaryRegisterLedger
+module
+
+public import SP1Clean.Proofs.Completeness.OrdinaryMemoryMessageShape
+public import SP1Clean.Proofs.Completeness.OrdinaryRegisterLedger
 
 /-! # The address and new timestamp of every physical ordinary Memory output
 
@@ -7,23 +9,24 @@ The same register and RAM ports that opened the predecessors publish one current
 operand. Their exact order differs only by the final A write on writing-register adapters.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.OrdinaryMemory
 
-open Circuit Air.Flat Channels Semantics Soundness WriteProbe.OrdinarySources
-private abbrev F := ZMod SP1Prime
+open Channels Semantics Soundness WriteProbe.OrdinarySources
 
 /-- The full clock and address fields of a physical Memory occurrence. -/
-abbrev Header := (F × F) × (F × F × F)
+abbrev Header := (SP1Field × SP1Field) × (SP1Field × SP1Field × SP1Field)
 
 /-- Project the complete physical header while preserving all three address limbs. -/
-def header (m : MemoryMsg F) : Header := ((m.clk_high, m.clk_low), (m.addr0, m.addr1, m.addr2))
+@[expose] def header (m : MemoryMsg SP1Field) : Header := ((m.clk_high, m.clk_low), (m.addr0, m.addr1, m.addr2))
 
 /-- The original Memory publisher takes the current CPU clock and the prior port's address. -/
-def newHeader (v : Trace.RowView F) (offset : ℕ) (prior : MemoryMsg F) : Header :=
-  ((v.state.clk_high, v.state.clk_0_16 + v.state.clk_16_24 * 65536 + (offset : F)),
+@[expose] def newHeader (v : Trace.RowView SP1Field) (offset : ℕ) (prior : MemoryMsg SP1Field) : Header :=
+  ((v.state.clk_high, v.state.clk_0_16 + v.state.clk_16_24 * 65536 + (offset : SP1Field)),
     (prior.addr0, prior.addr1, prior.addr2))
 
-private theorem register_headers (id : InstructionChipId) (v : Trace.RowView F)
+private theorem register_headers (id : InstructionChipId) (v : Trace.RowView SP1Field)
     (ports : v.adapter.imm_b = 0 ∨ v.adapter.imm_c ≠ 0) :
     ((registerPosts id v).map header).Perm
       ((registerPriors v).zipIdx.map fun (m, j) => newHeader v (4 - j) m) := by
@@ -35,7 +38,7 @@ private theorem register_headers (id : InstructionChipId) (v : Trace.RowView F)
 
 /-- The full signed post ledger has one header for the RAM port at +1, and one for each
 active register port at +4/+3/+2 in A/B/C order, counting aliases separately. -/
-theorem posted_headers (id : InstructionChipId) (r : DecodedInstructionRow SP1Prime) (data : ProverData F)
+theorem posted_headers (id : InstructionChipId) (r : DecodedInstructionRow SP1Prime) (data : ProverData SP1Field)
     (ports : (r.toChipRow data).view.adapter.imm_b = 0 ∨ (r.toChipRow data).view.adapter.imm_c ≠ 0) :
     let v := (r.toChipRow data).view
     ((posted id r data).map header).Perm

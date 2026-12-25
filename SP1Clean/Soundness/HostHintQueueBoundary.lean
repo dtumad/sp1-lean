@@ -1,8 +1,10 @@
-import SP1Clean.Native.Operations.HostBoundary
-import SP1Clean.Soundness.HostHintReadLocalQueue
-import SP1Clean.Soundness.HostCommitEnsemble
-import SP1Clean.Soundness.HaltPadding
-import SP1Clean.Soundness.HostResourceExtension
+module
+
+public import SP1Clean.Native.Operations.HostBoundary
+public import SP1Clean.Soundness.HostHintReadLocalQueue
+public import SP1Clean.Soundness.HostCommitEnsemble
+public import SP1Clean.Soundness.HaltPadding
+public import SP1Clean.Soundness.HostResourceExtension
 
 /-! # Installing queue and commitment-bank boundaries in the local verifier
 
@@ -15,13 +17,15 @@ The final cursor, outgoing bank words, and optional exit are instance parameters
 Complete outgoing snapshot agreement and dynamic allocation history remain separate proofs.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.HostHintQueueBoundary
 
 open Circuit Air.Flat Semantics HostHintQueue HostHintReadLocal HostHintReadHandoff
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-
-local instance boundaryLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 abbrev boundary (source : ExecutionSnapshot) (final : State (ZMod p)) (bankFinal : HostState) :=
   SP1Clean.HostBoundary.closed source.host.io.hints final
@@ -48,9 +52,10 @@ theorem boundary_channels_subset (source : ExecutionSnapshot) (final : State (ZM
     boundaryChannels, List.mem_cons, List.not_mem_nil, or_false] at used ⊢
   tauto
 
-private def haltSlot (image : ProgramImage) (source : ExecutionSnapshot)
+/-- The legacy HALT position is unchanged by replacing ECALL or appending resources. -/
+@[expose] def haltSlot (image : ProgramImage) (source : ExecutionSnapshot)
     (auxiliary : List (Component (ZMod p))) :
-    TableSlot (HostLocalCore.tables image source auxiliary) HaltPaddingChip.original where
+    TableSlot (HostLocalCore.tables image source auxiliary) HaltChip.component where
   index := ⟨57, by rw [HostLocalCore.tables_length]; omega⟩
   component_eq := by
     rw [HostLocalCore.core_component image source auxiliary ⟨57, by decide⟩, ite_eq_right (by decide)]
@@ -65,7 +70,7 @@ private theorem installation_registered (image : ProgramImage) (source : Executi
       (HostHintReadLocal.ensemble image source others resources channels names channelNames tableChannels).channels :=
   fun _ used => List.mem_append_left _ (registered (boundary_channels_subset source final bankFinal used))
 
-def ensemble (image : ProgramImage) (source : ExecutionSnapshot) (final : State (ZMod p)) (bankFinal : HostState)
+@[expose] def ensemble (image : ProgramImage) (source : ExecutionSnapshot) (final : State (ZMod p)) (bankFinal : HostState)
     (others : List (HostLocalHandoff.Receiver (p := p))) (resources : List (Component (ZMod p)))
     (channels : List (RawChannel (ZMod p)))
     (names : ((HostLocalCore.tables image source
@@ -77,7 +82,7 @@ def ensemble (image : ProgramImage) (source : ExecutionSnapshot) (final : State 
     Ensemble (ZMod p) SP1PublicIO :=
   HaltPadding.install
     ((boundary source final bankFinal).install (HostHintReadLocal.ensemble image source others resources channels names channelNames tableChannels)
-      (installation_registered image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels))
+      (by exact installation_registered image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels))
     (haltSlot image source _)
 
 /-- The source-backed host witness with an arbitrary registered resource suffix. -/
@@ -100,10 +105,10 @@ variable {image : ProgramImage} {source : ExecutionSnapshot} {final : State (ZMo
   {boundaryChannels : BoundaryRegistered image source channels}
 
 /-- Erase only the legacy zero-selector assertion; every physical row and channel survives. -/
-def underlying (witness : EnsembleWitness (ensemble image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels)) :
+@[expose] def underlying (witness : EnsembleWitness (ensemble image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels)) :
     EnsembleWitness ((boundary source final bankFinal).install
       (HostHintReadLocal.ensemble image source others resources channels names channelNames tableChannels)
-      (installation_registered image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels)) :=
+      (by exact installation_registered image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels)) :=
   HaltPadding.project witness
 
 private theorem underlying_data
@@ -111,7 +116,7 @@ private theorem underlying_data
     (underlying witness).data = witness.data := HaltPadding.project_data witness
 
 /-- Retain the physical inventory while removing the installed verifier boundary. -/
-def projected (witness : EnsembleWitness (ensemble image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels)) :
+@[expose] def projected (witness : EnsembleWitness (ensemble image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels)) :
     EnsembleWitness (HostHintReadLocal.ensemble image source others resources channels names channelNames tableChannels) :=
   (boundary source final bankFinal).project (underlying witness)
 
@@ -139,17 +144,26 @@ theorem projected_drop
     (projected witness).tables.drop count = witness.tables.drop count :=
   HaltPadding.drop_tables witness count after
 
+/-- Neither installing the endpoint verifier nor replacing the earlier HALT
+slot changes a single table of the host registry. -/
+theorem projected_auxiliaryTables
+    (witness : EnsembleWitness (ensemble image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels)) :
+    HostLocalCore.auxiliaryTables (projected witness) =
+      witness.tables.drop (ProtectedLocalCore.tables (p := p) image source).length := by
+  rw [HostLocalCore.auxiliaryTables_eq]
+  exact projected_drop witness _ (by rw [ProtectedLocalCore.tables_length]; decide)
+
 /-- Channels whose producers lie outside the host proof view: the final-memory receipts consumed
 by appended target validators, the commitment declarations pulled by COMMIT handlers from the
 verifier-owned statement provider, and the ordinary receipts and observation links whose producers
 are installed above the host inventory. The host grounding proofs assume no balance on them; the target
 comparison (`HostFinalMemory.checkFinal_of_channels`) and statement authentication
 (`CommitmentEnsemble.declared_member`) use their balance, which complete acceptance supplies. -/
-def hiddenChannels : List (RawChannel (ZMod p)) :=
+@[expose] def hiddenChannels : List (RawChannel (ZMod p)) :=
   HostFinalMemory.receiptChannels ++ HostFinalMemory.externalChannels
 
 /-- Balance on every registered channel except the hidden ones: the host grounding premise. -/
-def Balanced (witness : EnsembleWitness (ensemble image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels)) :
+@[expose] def Balanced (witness : EnsembleWitness (ensemble image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels)) :
     Prop :=
   ∀ channel ∈ (ensemble image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels).channels,
     channel ∉ hiddenChannels (p := p) → witness.BalancedChannel channel
@@ -198,7 +212,7 @@ theorem projected_balancedChannel
 
 /-- The original assertion channel that enforces the incoming queue length, bank endpoints
 and halt compatibility. Its ledger can be transported through a larger physical installation. -/
-def assertionChannel (_ : EnsembleWitness (ensemble image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels)) :
+@[expose] def assertionChannel (_ : EnsembleWitness (ensemble image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels)) :
     RawChannel (ZMod p) :=
   (boundary source final bankFinal).channel (HostHintReadLocal.ensemble image source others resources channels names channelNames tableChannels)
 
@@ -438,9 +452,8 @@ variable {availableTableChannels : ∀ component ∈
 theorem extraTables_eq
     (witness : EnsembleWitness (ensemble image source final bankFinal HostCallReceivers.available resources channels availableNames channelNames availableTableChannels boundaryChannels)) :
     extraTables (projected witness) = witness.tables.drop 86 := by
-  change (((projected witness).tables.drop 63).drop 21).drop 2 = _
-  rw [List.drop_drop, List.drop_drop]
-  exact projected_drop witness 86 (by decide)
+  change ((HostLocalCore.auxiliaryTables (projected witness)).drop 21).drop 2 = _
+  simp only [projected_auxiliaryTables, List.drop_drop, ProtectedLocalCore.tables_length, Nat.reduceAdd]
 
 /-- The original queue ledger has exactly the three handler families and the published
 boundary pair. This permutation remains available when an outer ensemble adds new queue edges. -/

@@ -11,7 +11,7 @@ The multiplicity and witness columns remain private.
 
 @[expose] public section
 
-namespace Air.Flat.SlotEnsemble
+namespace Clean.Air.Flat.SlotEnsemble
 open Circuit WitnessGeneration
 
 variable {F : Type} [FiniteField F]
@@ -32,7 +32,7 @@ private theorem fixedAt_iff {I : TypeMap} [ProvableType I] (mode : PreallocatedM
       (i.val < mode.height.toNat → (FixedCellConstraints.circuit mode (UInt64.ofNat i.val) b.component.width).Spec
         (eval env b.input.2)[i.val]) := by
   simp only [fixedAt, List.forall_mem_cons]
-  simp only [circuit_norm, sub_eq_zero, ProvableType.getElem_eval_fields]
+  simp only [circuit_norm, sub_eq_zero, ProvableType.Clean.getElem_eval_fields]
   apply and_congr_right
   intro _
   by_cases h : i.val < mode.height.toNat
@@ -176,4 +176,4 @@ theorem arithmetic_iff [ComputableRingChar F] {P : TypeMap} [ProvableType P] (en
   · rintro ⟨checked, fixed, channels⟩
     exact ⟨(fixedChecks checked).mp fixed, checked, channels⟩
 
-end Air.Flat.SlotEnsemble
+end Clean.Air.Flat.SlotEnsemble

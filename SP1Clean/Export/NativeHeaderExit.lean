@@ -1,11 +1,20 @@
-import SP1Clean.Export.NativeExecutionEncoding
-import SP1Clean.Soundness.HostFinalMemoryExit
+module
+
+public import SP1Clean.Export.NativeExecutionEncoding
+public import SP1Clean.Soundness.HostFinalMemoryExit
+import SP1Clean.Semantics.Execution.ParkedSyscall
+import SP1Clean.Soundness.HostHintReadExit
+import SP1Clean.Soundness.LocalCoreExitEvent
 
 /-! # The public SP1 Exit field on the complete mixed CPU tape -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Machine Soundness HostHintReadCPU HostHintReadLocal NativeCore WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
+
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables

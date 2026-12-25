@@ -1,4 +1,8 @@
-import SP1Clean.Export.HintOccupancyObserver
+module
+
+public import SP1Clean.Export.HintOccupancyObserver
+import SP1Clean.Export.NativeCumulativeSoundness
+import SP1Clean.Export.SpatialAllocationSoundness
 
 /-! # Exact hint-resource soundness of the 125-table native shard
 
@@ -7,8 +11,10 @@ CPU and host execution as the allocation, time and transfer limits. The outstand
 resource measure concerns the peak complete snapshot size.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.HintPeaks
-open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard
+open Clean.Air.Flat Semantics Soundness Machine FormalModel.Shard
 
 /-- On the execution recovered from arbitrary raw acceptance, the only remaining resource
 obligation for the full release statement is the public peak complete-boundary size. -/

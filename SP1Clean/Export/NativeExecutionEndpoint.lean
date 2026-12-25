@@ -1,4 +1,6 @@
-import SP1Clean.Export.NativeHostStreams
+module
+
+public import SP1Clean.Export.NativeHostStreams
 import SP1Clean.Export.NativeTerminalEndpoint
 
 /-! # A native mixed execution between the two supplied full SP1 snapshots
@@ -8,11 +10,12 @@ chronological CPU carrier. Its Sail execution and all eight supported host calls
 supplied snapshots, including all guest memory, output streams, queues and commitment banks.
 -/
 
+public section
+
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Semantics Semantics.HintQueue Soundness NativeCore HostHintReadCPU HostHintReadLocal
+open Clean.Air.Flat Semantics Semantics.HintQueue Soundness NativeCore HostHintReadCPU HostHintReadLocal
   WriteSourceRegistry WriteEffects WriteAllocation
 
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables
@@ -37,7 +40,7 @@ private theorem state_eq {state : ExecutionState} (sail : state.sail = target.sa
   exact ⟨sail,host,clock⟩
 
 /-- The real replay's final state equals the supplied target in every Sail and host field. -/
-theorem NativeRealizedExecution.target_eq {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
+theorem NativeRealizedExecution.target_eq {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch SP1Field)}
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} {last : ExecutionState} {store : Store}
     (execution : NativeRealizedExecution w valid c paths last) (writes : SailWrites w valid c ds paths position)
     (stored : PersistentQueue w store) (tape : ObservedWriteTape w store ds) (replay : RealizedMemoryReplay w paths)
@@ -50,9 +53,9 @@ theorem NativeRealizedExecution.target_eq {valid : image.Valid} {c : GroundingCa
       (execution.target_streams writes tape checked fit raw output)) (execution.target_state fit raw).1
 
 /-- The persistent queue store and the complete endpoint-realizing physical observation tape. -/
-def RealizedObservation (w : EnsembleWitness (native image source target)) (store : Store) : Prop :=
+@[expose] def RealizedObservation (w : EnsembleWitness (native image source target)) (store : Store) : Prop :=
   PersistentQueue w store ∧ ∃ (valid : image.Valid) (c : GroundingCarrier (cpuBoundary w))
-      (ds : List (Dispatch F)) (paths : MemoryPaths) (position : Fin ds.length → Fin c.ordered.length),
+      (ds : List (Dispatch SP1Field)) (paths : MemoryPaths) (position : Fin ds.length → Fin c.ordered.length),
       NativeRealizedExecution w valid c paths target.realize ∧ ObservedWriteTape w store ds ∧ RealizedMemoryReplay w paths ∧
       SailWrites w valid c ds paths position ∧
       let s := WriteStreams.fromEndpoints source.host target.host

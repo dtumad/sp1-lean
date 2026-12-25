@@ -1,6 +1,7 @@
-import SP1Clean.Export.BoundaryPayloadInstallation
+module
+
+public import SP1Clean.Export.BoundaryPayloadInstallation
 import SP1Clean.Export.HintOccupancyProjection
-import ToClean.Air.AppendedBuild
 
 /-! # Projecting the signed payload verifier onto the same native execution
 
@@ -9,15 +10,18 @@ arrays. Erasing the five payload receivers preserves every original signed ledge
 the header, and the execution facts that the queue-peak verifier authenticates.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Semantics BoundaryPayload
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
 attribute [local irreducible] HintPeaks.assembly publisher
 
 /-- All six new ledgers are absent from the original verifier. -/
-theorem old_separate (ch : RawChannel F) (old : ch ∈ (prior ctx).channels) : ch ∉ channels := by
+theorem old_separate (ch : RawChannel SP1Field) (old : ch ∈ (prior ctx).channels) : ch ∉ channels := by
   intro added
   have known := List.mem_map_of_mem (f := RawChannel.name) added
   have present := List.mem_map_of_mem (f := RawChannel.name) old
@@ -42,7 +46,53 @@ theorem preserved : Ensemble.SameRows (fun ch => ch ≠ ramChannel.toRaw ∧ ch 
 /-- The new witness extends the marked prefix in the same physical order. -/
 theorem appended : Ensemble.AppendedTables (marked ctx) (assembly ctx) (extra ctx) := ⟨rfl,rfl⟩
 
-private theorem stage : Machine.StageProjection (prior ctx) (marked ctx) (assembly ctx)
+/-- Every original slot is decorated at its own index before receiver tables are appended. -/
+theorem decorated_at {i : ℕ} (inside : i < 125) :
+    (assembly ctx).tables[i]? = ((prior ctx).tables[i]?).map (decorate ctx i) := by
+  let old := TableSlot.ofIndex (prior ctx).tables ⟨i, by rwa [HintPeaks.table_count]⟩
+  exact ((appended ctx).prefixSlot (old.mapIdx (decorate ctx))).lookup.trans
+    (congrArg (Option.map (decorate ctx i)) old.lookup.symm)
+
+section
+attribute [local irreducible] SpatialReads.assembly WriteSourceRegistry.base WriteSourceRegistry.withSources assembly
+
+/-- Resolve an original slot through resource accounting and the final payload publications. -/
+theorem retained_component {i : Nat} (lower : 3 ≤ i) (upper : i < 98)
+    (rom : i ≠ 6) (hint : i ≠ 63) (oldComponent : Component SP1Field)
+    (registered : (WriteSourceRegistry.withSources ctx.image ctx.source ctx.target
+      ctx.rebasedHintQueue).tables[i]? = some oldComponent) :
+    (assembly ctx).tables[i]? = some (decorate ctx i oldComponent) := by
+  have base := (spatial_component_at ctx ⟨i, upper⟩ lower).trans registered
+  rw [decorated_at ctx (by omega), retains ctx (by omega),
+    HostResources.retains_spatial ctx (by omega) rom hint (by omega), base, Option.map_some]
+
+/-- The program ROM is the only fixed provider changed by accounting. All other
+fixed providers survive both the readback and the payload publication passes. -/
+theorem fixed_provider_at (id : WriteMixedFixedResources.Index) (other : id ≠ .program) :
+    (assembly ctx).tables[WriteMixedFixedResources.position id]? =
+      some (WriteMixedFixedResources.component ctx.image ctx.source ctx.target id) := by
+  let i := WriteMixedFixedResources.position id
+  have unchanged : 3 ≤ i ∧ i < 98 ∧ i ≠ 6 ∧ i ≠ 63 ∧
+      (WriteSourceRegistry.sourceAt i).isNone = true ∧ (atPosition i).isNone = true := by
+    dsimp only [i]
+    cases id with
+    | program => exact (other rfl).elim
+    | initial b | permission b | hint b | check b | final b => cases b <;> decide
+  obtain ⟨lo, hi, rom, hint, source, payload⟩ := unchanged
+  let final := ctx.rebasedHintQueue
+  have installed : (WriteSourceRegistry.withSources ctx.image ctx.source ctx.target final).tables[i]? =
+      some (WriteMixedFixedResources.component ctx.image ctx.source ctx.target id) := by
+    rw [WriteSourceRegistry.tables_eq, List.getElem?_mapIdx]
+    have base := WriteMixedFixedResources.registered_at ctx.image ctx.source ctx.target final id
+    rw [base, Option.map_some]
+    simp only [WriteSourceRegistry.decorate, Option.isNone_iff_eq_none.mp source, Option.elim_none]
+  rw [retained_component ctx lo hi rom hint _ installed]
+  simp only [decorate, Option.isNone_iff_eq_none.mp payload, Option.elim_none]
+
+end
+
+/-- The extension keeps the original rows and is silent on the retained channels. -/
+theorem stage : Ensemble.StageProjection (prior ctx) (marked ctx) (assembly ctx)
     (fun ch => ch ≠ ramChannel.toRaw ∧ ch ≠ headerChannel.toRaw) (extra ctx) where
   preserved := preserved ctx
   appended := appended ctx
@@ -54,14 +104,14 @@ private theorem stage : Machine.StageProjection (prior ctx) (marked ctx) (assemb
   silent := fun ch old _ added used => old_separate ctx ch old (extra_registered ctx added used)
 
 /-- Delete exactly the new rows and the new publication occurrences. -/
-def project (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (prior ctx) :=
+@[expose] def project (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (prior ctx) :=
   (stage ctx).project w
 
 theorem project_header (w : EnsembleWitness (assembly ctx)) : (project ctx w).publicInput = w.publicInput :=
   (stage ctx).header w
 
 /-- Projection preserves the actual raw ledger, including all zero-gated positions. -/
-theorem project_ledger (w : EnsembleWitness (assembly ctx)) (ch : RawChannel F) (old : ch ∈ (prior ctx).channels) :
+theorem project_ledger (w : EnsembleWitness (assembly ctx)) (ch : RawChannel SP1Field) (old : ch ∈ (prior ctx).channels) :
     (project ctx w).interactionsWith ch = w.interactionsWith ch :=
   (stage ctx).ledger w ch old
 

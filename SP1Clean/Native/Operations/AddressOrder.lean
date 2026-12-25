@@ -1,6 +1,8 @@
-import SP1Clean.FormalModel.Contracts.AddressOrder
-import Clean.Gadgets.IsZeroField
-import Clean.Gadgets.Bits
+module
+
+public import SP1Clean.FormalModel.Contracts.AddressOrder
+public import Clean.Gadgets.IsZeroField
+public import Clean.Gadgets.Bits
 
 /-! # Strict and inclusive comparisons of bounded addresses
 
@@ -9,6 +11,10 @@ nonnegative difference. Input bounds rule out field wrap. All twenty auxiliary c
 by Clean's standard zero-test and bit-decomposition witness programs. Fixed-table providers can
 therefore compare endpoints without adding demands to the instruction ensemble's Byte ledger.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.AddressOrder
 
@@ -52,7 +58,8 @@ private theorem gap_iff (strict : Bool) (lower upper : ZMod p)
       rw [ZMod.val_sub (by omega),addOne]
       omega
 
-private def adjusted {F : Type} [Sub F] [One F] (strict : Bool) (gap : F) : F :=
+/-- Strict order checks the difference minus one. Non-strict order checks the difference. -/
+@[expose] def adjusted {F : Type} [Sub F] [One F] (strict : Bool) (gap : F) : F :=
   if strict then gap - 1 else gap
 
 omit [Fact (2 ^ 17 < p)] in
@@ -61,7 +68,7 @@ private theorem eval_adjusted (strict : Bool) (env : Environment (ZMod p)) (gap 
   cases strict <;> simp [adjusted, circuit_norm]
 
 /-- Select the highest differing limb and range-check its ordered difference. -/
-@[circuit_norm] def orderMain (strict : Bool) (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose, circuit_norm] def orderMain (strict : Bool) (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let sameHigh ← Gadgets.IsZeroField.circuit (input.lower[2] - input.upper[2])
   let sameMiddle ← Gadgets.IsZeroField.circuit (input.lower[1] - input.upper[1])
   let gap := ((1 : Expression (ZMod p)) - sameHigh) * (input.upper[2] - input.lower[2]) +
@@ -112,7 +119,7 @@ private theorem check_iff (strict : Bool) (lo hi : fields 3 (ZMod p)) (l : Bound
   · simpa [adjusted,high] using gap_iff strict lo[2] hi[2] (l 2) (u 2)
 
 /-- Native strict or inclusive order of three bounded unsigned limbs. -/
-def orderCircuit (strict : Bool) : FormalAssertion (ZMod p) Inputs where
+@[expose] def orderCircuit (strict : Bool) : FormalAssertion (ZMod p) Inputs where
   main := orderMain strict
   elaborated := orderElaborated strict
   Assumptions
@@ -142,7 +149,7 @@ abbrev elaborated := orderElaborated (p := p) false
     ElaboratedCircuit.channelsWithGuarantees (Input := Inputs) (Output := unit) (main (p := p)) = [] := rfl
 
 /-- Inclusive native comparison for address intervals. -/
-def circuit : FormalAssertion (ZMod p) Inputs where
+@[expose] def circuit : FormalAssertion (ZMod p) Inputs where
   main
   elaborated
   Assumptions

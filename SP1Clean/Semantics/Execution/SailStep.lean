@@ -15,7 +15,6 @@ open LeanRV64D
 namespace SP1Clean.Machine
 
 open Sail LeanRV64D LeanRV64D.Functions
-open SP1Clean.Soundness.Target
 
 /-- SP1 starts execution with a zeroed integer register file. -/
 def RegistersZero (state : SailState) : Prop :=

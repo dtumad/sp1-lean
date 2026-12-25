@@ -1,6 +1,8 @@
-import SP1Clean.Semantics.Memory.NativeLayout
-import SP1Clean.Semantics.Transition.AccessSchedule
-import SP1Clean.Proofs.Completeness.Providers
+module
+
+public import SP1Clean.Semantics.Memory.NativeLayout
+public import SP1Clean.Semantics.Transition.AccessSchedule
+public import SP1Clean.Proofs.Completeness.Providers
 
 /-!
 # Canonical Memory-boundary histories
@@ -27,9 +29,10 @@ previous timestamp zero, and every later pull is exactly the preceding push.  A 
 single access representation.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen
 
-open Circuit
 open SP1Clean.Semantics
 open SP1Clean.LookupAccessList
 
@@ -48,7 +51,7 @@ deriving DecidableEq
 namespace MemoryHistoryAccess
 
 /-- The instruction-access half of a scheduled role. -/
-def ofStamped (base : ℕ) (stamped : StampedTouch) : MemoryHistoryAccess where
+@[expose] def ofStamped (base : ℕ) (stamped : StampedTouch) : MemoryHistoryAccess where
   loc := stamped.touch.loc
   pulled := stamped.touch.pulled
   pushed := stamped.touch.pushed
@@ -58,7 +61,7 @@ def ofStamped (base : ℕ) (stamped : StampedTouch) : MemoryHistoryAccess where
 /-- A MemoryBump is the same value-preserving record transition, at a register location.  The
 well-formedness theorem of the scheduler proves that `addr < 32`; `BitVec.ofNat` keeps this adapter
 total before that proof is applied. -/
-def ofMemoryBump (event : MemoryBumpEvent) : MemoryHistoryAccess where
+@[expose] def ofMemoryBump (event : MemoryBumpEvent) : MemoryHistoryAccess where
   loc := .reg (BitVec.ofNat 5 event.addr)
   pulled := BitVec.ofNat 64 event.value
   pushed := BitVec.ofNat 64 event.value
@@ -67,11 +70,11 @@ def ofMemoryBump (event : MemoryBumpEvent) : MemoryHistoryAccess where
 
 /-- Expand one scheduled role in actual time order: an optional refresh first, then the instruction
 touch whose displaced timestamp observes that refresh. -/
-def ofScheduledAccess (base : ℕ) (access : ScheduledAccess) : List MemoryHistoryAccess :=
+@[expose] def ofScheduledAccess (base : ℕ) (access : ScheduledAccess) : List MemoryHistoryAccess :=
   access.memoryBump?.toList.map ofMemoryBump ++ [ofStamped base access.stamped]
 
 /-- The chronological Memory stream represented by one canonical access schedule. -/
-def ofAccessSchedule (base : ℕ) (schedule : AccessSchedule) : List MemoryHistoryAccess :=
+@[expose] def ofAccessSchedule (base : ℕ) (schedule : AccessSchedule) : List MemoryHistoryAccess :=
   schedule.accesses.flatMap (ofScheduledAccess base)
 
 @[simp] theorem ofScheduledAccess_noBump {base : ℕ} {access : ScheduledAccess}
@@ -96,7 +99,7 @@ theorem ofAccessSchedule_cons (base : ℕ) (access : ScheduledAccess)
   simp [ofAccessSchedule]
 
 /-- Two consecutive records at one location form a genuine hand-off. -/
-def Continues (earlier later : MemoryHistoryAccess) : Prop :=
+@[expose] def Continues (earlier later : MemoryHistoryAccess) : Prop :=
   later.loc = earlier.loc ∧
     later.previous = earlier.current ∧
     later.pulled = earlier.pushed
@@ -123,14 +126,14 @@ theorem busAddress_injective_of_canonical {left right : MemLoc}
   exact MemLoc.busAddress_injective_of_canonical leftCanonical rightCanonical addressEq
 
 /-- The record pulled by this access. -/
-def pulledEntry (access : MemoryHistoryAccess) : MemRecordEntry where
+@[expose] def pulledEntry (access : MemoryHistoryAccess) : MemRecordEntry where
   addr := busAddress access.loc
   value := access.pulled.toNat
   clk := access.previous
   multiplicity := true
 
 /-- The record pushed by this access. -/
-def pushedEntry (access : MemoryHistoryAccess) : MemRecordEntry where
+@[expose] def pushedEntry (access : MemoryHistoryAccess) : MemRecordEntry where
   addr := busAddress access.loc
   value := access.pushed.toNat
   clk := access.current
@@ -139,21 +142,21 @@ def pushedEntry (access : MemoryHistoryAccess) : MemRecordEntry where
 /-- Turn a boundary entry into exactly the key emitted on Clean's `SP1Memory` channel.  Keeping this
 definition in terms of `toMemoryMsg` makes its clock/address/value limbing definitionally identical
 to the provider builders. -/
-def entryKey {p : ℕ} [NeZero p] (entry : MemRecordEntry) : LookupKey :=
+@[expose] def entryKey {p : ℕ} [NeZero p] (entry : MemRecordEntry) : LookupKey :=
   (InteractionKind.Memory, "SP1Memory",
     (toElements (entry.toMemoryMsg (p := p))).toList.map ZMod.val)
 
-def pulledKey {p : ℕ} [NeZero p] (access : MemoryHistoryAccess) : LookupKey :=
+@[expose] def pulledKey {p : ℕ} [NeZero p] (access : MemoryHistoryAccess) : LookupKey :=
   entryKey (p := p) access.pulledEntry
 
-def pushedKey {p : ℕ} [NeZero p] (access : MemoryHistoryAccess) : LookupKey :=
+@[expose] def pushedKey {p : ℕ} [NeZero p] (access : MemoryHistoryAccess) : LookupKey :=
   entryKey (p := p) access.pushedEntry
 
 /-- One access's pull/push pair in the generic hand-off vocabulary. -/
-def link {p : ℕ} [NeZero p] (access : MemoryHistoryAccess) : LookupKey × LookupKey :=
+@[expose] def link {p : ℕ} [NeZero p] (access : MemoryHistoryAccess) : LookupKey × LookupKey :=
   (access.pulledKey (p := p), access.pushedKey (p := p))
 
-theorem pulledKey_eq_pushedKey_of_continues {p : ℕ} [NeZero p]
+private theorem pulledKey_eq_pushedKey_of_continues {p : ℕ} [NeZero p]
     {earlier later : MemoryHistoryAccess} (continues : earlier.Continues later) :
     later.pulledKey (p := p) = earlier.pushedKey (p := p) := by
   rcases continues with ⟨locEq, timeEq, valueEq⟩
@@ -165,19 +168,19 @@ end MemoryHistoryAccess
 /-! ## Deterministic per-location histories -/
 
 /-- One location's chronological subsequence. -/
-def memoryHistoryAt (stream : List MemoryHistoryAccess) (loc : MemLoc) :
+@[expose] def memoryHistoryAt (stream : List MemoryHistoryAccess) (loc : MemLoc) :
     List MemoryHistoryAccess :=
   stream.filter fun access => access.loc = loc
 
 /-- Touched locations, in first-occurrence order. -/
-def touchedMemoryLocations (stream : List MemoryHistoryAccess) : List MemLoc :=
+@[expose] def touchedMemoryLocations (stream : List MemoryHistoryAccess) : List MemLoc :=
   (stream.map MemoryHistoryAccess.loc).dedup
 
 @[simp] theorem mem_touchedMemoryLocations {stream : List MemoryHistoryAccess} {loc : MemLoc} :
     loc ∈ touchedMemoryLocations stream ↔ ∃ access ∈ stream, access.loc = loc := by
   simp [touchedMemoryLocations]
 
-theorem mem_memoryHistoryAt {stream : List MemoryHistoryAccess} {access : MemoryHistoryAccess}
+private theorem mem_memoryHistoryAt {stream : List MemoryHistoryAccess} {access : MemoryHistoryAccess}
     (member : access ∈ stream) : access ∈ memoryHistoryAt stream access.loc := by
   simp [memoryHistoryAt, member]
 
@@ -199,34 +202,34 @@ structure MemoryLocationHistory where
 namespace MemoryLocationHistory
 
 /-- First record transition at this location. -/
-def first (history : MemoryLocationHistory) : MemoryHistoryAccess :=
+@[expose] def first (history : MemoryLocationHistory) : MemoryHistoryAccess :=
   history.accesses.head history.nonempty
 
 /-- Last record transition at this location. -/
-def last (history : MemoryLocationHistory) : MemoryHistoryAccess :=
+@[expose] def last (history : MemoryLocationHistory) : MemoryHistoryAccess :=
   history.accesses.getLast history.nonempty
 
 /-- The active genesis row: timestamp zero and the first value pulled at this location. -/
-def initialEntry (history : MemoryLocationHistory) : MemRecordEntry where
+@[expose] def initialEntry (history : MemoryLocationHistory) : MemRecordEntry where
   addr := MemoryHistoryAccess.busAddress history.loc
   value := history.first.pulled.toNat
   clk := 0
   multiplicity := true
 
 /-- The active final row: the last pushed value at its actual final record timestamp. -/
-def finalEntry (history : MemoryLocationHistory) : MemRecordEntry where
+@[expose] def finalEntry (history : MemoryLocationHistory) : MemRecordEntry where
   addr := MemoryHistoryAccess.busAddress history.loc
   value := history.last.pushed.toNat
   clk := history.last.current
   multiplicity := true
 
-theorem initialEntry_wellFormed (history : MemoryLocationHistory) :
+private theorem initialEntry_wellFormed (history : MemoryLocationHistory) :
     history.initialEntry.WellFormedInit := rfl
 
 end MemoryLocationHistory
 
 /-- The canonical family of nonempty histories. -/
-def memoryLocationHistories (stream : List MemoryHistoryAccess) :
+@[expose] def memoryLocationHistories (stream : List MemoryHistoryAccess) :
     List MemoryLocationHistory :=
   (touchedMemoryLocations stream).attach.map fun item =>
     { loc := item.1
@@ -331,11 +334,11 @@ theorem memoryLocationHistories_count_loc (stream : List MemoryHistoryAccess) (l
 /-! ## Boundary inventories -/
 
 /-- One active memory-init row per touched location. -/
-def memoryInitialEntries (stream : List MemoryHistoryAccess) : List MemRecordEntry :=
+@[expose] def memoryInitialEntries (stream : List MemoryHistoryAccess) : List MemRecordEntry :=
   (memoryLocationHistories stream).map MemoryLocationHistory.initialEntry
 
 /-- One active memory-finalize row per touched location. -/
-def memoryFinalEntries (stream : List MemoryHistoryAccess) : List MemRecordEntry :=
+@[expose] def memoryFinalEntries (stream : List MemoryHistoryAccess) : List MemRecordEntry :=
   (memoryLocationHistories stream).map MemoryLocationHistory.finalEntry
 
 theorem memoryInitialEntries_wellFormed (stream : List MemoryHistoryAccess) :
@@ -377,7 +380,7 @@ theorem memoryFinalEntries_addresses (stream : List MemoryHistoryAccess) :
   exact mapped
 
 /-- Every access uses the noncolliding canonical register/RAM address image. -/
-def MemoryAddressesCanonical (stream : List MemoryHistoryAccess) : Prop :=
+@[expose] def MemoryAddressesCanonical (stream : List MemoryHistoryAccess) : Prop :=
   ∀ access ∈ stream, MemoryHistoryAccess.CanonicalAddress access.loc
 
 theorem canonical_of_mem_touched {stream : List MemoryHistoryAccess}
@@ -389,7 +392,7 @@ theorem canonical_of_mem_touched {stream : List MemoryHistoryAccess}
 
 /-- Register locations are native by construction, and each RAM address lies within the guest
 window enforced by the physical Memory providers. -/
-def MemoryAddressesInLayout (stream : List MemoryHistoryAccess) : Prop :=
+@[expose] def MemoryAddressesInLayout (stream : List MemoryHistoryAccess) : Prop :=
   ∀ a ∈ stream, ∀ cell, a.loc = .ram cell → NativeLayout.guestMemory.Contains (MemLoc.ram cell).busAddress
 
 /-- Native guest RAM accesses and register indices have noncolliding 48-bit Memory encodings. -/
@@ -436,14 +439,14 @@ structure MemoryLocationHistory.IsRecordChain (history : MemoryLocationHistory) 
   located : ∀ access ∈ history.accesses, access.loc = history.loc
 
 /-- The chain descriptor consumed by `LookupAccessList.multiChainLedger_perm_handoff`. -/
-def MemoryLocationHistory.handoffChain {p : ℕ} [NeZero p]
+@[expose] def MemoryLocationHistory.handoffChain {p : ℕ} [NeZero p]
     (history : MemoryLocationHistory) : LookupKey × List (LookupKey × LookupKey) × LookupKey :=
   (MemoryHistoryAccess.entryKey (p := p) history.initialEntry,
     history.accesses.map (MemoryHistoryAccess.link (p := p)),
     MemoryHistoryAccess.entryKey (p := p) history.finalEntry)
 
 /-- The full deterministic family of per-location Memory chains. -/
-def memoryHandoffChains {p : ℕ} [NeZero p] (stream : List MemoryHistoryAccess) :
+@[expose] def memoryHandoffChains {p : ℕ} [NeZero p] (stream : List MemoryHistoryAccess) :
     List (LookupKey × List (LookupKey × LookupKey) × LookupKey) :=
   (memoryLocationHistories stream).map (MemoryLocationHistory.handoffChain (p := p))
 
@@ -473,7 +476,7 @@ private theorem isHandoffChain_of_accesses {p : ℕ} [NeZero p] :
       rw [← MemoryHistoryAccess.pulledKey_eq_pushedKey_of_continues headContinues]
       simpa using ih next tailChain
 
-theorem MemoryLocationHistory.isHandoffChain {p : ℕ} [NeZero p]
+private theorem MemoryLocationHistory.isHandoffChain {p : ℕ} [NeZero p]
     (history : MemoryLocationHistory) (recordChain : history.IsRecordChain) :
     IsHandoffChain (history.handoffChain (p := p)).1
       (history.handoffChain (p := p)).2.1 (history.handoffChain (p := p)).2.2 := by
@@ -507,12 +510,12 @@ theorem MemoryLocationHistory.isHandoffChain {p : ℕ} [NeZero p]
     exact isHandoffChain_of_accesses first rest (by simpa [accessEq] using recordChain.adjacent)
 
 /-- The only global history premise needed by the Memory hand-off construction. -/
-def MemoryRecordChains (stream : List MemoryHistoryAccess) : Prop :=
+@[expose] def MemoryRecordChains (stream : List MemoryHistoryAccess) : Prop :=
   ∀ history ∈ memoryLocationHistories stream, history.IsRecordChain
 
 /-- The actual semantic coupling obligation: genesis timestamp plus adjacent record agreement.
 Location agreement is not included because the deterministic grouping proves it. -/
-def MemoryRecordChronology (stream : List MemoryHistoryAccess) : Prop :=
+@[expose] def MemoryRecordChronology (stream : List MemoryHistoryAccess) : Prop :=
   ∀ history ∈ memoryLocationHistories stream,
     history.first.previous = 0 ∧
       List.IsChain MemoryHistoryAccess.Continues history.accesses
@@ -526,7 +529,7 @@ theorem memoryRecordChains_of_chronology {stream : List MemoryHistoryAccess}
       located := fun _ accessMem =>
         memoryLocationHistory_access_loc historyMem accessMem }
 
-theorem memoryHandoffChains_isHandoffChain {p : ℕ} [NeZero p]
+private theorem memoryHandoffChains_isHandoffChain {p : ℕ} [NeZero p]
     {stream : List MemoryHistoryAccess} (recordChains : MemoryRecordChains stream) :
     ∀ chain ∈ memoryHandoffChains (p := p) stream,
       IsHandoffChain chain.1 chain.2.1 chain.2.2 := by

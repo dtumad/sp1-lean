@@ -1,22 +1,26 @@
-import SP1Clean.Export.NativeCpuGrounding
+module
+
+public import SP1Clean.Export.NativeCpuGrounding
 import SP1Clean.Export.NativeWriteCallCoverage
+import SP1Clean.Export.NativeSyscallReplay
 
 /-! # Native ECALL coverage by the five control receivers and the guarded hint rows -/
 
+public section
+
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding HostHintReadCPU HostHintReadLocal WriteSourceRegistry WriteEffects
-private abbrev F := ZMod SP1Prime
+open Clean.Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding HostHintReadCPU HostHintReadLocal WriteSourceRegistry WriteEffects
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables
 
 /-- A queue operation matches the complete physical CPU call and belongs to a guarded
 HINT_READ or HINT_LEN table. The index distinguishes read and the two length selectors. -/
-def QueueMatches (w : EnsembleWitness (native image source target)) (r : SyscallInstrsChip.Inputs F)
+@[expose] def QueueMatches (w : EnsembleWitness (native image source target)) (r : SyscallInstrsChip.Inputs SP1Field)
     (q : HostQueueOrder.Row (p := SP1Prime)) : Prop :=
   q ∈ HostQueueOrder.activeRows (queueTables (nativeHost w)) ∧ HostCallChip.message r = HostQueueCPUOrder.call q
 
-private theorem original_call {row : SyscallInstrsChip.Inputs F}
+private theorem original_call {row : SyscallInstrsChip.Inputs SP1Field}
     (member : ExecutionRow.syscall row ∈ LocalCore.executionRows (cpuCore w)) :
     HostCallChip.message row ∈ HostCallLedger.calls (HostLocalCore.hostCallTable (nativeHost w)) (nativeHost w).data := by
   let host := nativeHost w
@@ -29,7 +33,7 @@ private theorem original_call {row : SyscallInstrsChip.Inputs F}
 
 /-- A non-WRITE native call matches an active hint or has a fully executable control receiver. -/
 theorem native_control_or_queue (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
-    {row : SyscallInstrsChip.Inputs F} (member : ExecutionRow.syscall row ∈ LocalCore.executionRows (cpuCore w))
+    {row : SyscallInstrsChip.Inputs SP1Field} (member : ExecutionRow.syscall row ∈ LocalCore.executionRows (cpuCore w))
     (nonwrite : (HostCallChip.message row).code.toBitVec64 ≠ SyscallKind.write.code) :
     (∃ q, QueueMatches w row q) ∨
       ((HostCallChip.message row).code.toBitVec64 ≠ SyscallKind.hintRead.code ∧
@@ -52,7 +56,7 @@ theorem native_control_or_queue (checked : w.Constraints) (fit : w.InteractionsF
 by its control receiver. Its return and actual paired successor come from host execution. -/
 theorem native_control_grounding (valid : image.Valid) (c : GroundingCarrier (cpuBoundary w))
     (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
-    (i : Fin c.ordered.length) {row : SyscallInstrsChip.Inputs F} (atRow : c.ordered[i.val] = .syscall row)
+    (i : Fin c.ordered.length) {row : SyscallInstrsChip.Inputs SP1Field} (atRow : c.ordered[i.val] = .syscall row)
     (nonwrite : (HostCallChip.message row).code.toBitVec64 ≠ SyscallKind.write.code) :
     (∃ q, QueueMatches w row q) ∨
       let facts := eventFacts (cpuBoundary w).data (cpuWords w) (.syscall row)
@@ -89,10 +93,10 @@ theorem native_control_grounding (valid : image.Valid) (c : GroundingCarrier (cp
 
 /-- The remaining timed grounding obligations are the actual matched HINT_LEN and
 HINT_READ rows on the chronological CPU tape, including the empty-queue length case. -/
-theorem SailWrites.ground_of_hint_rows {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
+theorem SailWrites.ground_of_hint_rows {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch SP1Field)}
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} (writes : SailWrites w valid c ds paths position)
     (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
-    (hints : ∀ (i : Fin c.ordered.length) (row : SyscallInstrsChip.Inputs F), c.ordered[i.val] = .syscall row →
+    (hints : ∀ (i : Fin c.ordered.length) (row : SyscallInstrsChip.Inputs SP1Field), c.ordered[i.val] = .syscall row →
       ∀ q, QueueMatches w row q → PrefixSteps c valid i.val →
       let facts := eventFacts (cpuBoundary w).data (cpuWords w) (.syscall row)
       LocalStepFact (image.toGuestProgram valid) (c.trajectory valid) source.sail.realize c.timeline facts ∧

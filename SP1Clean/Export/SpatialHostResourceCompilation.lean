@@ -1,6 +1,8 @@
-import SP1Clean.Export.SpatialHostResourceBounds
-import SP1Clean.Proofs.Completeness.CumulativeHostTables
-import SP1Clean.Export.CheckedLedger
+module
+
+public import SP1Clean.Export.SpatialHostResourceBounds
+public import SP1Clean.Proofs.Completeness.CumulativeHostTables
+public import SP1Clean.Export.CheckedLedger
 
 /-! # Compiling both host charges on the 121 authentic spatial source tables
 
@@ -9,9 +11,12 @@ demand table is padded once, and Clean rebinds both resource tables to the same 
 data as every original slot.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat CumulativeBudget WitnessGeneration
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable (ctx : InstalledAssembly.Context) (w : EnsembleWitness (base ctx))
 
@@ -42,7 +47,7 @@ theorem CompilerInputs.of_rows {ctx : InstalledAssembly.Context} {w other : Ense
   exact ⟨r ▸ h.readHeight,k ▸ h.hintHeight,r ▸ h.readLimbs,k ▸ h.hintLimbs,r ▸ h.readWidth,k ▸ h.hintWidth,r ▸ h.readLimit,k ▸ h.hintLimit⟩
 
 /-- The usual combined, power-of-two demand height on active receipts from both actual source tables. -/
-def additionHeight : ℕ := demandHeight ((sourceStamps (readWork ctx w)).length + (sourceStamps (hintWork ctx w)).length)
+@[expose] def additionHeight : ℕ := demandHeight ((sourceStamps (readWork ctx w)).length + (sourceStamps (hintWork ctx w)).length)
 
 theorem additionHeight_le (h : CompilerInputs ctx w) : additionHeight ctx w ≤ 2^17 := by
   have bound (xs : List (Source SP1Prime)) : (sourceStamps xs).length ≤ xs.length := (List.length_map ..).le.trans (List.length_filter_le ..)
@@ -50,19 +55,30 @@ theorem additionHeight_le (h : CompilerInputs ctx w) : additionHeight ctx w ≤ 
   have b := (bound _).trans h.hintHeight
   exact demandHeight_le_pow (by omega)
 
-private def suffixAtHeight (fit : additionHeight ctx w ≤ UInt64.size) : List (Table F) :=
+private def suffixAtHeight (fit : additionHeight ctx w ≤ UInt64.size) : List (Table SP1Field) :=
   [hostAdditionTable (names ctx) (sourceStamps (readWork ctx w)) (sourceStamps (hintWork ctx w)) w.data fit,
    terminalTable (names ctx) (limits ctx) #v[activeReads (readWork ctx w),activeReads (hintWork ctx w)] (by decide) w.data]
 
 /-- Canonical arithmetic rows from the installed source inventory. -/
-def suffix (h : CompilerInputs ctx w) : List (Table F) :=
+def suffix (h : CompilerInputs ctx w) : List (Table SP1Field) :=
   suffixAtHeight ctx w ((additionHeight_le ctx w h).trans (by decide))
+
+/-- The first new table has precisely the padded height of the source additions. -/
+theorem suffix_addition_height (h : CompilerInputs ctx w) :
+    ((suffix ctx w h).map Table.length)[0]? = some (additionHeight ctx w) := by
+  let reads := CumulativeBudget.sourceStamps (readWork ctx w)
+  let writes := CumulativeBudget.sourceStamps (hintWork ctx w)
+  refine congrArg some ?_
+  exact (Table.ofInputs_length (CumulativeBudget.additionComponent (p := SP1Prime) (names ctx))
+    (CumulativeBudget.hostAdditionRows reads writes) w.data
+    ((CumulativeBudget.hostAdditionRows_length reads writes).trans_le ((additionHeight_le ctx w h).trans (by decide)))
+    (fun _ => trivial)).trans (CumulativeBudget.hostAdditionRows_length reads writes)
 
 private theorem suffix_components (h : CompilerInputs ctx w) :
     (suffix ctx w h).map Table.component = CumulativeInstallation.extra (base ctx) (limits ctx) (by decide) := rfl
 
 private def installed : EnsembleWitness (sources ctx) :=
-  (retained ctx).symm.transport ((CumulativeInstallation.retained (base ctx) (dispatchSlot ctx)).symm.transport w)
+  (sourceLayout ctx).symm.transport w
 
 /-- Both shared counter tables follow the two authenticated source decorations on the actual witness. -/
 def compile (h : CompilerInputs ctx w) : EnsembleWitness (assembly ctx) :=
@@ -81,38 +97,21 @@ theorem compile?_of_inputs (h : CompilerInputs ctx w) : compile? ctx w = some (c
   exact dite_eq_left ((additionHeight_le ctx w h).trans (by decide))
 
 theorem compile_header (h : CompilerInputs ctx w) : (compile ctx w h).publicInput = w.publicInput := by
-  rw [compile,Ensemble.AppendedTables.extend_publicInput,installed,Ensemble.SameRows.publicInput,Ensemble.SameRows.publicInput]
+  rw [compile,Ensemble.AppendedTables.extend_publicInput,installed,Ensemble.SameRows.publicInput]
 
 theorem compile_arrays (h : CompilerInputs ctx w) : (compile ctx w h).tables.map Table.table = w.tables.map Table.table ++ (suffix ctx w h).map Table.table := by
-  rw [compile,Ensemble.AppendedTables.extend_arrays,installed,Ensemble.SameRows.arrays,Ensemble.SameRows.arrays]
+  rw [compile,Ensemble.AppendedTables.extend_arrays,installed,Ensemble.SameRows.arrays]
 
 /-- Every earlier registered ledger is preserved in full physical order. -/
-theorem compile_prior (h : CompilerInputs ctx w) (ch : RawChannel F) (old : ch ∈ (base ctx).channels) :
-    (compile ctx w h).interactionsWith ch = w.interactionsWith ch := by
-  have silent : (suffix ctx w h).flatMap (·.interactionsWith ch) = [] := by
-    apply List.flatMap_eq_nil_iff.mpr
-    intro t member
-    apply t.interactionsWith_nil_of_channel_not_mem
-    apply CumulativeInstallation.suffix_silent (base ctx) (limits := limits ctx) (fits := by decide) ch old t.component
-    rw [← suffix_components ctx w h]
-    exact List.mem_map_of_mem member
-  rw [compile,Ensemble.AppendedTables.extend_ledger,silent,List.append_nil,installed,
-    (retained ctx).symm.ledger _ ch (CumulativeInstallation.old_distinct (base ctx) ch old).1,
-    (CumulativeInstallation.retained (base ctx) (dispatchSlot ctx)).symm.ledger _ ch old]
+theorem compile_prior (h : CompilerInputs ctx w) (ch : RawChannel SP1Field) (old : ch ∈ (base ctx).channels) :
+    (compile ctx w h).interactionsWith ch = w.interactionsWith ch :=
+  (stage ctx).extend_ledger w (suffix ctx w h) (suffix_components ctx w h) ch old
 
 attribute [local irreducible] withEventCounter SpatialReads.assembly NativeShard.assembly installed
 
-private theorem roundtrip :
-    let old := sourceBase ctx (installed ctx w)
-    readWork ctx old = readWork ctx w ∧ hintWork ctx old = hintWork ctx w := by
-  have arrays : (sourceBase ctx (installed ctx w)).tables.map Table.table = w.tables.map Table.table := by
-    rw [sourceBase,Ensemble.SameRows.arrays,Ensemble.SameRows.arrays,installed,Ensemble.SameRows.arrays,Ensemble.SameRows.arrays]
-  have rows {c : Component F} (slot : TableSlot (base ctx).tables c) :
-      (slot.table (sourceBase ctx (installed ctx w))).table = (slot.table w).table := by
-    have selected := List.getElem_of_eq arrays (i := slot.index.val) (by
-      rw [List.length_map,← EnsembleWitness.same_length]; exact slot.index.isLt)
-    simpa only [TableSlot.table,List.getElem_map] using selected
-  exact work_eq ctx _ w (rows (dispatchSlot ctx)) (rows (hintSlot ctx))
+private theorem roundtrip : sourceBase ctx (installed ctx w) = w := by
+  unfold installed
+  exact (sourceLayout ctx).transport_symm w
 
 private theorem compiled_ledgers (h : CompilerInputs ctx w) :
     let rs := hostAdditionRows (sourceStamps (readWork ctx w)) (sourceStamps (hintWork ctx w))
@@ -135,7 +134,7 @@ private theorem compiled_ledgers (h : CompilerInputs ctx w) :
   have lastState := hostTerminal_ledger name ctx.limits.readBytes (ctx.limits.writeBytes / 8) (activeReads (readWork ctx w)) (activeReads (hintWork ctx w)) w.data
   dsimp only
   constructor
-  · rw [compile,Ensemble.AppendedTables.extend_ledger,issued_ledger,(roundtrip ctx w).1,(roundtrip ctx w).2]
+  · rw [compile,Ensemble.AppendedTables.extend_ledger,issued_ledger,roundtrip ctx w]
     simp only [suffix,suffixAtHeight,List.flatMap_cons,List.flatMap_nil,List.append_nil]
     rw [quiet,List.append_nil,debit]
     rfl
@@ -170,10 +169,10 @@ theorem compile_checked (h : CompilerInputs ctx w) (checked : w.Constraints) :
       have free : LookupFree (base ctx).tables := by
         unfold base withEventCounter
         exact ProgramCounterInstallation.assembly_lookupFree _ _ _ _ (spatial_lookupFree ctx)
-      exact ((retained ctx).lookupFree ((CumulativeInstallation.retained (base ctx) (dispatchSlot ctx)).lookupFree free)).append
+      exact ((sourceLayout ctx).lookupFree free).append
         (CumulativeInstallation.extra_lookupFree (base ctx) (limits ctx) (by decide))
     · unfold installed
-      exact (retained ctx).symm.constraints _ ((CumulativeInstallation.retained (base ctx) (dispatchSlot ctx)).symm.constraints _ checked)
+      exact (sourceLayout ctx).symm.constraints _ checked
     · intro t member
       rcases List.mem_cons.mp member with rfl | tl
       · exact (hostAdditionTable_valid (names ctx) _ _ _ _ readWidth hintWidth).1

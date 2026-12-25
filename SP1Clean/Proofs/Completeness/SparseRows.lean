@@ -1,6 +1,9 @@
-import SP1Clean.Proofs.Completeness.SparseTape
-import SP1Clean.Proofs.Completeness.MixedCompiledRows
-import SP1Clean.Semantics.Transition.SnapshotView
+module
+
+public import SP1Clean.Proofs.Completeness.SparseTape
+public import SP1Clean.Proofs.Completeness.MixedCompiledRows
+public import SP1Clean.Semantics.Transition.SnapshotView
+import SP1Clean.Proofs.Sail.InstructionDecode
 
 /-! # Executable chronological instruction and ECALL rows from a sparse tape
 
@@ -9,11 +12,13 @@ chip routing and refresh-aware scheduler on the two sparse boundaries. ECALL row
 incoming frontier and genuine host event as the semantic mixed compiler.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.SparseTape
-open SP1Clean.Semantics Machine Soundness.Target LeanRV64D FormalModel.Shard ExecutionSnapshot
+open SP1Clean.Semantics Machine LeanRV64D FormalModel.Shard ExecutionSnapshot
 
 /-- Route one ordinary instruction or ECALL and advance its actual access timestamps. -/
-def compileRow? (program : GuestProgram) (source next : ExecutionSnapshot) (frontier : AccessFrontier) :
+@[expose] def compileRow? (program : GuestProgram) (source next : ExecutionSnapshot) (frontier : AccessFrontier) :
     ExecutionEvent → Option (MixedCompiledRow × AccessFrontier)
   | .ordinary => do
     let view ← source.sail.projectInstruction? program next.sail
@@ -33,7 +38,7 @@ structure CompiledTape where
 
 /-- Compile the chronological inputs of the 25 ordinary chips and the ECALL adapter, threading the
 actual previous-access times. The result also retains the outgoing state and frontier. -/
-def compileRows? (host : HostPolicy) (program : GuestProgram) (source : ExecutionSnapshot)
+@[expose] def compileRows? (host : HostPolicy) (program : GuestProgram) (source : ExecutionSnapshot)
     (frontier : AccessFrontier) : List ExecutionEvent → Option CompiledTape
   | [] => some ⟨[], source, frontier⟩
   | head :: tail => do

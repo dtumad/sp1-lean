@@ -1,8 +1,14 @@
-import SP1Clean.Semantics.Memory.PatchIntervals
+module
+
+meta import SP1Clean.Semantics.Memory.PatchIntervals
+meta import SP1Clean.Semantics.Memory.WordIntervals
+public import SP1Clean.Semantics.Memory.PatchIntervals
 import SP1Clean.Semantics.Memory.WordIntervals
 import SP1Clean.Semantics.Memory.SailMemory
 
 /-! # Sparse memory lookup and Sail-map regressions -/
+
+public section
 
 namespace SP1CleanTest.Core.MemoryIntervals
 
@@ -49,7 +55,7 @@ example : ((memory.writeBytes 6 [1, 2, 3]).toSailMemory 16).get? 7 = some 2 := b
 
 /-- Equal mixed-byte words form a single run. Newer zero entries and out-of-window bytes
 leave its value and endpoints unchanged. -/
-private def repeatedWords : ByteMemory :=
+def repeatedWords : ByteMemory :=
   ⟨[(0,1),(7,128),(8,1),(15,128),(16,0),(16,255),(25,255)]⟩
 
 example : (repeatedWords.wordPartition 3).rows = [⟨0,2,0x8000000000000001⟩, ⟨2,3,0⟩] := by

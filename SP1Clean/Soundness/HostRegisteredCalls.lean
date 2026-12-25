@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.HostQueueCallProjection
+module
+
+public import SP1Clean.Soundness.HostQueueCallProjection
 
 /-! # Actual host-call classification with the shared ENTER/VERIFY receipt
 
@@ -8,12 +10,15 @@ codes and dispatch from instruction handoffs; whole-execution replay for the ext
 also needs memory, commitment and exit agreement.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.HostRegisteredCalls
 
 open Circuit Air.Flat Semantics HostHintReadLocal
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 attribute [local instance] FiniteField.instDecidableEq
 
 /-- The complete host boundary and target-validator registration for the selected no-effect slot. -/

@@ -1,8 +1,10 @@
-import SP1Clean.FormalModel.Contracts.SyscallInstrsChip
-import SP1Clean.Circuits.Gadgets.U16Compare
-import SP1Clean.Circuits.Channels.Channels
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
+module
+
+public import SP1Clean.FormalModel.Contracts.SyscallInstrsChip
+public import SP1Clean.Circuits.Gadgets.U16Compare
+public import SP1Clean.Circuits.Channels.Channels
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # Bundled syscall instruction arms
@@ -13,18 +15,22 @@ Contracts live in `FormalModel/Contracts/SyscallInstrsChip.lean`; proofs live in
 `Proofs/Chips/SyscallInstrsChip/`.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.SyscallInstrsChip
 
 open Circuit
 open SP1Clean.Channels (byteChannel)
 
-variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
+variable {p : ℕ} [Fact p.Prime]
 
 namespace PcArm
 
 /-- The program-counter arm: `HALT` parks the machine at SP1's terminal `haltPc = (1, 0, 0)`;
 every other arm falls through to `pc + 4`. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertZero (input.is_real * (((1 : Expression (ZMod p)) - input.is_halt) *
     (input.next_pc[0] - (input.pc[0] + 4))))
   assertZero (input.is_real * (((1 : Expression (ZMod p)) - input.is_halt) *
@@ -38,10 +44,8 @@ def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
 instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
   elaborate_circuit
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma localLength_eq (x : Var Inputs (ZMod p)) :
     (elaborated (p := p)).localLength x = 0 := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     ((elaborated (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p))) = [] := rfl
 
@@ -50,13 +54,13 @@ end PcArm
 namespace CommitArm
 
 /-- The bitmap's sum, as a circuit expression. -/
-@[circuit_norm] def bitSumVar (input : Var Inputs (ZMod p)) : Expression (ZMod p) :=
+@[expose, circuit_norm] def bitSumVar (input : Var Inputs (ZMod p)) : Expression (ZMod p) :=
   input.index_bits[0] + input.index_bits[1] + input.index_bits[2] + input.index_bits[3] +
     input.index_bits[4] + input.index_bits[5] + input.index_bits[6] + input.index_bits[7]
 
 /-- The commit arms: a one-hot index bitmap whose set position is `a0`'s low limb, and `a1`
 carrying the selected digest word packed two bytes to a limb. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertZero (input.is_real * (input.index_bits[0] *
     (input.index_bits[0] - (1 : Expression (ZMod p)))))
   assertZero (input.is_real * (input.index_bits[1] *
@@ -105,10 +109,8 @@ def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
 instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
   elaborate_circuit
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma localLength_eq (x : Var Inputs (ZMod p)) :
     (elaborated (p := p)).localLength x = 0 := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     ((elaborated (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p))) = [] := rfl
 
@@ -118,7 +120,7 @@ namespace WriteArm
 
 /-- The `t0` write arms: `ENTER_UNCONSTRAINED` zeroes it, `HINT_LEN` leaves it free, everything
 else leaves it unchanged; and the `x0` rule, vacuous on a live syscall row but still asserted. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertZero (input.is_real * input.op_a_0)
   assertZero (input.op_a_0 * input.op_a_value[0])
   assertZero (input.op_a_0 * input.op_a_value[1])
@@ -140,10 +142,8 @@ def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
 instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
   elaborate_circuit
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma localLength_eq (x : Var Inputs (ZMod p)) :
     (elaborated (p := p)).localLength x = 0 := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     ((elaborated (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p))) = [] := rfl
 
@@ -151,12 +151,14 @@ end WriteArm
 
 namespace FieldBoundArm
 
+variable [Fact (2 ^ 17 < p)]
+
 /-- One valid-field-element check: the upper two limbs vanish, and limb 1 is compared against
 `fieldLimbBound = 0x7F00`, the second limb of KoalaBear's modulus. The two conditionals below are
 what make the comparison bite — where the bit is not set, limb 1 must equal the bound exactly and
 limb 0 must vanish. Together they cap the word's reduction at `p - 1`, which is what makes the
 committed exit code decode back. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertZero (input.is_real * input.word[2])
   assertZero (input.is_real * input.word[3])
   assertion U16CompareOperation.circuit
@@ -171,10 +173,8 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
     channelsWithGuarantees := [byteChannel.toRaw]
   }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma localLength_eq (x : Var Inputs (ZMod p)) :
     (elaborated (p := p)).localLength x = 0 := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     ((elaborated (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p)))
       = [byteChannel.toRaw] := rfl
@@ -184,17 +184,15 @@ end FieldBoundArm
 namespace DispatchArm
 
 /-- The generic-dispatch check: a syscall handled by its own table carries three operand limbs. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertZero (input.table_byte * input.op_b[3])
   assertZero (input.table_byte * input.op_c[3])
 
 instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
   elaborate_circuit
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma localLength_eq (x : Var Inputs (ZMod p)) :
     (elaborated (p := p)).localLength x = 0 := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     ((elaborated (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p))) = [] := rfl
 

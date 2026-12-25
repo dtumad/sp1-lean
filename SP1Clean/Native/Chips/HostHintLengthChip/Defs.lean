@@ -1,6 +1,8 @@
-import SP1Clean.FormalModel.Contracts.HintQueue
-import SP1Clean.Native.Operations.ClockOrder
-import Clean.Gadgets.Equality
+module
+
+public import SP1Clean.FormalModel.Contracts.HintQueue
+public import SP1Clean.Native.Operations.ClockOrder
+public import Clean.Gadgets.Equality
 
 /-! # HINT_LEN observes the current persistent queue head
 
@@ -9,13 +11,17 @@ head. The nonempty variant consumes that head's immutable node record; the empty
 zero head and the all-ones return. Every auxiliary clock witness is computed by Clean subcircuits.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.HostHintLengthChip
 
 open Circuit HostHintQueue
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-def main (empty : Bool) (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (empty : Bool) (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertion (Gadgets.Equality.circuit Word) (input.call.code, const codeWord)
   let _ ← ClockOrder.circuit input.clock
   -- A `match` rather than `if empty`: `elaborate_circuit` reduces the literal-`Bool` match in each

@@ -1,9 +1,11 @@
-import SP1Clean.FormalModel.Contracts.SystemChips
-import SP1Clean.Circuits.Channels.Channels
-import SP1Clean.Circuits.Channels.ByteTable
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
+module
+
+public import SP1Clean.FormalModel.Contracts.SystemChips
+public import SP1Clean.Circuits.Channels.Channels
+public import SP1Clean.Circuits.Channels.ByteTable
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # The MemoryBump system table as a Clean circuit (W3, external report Finding 2)
@@ -24,21 +26,25 @@ the shape matches the load/store chips cell-for-cell. All fifteen cells are inpu
 (`localLength = 0`); the row struct and semantic `Spec` live in
 `FormalModel/Contracts/SystemChips.lean`, the proofs in `Proofs/Chips/MemoryBumpChip/Formal.lean`. -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.MemoryBumpChip
 
 open Circuit
 open SP1Clean.Channels (memoryChannel byteChannel MemoryMsg)
 
-variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
+variable {p : ℕ} [Fact p.Prime]
 
 /-- The pulled register record (previous timestamp). Shared by `main` and the trace layer. -/
-@[circuit_norm] def pulledMsg (r : Var Inputs (ZMod p)) : MemoryMsg (Expression (ZMod p)) :=
+@[expose, circuit_norm] def pulledMsg (r : Var Inputs (ZMod p)) : MemoryMsg (Expression (ZMod p)) :=
   ⟨r.access.access_timestamp.prev_high, r.access.access_timestamp.prev_low,
     r.addr, 0, 0, r.access.prev_value⟩
 
 /-- The pushed refreshed record — same address and value, the canonically-limbed later timestamp.
 Shared by `main` and the trace layer. -/
-@[circuit_norm] def pushedMsg (r : Var Inputs (ZMod p)) : MemoryMsg (Expression (ZMod p)) :=
+@[expose, circuit_norm] def pushedMsg (r : Var Inputs (ZMod p)) : MemoryMsg (Expression (ZMod p)) :=
   ⟨r.clk_24_32 + r.clk_32_48 * 256, r.clk_0_16 + r.clk_16_24 * 65536,
     r.addr, 0, 0, r.access.prev_value⟩
 
@@ -46,7 +52,7 @@ Shared by `main` and the trace layer. -/
 16-bit and paired 8-bit refreshed-clock limb checks, the register-index `LTU` check, and the
 `eval_memory_access_read` fragment at the refreshed clock (the three `is_real`-gated timestamp
 asserts, the two difference-limb byte checks, the record pull and the refreshed push). -/
-def main (r : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (r : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let ts := r.access.access_timestamp
   -- Inline shallow boolean gate (`assertZero`, visible to `ConstraintsHold.Shallow`) — it discharges
   -- every gated pull's off-gate `Requirements` without keeping `byteChannel` in
@@ -81,11 +87,9 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
     channelsWithGuarantees := [byteChannel.toRaw, memoryChannel.toRaw]
   }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     ((elaborated (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p)))
       = [byteChannel.toRaw, memoryChannel.toRaw] := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma localLength_eq (x : Var Inputs (ZMod p)) :
     (elaborated (p := p)).localLength x = 0 := rfl
 

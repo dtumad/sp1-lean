@@ -1,4 +1,7 @@
-import SP1Clean.Proofs.Completeness.MemoryPayload
+module
+
+public import SP1Clean.Proofs.Completeness.MemoryPayload
+public import SP1Clean.Semantics.Resources.HostPayloadChange
 
 /-! # Exact complete-boundary byte changes at mixed instruction cuts
 
@@ -7,12 +10,14 @@ HINT_READ records. Bounds belong at the incoming boundary and after each complet
 retirement, including calls that touch many RAM words.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.MixedMemoryHistory
-open Semantics Soundness.Target Machine FormalModel.Shard MemoryHistoryAccess
+open Semantics Machine FormalModel.Shard MemoryHistoryAccess
 
 /-- The complete host and RAM change charged at one retirement.
 Both maps range over that retirement's original Memory transfer list. -/
-def boundaryChange (host : PayloadChange) (records : List MemoryHistoryAccess) : PayloadChange :=
+@[expose] def boundaryChange (host : PayloadChange) (records : List MemoryHistoryAccess) : PayloadChange :=
   ⟨host.consumed + (records.map fun r => payloadCost r.loc r.pulled).sum,
    host.produced + (records.map fun r => payloadCost r.loc r.pushed).sum⟩
 

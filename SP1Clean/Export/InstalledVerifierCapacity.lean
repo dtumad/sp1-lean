@@ -1,5 +1,8 @@
-import SP1Clean.Export.InstalledFixedPreset
+module
+
+public import SP1Clean.Export.InstalledFixedPreset
 import SP1Clean.Semantics.Memory.ChangeCapacity
+import SP1Clean.Export.FixedRamCapacity
 
 /-! # Verifier costs and thirteen-table mixed-shard capacity
 
@@ -9,16 +12,20 @@ preset for the ten preallocated providers and three HINT_READ tables, while othe
 components spend their own measured shared-channel headroom.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.InstalledAssembly
 open Circuit Air.Flat Semantics Soundness Machine
-private def programSize (p : Verifier.Program Fp SP1PublicIO) : Nat := p.circuitOperations.interactions.length
+private def programSize (p : Verifier.Program SP1Field SP1PublicIO) : Nat := p.circuitOperations.interactions.length
 
-private theorem andThen_size (a b : Verifier.Program Fp SP1PublicIO) : programSize (a.andThen b) = programSize a + programSize b := by
+private theorem andThen_size (a b : Verifier.Program SP1Field SP1PublicIO) : programSize (a.andThen b) = programSize a + programSize b := by
   simp only [programSize, Verifier.Program.andThen, Verifier.Program.circuitOperations, Verifier.Program.operations,
     Verifier.operations_bind, Verifier.Operations.circuitOperations, Verifier.Operations.interactions, List.map_append,
     Operations.interactions_append, List.length_append]
 
-private theorem checkZeros_size (name : String) (vs : List (Expression Fp)) :
+private theorem checkZeros_size (name : String) (vs : List (Expression SP1Field)) :
     (Verifier.checkZeros name vs).circuitOperations.interactions.length = 2 * vs.length := by
   induction vs with
   | nil => rfl
@@ -29,17 +36,17 @@ private theorem checkZeros_size (name : String) (vs : List (Expression Fp)) :
     change 2 + (Verifier.checkZeros name vs).circuitOperations.interactions.length = _
     rw [ih, List.length_cons]; omega
 
-private theorem public_size (check : PublicVerifier Fp SP1PublicIO) (ens : Ensemble Fp SP1PublicIO) :
+private theorem public_size (check : PublicVerifier SP1Field SP1PublicIO) (ens : Ensemble SP1Field SP1PublicIO) :
     programSize (check.program ens) = 2 * (check.assertions (varFromOffset SP1PublicIO 0)).length := checkZeros_size _ _
 
-private theorem closed_size (check : ClosedVerifier Fp) (ens : Ensemble Fp SP1PublicIO) :
+private theorem closed_size (check : ClosedVerifier SP1Field) (ens : Ensemble SP1Field SP1PublicIO) :
     programSize (check.program ens) = check.operations.interactions.length + 2 * check.operations.constraints.length := by
   simp only [programSize, ClosedVerifier.program, Verifier.Program.circuitOperations, Verifier.Program.operations, Verifier.operations_bind,
     Verifier.Operations.circuitOperations, Verifier.Operations.interactions, List.map_append, Operations.interactions_append, List.length_append]
   change check.emit.circuitOperations.interactions.length + (Verifier.checkZeros _ _).circuitOperations.interactions.length = _
   rw [ClosedVerifier.emit_interactions, checkZeros_size]
 
-private theorem emit_size (check : ClosedVerifier Fp) :
+private theorem emit_size (check : ClosedVerifier SP1Field) :
     programSize check.interactionProgram = check.operations.interactions.length := congrArg List.length check.emit_interactions
 
 private theorem verifier_length_le (ctx : Context) :
@@ -63,14 +70,14 @@ private theorem verifier_length_le (ctx : Context) :
     decide
   have observation : ((OrdinaryObservation.endpoint (p := SP1Prime) (OrdinaryObservation.startFor ctx.source.sail)
       (OrdinaryObservation.finalFor ctx.source.sail ctx.target.sail)).operations.interactions).length = 2 := rfl
-  have hostI (final : HostHintQueue.State Fp) : ((HostHintQueueBoundary.boundary ctx.source final ctx.target.host).operations.interactions).length ≤ 64 := by
+  have hostI (final : HostHintQueue.State SP1Field) : ((HostHintQueueBoundary.boundary ctx.source final ctx.target.host).operations.interactions).length ≤ 64 := by
     simp only [HostHintQueueBoundary.boundary, ClosedVerifier.operations, HostBoundary.closed, HostBoundary.circuit,
       HostBoundary.main, SP1Clean.HostHintQueueBoundary.circuit, SP1Clean.HostHintQueueBoundary.main,
       HostCommitEndpoint.circuit, HostCommitEndpoint.main, HostCommitBoundary.verifier,
       HostCommitBoundary.verifierMain, HostExitBoundary.circuit, HostExitBoundary.main, GeneralFormalCircuit.toSubcircuit_interactions, circuit_norm]
     change 7 ≤ 64
     decide
-  have hostC (final : HostHintQueue.State Fp) : ((HostHintQueueBoundary.boundary ctx.source final ctx.target.host).operations.constraints).length ≤ 32 := by
+  have hostC (final : HostHintQueue.State SP1Field) : ((HostHintQueueBoundary.boundary ctx.source final ctx.target.host).operations.constraints).length ≤ 32 := by
     simp only [HostHintQueueBoundary.boundary, ClosedVerifier.operations, HostBoundary.closed, HostBoundary.circuit,
       HostBoundary.main, SP1Clean.HostHintQueueBoundary.circuit, SP1Clean.HostHintQueueBoundary.main,
       HostCommitEndpoint.circuit, HostCommitEndpoint.main, HostCommitBoundary.verifier,
@@ -88,13 +95,13 @@ private theorem verifier_length_le (ctx : Context) :
   dsimp only [publicCursor, Context.withClock] at hostInteractions hostConstraints
   omega
 
-private theorem raw_bind (a b : Verifier.Program Fp SP1PublicIO) :
+private theorem raw_bind (a b : Verifier.Program SP1Field SP1PublicIO) :
     (a.andThen b).circuitOperations.interactions = a.circuitOperations.interactions ++ b.circuitOperations.interactions := by
   simp only [Verifier.Program.andThen, Verifier.Program.circuitOperations, Verifier.Program.operations,
     Verifier.operations_bind, Verifier.Operations.circuitOperations, Verifier.Operations.interactions, List.map_append,
     Operations.interactions_append]
 
-private theorem raw_closed (check : ClosedVerifier Fp) (ens : Ensemble Fp SP1PublicIO) :
+private theorem raw_closed (check : ClosedVerifier SP1Field) (ens : Ensemble SP1Field SP1PublicIO) :
     (check.program ens).circuitOperations.interactions = check.operations.interactions ++
     (Verifier.checkZeros (check.channelName ens) check.operations.constraints).circuitOperations.interactions := by
   simp only [ClosedVerifier.program, Verifier.Program.circuitOperations, Verifier.Program.operations, Verifier.operations_bind,
@@ -190,7 +197,7 @@ verifier jointly fit the preset for arbitrary mixed paths. Every other slot may 
 displayed simultaneous per-channel allowance. -/
 theorem fixedProviderPreset_capacity (ctx : Context) {events : List ExecutionEvent}
     (execution : FormalModel.Shard.AdmissibleExecution ctx.limits SP1Prime ctx.image ctx.source ctx.target events)
-    (preset : ctx.limits.LE fixedProviderPreset) (other : Component Fp → ℕ)
+    (preset : ctx.limits.LE fixedProviderPreset) (other : Component SP1Field → ℕ)
     (bounded : ∀ ch ∈ (assembly ctx).channels, additionalOccurrences ctx other ch.name ≤
       SP1Prime - 1 - (2 ^ 30 + 1056) - 14 * 2 ^ 24) :
     (assembly ctx).interactionsFit .logUp (physicalHeights ctx

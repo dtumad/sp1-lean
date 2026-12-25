@@ -1,5 +1,7 @@
-import SP1Clean.Semantics.Host.WriteStreamBlocks
-import ToClean.Air.StaticProvider
+module
+
+public import SP1Clean.Semantics.Host.WriteStreamBlocks
+public import ToClean.Air.StaticProvider
 
 /-! # Verifier-fixed word-sized WRITE data source
 
@@ -8,18 +10,22 @@ stream, reply, hint, block position and valid extent. Copies and repeated demand
 Clean multiplicity column; the contents always come from the two public host endpoints.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.WriteEffects
 open Circuit Air.Flat Semantics
 
 variable {p : Nat} [Fact p.Prime]
 
 /-- Authenticates an aligned block and its number of occupied byte lanes. -/
-def blockChannel : Channel (ZMod p) StreamBlock where
+@[expose] def blockChannel : Channel (ZMod p) StreamBlock where
   name := "sp1.native.write_stream_blocks"
   Guarantees _ _ := True
 
 /-- Verifier-fixed aligned blocks of the public endpoint stream data. -/
-def blockTable (s : WriteStreams) : StaticTable (ZMod p) StreamBlock :=
+@[expose] def blockTable (s : WriteStreams) : StaticTable (ZMod p) StreamBlock :=
   StaticTable.ofRows "sp1.native.write_stream_blocks" (if inventoryOK s then dataBlocks s else [])
 
 omit [Fact p.Prime] in
@@ -34,9 +40,9 @@ private theorem block_height (s : WriteStreams) : (blockTable (p := p) s).height
   omega
 
 /-- Preallocated provider for aligned output, request and returned-hint blocks. -/
-def blockComponent (source target : HostState) : Component (ZMod p) :=
+@[expose] def blockComponent (source target : HostState) : Component (ZMod p) :=
   let s := WriteStreams.fromEndpoints source target
-  (blockTable s).payloadComponent blockChannel (by intros; trivial) (block_height s)
+  (blockTable s).payloadComponent blockChannel (by intros; trivial) (by exact block_height s)
 
 /-- All positive fixed block traffic at once. The clean provider may repeat a genuine block
 with its scheduled multiplicity. -/

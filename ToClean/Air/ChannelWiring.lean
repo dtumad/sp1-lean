@@ -12,7 +12,7 @@ selection and message widths depend only on the installed operations.
 
 @[expose] public section
 
-namespace Air.Flat.ChannelWiring
+namespace Clean.Air.Flat.ChannelWiring
 open Circuit RowConstraints
 
 variable {F : Type} [FiniteField F]
@@ -79,7 +79,7 @@ theorem eval_input {width arity : Nat} (xs : List (AbstractInteraction F))
   apply Prod.ext
   · ext k hk i hi
     simp [inputWires, inputValues, circuit_norm, eval_onRow]
-    exact ProvableType.getElem_eval_fields ..
+    exact ProvableType.Clean.getElem_eval_fields ..
   · ext k hk
     simp [inputWires, inputValues, circuit_norm, eval_onRow, eval_signed]
 
@@ -151,4 +151,4 @@ theorem forChannel?_iff {width : Nat} (ch : RawChannel F)
     rw [iff_false_intro malformed, false_and]
     simp
 
-end Air.Flat.ChannelWiring
+end Clean.Air.Flat.ChannelWiring

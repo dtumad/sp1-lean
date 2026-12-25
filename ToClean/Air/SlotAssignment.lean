@@ -11,7 +11,7 @@ encoded, including occupied padding rows and entirely empty tables.
 
 @[expose] public section
 
-namespace Air.Flat.SlotEnsemble
+namespace Clean.Air.Flat.SlotEnsemble
 open Circuit EnsembleWiring
 
 variable {F : Type} [FiniteField F] {P : TypeMap} [ProvableType P]
@@ -176,4 +176,4 @@ theorem accepts_assignment_iff [ComputableRingChar F] {ens : Ensemble F P} (w : 
   rw [eqv, and_iff_right mask, head, cells, WitnessGeneration.assembleCells?_of_witness]
   simp
 
-end Air.Flat.SlotEnsemble
+end Clean.Air.Flat.SlotEnsemble

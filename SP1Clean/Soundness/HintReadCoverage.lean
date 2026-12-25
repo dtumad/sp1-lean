@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Chips.HintReadWordChip.Ledger
-import SP1ToMathlib.RankedCoverage
-import ToClean.Air.TransitionView
+module
+
+public import SP1Clean.Proofs.Chips.HintReadWordChip.Ledger
+public import SP1ToMathlib.RankedCoverage
+public import ToClean.Air.TransitionView
 import ToClean.Air.MessageFilter
 
 /-! # Complete successive hint word coverage from physical table balance
@@ -10,6 +12,10 @@ index successors yield an exhaustive path with precisely the consecutive index i
 The cursor retains the clock and node throughout. Endpoint authentication, immutable word
 binding, and installation in the mixed ensemble are separate integration obligations.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Soundness.HintReadCoverage
 
@@ -33,12 +39,12 @@ private theorem eval_next (env : Environment (ZMod p)) (input : Var Inputs (ZMod
   simp only [Inputs.next, HostRamAccessChip.Inputs.clockLow, circuit_norm]
 
 /-- The installed word-transfer component, including Boolean physical padding activity. -/
-def component (last : Bool) : Component (ZMod p) where
+@[expose] def component (last : Bool) : Component (ZMod p) where
   circuit := HintReadWordChip.circuit last
   generation := HintReadWordChip.generation last
   Assumptions := (HintReadWordChip.circuit last).Assumptions
 
-def view (last : Bool) : TransitionView (stateChannel (p := p)) where
+@[expose] def view (last : Bool) : TransitionView (stateChannel (p := p)) where
   component := component last
   activity := (varFromOffset RowInput 0).2
   edge env :=
@@ -71,11 +77,11 @@ theorem view_activity (last : Bool) :
     (view (p := p) last).activity = (varFromOffset RowInput 0).2 := by
   simp only [view]
 
-def variants : List Bool := [false, true]
+@[expose] def variants : List Bool := [false, true]
 
 abbrev Row := Bool × Environment (ZMod p)
 
-def rowInput (row : Row (p := p)) : Inputs (ZMod p) := (valueFromOffset RowInput 0 row.2).1
+@[expose] def rowInput (row : Row (p := p)) : Inputs (ZMod p) := (valueFromOffset RowInput 0 row.2).1
 
 omit [Fact (2 ^ 25 < p)] in
 theorem eval_rowInput (row : Row (p := p)) :
@@ -85,7 +91,7 @@ theorem eval_rowInput (row : Row (p := p)) :
   exact congrArg Prod.fst decoded
 
 /-- The physical activity cell is independent of the semantic word payload. -/
-def rowActivity (row : Row (p := p)) : ZMod p := row.2 (varFromOffset field (size Inputs))
+@[expose] def rowActivity (row : Row (p := p)) : ZMod p := row.2 (varFromOffset field (size Inputs))
 
 theorem active_rows (tables : List (Table (ZMod p))) :
     TransitionView.readIndexedActiveRows variants view tables =
@@ -97,7 +103,7 @@ theorem active_rows (tables : List (Table (ZMod p))) :
   funext row
   exact congrArg (@decide _) (Subsingleton.elim _ _)
 
-def edge (row : Row (p := p)) : State (ZMod p) × State (ZMod p) :=
+@[expose] def edge (row : Row (p := p)) : State (ZMod p) × State (ZMod p) :=
   ((rowInput row).previous, (rowInput row).next)
 
 private theorem view_edge (row : Row (p := p)) : (view row.1).edge row.2 = edge row := by
@@ -107,7 +113,7 @@ private theorem view_rowActivity (row : Row (p := p)) : row.2 (view row.1).activ
   simp only [view_activity, rowActivity, varFromOffset_pair, Nat.zero_add]
 
 /-- Read a channel at each original row environment, preserving repeated and inactive occurrences. -/
-noncomputable def interactions (rows : List (Row (p := p))) (channel : RawChannel (ZMod p)) :
+@[expose] noncomputable def interactions (rows : List (Row (p := p))) (channel : RawChannel (ZMod p)) :
     List (Interaction (ZMod p)) :=
   rows.flatMap fun row => (view row.1).component.operations.interactionValuesWith channel row.2
 
@@ -133,7 +139,7 @@ theorem mem_active_rows {tables : List (Table (ZMod p))} {row : Row (p := p)} :
   rw [TransitionView.mem_readIndexedActiveRows, view_rowActivity]
 
 /-- Active semantic occurrences at the data environment of their source rows. -/
-def activeRows (rows : List (Row (p := p))) : List (Row (p := p)) :=
+@[expose] def activeRows (rows : List (Row (p := p))) : List (Row (p := p)) :=
   rows.filter fun row => @decide (rowActivity row = 1) (FiniteField.instDecidableEq _ _)
 
 theorem activeRows_readIndexedRows (tables : List (Table (ZMod p))) :
@@ -183,9 +189,9 @@ theorem active_channelGuarantees (row : Row (p := p)) (channel : RawChannel (ZMo
     (varFromOffset RowInput 0) (size RowInput) row.2 channel _ valid
   simpa only [varFromOffset_pair, Nat.zero_add, rowActivity] using active
 
-def context (state : State (ZMod p)) := (state.clk_high, state.clk_low, state.pointer)
+@[expose] def context (state : State (ZMod p)) := (state.clk_high, state.clk_low, state.pointer)
 
-theorem rows_spec (tables : List (Table (ZMod p)))
+private theorem rows_spec (tables : List (Table (ZMod p)))
     (aligned : List.Forall₂ (fun last table => (view last).component = table.component) variants tables)
     (valid : ∀ table ∈ tables, table.Spec) :
     ∀ row ∈ TransitionView.readIndexedActiveRows variants view tables, Spec row.1 (rowInput row) := by
@@ -241,7 +247,7 @@ theorem Steps.select {rows : List (Row (p := p))}
     exact valid.step row (List.mem_filter.mpr ⟨(List.mem_filter.mp selected).1, active⟩)
 
 omit [Fact (2 ^ 25 < p)] in
-theorem rows_balanced (rows : List (Row (p := p))) (initial final : State (ZMod p))
+private theorem rows_balanced (rows : List (Row (p := p))) (initial final : State (ZMod p))
     (valid : Steps rows)
     (balanced : BalancedInteractions (stateChannel.gatedTransitionLedger initial final rows rowActivity edge)) :
     EndpointBalanced (↑(activeRows rows)) edge initial final := by

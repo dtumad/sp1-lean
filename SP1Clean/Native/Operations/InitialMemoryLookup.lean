@@ -1,7 +1,10 @@
-import SP1Clean.FormalModel.Contracts.InitialMemory
-import SP1Clean.Native.Operations.WordRangeCheck
-import SP1Clean.Native.Operations.InitialMemoryLookup.Witness
-import ToClean.Air.StaticProvider
+module
+
+public import SP1Clean.FormalModel.Contracts.InitialMemory
+public import SP1Clean.Native.Operations.WordRangeCheck
+public import SP1Clean.Native.Operations.InitialMemoryLookup.Witness
+public import ToClean.Air.StaticProvider
+import ToClean.Circuit.SubcircuitProjection
 
 /-! # Address-based initial-memory byte reads
 
@@ -10,18 +13,22 @@ IR selects the fixed interval and constructs both comparison rows internally. Co
 only the semantic address bound; callers supply no interval or comparison columns.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.InitialMemoryLookup
 
-open Circuit SP1Clean.Semantics SP1Clean.Soundness.Target
+open Circuit SP1Clean.Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The semantic domain of a byte read. -/
-def ProverAssumptions (limit : ℕ) (address : Word (ZMod p)) : Prop :=
+@[expose] def ProverAssumptions (limit : ℕ) (address : Word (ZMod p)) : Prop :=
   Word.isU64 address ∧ Word.toNat address < limit
 
 /-- Source and target intervals use separate fixed-column membership channels. -/
-def membership (memory : ByteMemory) (limit : ℕ) (name : String) :
+@[expose] def membership (memory : ByteMemory) (limit : ℕ) (name : String) :
     StaticTable (ZMod p) MemoryIntervalRow :=
   { memory.fixedTable limit with name := name }
 
@@ -38,7 +45,7 @@ theorem membership_height_lt_uint64 (memory : ByteMemory) (name : String) :
   omega
 
 /-- Select and authenticate a fixed interval, then return its byte. -/
-def main (memory : ByteMemory) (limit : ℕ) (address : Var Word (ZMod p))
+@[expose] def main (memory : ByteMemory) (limit : ℕ) (address : Var Word (ZMod p))
     (tableName : String := "sp1.native.initial_memory") : Circuit (ZMod p) (Expression (ZMod p)) := do
   let interval ← witnessIR MemoryIntervalRow (intervalIR memory limit address)
   (membership memory limit tableName).channel.pull ⟨interval, 1⟩
@@ -63,7 +70,7 @@ instance elaborated (memory : ByteMemory) (limit : ℕ) (tableName : String) :
     [(membership memory limit tableName).channel.toRaw, SP1Clean.Channels.byteChannel.toRaw]
 
 /-- Sound and complete byte read with an explicit fixed-table identity. -/
-def circuitNamed (memory : ByteMemory) (limit : ℕ) (limitBound : limit < 2 ^ 64)
+@[expose] def circuitNamed (memory : ByteMemory) (limit : ℕ) (limitBound : limit < 2 ^ 64)
     (tableName : String) : GeneralFormalCircuit (ZMod p) Word field where
   main := main memory limit (tableName := tableName)
   elaborated := elaborated memory limit tableName
@@ -91,15 +98,15 @@ def circuitNamed (memory : ByteMemory) (limit : ℕ) (limitBound : limit < 2 ^ 6
     circuit_proof_start [WordRangeCheck.circuit, WordRangeCheck.Assumptions, WordRangeCheck.Spec,
       ProverAssumptions, membership, StaticTable.channel]
     have inputEval (i : ℕ) (hi : i < 4) :
-        (input_var.map Witgen.FExpr.expr)[i].eval { env := env } = input[i] := by
-      simpa only [Vector.getElem_map, Witgen.FExpr.eval, ProvableType.getElem_eval_fields,
+        (input_var.map Clean.FExpr.expr)[i].eval { env := env } = input[i] := by
+      simpa only [Vector.getElem_map, Witgen.FExprOver.eval, ProvableType.Clean.getElem_eval_fields,
         circuit_norm] using
         congrArg (fun word : Word (ZMod p) => word[i]) h_input
     obtain ⟨interval, found⟩ := Option.isSome_iff_exists.mp
       ((memory.intervalAt?_isSome_iff limit (Word.toNat input)).mpr h_assumptions.2)
     have selection := memory.intervalAt?_sound limit (Word.toNat input) interval found
     have generated := intervalIR_eval env memory limit limitBound input_var input
-      (by intro i hi; simpa only [Vector.getElem_map, Witgen.FExpr.eval, ProvableType.getElem_eval_fields,
+      (by intro i hi; simpa only [Vector.getElem_map, Witgen.FExprOver.eval, ProvableType.Clean.getElem_eval_fields,
         circuit_norm] using inputEval i hi)
       h_assumptions.1 interval found
     have cells : (Vector.mapRange 9 fun i => env.get (i₀ + i)) =
@@ -109,7 +116,7 @@ def circuitNamed (memory : ByteMemory) (limit : ℕ) (limitBound : limit < 2 ^ 6
         (h_env.1 ⟨i, hi⟩).trans (congrArg (fun cells => cells[i]) generated)
     have decoded := congrArg (fromElements (M := MemoryIntervalRow)) cells
     simp only [ProvableType.fromElements_toElements] at decoded
-    have selected := (ProvableType.eval_varFromOffset (α := MemoryIntervalRow)
+    have selected := (ProvableType.Clean.eval_varFromOffset (α := MemoryIntervalRow)
       env.toEnvironment i₀).trans decoded
     simp only [circuit_norm] at selected
     have lowerEq := congrArg MemoryIntervalRow.lower selected

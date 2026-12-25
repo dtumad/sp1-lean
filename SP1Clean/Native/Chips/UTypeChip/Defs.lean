@@ -1,14 +1,16 @@
-import SP1Clean.FormalModel.Contracts.Chips
-import SP1Clean.Proofs.Operations.AddOperation.Formal
-import SP1Clean.Native.Readers.CPUState
-import SP1Clean.Native.Readers.JTypeReader
-import SP1Clean.Native.Readers.RegisterWrite
-import SP1Clean.Circuits.Channels.Channels
-import ToClean.Circuit.WitnessCombinator
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
-import Clean.Utils.Tactics.ProvableStructDeriving
+module
+
+public import SP1Clean.Semantics.Specs.Chips.UType
+public import SP1Clean.Proofs.Operations.AddOperation.Formal
+public import SP1Clean.Native.Readers.CPUState
+public import SP1Clean.Native.Readers.JTypeReader
+public import SP1Clean.Native.Readers.RegisterWrite
+public import SP1Clean.Circuits.Channels.Channels
+public import ToClean.Circuit.WitnessCombinator
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
+public import SP1Clean.Native.Operations.AddOperation.Populate
 
 /-! # The U-type chip row (`LUI` / `AUIPC`) as a `GeneralFormalCircuit`
 
@@ -16,6 +18,10 @@ Witnesses the addend (`is_auipc · pc`, 0 for LUI) and the add result; composes 
 `next_pc = pc + 4`), `AddOperation` (gate `is_real - op_a_0`), and `JTypeReader` (opcode
 `is_auipc·48 + (1-is_auipc)·49`). The addend is pinned per-limb by `addend[i] = is_auipc * pc[i]`.
 Implements SP1's `UType` `eval` (`crates/core/machine/src/utype/mod.rs`). -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.UTypeChip
 
@@ -27,7 +33,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 /-- Witness the addend (3 limbs = `is_auipc * pc`) and add result (4 limbs), then compose `CPUState`,
 `AddOperation` (gate `is_real - op_a_0`), and `JTypeReader`. Pin the addend per-limb with
 `addend[i] = is_auipc * pc[i]` gates. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
   -- The addend is pure field arithmetic over the input row, so it needs no `populate` companion:
   -- the three products go straight into the witness IR as literal expressions.
   let addend ← witnessVector 3 (.lit
@@ -43,22 +49,21 @@ def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p))
        input.is_auipc * input.state.pc[2], 0]
     input.adapter.op_b_imm)
   let addendV : Word (Expression (ZMod p)) := #v[addend[0], addend[1], addend[2], 0]
-  let _ ← Readers.CPUState.circuit
-    ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, input.is_real⟩
+  let _ ← Readers.CPUState.circuit (Readers.CPUState.sequential input.state input.is_real)
   assertion AddOperation.circuit
     ⟨addendV, input.adapter.op_b_imm, { value := add_value }, input.is_real - input.adapter.op_a_0⟩
   -- `JTypeReader` is now a `GeneralFormalCircuit` (SC Phase 2pre) — composed via the GFC `CoeFun`
   -- (`subcircuitWithAssertion`), discarding its `unit` output. Its `Spec` (Contracts) is unchanged.
   let _ ← Readers.JTypeReader.circuit
     ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
-     input.state.clk_0_16 + input.state.clk_16_24 * 65536, input.state.pc,
+     input.state.clkLow, input.state.pc,
      input.is_auipc * 48 + (1 - input.is_auipc) * 49,
      add_value[0], add_value[1], add_value[2], add_value[3]⟩
   -- Option B: the op_a (`rd`) write Memory **push** is composed here (factored OUT of the reader), *after*
   -- `AddOperation`, so `isU64 add_value` (the LUI/AUIPC result / zeroing-gate range-check) discharges its
   -- requirement. The write access clock is the recombined low clock `+ 4` (matching the reader).
   assertion Readers.RegisterWrite.circuit
-    ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+    ⟨input.state.clk_high, input.state.clkLow + 4,
      input.adapter.op_a, add_value, input.is_real⟩
   addend[0] - input.is_auipc * input.state.pc[0] === 0
   addend[1] - input.is_auipc * input.state.pc[1] === 0
@@ -88,26 +93,6 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs Columns main := by
         input.is_auipc⟩ :
         Var Columns (ZMod p)) := rfl
 
-/-- Component-wise evaluation of UType's independent input row. -/
-theorem eval_inputs {F : Type} [FiniteField F]
-    (env : Environment F) (input : Inputs (Expression F)) :
-    Eval.eval env input =
-      ({ is_real := Eval.eval env input.is_real, state := Eval.eval env input.state,
-         adapter := Eval.eval env input.adapter,
-         is_auipc := Eval.eval env input.is_auipc } : Inputs F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
-
-/-- Component-wise evaluation of UType's completed output row. -/
-theorem eval_columns {F : Type} [FiniteField F]
-    (env : Environment F) (cols : Columns (Expression F)) :
-    Eval.eval env cols =
-      ({ is_real := Eval.eval env cols.is_real,
-         state := Eval.eval env cols.state, adapter := Eval.eval env cols.adapter,
-         addend := Eval.eval env cols.addend,
-         add_operation := Eval.eval env cols.add_operation,
-         is_auipc := Eval.eval env cols.is_auipc } : Columns F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
-
 /-! ### Operand evaluation for witness input agreement
 
 These lemmas project whole-row input agreement into whole-vector operand agreement; see
@@ -117,24 +102,24 @@ counter for AUIPC), so the pieces to project are the program counter and the J-t
 
 @[circuit_norm ←] theorem eval_statePc {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).state.pc
+    (ProvableStruct.Clean.eval env input).state.pc
       = Eval.eval env input.state.pc := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [eval_inputs, Readers.CPUState.eval_cols]
 
 @[circuit_norm ←] theorem eval_opBImm {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).adapter.op_b_imm
+    (ProvableStruct.Clean.eval env input).adapter.op_b_imm
       = Eval.eval env input.adapter.op_b_imm := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [eval_inputs, Readers.JTypeReader.eval_cols]
 
 theorem eval_opA0 {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).adapter.op_a_0
+    (ProvableStruct.Clean.eval env input).adapter.op_a_0
       = Expression.eval env input.adapter.op_a_0 := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [eval_inputs, Readers.JTypeReader.eval_cols]
-  exact ProvableType.eval_field env _
+  exact ProvableType.Clean.eval_field env _
 
 end SP1Clean.UTypeChip

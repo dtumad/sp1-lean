@@ -1,6 +1,13 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
+import SP1Clean.Alignment.Chips.AddiChip.Contracts
 
 /-! # Addi instruction grounding -/
+
+public section
+
+open Clean
 
 open LeanRV64D
 
@@ -8,7 +15,6 @@ namespace SP1Clean.Soundness
 
 open Sail LeanRV64D LeanRV64D.Functions
 open Air.Flat Circuit
-open SP1Clean.Soundness.Target
 open SP1Clean.Soundness.TimedGrounding
 open SP1Clean.Semantics
 open SP1Clean.Channels (StateMsg MemoryMsg)
@@ -20,7 +26,6 @@ variable [Fact (2 ^ 25 < p)]
 /-- Addi's chip-specific residue for the common I-type grounding constructor. -/
 theorem addiChip_itypeGroundingData :
     ITypeChipGroundingData (addiChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := addiChip_itypeMemoryInteractionShape
   viewClockBounds := addiChip_viewClockBounds
   timestampBounds := addiChip_activeTimestampBounds
@@ -32,16 +37,16 @@ theorem addiChip_itypeGroundingData :
     chip_subst addiChipDescriptor (p := p)
     let env := Environment.fromArray physical proverData
     change Word.isU64
-      (({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).rowInput env).adapter.op_c_imm
-    have inputEq : Eval.eval env (varFromOffset AddiChip.Inputs 0) =
-        ({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).rowInput env :=
+      ((AddiChip.component (p := p)).rowInput env).adapter.op_c_imm
+    have inputEq : (Eval.eval env (varFromOffset AddiChip.Inputs 0) : AddiChip.Inputs (ZMod p)) =
+        (AddiChip.component (p := p)).rowInput env :=
       eval_varFromOffset_valueFromOffset AddiChip.Inputs 0 env
     rw [← inputEq]
     change Word.isU64
       (((addiChipDescriptor (p := p)).decodeRow proverData physical).view.adapter.op_c)
       at immediate
     rw [addiViewOf_decodeRow, addiViewOf_adapter] at immediate
-    simpa only [Circuits.Types.ITypeReader.toAdapterView] using immediate
+    exact immediate
   routingLocal := by
     intro proverData decoded hchip rowConstraints real program decode
     chip_subst addiChipDescriptor (p := p)
@@ -72,6 +77,5 @@ theorem addiChip_itypeGroundingData :
 theorem addiChip_groundingContracts :
     ChipGroundingContracts (addiChipDescriptor (p := p)) :=
   addiChip_itypeGroundingData.toContracts
-
 
 end SP1Clean.Soundness

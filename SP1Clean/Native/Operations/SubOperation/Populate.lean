@@ -1,13 +1,15 @@
+module
+
 import ToClean.Circuit.ComputableWitnesses
 import ToClean.Circuit.WitgenEval
-import SP1Clean.FormalModel.Contracts.Operations
-import SP1Clean.Math.Word
+public import SP1Clean.FormalModel.Contracts.Operations
+public import SP1Clean.Math.Word
 import SP1Clean.Circuits.Channels.Channels
 import SP1Clean.Circuits.Channels.ByteTable
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
-import Clean.Gadgets.Equality
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
+public import Clean.Gadgets.Equality
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # `SubOperation` — `populate` (the witness generator)
@@ -21,6 +23,10 @@ at the *field-expression* level (`(65535 - b[i]).val`) because the u64 sort has 
 the `isU64` bound the field complement's value is exactly the ℕ complement, which `populateIR_eval`
 proves. -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.SubOperation
 
 open Circuit Witgen
@@ -28,12 +34,10 @@ open SP1Clean.Channels (byteChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-instance : Fact (p > 2) := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
-
 /-- The four base-2^16 limbs of `(a - b) mod 2^64` via two's-complement (`65535 - bᵢ` per
 limb, carry init `1`). Chip-level populate/trace conformance checks the assembled row against Rust;
 there is intentionally no operation-level extraction boundary. -/
-def populate (a b : Word (ZMod p)) : Word (ZMod p) :=
+@[expose] def populate (a b : Word (ZMod p)) : Word (ZMod p) :=
   let s0 := a[0].val + (65535 - b[0].val) + 1
   let s1 := a[1].val + (65535 - b[1].val) + s0 / 65536
   let s2 := a[2].val + (65535 - b[2].val) + s1 / 65536
@@ -57,7 +61,7 @@ theorem val_complement {y : ZMod p} (hy : y.val < 2 ^ 16) :
 `65535 - bᵢ` is a *field* expression (see `val_complement`); everything else is u64-sorted and stays
 far below the `2 ^ 64` wrap. Running sums are ordinary Lean `let`s that inline into each output, so
 the IR is a plain `ofCompositeFExpr` — see `AddOperation.populateIR` for why. -/
-def populateIR (a b : Word (Expression (ZMod p))) : WitgenIR (ZMod p) 4 :=
+@[expose] def populateIR (a b : Word (Expression (ZMod p))) : WitgenIR (ZMod p) 4 :=
   let s0 : U64Expr (ZMod p) := a[0].val + ((65535 : Expression (ZMod p)) - b[0]).val + 1
   let s1 : U64Expr (ZMod p) := a[1].val + ((65535 : Expression (ZMod p)) - b[1]).val + s0 / 65536
   let s2 : U64Expr (ZMod p) := a[2].val + ((65535 : Expression (ZMod p)) - b[2]).val + s1 / 65536

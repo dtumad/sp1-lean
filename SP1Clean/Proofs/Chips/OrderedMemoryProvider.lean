@@ -1,10 +1,13 @@
-import ToClean.Air.HintIndex
-import ToClean.Circuit.Guarded
-import SP1Clean.FormalModel.Contracts.OrderedMemoryProvider
-import SP1Clean.Native.Operations.OrderedBoundary
-import SP1Clean.Proofs.Operations.AddOperation.Formal
-import SP1Clean.Semantics.ISA.Decode
+module
+
+public import ToClean.Air.HintIndex
+public import ToClean.Circuit.Guarded
+public import SP1Clean.FormalModel.Contracts.OrderedMemoryProvider
+public import SP1Clean.Native.Operations.OrderedBoundary
+public import SP1Clean.Proofs.Operations.AddOperation.Formal
+public import SP1Clean.Math.WordEncoding
 import SP1Clean.Semantics.Memory.MemoryTable
+import ToClean.Circuit.InteractionRecovery
 
 /-! # Canonical memory records with checked ordering
 
@@ -13,14 +16,19 @@ record contract and constrains the control key to the canonical address plus one
 zero therefore precedes x0, and the increment cannot wrap for canonical 48-bit locations.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.OrderedMemoryProvider
 
-open Circuit SP1Clean.Semantics SP1Clean.Channels SP1Clean.Soundness.Target
+open Circuit SP1Clean.Semantics SP1Clean.Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 variable {Payload : TypeMap} [ProvableType Payload]
 
-private def oneWord : Word (ZMod p) := bitVecToWord 1
+/-- The fixed increment separating each address from its preceding sentinel. -/
+@[expose] def oneWord : Word (ZMod p) := Word.ofBitVec64 1
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem key_of_addition (record : MemoryMsg (ZMod p))
@@ -36,7 +44,7 @@ private theorem key_of_addition (record : MemoryMsg (ZMod p))
     show (1 : BitVec 64).toNat = 1 by decide] at equal
   exact equal.trans (Nat.mod_eq_of_lt (by omega))
 
-def main (name : String) (provider : GeneralFormalCircuit (ZMod p) Payload MemoryMsg)
+@[expose] def main (name : String) (provider : GeneralFormalCircuit (ZMod p) Payload MemoryMsg)
     (input : Var (Inputs Payload) (ZMod p)) : Circuit (ZMod p) (Var MemoryMsg (ZMod p)) := do
   let record ← provider input.payload
   let _ ← OrderedBoundary.circuit name input.link
@@ -120,7 +128,7 @@ theorem main_memory_interactions (name : String)
       contradiction) input offset
 
 /-- The bundled active row, retaining the payload semantics and strict address ordering. -/
-def activeCircuit (name : String) (recordSpec : MemoryMsg (ZMod p) → Prop)
+@[expose] def activeCircuit (name : String) (recordSpec : MemoryMsg (ZMod p) → Prop)
     (provider : GeneralFormalCircuit (ZMod p) Payload MemoryMsg)
     (binds : ∀ input output data, provider.Spec input output data → recordSpec output)
     (canonical : ∀ record, recordSpec record → MemoryBoundary.CanonicalSpec record) :
@@ -145,9 +153,9 @@ def activeCircuit (name : String) (recordSpec : MemoryMsg (ZMod p) → Prop)
     -- `circuit_norm` puts the record's projections in the constraint form the goal carries
     have addition := h_holds.2.2 ⟨fun _ =>
       ⟨by simpa only [MemoryBoundary.address, circuit_norm] using canonicalRecord.2.1,
-        isU64_bitVecToWord _⟩, Or.inr rfl⟩
+        Word.isU64_ofBitVec64 _⟩, Or.inr rfl⟩
     have key := key_of_addition _ _ canonicalRecord h_holds.2.1.2.1 (by
-      simpa only [oneWord, toBitVec64_bitVecToWord, MemoryBoundary.address, circuit_norm]
+      simpa only [oneWord, Word.toBitVec64_ofBitVec64, MemoryBoundary.address, circuit_norm]
         using (addition rfl).2)
     exact ⟨⟨valid, h_holds.2.1, key⟩, Or.inr h_assumptions⟩
   completeness := by
@@ -158,10 +166,10 @@ def activeCircuit (name : String) (recordSpec : MemoryMsg (ZMod p) → Prop)
     have canonicalRecord := canonical _ valid
     refine ⟨h_assumptions.1, h_assumptions.2.2.1,
       ⟨⟨fun _ => ⟨by simpa only [MemoryBoundary.address, circuit_norm] using canonicalRecord.2.1,
-        isU64_bitVecToWord _⟩, Or.inr rfl⟩, ?_⟩⟩
+        Word.isU64_ofBitVec64 _⟩, Or.inr rfl⟩, ?_⟩⟩
     intro _
     refine ⟨h_assumptions.2.2.1.1.2.1, ?_⟩
-    simpa only [oneWord, toBitVec64_bitVecToWord, MemoryBoundary.address, circuit_norm]
+    simpa only [oneWord, Word.toBitVec64_ofBitVec64, MemoryBoundary.address, circuit_norm]
       using h_assumptions.2.2.2 _ spec
 
 /-- Ordering preserves every provider lookup occurrence, including repeated keys. -/
@@ -225,7 +233,7 @@ instance guardSupported (name : String) (recordSpec : MemoryMsg (ZMod p) → Pro
         exact False.elim (outside (List.mem_append_left _ registered)))
 
 /-- Boolean activity guards the complete ordered row, including its payload and control effects. -/
-def circuit (name : String) (recordSpec : MemoryMsg (ZMod p) → Prop)
+@[expose] def circuit (name : String) (recordSpec : MemoryMsg (ZMod p) → Prop)
     (provider : GeneralFormalCircuit (ZMod p) Payload MemoryMsg) [Guarded.Supported provider]
     (binds : ∀ input output data, provider.Spec input output data → recordSpec output)
     (canonical : ∀ record, recordSpec record → MemoryBoundary.CanonicalSpec record) :
@@ -234,7 +242,7 @@ def circuit (name : String) (recordSpec : MemoryMsg (ZMod p) → Prop)
 
 /-- Follow the private ordering cursor, selecting complete inputs by their previous key.
 No count cell is installed: each cursor occurrence generates its own physical row. -/
-def generation (name providerName : String) :
+@[expose] def generation (name providerName : String) :
     Air.Flat.WitnessGeneration.Generation (ZMod p) (RowInput Payload) :=
   Witgen.HintIndex.unitDemand s!"{providerName}.{name}" (OrderedBoundary.channel name) .push
     (fun key => key[0].val + key[1].val * 65536 + key[2].val * 4294967296 +
@@ -242,9 +250,9 @@ def generation (name providerName : String) :
     (fun input => input.1.link.previous) (fun input => input.2)
 
 /-- Construct the control columns from the payload and its semantic address. -/
-def populate (payload : Payload (ZMod p)) (previous address : ℕ) : RowInput Payload (ZMod p) :=
-  (⟨payload, OrderedBoundary.populate (bitVecToWord (BitVec.ofNat 64 previous))
-    (bitVecToWord (BitVec.ofNat 64 (address + 1)))⟩, 1)
+@[expose] def populate (payload : Payload (ZMod p)) (previous address : ℕ) : RowInput Payload (ZMod p) :=
+  (⟨payload, OrderedBoundary.populate (Word.ofBitVec64 (BitVec.ofNat 64 previous))
+    (Word.ofBitVec64 (BitVec.ofNat 64 (address + 1)))⟩, 1)
 
 /-- A provider that preserves its query admits the ordered wrapper's honest constructor.
 In particular, the universally quantified internal output condition is discharged here rather
@@ -266,14 +274,14 @@ theorem populate_assumptions (name : String) (recordSpec : MemoryMsg (ZMod p) �
   refine ⟨Or.inr rfl, ?_⟩
   intro _
   refine ⟨prover, assumes, ?_, ?_⟩
-  · apply OrderedBoundary.populate_assumptions _ _ (isU64_bitVecToWord _) (isU64_bitVecToWord _)
+  · apply OrderedBoundary.populate_assumptions _ _ (Word.isU64_ofBitVec64 _) (Word.isU64_ofBitVec64 _)
     rw [endpoint_toNat _ previousBound, endpoint_toNat _ currentBound]
     exact increases
   · intro output spec
     have valid := bindsAt payload output data spec
     have canonicalRecord := canonical _ valid.1
-    change Word.toBitVec64 (bitVecToWord (BitVec.ofNat 64 (query payload + 1))) = _
-    rw [toBitVec64_bitVecToWord]
+    change Word.toBitVec64 (Word.ofBitVec64 (BitVec.ofNat 64 (query payload + 1))) = _
+    rw [Word.toBitVec64_ofBitVec64]
     apply BitVec.eq_of_toNat_eq
     rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt currentBound, BitVec.toNat_add,
       Word.toBitVec64_toNat canonicalRecord.2.1, valid.2,

@@ -5,6 +5,8 @@ import SP1CleanTest.Alignment.Support.BranchEnsembleFixture
 Generated reports live under the ignored build tree; Rust supplies the independent release layout.
 -/
 
+open Clean
+
 open SP1Clean.Export.InstalledAssembly
 open Lean Circuit Air.Flat SP1Clean.Audit.BranchEnsemble
 

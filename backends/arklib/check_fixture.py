@@ -13,6 +13,21 @@ GADGETS = ROOT / "export/backend-gadgets"
 CLI = ROOT / "tools/backend-gadgets/node_modules/snarkjs/build/cli.cjs"
 
 
+def check_axiom_reports(names, output):
+    # One JSON diagnostic per declaration, even when Lean wraps a long name or axiom list.
+    reports = output.splitlines()
+    if len(reports) != len(names):
+        raise RuntimeError(f"expected {len(names)} axiom reports, got {len(reports)}")
+    for name, line in zip(names, reports):
+        report = json.loads(line)
+        if report.get("severity") != "information":
+            raise RuntimeError(f"unexpected diagnostic for {name}: {line}")
+        message = " ".join(report["data"].split())
+        match = re.fullmatch(r"'" + re.escape(name) + r"' depends on axioms: \[(.*)\]", message)
+        if not match or set(match[1].split(", ")) - {"propext", "Classical.choice", "Quot.sound"}:
+            raise RuntimeError(f"unexpected axiom report for {name}: {message}")
+
+
 def check_modules():
     # The pinned Spartan dependency emits informational diagnostics of its own.
     # Require completely silent elaboration for every local adapter and test module.
@@ -39,6 +54,8 @@ def check_modules():
         "CleanArkLib.CommittedCounter": ["Counter.degree_eq", "Counter.degree_le", "Counter.falseStatement",
                                          "Counter.perfectCompleteness"],
         "CleanArkLib.Table": ["TableSystem.balance_iff", "TableSystem.satisfies_iff_native"],
+        "CleanArkLib.Wiring": ["TableSystem.Wiring.Same.balance", "TableSystem.Wiring.Row.ledger",
+                               "TableSystem.Wiring.Row.gated_iff"],
         "CleanArkLib.Assertion": ["AssertionR1CS.checkWith_iff", "AssertionR1CS.check_of_spec", "AssertionR1CS.language_with_iff",
                                   "AssertionR1CS.private_language_with_iff", "AssertionR1CS.language_iff",
                                   "AssertionR1CS.spec_iff"],
@@ -52,36 +69,41 @@ def check_modules():
         "CleanArkLib.CommittedSlots": ["CommittedSlots.valid_iff_native", "CommittedSlots.passes_of_valid", "CommittedSlots.fixed_falseAcceptance",
                                        "CommittedSlots.falseAcceptance_sq_le", "CommittedSlots.falseAcceptance_le",
                                        "CommittedSlots.perfectCompleteness"],
-        "CleanArkLib.Flatten": ["flattenExpr_sound", "constraints_of_check", "assertion_of_check",
-                                "processOps_complete", "extend_satisfies", "check_of_constraints"],
+        "CleanArkLib.Flatten": ["check_iff_sat", "compiled_layout", "constraints_of_check",
+                                "assertion_of_check", "check_of_constraints"],
         "CleanArkLib.SlotSpartan": ["slot_spartan_language_iff"],
         "CleanArkLib.Spartan": ["relation_repartition", "spartanStatement_iff",
                                 "spartan_perfectCompleteness", "spartan_falseStatement"],
     }
     names = ["CleanArkLib." + name for group in audited.values() for name in group]
+    names.extend("Backends.Circom.ProductWitness." + name for name in (
+        "processOps_layout", "extend?_complete", "extend_satisfies", "compileConstraintsFromPlan_rows",
+        "compileConstraintsFromPlan_layout", "extend_plan_satisfies", "assertionPlan_layout", "assertionPlan_signal",
+    ))
     probe = "".join(f"import {module}\n" for module in audited)
     probe += "".join(f"#print axioms {name}\n" for name in names)
     result = subprocess.run(
-        ["lake", "env", "lean", "--stdin"], input=probe, cwd=PACKAGE, capture_output=True, text=True,
+        ["lake", "env", "lean", "--json", "--stdin"], input=probe, cwd=PACKAGE, capture_output=True, text=True,
     )
-    reports = result.stdout.splitlines()
-    if result.returncode or result.stderr or len(reports) != len(names):
+    if result.returncode or result.stderr:
         raise RuntimeError(result.stdout + result.stderr)
-    for name, line in zip(names, reports):
-        match = re.fullmatch(r"'" + re.escape(name) + r"' depends on axioms: \[(.*)\]", line)
-        if not match or set(match[1].split(", ")) - {"propext", "Classical.choice", "Quot.sound"}:
-            raise RuntimeError(f"unexpected axiom report: {line}")
+    check_axiom_reports(names, result.stdout)
     print("PASS local adapter modules and transitive proof axioms")
 
 
-def check(fixture, public, witness, expected):
+def check_batch(fixture, pairs):
+    # Keep a distinct public file for the mutation. Do not collapse repeated witnesses.
+    if not pairs or any(type(expected) is not bool for _, _, expected in pairs):
+        raise ValueError(f"{fixture.name}: expected a nonempty batch of Boolean decisions")
+    paths = [path for public, witness, _ in pairs for path in (public, witness)]
     result = subprocess.run(
-        ["lake", "env", "lean", "--run", "CheckR1CS.lean", fixture / "circuit.r1cs.json", public, witness],
+        ["lake", "env", "lean", "--run", "CheckR1CS.lean", "--batch", fixture / "circuit.r1cs.json", *paths],
         cwd=PACKAGE, capture_output=True, text=True,
     )
-    verdict = "ArkLib R1CS accepted" if expected else "ArkLib R1CS rejected"
-    if (result.returncode, result.stdout.strip(), result.stderr) != (0 if expected else 1, verdict, ""):
-        raise RuntimeError(f"expected {verdict}, got {result.returncode}: {result.stdout}{result.stderr}")
+    expected = [f"{i} ArkLib R1CS {'accepted' if valid else 'rejected'}"
+                for i, (_, _, valid) in enumerate(pairs)]
+    if result.returncode or result.stderr or result.stdout.splitlines() != expected:
+        raise RuntimeError(f"{fixture.name}: expected {expected}, got {result.returncode}: {result.stdout}{result.stderr}")
 
 
 def check_fixture(fixture, mutation_case=None, *, lean_witnesses=False):
@@ -99,8 +121,11 @@ def check_fixture(fixture, mutation_case=None, *, lean_witnesses=False):
         raise ValueError(f"{fixture.name}: missing or duplicate witness cases")
     with tempfile.TemporaryDirectory() as directory:
         scratch = Path(directory)
-        public, binary, witness = (scratch / name for name in ("public.json", "trace.wtns", "trace.json"))
-        for case in cases:
+        pairs = []
+        binary = scratch / "trace.wtns"
+        for index, case in enumerate(cases):
+            public = scratch / f"public-{index}.json"
+            witness = scratch / f"trace-{index}.json"
             inputs = fixture / "inputs" / (case["id"] + ".json")
             values = json.loads(inputs.read_text())
             public.write_text(json.dumps([values[name] for name in public_names]))
@@ -115,12 +140,16 @@ def check_fixture(fixture, mutation_case=None, *, lean_witnesses=False):
                 raise ValueError(f"{fixture.name}/{case['id']}: Lean and WASM signal vectors disagree")
             if assignment[1:1 + len(names)] != [values[name] for name in names]:
                 raise ValueError(f"{fixture.name}/{case['id']}: witness inputs disagree with supplied fields")
-            check(fixture, public, witness, case["accepted"])
+            pairs.append((public, witness, case["accepted"]))
             if case["id"] == mutation_case:
+                if not public_names or case["accepted"] is not True:
+                    raise ValueError(f"{fixture.name}: mutation requires an accepted case with public inputs")
                 signals = json.loads(public.read_text())
                 signals[0] = "1" if signals[0] == "0" else "0"
-                public.write_text(json.dumps(signals))
-                check(fixture, public, witness, False)
+                changed = scratch / "changed-public.json"
+                changed.write_text(json.dumps(signals))
+                pairs.append((changed, witness, False))
+        check_batch(fixture, pairs)
     extra = " and rejected a changed public input" if mutation_case is not None else ""
     print(f"PASS ArkLib checked {len(cases)} {fixture.name} witnesses{extra}")
 

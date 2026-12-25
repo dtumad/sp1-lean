@@ -1,6 +1,9 @@
-import SP1Clean.Soundness.HostHintReadHostAgreement
+module
+
+public import SP1Clean.Soundness.HostHintReadHostAgreement
 import SP1Clean.Soundness.LocalCoreExit
 import SP1Clean.Math.WordEquality
+import SP1Clean.Soundness.SyscallInputs
 
 /-! # Public Exit values on the installed complete execution
 
@@ -11,14 +14,16 @@ HALT-zero remain distinct in the path. `HostHintReadTerminalAgreement` connects 
 terminal receipt's supplied optional status to this same execution.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.HostHintReadCPU
 
 open Circuit Air.Flat Channels Semantics NativeCore HostHintReadLocal
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))} [GroundingResources extra]
-local instance exitLt24 : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance exitLt17 : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 variable {image : ProgramImage} {source : ExecutionSnapshot}
   {final : HostHintQueue.State (ZMod p)} {bankFinal : HostState} {channels : List (RawChannel (ZMod p))}

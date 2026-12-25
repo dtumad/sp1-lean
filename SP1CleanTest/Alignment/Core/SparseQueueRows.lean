@@ -1,13 +1,19 @@
+module
+
+meta import SP1Clean.Proofs.Completeness.SparseQueueRows
+meta import SP1Clean.Proofs.Completeness.WriteAllocationSix
 import SP1Clean.Proofs.Completeness.SparseQueueRows
-import SP1Clean.Proofs.Completeness.WriteAllocationSix
+public import SP1Clean.Proofs.Completeness.WriteAllocationSix
 
 /-! # Mixed queue-clock regression with a pop, an empty hook and stdout -/
 
+public section
+
 namespace SP1CleanTest.Alignment.Core.SparseQueueRows
-open SP1Clean SP1Clean.Semantics SP1Clean.TraceGen SP1Clean.Machine SP1Clean.Soundness.Target LeanRV64D
+open SP1Clean SP1Clean.Semantics SP1Clean.TraceGen SP1Clean.Machine LeanRV64D
 
 /-- Instructions for the mixed queue and three-descriptor WRITE fixture. -/
-def image : ProgramImage where
+@[expose] def image : ProgramImage where
   entry := 65536
   rom := [(65536, 0x73), (65540, 0x0f100293), (65544, 0x73), (65548, 0x0f000293),
     (65552, 0x73), (65556, 0x00200293), (65560, 0x00e00513), (65564, 0x00008593),
@@ -15,7 +21,7 @@ def image : ProgramImage where
   image := [(71001, 9), (71002, 7)]
 
 /-- Incoming empty hint, unaligned two-byte guest buffer and one supplied hook reply. -/
-def source : ExecutionSnapshot where
+@[expose] def source : ExecutionSnapshot where
   sail := {
     registers := (((((configuredState 65536).regs.insert .x5 240).insert .x10 70000).insert
       .x11 0).insert .x12 2).insert .x1 71001

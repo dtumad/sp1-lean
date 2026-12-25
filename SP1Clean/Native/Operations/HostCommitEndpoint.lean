@@ -1,5 +1,7 @@
-import SP1Clean.Native.Operations.HostCommitBoundary
-import ToClean.Air.VerifierExtension
+module
+
+public import SP1Clean.Native.Operations.HostCommitBoundary
+public import ToClean.Air.VerifierExtension
 import ToClean.Circuit.SubcircuitProjection
 
 /-! # Verifier-owned local commitment-bank endpoints
@@ -9,6 +11,10 @@ wrapper invokes the existing bank verifier once; its singleton representation re
 those two interactions. The bank terminal remains a physical table with a private last timestamp.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.HostCommitEndpoint
 
 open Circuit Air.Flat HostCommitChip
@@ -16,12 +22,12 @@ open scoped Classical
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-def main (deferred : Bool) (source target : Vector (Word (ZMod p)) 8)
+@[expose] def main (deferred : Bool) (source target : Vector (Word (ZMod p)) 8)
     (_ : Var unit (ZMod p)) : Circuit (ZMod p) Unit := do
   let _ ← HostCommitBoundary.verifier deferred source (const (M := ProvableVector Word 8) target)
   pure ()
 
-def circuit (deferred : Bool) (source target : Vector (Word (ZMod p)) 8) :
+@[expose] def circuit (deferred : Bool) (source target : Vector (Word (ZMod p)) 8) :
     GeneralFormalCircuit (ZMod p) unit unit where
   main := main deferred source target
   Spec _ _ _ := True
@@ -50,7 +56,7 @@ theorem values (deferred : Bool) (source target : Vector (Word (ZMod p)) 8)
   by_cases same : channel = (stateChannel deferred).toRaw
   · subst channel
     rw [unfolded, HostCommitBoundary.verifier_values]
-    simp only [ProvableType.eval_const, ↓reduceIte]
+    simp only [ProvableType.Clean.eval_const, ↓reduceIte]
   · rw [unfolded]
     simp only [HostCommitBoundary.verifierMain,
       Operations.interactionValuesWith, Operations.interactionsWith, circuit_norm,
@@ -58,7 +64,7 @@ theorem values (deferred : Bool) (source target : Vector (Word (ZMod p)) 8)
       Bool.false_eq_true, ↓reduceIte, List.map_nil, ite_eq_right same]
 
 /-- The verifier extension cannot depend on witness-selected offsets or ambient row cells. -/
-def closed (deferred : Bool) (source target : Vector (Word (ZMod p)) 8) : ClosedVerifier (ZMod p) where
+@[expose] def closed (deferred : Bool) (source target : Vector (Word (ZMod p)) 8) : ClosedVerifier (ZMod p) where
   name := "host-commit"
   circuit := circuit deferred source target
   assumptions := by intros; trivial

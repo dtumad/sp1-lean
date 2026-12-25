@@ -1,11 +1,16 @@
-import SP1Clean.Native.Witgen.StateDemand
-import Clean.Air.FlatComponent
+module
+
+public import SP1Clean.Native.Witgen.StateDemand
+public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
-import SP1Clean.Proofs.Chips.ShiftLeftChip.Defs
+public import SP1Clean.Proofs.Chips.ShiftLeftChip.Defs
 import SP1Clean.Proofs.Chips.ShiftLeftChip.Soundness.Sll
 import SP1Clean.Proofs.Chips.ShiftLeftChip.Soundness.Sllw
 import SP1Clean.Math.EvalVec
-import Clean.Air.Circuit
+public import Clean.Air.Circuit
+import SP1Clean.Native.Readers.RegisterWrite
+public import SP1Clean.Semantics.Specs.Chips.ShiftLeft
+import ToClean.Gadgets.Equality
 
 /-! # ShiftLeft soundness, completeness and bundled circuit
 
@@ -14,57 +19,17 @@ Completeness uses the explicit opcode selectors and the value-level witness lemm
 The semantic contract is independent of the generated Rust-to-Lean migration oracle.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.ShiftLeftChip
 
 open Circuit
 open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-local instance : NeZero p := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
-
--- `Assumptions` (the operand `isU64`/register-readback contract) lives in `Defs` so the per-op
--- `Soundness/<Op>.lean` split files can import it without a cycle through `Formal`.
-
-/-- Honest-row obligations: word ranges, binary opcode selectors and activity, immediate
-consistency, CPU clock bounds and register-access timestamps. Hints are unused. -/
-def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
-    (_hint : ProverHint (ZMod p)) : Prop :=
-  Word.isU64 input.op_b_val ∧
-  Word.isU64 input.adapter.op_c_memory.prev_value ∧
-  -- The ALU reader requires a canonical prior destination value on active rows.
-  (input.is_real = 1 → Word.isU64 input.adapter.op_a_memory.prev_value) ∧
-  (input.is_real = 0 ∨ input.is_real = 1) ∧
-  (input.isSll = 0 ∨ input.isSll = 1) ∧ (input.isSllw = 0 ∨ input.isSllw = 1) ∧
-  input.adapter.op_a_0 = 0 ∧
-  (input.is_real - 1) * input.adapter.imm_c = 0 ∧
-  (input.is_real - input.adapter.imm_c = 0 ∨ input.is_real - input.adapter.imm_c = 1) ∧
-  (input.adapter.imm_c * (input.adapter.op_c_memory.prev_value[0] - input.adapter.op_c[0]) = 0 ∧
-    input.adapter.imm_c * (input.adapter.op_c_memory.prev_value[1] - input.adapter.op_c[1]) = 0 ∧
-    input.adapter.imm_c * (input.adapter.op_c_memory.prev_value[2] - input.adapter.op_c[2]) = 0 ∧
-    input.adapter.imm_c * (input.adapter.op_c_memory.prev_value[3] - input.adapter.op_c[3]) = 0) ∧
-  Readers.CPUState.Spec
-    { cols := input.state,
-      next_pc := #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
-      clk_inc := 8, is_real := input.is_real } ∧
-  Readers.RegisterAccessCols.Spec
-    ⟨input.adapter.op_a_memory, input.is_real,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4⟩ ∧
-  Readers.RegisterAccessCols.Spec
-    ⟨input.adapter.op_b_memory, input.is_real,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 3⟩ ∧
-  Readers.RegisterAccessCols.Spec
-    ⟨input.adapter.op_c_memory, input.is_real - input.adapter.imm_c,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 2⟩ ∧
-  (input.is_real = 1 → input.adapter.op_a.val < 32 ∧
-    input.state.pc[0].val < 2 ^ 16 ∧ input.state.pc[1].val < 2 ^ 16 ∧ input.state.pc[2].val < 2 ^ 16) ∧
-  -- G1: completeness of the reader's Memory pulls must exhibit the channel guarantee for each
-  -- pulled prior record. These are honest-trace facts, not soundness assumptions. The op_c bound is
-  -- needed only for a register shift (the `is_real - imm_c` pull is absent for an immediate).
-  (input.is_real = 1 →
-    input.adapter.op_a_memory.access_timestamp.prev_low.val < 2 ^ 24 ∧
-    input.adapter.op_b_memory.access_timestamp.prev_low.val < 2 ^ 24) ∧
-  (input.is_real - input.adapter.imm_c = 1 →
-    input.adapter.op_c_memory.access_timestamp.prev_low.val < 2 ^ 24)
+attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 /-- **Soundness.** The flag-gated RV64 `sll`/`sllw` identities on the result column `cols.a`. **Pieced
 together** from the two per-conjunct `Soundness/{Sll,Sllw}.lean` files — each its own
@@ -119,22 +84,22 @@ theorem completeness :
     exact hpc
   have ec0 : Expression.eval env.toEnvironment input_var_adapter_op_c_memory_prev_value[0]
       = input_adapter_op_c_memory_prev_value[0] := by
-    rw [ProvableType.getElem_eval_fields, hcpv]
+    rw [ProvableType.Clean.getElem_eval_fields, hcpv]
   have heb : ∀ (k : ℕ) (hk : k < 4),
       Expression.eval env.toEnvironment (input_var_adapter_op_b_memory_prev_value[k]'hk)
         = input_adapter_op_b_memory_prev_value[k]'hk := by
     intro k hk
-    rw [ProvableType.getElem_eval_fields, hbpv]
+    rw [ProvableType.Clean.getElem_eval_fields, hbpv]
   have heb0 := heb 0 (by norm_num)
   have heb1 := heb 1 (by norm_num)
   have heb2 := heb 2 (by norm_num)
   have heb3 := heb 3 (by norm_num)
   have epc0 : Expression.eval env.toEnvironment input_var_state_pc[0] = input_state_pc[0] := by
-    rw [ProvableType.getElem_eval_fields, hpc]
+    rw [ProvableType.Clean.getElem_eval_fields, hpc]
   have epc1 : Expression.eval env.toEnvironment input_var_state_pc[1] = input_state_pc[1] := by
-    rw [ProvableType.getElem_eval_fields, hpc]
+    rw [ProvableType.Clean.getElem_eval_fields, hpc]
   have epc2 : Expression.eval env.toEnvironment input_var_state_pc[2] = input_state_pc[2] := by
-    rw [ProvableType.getElem_eval_fields, hpc]
+    rw [ProvableType.Clean.getElem_eval_fields, hpc]
   simp only [circuit_norm] at h_env_a h_env_cb h_env_v h_env_s h_env_lo h_env_hi h_env_lr
   simp only [circuit_norm] at h_env_msb h_env_fl
   -- The witness stream is the exportable IR; the family eval lemmas rewrite each pinned
@@ -321,11 +286,9 @@ theorem opCPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (off
 the Memory-channel closed form above, plus the Program-bus instruction fetch (descended from the
 composed `ALUTypeReader`, gate = the reader's literal derived selector sum, opcode = the committed
 flag encoding). -/
-def stateExposure (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def stateExposure (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ExposedChannel (ZMod p)) :=
-  Readers.CPUState.exposedState
-    ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
-      8, input.is_real⟩ ++
+  Readers.CPUState.exposedState (Readers.CPUState.sequential input.state input.is_real) ++
   expose memoryChannel (exposedMemoryInteractions input offset) ++
   expose programChannel
     [ programChannel.pulledIf (exposedGate input)
@@ -347,7 +310,7 @@ private theorem main_exposedChannelsLawful (input : Var Inputs (ZMod p)) (offset
 omit [Fact (2 ^ 17 < p)] in
 private theorem inputAgreement {input : Var Inputs (ZMod p)}
     {env env' : ProverEnvironment (ZMod p)}
-    (h : ProvableStruct.eval env.toEnvironment input = ProvableStruct.eval env'.toEnvironment input) :
+    (h : ProvableStruct.Clean.eval env.toEnvironment input = ProvableStruct.Clean.eval env'.toEnvironment input) :
     (∀ (i : ℕ) (_ : i < 4),
       Expression.eval env.toEnvironment input.op_b_val[i] =
         Expression.eval env'.toEnvironment input.op_b_val[i]) ∧
@@ -363,13 +326,13 @@ private theorem inputAgreement {input : Var Inputs (ZMod p)}
   refine ⟨?_, ?_, ?_, Inputs.eval_congr_isSllw h, ?_⟩
   · intro i hi
     have hv := congrArg (fun r : Inputs (ZMod p) => r.op_b_val) h
-    change (ProvableStruct.eval env.toEnvironment input).adapter.op_b_memory.prev_value =
-      (ProvableStruct.eval env'.toEnvironment input).adapter.op_b_memory.prev_value at hv
+    change (ProvableStruct.Clean.eval env.toEnvironment input).adapter.op_b_memory.prev_value =
+      (ProvableStruct.Clean.eval env'.toEnvironment input).adapter.op_b_memory.prev_value at hv
     rw [eval_opBPrev, eval_opBPrev] at hv
     simpa only [Inputs.op_b_val, Vector.getElem_map] using congrArg (fun v : Word (ZMod p) => v[i]) hv
   · have hv := congrArg (fun r : Inputs (ZMod p) => r.op_c_val) h
-    change (ProvableStruct.eval env.toEnvironment input).adapter.op_c_memory.prev_value =
-      (ProvableStruct.eval env'.toEnvironment input).adapter.op_c_memory.prev_value at hv
+    change (ProvableStruct.Clean.eval env.toEnvironment input).adapter.op_c_memory.prev_value =
+      (ProvableStruct.Clean.eval env'.toEnvironment input).adapter.op_c_memory.prev_value at hv
     rw [eval_opCPrev, eval_opCPrev] at hv
     simpa only [Inputs.op_c_val, Vector.getElem_map] using congrArg (fun v : Word (ZMod p) => v[0]) hv
   · intro i hi
@@ -382,7 +345,7 @@ private theorem inputAgreement {input : Var Inputs (ZMod p)}
 /-- The `ShiftLeft` chip row as a `GeneralFormalCircuit`: flag-gated RV64 `sll`/`sllw` semantic contract;
 output is the native `Columns` row struct. Soundness is proved (assembled from the two per-op
 `Soundness/<Op>.lean` files); completeness is proved above (the former deferred seam is closed). -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
   { name := "sp1.native.shift_left", main, elaborated,
     computableWitnesses := by
       preserve_tactic_target
@@ -407,7 +370,7 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
               | exact sllwMsbIR_congr env env' _ _ _ hi.1 hi.2.1 hi.2.2.1
               | exact sllwImmIR_congr env env' _ _ hi.2.2.2.1 hi.2.2.2.2
       · intro h h_agrees
-        simp only [CircuitType.eval_var_prover_to_verifier, ProvableStruct.eval_eq_eval] at h
+        simp only [CircuitType.eval_var_prover_to_verifier, ProvableStruct.Clean.eval_eq_eval] at h
         have length_eq : (main input).localLength n = elaborated.localLength input :=
           elaborated.localLength_eq input n
         rw [length_eq, localLength_eq] at h_agrees
@@ -421,18 +384,13 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
     Assumptions := Assumptions, Spec := Spec,
     ProverAssumptions := ProverAssumptions, ProverSpec := fun _ _ _ => True,
     soundness := soundness, completeness := completeness,
-    -- `byteChannel` dropped from `channelsWithRequirements` (W11): the nine `gate`-gated byte pulls'
-    -- off-gate `Requirements` are discharged locally via the shallow `(is_sll + is_sllw)` boolean gate
-    -- (`off_gate_vacuous`), so this circuit needs no Byte-channel requirement; the assembled
-    -- provider ledger handles the active multiplicities globally.
+    -- The shallow selector sum discharges the nine disabled byte pulls. Active multiplicities still
+    -- need the assembled provider ledger.
     channelsWithRequirements := [memoryChannel.toRaw],
     requirementsChannelsLawful := fun input_var i₀ =>
       requirementsChannelsLawful_main input_var i₀,
-    -- W11 (A2): the State pair + Memory closed form + Program fetch, via `stateExposure` above;
-    -- lawfulness is the standalone `main_exposedChannelsLawful` (which also backs
-    -- `interactionsWith_memory_eq` below directly).
     exposedChannels := stateExposure,
-    exposedChannels_eq := main_exposedChannelsLawful }
+    exposedChannels_eq := by exact main_exposedChannelsLawful }
 
 /-- Folded circuit projections used by whole-chip row codecs without unfolding the
 proof-bearing `GeneralFormalCircuit` bundle. -/
@@ -474,8 +432,16 @@ theorem lookups_empty :
     ShiftLeftCore.main, Gadgets.Equality.main, circuit_norm]
 
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
-  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state)
+@[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
+  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Clean.FExpr (ZMod p)) => input.state)
     (fun input => input.is_real)
+
+/-- The ShiftLeft chip as a flat-AIR component: one circuit, checked independently on each row.
+
+A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
 
 end SP1Clean.ShiftLeftChip

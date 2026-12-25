@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.WitnessDecode
+module
+
+public import SP1Clean.Soundness.WitnessDecode
 
 /-! # Opcode membership of a grounded ordinary instruction
 The selected flags and authenticated circuit columns place every active opcode in the existing
@@ -6,9 +8,11 @@ instruction family's route. This also distinguishes the two jump-link producers 
 Program ledger.
 -/
 
+public section
+
 namespace SP1Clean.Soundness
 
-open Semantics Target LeanRV64D
+open Semantics LeanRV64D
 
 variable {p : ℕ} [Fact p.Prime]
 

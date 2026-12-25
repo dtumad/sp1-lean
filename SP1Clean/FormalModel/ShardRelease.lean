@@ -1,6 +1,8 @@
-import SP1Clean.FormalModel.ShardPreservation
+module
+
+public import SP1Clean.FormalModel.ShardPreservation
 import SP1Clean.FormalModel.ShardResources
-import SP1Clean.Semantics.Execution.ReleaseLinks
+public import SP1Clean.Semantics.Execution.ReleaseLinks
 
 /-! # Execution language of the pinned SP1 release
 
@@ -8,17 +10,19 @@ An admitted Sail execution remains available through `AdmissibleExecution`. The 
 chips additionally require that each enabled JAL or JALR link write fits three limbs.
 -/
 
+public section
+
 namespace SP1Clean.FormalModel.Shard
 open Semantics Machine
 
 /-- The complete resource-bounded execution together with the released jump-link encoding. -/
-noncomputable def ReleaseAdmissibleExecution (limits : ResourceLimits) (characteristic : ℕ)
+@[expose] noncomputable def ReleaseAdmissibleExecution (limits : ResourceLimits) (characteristic : ℕ)
     (image : ProgramImage) (source target : ExecutionSnapshot) (events : List ExecutionEvent) : Prop :=
   AdmissibleExecution limits characteristic image source target events ∧
     ExecutionPath.ReleaseLinks (policy characteristic image) image.program source.realize events
 
 /-- All original statement clauses and the link condition checked on the same event tape. -/
-noncomputable def ReleaseStatementExecution (limits : ResourceLimits) (characteristic : ℕ)
+@[expose] noncomputable def ReleaseStatementExecution (limits : ResourceLimits) (characteristic : ℕ)
     (commitments : CommitmentStatement) (image : ProgramImage)
     (source target : ExecutionSnapshot) (events : List ExecutionEvent) : Prop :=
   ReleaseAdmissibleExecution limits characteristic image source target events ∧
@@ -26,6 +30,13 @@ noncomputable def ReleaseStatementExecution (limits : ResourceLimits) (character
 
 variable {limits : ResourceLimits} {characteristic : ℕ} {image : ProgramImage}
   {source left right target : ExecutionSnapshot} {events first second : List ExecutionEvent}
+
+/-- Relaxing resource ceilings leaves the execution and its jump-link checks unchanged. -/
+theorem ReleaseAdmissibleExecution.mono {larger : ResourceLimits}
+    (execution : ReleaseAdmissibleExecution limits characteristic image source target events)
+    (more : limits.LE larger) :
+    ReleaseAdmissibleExecution larger characteristic image source target events :=
+  ⟨execution.1.mono more, execution.2⟩
 
 /-- The release adds only the active link-write limit to the broader commitment statement. -/
 theorem releaseStatementExecution_iff (commitments : CommitmentStatement) :

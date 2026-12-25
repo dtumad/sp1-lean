@@ -11,7 +11,7 @@ physical site for the independent verifier count check.
 
 @[expose] public section
 
-namespace Channel
+namespace Clean.Channel
 variable {F : Type} [FiniteField F] {M : TypeMap} [ProvableType M]
 
 /-- A permutation of active messages pays all Boolean-gated physical producer and consumer occurrences. -/
@@ -38,4 +38,4 @@ theorem gated_logUp_of_perm {A B : Type*} (ch : Channel F M)
   · obtain ⟨b,m,rfl⟩ := List.mem_map.mp right
     exact bb b m
 
-end Channel
+end Clean.Channel

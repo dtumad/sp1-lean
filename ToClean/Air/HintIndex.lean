@@ -19,6 +19,8 @@ helper when upstream offers a keyed private-input view.
 
 @[expose] public section
 
+open Clean
+
 namespace Witgen.HintIndex
 
 variable {F : Type} [FiniteField F]

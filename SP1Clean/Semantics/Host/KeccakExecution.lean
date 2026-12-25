@@ -13,7 +13,7 @@ host steps in the extended profile.
 @[expose] public section
 
 namespace SP1Clean.Semantics.Keccak
-open LeanRV64D Machine Soundness.Target Specs.Keccak256
+open LeanRV64D Machine Semantics Specs.Keccak256
 
 /-- Read the guest lanes directly from the Sail-side memory map. -/
 def sailInput (state : SailState) (ptr : ℕ) : Lanes := fun x y =>

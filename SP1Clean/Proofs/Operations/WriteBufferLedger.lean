@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Operations.WriteBufferPhysical
+module
+
+public import SP1Clean.Proofs.Operations.WriteBufferPhysical
 import ToClean.Air.ChannelClosure
 
 /-! # Original signed ledger for both native WRITE buffer tables
@@ -7,6 +9,10 @@ The span pulls its complete header, pushes a start and pulls a stop. Each active
 word pulls its predecessor and its read receipt, and pushes its successor. Weights
 are the actual row activity, including zeros on every disabled occurrence.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.WriteBuffer
 
@@ -17,21 +23,21 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem eval_span_ends (env : Environment (ZMod p)) (s : Var Span (ZMod p)) :
-    Eval.eval env s.source = (ProvableStruct.eval env s).source ∧
-      Eval.eval env s.target = (ProvableStruct.eval env s).target := by
+    Eval.eval env s.source = (ProvableStruct.Clean.eval env s).source ∧
+      Eval.eval env s.target = (ProvableStruct.Clean.eval env s).target := by
   rcases s with ⟨⟨_, _, _, _⟩, _, _, _, _, _⟩
   simp only [Span.source, Span.target, circuit_norm, and_self]
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem eval_step_ends (env : Environment (ZMod p)) (s : Var Step (ZMod p)) :
-    Eval.eval env s.source = (ProvableStruct.eval env s).source ∧
-      Eval.eval env s.target = (ProvableStruct.eval env s).target := by
+    Eval.eval env s.source = (ProvableStruct.Clean.eval env s).source ∧
+      Eval.eval env s.target = (ProvableStruct.Clean.eval env s).target := by
   rcases s with ⟨⟨_, _, _⟩, _, _, _⟩
   simp only [Step.source, Step.target, circuit_norm, and_self]
 
 private theorem span_end_values (s : Var Span (ZMod p)) (o : ℕ) (env : Environment (ZMod p)) :
     ((spanMain s).operations o).interactionValuesWith channel.toRaw env =
-      [channel.pushedValue (ProvableStruct.eval env s).source, channel.pulledValue (ProvableStruct.eval env s).target] := by
+      [channel.pushedValue (ProvableStruct.Clean.eval env s).source, channel.pulledValue (ProvableStruct.Clean.eval env s).target] := by
   have raw : ((spanMain s).operations o).interactionsWith channel.toRaw = [(channel.pushed s.source).toRaw, (channel.pulled s.target).toRaw] := by
     rw [span_nonbyte _ _ _ (by simp [channel, byteChannel, circuit_norm])]
     simp [channel, WritePacket.channel, effectHeaderChannel, circuit_norm]
@@ -41,7 +47,7 @@ private theorem span_end_values (s : Var Span (ZMod p)) (o : ℕ) (env : Environ
 
 private theorem step_end_values (s : Var Step (ZMod p)) (o : ℕ) (env : Environment (ZMod p)) :
     ((stepMain s).operations o).interactionValuesWith channel.toRaw env =
-      [channel.pulledValue (ProvableStruct.eval env s).source, channel.pushedValue (ProvableStruct.eval env s).target] := by
+      [channel.pulledValue (ProvableStruct.Clean.eval env s).source, channel.pushedValue (ProvableStruct.Clean.eval env s).target] := by
   have raw : ((stepMain s).operations o).interactionsWith channel.toRaw = [(channel.pulled s.source).toRaw, (channel.pushed s.target).toRaw] := by
     rw [Operations.interactionsWith, step_interactions]
     simp [channel, WriteProbe.readChannel, wordChannel, circuit_norm]
@@ -84,8 +90,8 @@ private theorem step_word_values (s : Var Step (ZMod p)) (o : ℕ) (env : Enviro
 /-- Signed source/stop contributions of the actual guarded span row. -/
 theorem span_cursors (input : Var SpanRow (ZMod p)) (offset : ℕ) (env : Environment (ZMod p)) :
     ((spanComponent.circuit.main input).operations offset).interactionValuesWith channel.toRaw env =
-      [channel.pushedIfValue (env input.2) (ProvableStruct.eval env input.1).source,
-       channel.pulledIfValue (env input.2) (ProvableStruct.eval env input.1).target] := by
+      [channel.pushedIfValue (env input.2) (ProvableStruct.Clean.eval env input.1).source,
+       channel.pulledIfValue (env input.2) (ProvableStruct.Clean.eval env input.1).target] := by
   change ((Guarded.main spanCircuit spanGuardSupported input).operations offset).interactionValuesWith _ env = _
   rw [Guarded.main_interactionValuesWith]
   simp only [spanCircuit, span_end_values, List.map_cons, List.map_nil, Channel.pushedValue,
@@ -94,8 +100,8 @@ theorem span_cursors (input : Var SpanRow (ZMod p)) (offset : ℕ) (env : Enviro
 /-- Signed cursor edge of the actual guarded word row, retaining zero padding. -/
 theorem word_cursors (input : Var WordRow (ZMod p)) (offset : ℕ) (env : Environment (ZMod p)) :
     ((wordComponent.circuit.main input).operations offset).interactionValuesWith channel.toRaw env =
-      [channel.pulledIfValue (env input.2) (ProvableStruct.eval env input.1).source,
-       channel.pushedIfValue (env input.2) (ProvableStruct.eval env input.1).target] := by
+      [channel.pulledIfValue (env input.2) (ProvableStruct.Clean.eval env input.1).source,
+       channel.pushedIfValue (env input.2) (ProvableStruct.Clean.eval env input.1).target] := by
   change ((Guarded.main stepCircuit stepGuardSupported input).operations offset).interactionValuesWith _ env = _
   rw [Guarded.main_interactionValuesWith]
   simp only [stepCircuit, step_end_values, List.map_cons, List.map_nil, Channel.pushedValue,

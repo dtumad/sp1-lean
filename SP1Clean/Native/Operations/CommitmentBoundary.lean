@@ -1,6 +1,8 @@
-import SP1Clean.FormalModel.Contracts.CommitmentBoundary
-import Clean.Gadgets.Equality
-import ToClean.Air.PublicVerifier
+module
+
+public import SP1Clean.FormalModel.Contracts.CommitmentBoundary
+public import Clean.Gadgets.Equality
+public import ToClean.Air.PublicVerifier
 import ToClean.Circuit.SubcircuitProjection
 
 /-! # Public encoding of an immutable commitment statement
@@ -10,6 +12,10 @@ instance that fixes the declaration provider. Canonical deferred words are check
 there are no calls. No equation identifies an incomplete mutable bank with a full digest.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.CommitmentBoundary
 
 open Circuit Air.Flat Semantics
@@ -18,7 +24,7 @@ variable {p : ℕ} [Fact p.Prime]
 
 
 /-- Check canonical public fields against the fixed statement. -/
-def main (statement : CommitmentStatement) (input : Var SP1PublicIO (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (statement : CommitmentStatement) (input : Var SP1PublicIO (ZMod p)) : Circuit (ZMod p) Unit := do
   assertZero (.const (if statement.WellFormed p then 0 else 1))
   assertion (Gadgets.Equality.circuit (fields 32)) (input.committed_value_digest, const (committed statement))
   assertion (Gadgets.Equality.circuit (fields 8)) (input.deferredProofsDigest, const (deferred statement))
@@ -47,7 +53,7 @@ theorem completeness (statement : CommitmentStatement) :
   exact ⟨by simp [valid], publicDigest, deferredDigest, sub_eq_zero.mpr flag, sub_eq_zero.mpr deferredFlag⟩
 
 /-- Bundled public encoding assertion with semantic soundness and completeness. -/
-def circuit (statement : CommitmentStatement) : GeneralFormalCircuit (ZMod p) SP1PublicIO unit where
+@[expose] def circuit (statement : CommitmentStatement) : GeneralFormalCircuit (ZMod p) SP1PublicIO unit where
   main := main statement
   elaborated := elaborated statement
   Spec input _ _ := Spec statement input
@@ -56,7 +62,7 @@ def circuit (statement : CommitmentStatement) : GeneralFormalCircuit (ZMod p) SP
   completeness := completeness statement
 
 /-- Install the statement checks in the separate public verifier, without a trace row. -/
-def checker (statement : CommitmentStatement) : PublicVerifier (ZMod p) SP1PublicIO where
+@[expose] def checker (statement : CommitmentStatement) : PublicVerifier (ZMod p) SP1PublicIO where
   name := "commitment_statement"
   circuit := circuit statement
   assumptions := by intros; trivial
@@ -74,7 +80,7 @@ theorem spec_of_checks (statement : CommitmentStatement) {input : SP1PublicIO (Z
   have sound := ((checker statement).circuit.spec_of_constraintsHold (size SP1PublicIO)
     (Environment.fromInput input data) (varFromOffset SP1PublicIO 0) ((checker statement).assumptions _ _)
     checked silent).1
-  rwa [ProvableType.eval_fromInput_varFromOffset_zero] at sound
+  rwa [ProvableType.Clean.eval_fromInput_varFromOffset_zero] at sound
 
 theorem count_bound [Fact (2 ^ 25 < p)] (statement : CommitmentStatement) :
     (checker (p := p) statement).CountBound := by

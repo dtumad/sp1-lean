@@ -1,108 +1,23 @@
-import Clean.Utils.Tactics.ProvableStructDeriving
-import ToClean.Circuit.StructEvalLemmas
+module
 
-/-! # Public values on the formal-model audit surface
+public import SP1Clean.Math.Address
+public import Batteries.Data.List.Lemmas
 
-This file deliberately separates the small State boundary consumed by the current 25-chip ensemble
-from SP1's real shard public-values record.  The latter mirrors
-`sp1_hypercube::air::PublicValues<[F; 4], [F; 3], [F; 4], F>`; keeping the distinction in the type
-names prevents a supported-core theorem from silently presenting itself as full SP1 AIR
-soundness.
+/-! # Public records of the released Core verifier
 
-**Reserved cross-shard layer.**  Beyond the types the shard execution relations consume today
-(`SP1PublicValues`, its `WellFormed` family, `SP1ShardStatement`), this file also carries the
-shard-ledger layer written ahead of its consumer: the continuity predicates
-(`ExecutionContinues`/`ExecutionContinuous`, `LedgerContinues`/`LedgerContinuous`), the
-boundary predicates (`InitialLedgerBoundary`, `FinalLedgerBoundary`,
-`HasUniqueFirstExecutionShard`), and the statement plumbing (`shardStatements`,
-`ConfigurationMatches`, `toBaseVector`, the `toNat`/`*Bits` decoders).  Their intended consumer
-is the boot-to-halt shard-composition theorem — the reserved `sp1_execution_sound` layer
-sketched in `Soundness/AIR.lean`.  They are deliberately declared now so the cross-shard
-statement shape is fixed and auditable before that proof exists; a reference census will find
-most of them unreferenced in-tree, which is this design choice, not dead code. -/
+`SP1PublicValues` names the fields of one Rust record. The verifier fixes a layout
+and a machine key for the entire submission. `AuthenticatedLedger` states endpoint
+conditions, adjacent equalities and the first-marker count on the decoded list.
+`FormalModel.StockLedger.of_checks` derives it from the three executable record scans.
+
+The native circuit has a smaller public input in `StateBoundary`. Global-sum
+aggregation, proof verification and the validity of deferred proofs are separate
+from the field equalities in this module.
+-/
+
+public section
 
 namespace SP1Clean
-
-/-- Public endpoints of the native Clean ensemble. Clocks use `(16, 8, 8, 16)` limbs
-and PCs use three 16-bit limbs. The state verifier checks their canonical ranges.
-
-`CommitmentBoundary` binds the digest bytes, deferred field elements and rolling flags to an
-immutable verifier-owned statement. Commitment calls authenticate individual declarations
-against it; partial segments need not cover every slot. Exit accounting is independent of the
-host's optional stopped status. This native interface is smaller than SP1's full shard record. -/
-structure SP1StateBoundary (F : Type) where
-  init_clk_0_16 : F
-  init_clk_16_24 : F
-  init_clk_24_32 : F
-  init_clk_32_48 : F
-  init_pc0 : F
-  init_pc1 : F
-  init_pc2 : F
-  final_clk_0_16 : F
-  final_clk_16_24 : F
-  final_clk_24_32 : F
-  final_clk_32_48 : F
-  final_pc0 : F
-  final_pc1 : F
-  final_pc2 : F
-  exit_code : F
-  is_execution_shard : F
-  committed_value_digest : Vector F 32
-  /-- Eight canonical deferred-proof field elements fixed by the statement. -/
-  deferredProofsDigest : Vector F 8
-  /-- Public commitment flag; it does not assert slot coverage or call existence. -/
-  commitSyscall : F
-  /-- Deferred commitment flag, bound to the same immutable statement. -/
-  commitDeferredSyscall : F
-deriving ProvableStruct
-provable_struct_eval_lemmas SP1StateBoundary
-
-section Recombined
-
-variable {F : Type} [Add F] [Mul F] [OfNat F 256] [OfNat F 65536]
-
-/-- The initial boundary's State-bus `clk_high` (bits 24–48), recombined from its two limbs. -/
-@[circuit_norm] def SP1StateBoundary.init_clk_high (b : SP1StateBoundary F) : F :=
-  b.init_clk_24_32 + b.init_clk_32_48 * 256
-
-/-- The initial boundary's State-bus `clk_low` (bits 0–24), recombined from its two limbs. -/
-@[circuit_norm] def SP1StateBoundary.init_clk_low (b : SP1StateBoundary F) : F :=
-  b.init_clk_0_16 + b.init_clk_16_24 * 65536
-
-/-- The final boundary's State-bus `clk_high`, recombined from its two limbs. -/
-@[circuit_norm] def SP1StateBoundary.final_clk_high (b : SP1StateBoundary F) : F :=
-  b.final_clk_24_32 + b.final_clk_32_48 * 256
-
-/-- The final boundary's State-bus `clk_low`, recombined from its two limbs. -/
-@[circuit_norm] def SP1StateBoundary.final_clk_low (b : SP1StateBoundary F) : F :=
-  b.final_clk_0_16 + b.final_clk_16_24 * 65536
-
-end Recombined
-
-/-- The boundary limbs' range facts — exactly what the verifier row's twelve byte pulls prove
-in-circuit (`sp1StateVerifier.Spec`): each clock in genuine `(16, 8, 8, 16)` limbs and each pc limb
-16-bit. This is the goodness-filter base case: the pushed initial State message is canonical by
-construction, with no boundary premise. -/
-def SP1StateBoundary.LimbBounds {p : ℕ} [Fact p.Prime] (b : SP1StateBoundary (ZMod p)) : Prop :=
-  b.init_clk_0_16.val < 2 ^ 16 ∧ b.init_clk_16_24.val < 2 ^ 8 ∧
-  b.init_clk_24_32.val < 2 ^ 8 ∧ b.init_clk_32_48.val < 2 ^ 16 ∧
-  b.init_pc0.val < 2 ^ 16 ∧ b.init_pc1.val < 2 ^ 16 ∧ b.init_pc2.val < 2 ^ 16 ∧
-  b.final_clk_0_16.val < 2 ^ 16 ∧ b.final_clk_16_24.val < 2 ^ 8 ∧
-  b.final_clk_24_32.val < 2 ^ 8 ∧ b.final_clk_32_48.val < 2 ^ 16 ∧
-  b.final_pc0.val < 2 ^ 16 ∧ b.final_pc1.val < 2 ^ 16 ∧ b.final_pc2.val < 2 ^ 16
-
-/-- Compatibility name used by the existing circuit layer. -/
-abbrev SP1PublicIO := SP1StateBoundary
-
-/-- Public interface of the supported-core theorem. Stronger host assemblies additionally
-install commitment, queue and terminal-boundary checks. -/
-abbrev SupportedCorePrefixPublicValues := SP1StateBoundary
-
-/-! ## The real SP1 shard public-values layout
-
-The aliases below name the three Rust word representations directly.  They are semantic data types,
-not yet a `ProvableType`: the full AIR will receive its own verifier/public-input circuit only when
-all fields below are constrained and extraction-faithful. -/
 
 /-- One 32-bit word represented by four byte limbs (`W1 = [F; 4]`). -/
 abbrev SP1Word32 (F : Type) := Vector F 4
@@ -115,28 +30,39 @@ abbrev SP1Timestamp (F : Type) := Vector F 4
 
 /-- The field representation of SP1's septic-curve cumulative-sum digest. -/
 structure SP1SepticDigest (F : Type) where
+  /-- Seven coefficients of the x-coordinate. -/
   x : Vector F 7
+  /-- Seven coefficients of the y-coordinate. -/
   y : Vector F 7
 
 /-- Public values present only when SP1 is built with the `mprotect` feature. -/
 structure SP1MProtectPublicValues (F : Type) where
+  /-- Selector for the configured trap handler. -/
   enable_trap_handler : F
+  /-- Addresses of the three consecutive trap context words. -/
   trap_context : Vector (SP1Word48 F) 3
+  /-- Start and end addresses of the untrusted memory region. -/
   untrusted_memory : Vector (SP1Word48 F) 2
 
 /-- Verifying-key configuration corresponding to Rust's `UntrustedConfig`.  As with public values,
 the `Option` is a type-level rendering of the compile-time `mprotect` layout choice, not data a
 prover may select independently of the verifier. -/
 structure SP1UntrustedConfig (F : Type) where
+  /-- Flag permitting execution of untrusted code. -/
   enable_untrusted_programs : F
+  /-- Trap and region settings when the key selects memory protection. -/
   mprotect : Option (SP1MProtectPublicValues F)
 
 /-- The public portion of Rust's `MachineVerifyingKey`. Record-only operations are polymorphic
 in the digest. The supervisor ELF constructor instantiates it with eight KoalaBear elements. -/
 structure SP1MachineVerifyingKey (F Digest : Type) where
+  /-- Program entry point in three little-endian limbs. -/
   pc_start : SP1Word48 F
+  /-- Starting point for the global interaction sum. -/
   initial_global_cumulative_sum : SP1SepticDigest F
+  /-- Commitment to the preprocessed tables, including program data. -/
   preprocessed_commit : Digest
+  /-- Configuration applied to every shard under this key. -/
   untrusted_config : SP1UntrustedConfig F
 
 /-- The full public record of one upstream SP1 core shard.
@@ -144,54 +70,93 @@ structure SP1MachineVerifyingKey (F Digest : Type) where
 `mprotect = none` models the base layout and `some values` the feature-enabled extension.  The AIR
 configuration must bind which variant is legal; a prover is not allowed to choose it per witness. -/
 structure SP1PublicValues (F : Type) where
+  /-- Public-output words carried in from the preceding shard. -/
   prev_committed_value_digest : Vector (SP1Word32 F) 8
+  /-- Public-output words after this shard. Byte order is little-endian. -/
   committed_value_digest : Vector (SP1Word32 F) 8
+  /-- Eight incoming field elements for the deferred proof digest. -/
   prev_deferred_proofs_digest : Vector F 8
+  /-- Deferred proof digest passed to the following shard. -/
   deferred_proofs_digest : Vector F 8
+  /-- Incoming program counter in three little-endian limbs. -/
   pc_start : SP1Word48 F
+  /-- Outgoing program counter. The HALT sentinel is one. -/
   next_pc : SP1Word48 F
+  /-- Exit value at the beginning of this shard. -/
   prev_exit_code : F
+  /-- Exit value after this shard. The final value is visible to the SDK. -/
   exit_code : F
+  /-- Set when the initial and final timestamps differ. -/
   is_execution_shard : F
+  /-- Incoming memory initialization cursor in three 16-bit limbs. -/
   previous_init_addr : SP1Word48 F
+  /-- Outgoing memory initialization cursor in three 16-bit limbs. -/
   last_init_addr : SP1Word48 F
+  /-- Incoming memory finalization cursor in three 16-bit limbs. -/
   previous_finalize_addr : SP1Word48 F
+  /-- Outgoing memory finalization cursor in three 16-bit limbs. -/
   last_finalize_addr : SP1Word48 F
+  /-- Incoming page initialization cursor with a four-bit low limb. -/
   previous_init_page_idx : SP1Word48 F
+  /-- Outgoing page initialization cursor with a four-bit low limb. -/
   last_init_page_idx : SP1Word48 F
+  /-- Incoming page finalization cursor with a four-bit low limb. -/
   previous_finalize_page_idx : SP1Word48 F
+  /-- Outgoing page finalization cursor with a four-bit low limb. -/
   last_finalize_page_idx : SP1Word48 F
+  /-- Incoming timestamp, most significant limb first. -/
   initial_timestamp : SP1Timestamp F
+  /-- Outgoing timestamp, most significant limb first. -/
   last_timestamp : SP1Timestamp F
+  /-- Equality flag for the high halves of the two timestamps. -/
   is_timestamp_high_eq : F
+  /-- Inverse witness for a nonzero high-half difference. -/
   inv_timestamp_high : F
+  /-- Equality flag for the low halves of the two timestamps. -/
   is_timestamp_low_eq : F
+  /-- Inverse witness for a nonzero low-half difference. -/
   inv_timestamp_low : F
+  /-- Number of global memory initialization rows. -/
   global_init_count : F
+  /-- Number of global memory finalization rows. -/
   global_finalize_count : F
+  /-- Number of initial page permission rows. -/
   global_page_prot_init_count : F
+  /-- Number of final page permission rows. -/
   global_page_prot_finalize_count : F
+  /-- Total number of global interactions in this record. -/
   global_count : F
+  /-- This shard’s contribution to the global interaction sum. -/
   global_cumulative_sum : SP1SepticDigest F
+  /-- Incoming public-output commitment flag. -/
   prev_commit_syscall : F
+  /-- Outgoing public-output commitment flag. -/
   commit_syscall : F
+  /-- Incoming deferred commitment flag. -/
   prev_commit_deferred_syscall : F
+  /-- Outgoing deferred commitment flag. -/
   commit_deferred_syscall : F
+  /-- Inverse witness for the test against the initial clock. -/
   initial_timestamp_inv : F
+  /-- Inverse witness excluding an outgoing clock of one on an active shard. -/
   last_timestamp_inv : F
+  /-- Position marker counted once across the complete list of shards. -/
   is_first_execution_shard : F
+  /-- Untrusted execution flag compared to the verifying key. -/
   is_untrusted_programs_enabled : F
+  /-- Optional block before the nonce, selected by the verifier’s layout. -/
   mprotect : Option (SP1MProtectPublicValues F)
+  /-- Four words that must agree at every position in the proof. -/
   proof_nonce : Vector F 4
+  /-- Four reserved fields checked for zero in the named record. -/
   empty : Vector F 4
 
 /-- Flatten the base (non-`mprotect`) Rust layout in exact `#[repr(C)]` field order.
 
-The result type is the upstream `SP1_PROOF_NUM_PV_ELTS = 160` tripwire.  This is the sole adapter
-passed to the generated public-value and row oracles; semantic code should continue to use the
-named structure fields.  A feature-enabled layout needs a separately sized encoder rather than
-silently inserting or deleting the optional fields here. -/
-def SP1PublicValues.toBaseVector {F : Type} (pv : SP1PublicValues F) : Vector F 160 :=
+The base record has 160 named fields and the `mprotect` variant has 176. Both
+are padded to 187 field elements in a Core proof. `CoreProofValues` relates the
+named prefix to the submitted array. -/
+@[expose] def SP1PublicValues.toBaseVector {F : Type} (pv : SP1PublicValues F) : Vector F 160 :=
   pv.prev_committed_value_digest.flatten ++
   pv.committed_value_digest.flatten ++
   pv.prev_deferred_proofs_digest ++
@@ -224,47 +189,61 @@ deriving DecidableEq, Repr
 /-- The actual public statement presented to one upstream shard verifier.  The guest program is not
 embedded here: it is bound by the verifying key's preprocessed commitment. -/
 structure SP1ShardStatement (F Digest : Type) where
+  /-- Key shared by the execution’s shards. -/
   verifyingKey : SP1MachineVerifyingKey F Digest
+  /-- Named fields decoded from this shard’s submitted array. -/
   publicValues : SP1PublicValues F
 
 /-- Public input to the composed execution theorem.  A proof-system adapter may expose only the
 final recursive public values, but its recursion theorem must recover this ordered shard ledger
 before the AIR results can be composed. -/
 structure SP1ExecutionStatement (F Digest : Type) where
+  /-- One verifying key for the entire submission. -/
   verifyingKey : SP1MachineVerifyingKey F Digest
+  /-- Public records in submission order, including non-execution records. -/
   shards : List (SP1PublicValues F)
 
 /-- View every entry in a composed ledger as a shard statement under the one machine verifying
 key. -/
-def SP1ExecutionStatement.shardStatements {F Digest : Type}
+@[expose] def SP1ExecutionStatement.shardStatements {F Digest : Type}
     (statement : SP1ExecutionStatement F Digest) : List (SP1ShardStatement F Digest) :=
   statement.shards.map fun publicValues => ⟨statement.verifyingKey, publicValues⟩
 
 /-- A field element used as a Boolean selector. -/
-def FieldBool {p : ℕ} (value : ZMod p) : Prop := value = 0 ∨ value = 1
+@[expose] def FieldBool {p : ℕ} (value : ZMod p) : Prop := value = 0 ∨ value = 1
 
 /-- Canonical byte-limb encoding of a 32-bit public-value word. -/
-def SP1Word32.WellFormed {p : ℕ} (word : SP1Word32 (ZMod p)) : Prop :=
+@[expose] def SP1Word32.WellFormed {p : ℕ} (word : SP1Word32 (ZMod p)) : Prop :=
   ∀ value ∈ word.toList, value.val < 2 ^ 8
 
 /-- Canonical 16-bit-limb encoding of a 48-bit address or pc. -/
-def SP1Word48.WellFormed {p : ℕ} (word : SP1Word48 (ZMod p)) : Prop :=
+@[expose] def SP1Word48.WellFormed {p : ℕ} (word : SP1Word48 (ZMod p)) : Prop :=
   ∀ value ∈ word.toList, value.val < 2 ^ 16
 
+/-- The record format and the native address gadget impose the same limb bounds. -/
+theorem SP1Word48.wellFormed_iff_bounded {p : ℕ} {word : SP1Word48 (ZMod p)} :
+    word.WellFormed ↔ Address.Bounded word := by
+  constructor
+  · intro well i
+    exact well _ (Vector.mem_toList_iff.mpr (Vector.getElem_mem i.isLt))
+  · intro bounded a member
+    obtain ⟨i, hi, rfl⟩ := Vector.mem_iff_getElem.mp (Vector.mem_toList_iff.mp member)
+    exact bounded ⟨i,hi⟩
+
 /-- Canonical `(16, 8, 8, 16)` limb encoding of an upstream timestamp. -/
-def SP1Timestamp.WellFormed {p : ℕ} (timestamp : SP1Timestamp (ZMod p)) : Prop :=
+@[expose] def SP1Timestamp.WellFormed {p : ℕ} (timestamp : SP1Timestamp (ZMod p)) : Prop :=
   timestamp[0].val < 2 ^ 16 ∧ timestamp[1].val < 2 ^ 8 ∧
     timestamp[2].val < 2 ^ 8 ∧ timestamp[3].val < 2 ^ 16
 
 /-- The feature-dependent portion agrees with the verifier's compiled layout. -/
-def SP1PublicValues.ConformsLayout {p : ℕ} (layout : SP1PublicValuesLayout)
+@[expose] def SP1PublicValues.ConformsLayout {p : ℕ} (layout : SP1PublicValuesLayout)
     (pv : SP1PublicValues (ZMod p)) : Prop :=
   match layout with
   | .base => pv.mprotect = none
   | .mprotect => ∃ values, pv.mprotect = some values ∧ FieldBool values.enable_trap_handler
 
 /-- The verifying key agrees with the verifier's compiled public-values/configuration layout. -/
-def SP1UntrustedConfig.WellFormed {p : ℕ} (layout : SP1PublicValuesLayout)
+@[expose] def SP1UntrustedConfig.WellFormed {p : ℕ} (layout : SP1PublicValuesLayout)
     (config : SP1UntrustedConfig (ZMod p)) : Prop :=
   FieldBool config.enable_untrusted_programs ∧ match layout with
     | .base => config.mprotect = none
@@ -275,39 +254,38 @@ def SP1UntrustedConfig.WellFormed {p : ℕ} (layout : SP1PublicValuesLayout)
 
 /-- Range and selector hygiene for the field-valued part of the machine verifying key.  The PCS
 adapter is separately responsible for validating `preprocessed_commit`. -/
-def SP1MachineVerifyingKey.WellFormed {p : ℕ} {Digest : Type}
+@[expose] def SP1MachineVerifyingKey.WellFormed {p : ℕ} {Digest : Type}
     (layout : SP1PublicValuesLayout) (vk : SP1MachineVerifyingKey (ZMod p) Digest) : Prop :=
   vk.pc_start.WellFormed ∧ vk.untrusted_config.WellFormed layout
 
 /-- Public configuration cells are copies of verifier-key metadata, not prover-selected flags. -/
-def SP1ShardStatement.ConfigurationMatches {p : ℕ} {Digest : Type}
+@[expose] def SP1ShardStatement.ConfigurationMatches {p : ℕ} {Digest : Type}
     (statement : SP1ShardStatement (ZMod p) Digest) : Prop :=
   statement.publicValues.is_untrusted_programs_enabled =
       statement.verifyingKey.untrusted_config.enable_untrusted_programs ∧
     statement.publicValues.mprotect = statement.verifyingKey.untrusted_config.mprotect
 
 /-- The execution-coordinate projection of one adjacent shard link. -/
-def SP1PublicValues.ExecutionContinues {p : ℕ} (previous next : SP1PublicValues (ZMod p)) : Prop :=
+@[expose] def SP1PublicValues.ExecutionContinues {p : ℕ} (previous next : SP1PublicValues (ZMod p)) : Prop :=
   previous.next_pc = next.pc_start ∧
     previous.last_timestamp = next.initial_timestamp ∧
     previous.exit_code = next.prev_exit_code
 
 /-- Pairwise execution-coordinate continuity of an ordered shard ledger. -/
-def SP1PublicValues.ExecutionContinuous {p : ℕ} : List (SP1PublicValues (ZMod p)) → Prop
-  | [] | [_] => True
-  | previous :: next :: rest =>
-      previous.ExecutionContinues next ∧ ExecutionContinuous (next :: rest)
+@[expose] def SP1PublicValues.ExecutionContinuous {p : ℕ}
+    (shards : List (SP1PublicValues (ZMod p))) : Prop :=
+  shards.IsChain ExecutionContinues
 
 /-- Decode an upstream three-limb pc/address as a natural number. -/
-def SP1Word48.toNat {p : ℕ} (word : SP1Word48 (ZMod p)) : ℕ :=
-  word[0].val + word[1].val * 2 ^ 16 + word[2].val * 2 ^ 32
+@[expose] def SP1Word48.toNat {p : ℕ} (word : SP1Word48 (ZMod p)) : ℕ :=
+  Address.toNat word
 
 /-- Decode one four-byte public-value digest word in little-endian order. -/
-def SP1Word32.toNat {p : ℕ} (word : SP1Word32 (ZMod p)) : ℕ :=
+@[expose] def SP1Word32.toNat {p : ℕ} (word : SP1Word32 (ZMod p)) : ℕ :=
   word[0].val + word[1].val * 2 ^ 8 + word[2].val * 2 ^ 16 + word[3].val * 2 ^ 24
 
 /-- Decode an upstream timestamp using its `(16, 8, 8, 16)` big-endian limb weights. -/
-def SP1Timestamp.toNat {p : ℕ} (timestamp : SP1Timestamp (ZMod p)) : ℕ :=
+@[expose] def SP1Timestamp.toNat {p : ℕ} (timestamp : SP1Timestamp (ZMod p)) : ℕ :=
   timestamp[0].val * 2 ^ 32 + timestamp[1].val * 2 ^ 24 +
     timestamp[2].val * 2 ^ 16 + timestamp[3].val
 
@@ -320,11 +298,11 @@ not define septic-curve addition or deferred-proof verification: those are proof
 not equality links between public records. -/
 
 /-- Every field element in a fixed-size vector is zero. -/
-def SP1VectorZero {p n : ℕ} (values : Vector (ZMod p) n) : Prop :=
+@[expose] def SP1VectorZero {p n : ℕ} (values : Vector (ZMod p) n) : Prop :=
   ∀ value ∈ values.toList, value = 0
 
 /-- The byte-word public-values digest is the all-zero digest. -/
-def SP1WordDigestZero {p : ℕ} (digest : Vector (SP1Word32 (ZMod p)) 8) : Prop :=
+@[expose] def SP1WordDigestZero {p : ℕ} (digest : Vector (SP1Word32 (ZMod p)) 8) : Prop :=
   ∀ word ∈ digest.toList, SP1VectorZero word
 
 /-- Exact intra-shard transition laws for the public-output digest and rolling COMMIT flag.  These
@@ -363,7 +341,7 @@ structure SP1PublicValues.CommitTransitionValid {p : ℕ}
 /-- Every equality checked between two consecutive core-shard public records by recursion's
 compression loop.  Per-shard cumulative sums are deliberately absent: recursion combines them with
 septic-curve addition rather than carrying one into the next record. -/
-def SP1PublicValues.LedgerContinues {p : ℕ} (previous next : SP1PublicValues (ZMod p)) : Prop :=
+@[expose] def SP1PublicValues.LedgerContinues {p : ℕ} (previous next : SP1PublicValues (ZMod p)) : Prop :=
   previous.committed_value_digest = next.prev_committed_value_digest ∧
     previous.deferred_proofs_digest = next.prev_deferred_proofs_digest ∧
     previous.next_pc = next.pc_start ∧
@@ -378,14 +356,13 @@ def SP1PublicValues.LedgerContinues {p : ℕ} (previous next : SP1PublicValues (
     previous.proof_nonce = next.proof_nonce
 
 /-- Exact pairwise continuity of an ordered core-shard ledger. -/
-def SP1PublicValues.LedgerContinuous {p : ℕ} : List (SP1PublicValues (ZMod p)) → Prop
-  | [] | [_] => True
-  | previous :: next :: rest =>
-      previous.LedgerContinues next ∧ LedgerContinuous (next :: rest)
+@[expose] def SP1PublicValues.LedgerContinuous {p : ℕ}
+    (shards : List (SP1PublicValues (ZMod p))) : Prop :=
+  shards.IsChain LedgerContinues
 
 /-- Initial aggregate boundary imposed when a recursive proof is marked complete.  The timestamp
 encoding is compared semantically (`toNat = 1`); `WellFormed` supplies its canonical limb bounds. -/
-def SP1PublicValues.InitialLedgerBoundary {p : ℕ} (publicValues : SP1PublicValues (ZMod p)) : Prop :=
+@[expose] def SP1PublicValues.InitialLedgerBoundary {p : ℕ} (publicValues : SP1PublicValues (ZMod p)) : Prop :=
   SP1WordDigestZero publicValues.prev_committed_value_digest ∧
     SP1VectorZero publicValues.prev_deferred_proofs_digest ∧
     publicValues.initial_timestamp.toNat = 1 ∧
@@ -400,7 +377,7 @@ def SP1PublicValues.InitialLedgerBoundary {p : ℕ} (publicValues : SP1PublicVal
 /-- Terminal aggregate boundary imposed by SP1 recursion for a complete proof.  `haltPc` is an
 explicit parameter so this public-values module remains independent of the syscall semantics module;
 the current Core target instantiates it with `1`. -/
-def SP1PublicValues.FinalLedgerBoundary {p : ℕ} (haltPc : ℕ)
+@[expose] def SP1PublicValues.FinalLedgerBoundary {p : ℕ} (haltPc : ℕ)
     (publicValues : SP1PublicValues (ZMod p)) : Prop :=
   publicValues.next_pc.toNat = haltPc ∧
     publicValues.last_init_addr.toNat ≠ 0 ∧
@@ -408,16 +385,20 @@ def SP1PublicValues.FinalLedgerBoundary {p : ℕ} (haltPc : ℕ)
     publicValues.commit_syscall = 1 ∧
     publicValues.commit_deferred_syscall = 1
 
-/-- Exactly one included record is the first execution shard.  Using `filter.length`, rather than
-uniqueness of record *values*, also detects a duplicated identical record. -/
-def SP1PublicValues.HasUniqueFirstExecutionShard {p : ℕ}
-    (shards : List (SP1PublicValues (ZMod p))) : Prop :=
-  (shards.filter fun publicValues => publicValues.is_first_execution_shard = 1).length = 1
+/-- Count marked records by position so a repeated record is counted twice. -/
+@[expose] def FormalModel.StockExecutionChain.firstCount {p : ℕ}
+    (records : List (SP1PublicValues (ZMod p))) : Nat :=
+  (records.filter fun v => v.is_first_execution_shard = 1).length
 
-/-- Public-record checks performed by recursive composition, except for septic-curve aggregation
-and deferred-proof authentication.  Those two external checks have their own narrow theorem
-parameters at the execution boundary; they are not hidden inside this ledger predicate. -/
-def SP1PublicValues.AuthenticatedLedger {p : ℕ} (haltPc : ℕ)
+/-- Exactly one position is marked as the first execution shard. Repeating an
+identical marked record still counts twice. -/
+@[expose] def SP1PublicValues.HasUniqueFirstExecutionShard {p : ℕ}
+    (shards : List (SP1PublicValues (ZMod p))) : Prop :=
+  FormalModel.StockExecutionChain.firstCount shards = 1
+
+/-- Endpoint and continuity conditions on public records, including the marker
+count. This predicate carries no proof of global-sum aggregation or of any shard. -/
+@[expose] def SP1PublicValues.AuthenticatedLedger {p : ℕ} (haltPc : ℕ)
     (shards : List (SP1PublicValues (ZMod p))) : Prop :=
   ∃ first rest final,
     shards = first :: rest ∧
@@ -431,53 +412,15 @@ def SP1PublicValues.AuthenticatedLedger {p : ℕ} (haltPc : ℕ)
 theorem SP1PublicValues.executionContinuous_of_ledgerContinuous {p : ℕ}
     {shards : List (SP1PublicValues (ZMod p))}
     (continuous : LedgerContinuous shards) : ExecutionContinuous shards := by
-  induction shards with
-  | nil => trivial
-  | cons first rest ih =>
-      cases rest with
-      | nil => trivial
-      | cons next tail =>
-          obtain ⟨-, -, pc, timestamp, -, -, -, -, exitCode, -, -, -⟩ := continuous.1
-          exact ⟨⟨pc, timestamp, exitCode⟩, ih continuous.2⟩
-
-/-- Once the rolling COMMIT flag is set, ledger continuity and the public-values AIR transition
-laws force that shard's committed digest to equal the terminal digest.  This theorem uses no
-converse from a flag to syscall-row existence. -/
-theorem SP1PublicValues.committedDigest_eq_last_of_flag {p : ℕ}
-    {first : SP1PublicValues (ZMod p)} {rest : List (SP1PublicValues (ZMod p))}
-    {final : SP1PublicValues (ZMod p)}
-    (last : (first :: rest).getLast? = some final)
-    (continuous : LedgerContinuous (first :: rest))
-    (transitions : ∀ publicValues ∈ first :: rest,
-      publicValues.CommitTransitionValid)
-    (committed : first.commit_syscall = 1) :
-    first.committed_value_digest = final.committed_value_digest := by
-  induction rest generalizing first with
-  | nil =>
-      simp at last
-      subst final
-      rfl
-  | cons next tail ih =>
-      obtain ⟨digest, -, -, -, -, -, -, -, -, flag, -, -⟩ := continuous.1
-      have nextTransition := (transitions next (by simp)).publicCommit
-      have nextPrev : next.prev_commit_syscall = 1 := by
-        rw [← flag]
-        exact committed
-      calc
-        first.committed_value_digest = next.prev_committed_value_digest := digest
-        _ = next.committed_value_digest := nextTransition.committedStable nextPrev
-        _ = final.committed_value_digest := by
-          apply ih
-          · simpa using last
-          · exact continuous.2
-          · intro publicValues member
-            exact transitions publicValues (by simp [member])
-          · exact nextTransition.monotone nextPrev
+  apply List.IsChain.imp _ continuous
+  intro a b edge
+  obtain ⟨-, -, pc, timestamp, -, -, -, -, exitCode, -, -, -⟩ := edge
+  exact ⟨pc, timestamp, exitCode⟩
 
 /-- Range and Boolean hygiene common to the full upstream public-input AIR.  Digest and septic-curve
 relations are intentionally separate semantic integrity predicates; this definition only prevents
 non-canonical limb/selector encodings. -/
-def SP1PublicValues.WellFormed {p : ℕ} (layout : SP1PublicValuesLayout)
+@[expose] def SP1PublicValues.WellFormed {p : ℕ} (layout : SP1PublicValuesLayout)
     (pv : SP1PublicValues (ZMod p)) : Prop :=
   (∀ word ∈ pv.prev_committed_value_digest.toList, word.WellFormed) ∧
   (∀ word ∈ pv.committed_value_digest.toList, word.WellFormed) ∧
@@ -510,10 +453,5 @@ def SP1PublicValues.nextPcBits {p : ℕ} (pv : SP1PublicValues (ZMod p)) : BitVe
 /-- The committed exit code as a Sail-width bit-vector. -/
 def SP1PublicValues.exitCodeBits {p : ℕ} (pv : SP1PublicValues (ZMod p)) : BitVec 64 :=
   BitVec.ofNat 64 pv.exit_code.val
-
-/-- The native boundary's committed exit code as a Sail-width bit-vector — the same decode as
-`SP1PublicValues.exitCodeBits`, on the prefix carrier. -/
-def SP1StateBoundary.exitCodeBits {p : ℕ} (b : SP1StateBoundary (ZMod p)) : BitVec 64 :=
-  BitVec.ofNat 64 b.exit_code.val
 
 end SP1Clean

@@ -1,7 +1,9 @@
+module
+
 import SP1Clean.Proofs.Chips.HostHintLengthChip.Formal
 import SP1Clean.Semantics.Host.HostQueue
-import SP1Clean.Proofs.Operations.HintQueueCursor
-import SP1Clean.Proofs.Chips.HostControlPopulate
+public import SP1Clean.Proofs.Operations.HintQueueCursor
+public import SP1Clean.Proofs.Chips.HostControlPopulate
 import SP1Clean.Proofs.Operations.ClockOrderPopulate
 
 /-! # HINT_LEN rows from successful host execution
@@ -11,15 +13,15 @@ Successful dispatch supplies the return; only the explicit pointer and strictly 
 48-bit queue-clock bounds remain compiler-domain conditions.
 -/
 
+public section
+
 namespace SP1Clean.HostHintLengthChip
 
-open SP1Clean.Semantics SP1Clean.Soundness.Target
+open SP1Clean.Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
-def populate (store : HintQueue.Store) (head previousClock clock : ℕ)
+@[expose] def populate (store : HintQueue.Store) (head previousClock clock : ℕ)
     (executed : HostExecution) : Inputs (ZMod p) :=
   ⟨HostControl.message clock executed,
     HostHintQueue.State.encode previousClock head store.size,
@@ -43,8 +45,7 @@ theorem populate_spec_of_run (store : HintQueue.Store) (head previousClock clock
   by_cases empty : head = 0
   · have result : executed.result = BitVec.allOnes 64 := by
       simpa only [empty, HintQueue.hintLength?, ↓reduceIte, Option.some.injEq] using length.symm
-    simp [HeadSpec, empty, populate, HostControl.message, result, emptyWord, HostHintQueue.State.encode, Address.ofNat]
-    rfl
+    simp [HeadSpec, empty, populate, HostControl.message, result, emptyWord, HostHintQueue.State.encode, Address.ofNat_zero]
   · obtain ⟨node, read, descending⟩ : ∃ node, HintQueue.node? store head = some node ∧ node.tail < head := by
       generalize host.io.hints = hints at current
       cases current with
@@ -54,7 +55,7 @@ theorem populate_spec_of_run (store : HintQueue.Store) (head previousClock clock
       simpa only [HintQueue.hintLength?, ite_eq_right empty, read, Option.map_some, Option.some.injEq] using length.symm
     simp only [HeadSpec, decide_eq_false empty, Bool.false_eq_true, ↓reduceIte,
       populate, read, Option.getD_some, HostControl.message]
-    exact ⟨rfl, congrArg bitVecToWord result, HintQueue.NodeRecord.encode_valid _ _ headBound descending⟩
+    exact ⟨rfl, congrArg Word.ofBitVec64 result, HintQueue.NodeRecord.encode_valid _ _ headBound descending⟩
 
 /-- The constructor's nonempty node also binds to the same persistent store used by the semantics. -/
 theorem populate_binding (store : HintQueue.Store) (head previousClock clock : ℕ)

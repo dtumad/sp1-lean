@@ -1,34 +1,22 @@
-import SP1Clean.Native.Chips.BranchChip.Defs
-import SP1Clean.Soundness.RowView
-import Clean.Circuit.Extensions
+module
 
-/-! # Branch chip proof assumptions
+import ToClean.Gadgets.Equality
+public import SP1Clean.Native.Chips.BranchChip.Defs
+public import SP1Clean.Soundness.RowView
+public import Clean.Circuit.Extensions
 
-The verifier-side operand assumptions and honest-prover witness contract for the exact SP1 Branch
-row. These live separately from the circuit proof so `Formal.lean` remains a small packaging and
-channel-exposure surface.
--/
+/-! # Branch witness requirements and the physical opcode
+
+The witness requirements refer to the target and fall-through words calculated in
+`Defs`. The physical opcode proof uses the elaborated row before packaging the circuit. -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.BranchChip
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-
-/-- Operands `isU64`; `is_real` and the flag/branch bits are proven from AIR gates. -/
-def Assumptions (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
-  Word.isU64 input.adapter.op_c_imm ∧
-  Word.isU64
-    (#v[input.adapter.op_a_memory.prev_value[0],
-      input.adapter.op_a_memory.prev_value[1],
-      input.adapter.op_a_memory.prev_value[2],
-      input.adapter.op_a_memory.prev_value[3]] : Word (ZMod p)) ∧
-  Word.isU64
-    (#v[input.adapter.op_b_memory.prev_value[0],
-      input.adapter.op_b_memory.prev_value[1],
-      input.adapter.op_b_memory.prev_value[2],
-      input.adapter.op_b_memory.prev_value[3]] : Word (ZMod p)) ∧
-  Word.isU64
-    (#v[input.state.pc[0], input.state.pc[1], input.state.pc[2], 0] :
-      Word (ZMod p))
 
 /-- Honest witness-generation assumptions for the exact Rust-shaped Branch row.
 
@@ -36,7 +24,7 @@ The two pure `AddOperation.populate` targets are proof-level witness calculation
 subcircuits. The selected addition has a zero high limb because SP1 encodes the outgoing PC
 in three limbs. Complete output ranges are supplied for the three real-row byte pulls.
 -/
-def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
+@[expose] def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
     (_hint : ProverHint (ZMod p)) : Prop :=
   let br := populateBranching input
   Word.isU64 input.adapter.op_c_imm ∧
@@ -51,7 +39,7 @@ def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
       is_real := input.is_real } ∧
   Readers.ITypeReaderImmutable.Spec
     ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536,
+      input.state.clkLow,
       input.state.pc, 0⟩ ∧
   (input.is_real = 1 → br = 1 → (branchTargetWord input)[3] = 0) ∧
   (input.is_real = 1 → br = 0 → (fallThroughWord input)[3] = 0) ∧
@@ -80,14 +68,9 @@ open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-omit [Fact (2 ^ 17 < p)] in
-private theorem equalityConstraint_mem (x y : Expression (ZMod p)) (offset : ℕ) :
-    x - y ∈ ((Gadgets.Equality.main (M := field) (x, y)).operations offset).constraints := by
-  simp [Gadgets.Equality.main, Circuit.forEach.operations_eq, circuit_norm]
-
 /-- The completed Branch columns at one physical component row (the folded `elaborated.output`;
 definitionally the component `rowOutput` of `BranchChip.circuit`). -/
-noncomputable def BranchChip.physicalCols (env : Environment (ZMod p)) :
+@[expose] noncomputable def BranchChip.physicalCols (env : Environment (ZMod p)) :
     BranchChip.Columns (ZMod p) :=
   Eval.eval env
     ((BranchChip.elaborated (p := p)).output (varFromOffset BranchChip.Inputs 0)
@@ -95,7 +78,7 @@ noncomputable def BranchChip.physicalCols (env : Environment (ZMod p)) :
 
 /-- The completed Branch row view at one physical component row (the inline `BranchChip.rowView`
 literal at the component `rowInput`). -/
-noncomputable def BranchChip.physicalView (env : Environment (ZMod p)) :
+@[expose] noncomputable def BranchChip.physicalView (env : Environment (ZMod p)) :
     Trace.RowView (ZMod p) :=
   ⟨(BranchChip.physicalCols env).state,
     #v[(BranchChip.physicalCols env).next_pc[0], (BranchChip.physicalCols env).next_pc[1],
@@ -113,7 +96,7 @@ private theorem BranchChip.isBeqBinaryConstraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    equalityConstraint_mem (input.isBeq * (input.isBeq - 1)) 0 _
+    Gadgets.Equality.sub_mem_constraints (input.isBeq * (input.isBeq - 1)) 0 _
 
 private theorem BranchChip.isBneBinaryConstraint_mem
     (input : Var BranchChip.Inputs (ZMod p)) (offset : ℕ) :
@@ -124,7 +107,7 @@ private theorem BranchChip.isBneBinaryConstraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    equalityConstraint_mem
+    Gadgets.Equality.sub_mem_constraints
       (input.isBne * (input.isBne - 1)) 0 _
 
 private theorem BranchChip.isBltBinaryConstraint_mem
@@ -136,7 +119,7 @@ private theorem BranchChip.isBltBinaryConstraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    equalityConstraint_mem
+    Gadgets.Equality.sub_mem_constraints
       (input.isBlt * (input.isBlt - 1)) 0 _
 
 private theorem BranchChip.isBgeBinaryConstraint_mem
@@ -148,7 +131,7 @@ private theorem BranchChip.isBgeBinaryConstraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    equalityConstraint_mem
+    Gadgets.Equality.sub_mem_constraints
       (input.isBge * (input.isBge - 1)) 0 _
 
 private theorem BranchChip.isBltuBinaryConstraint_mem
@@ -160,7 +143,7 @@ private theorem BranchChip.isBltuBinaryConstraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    equalityConstraint_mem
+    Gadgets.Equality.sub_mem_constraints
       (input.isBltu * (input.isBltu - 1)) 0 _
 
 private theorem BranchChip.isBgeuBinaryConstraint_mem
@@ -172,7 +155,7 @@ private theorem BranchChip.isBgeuBinaryConstraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    equalityConstraint_mem
+    Gadgets.Equality.sub_mem_constraints
       (input.isBgeu * (input.isBgeu - 1)) 0 _
 
 omit [Fact (2 ^ 17 < p)] in
@@ -182,13 +165,6 @@ private theorem flagNatValue {x : ZMod p} (hx : x = 0 ∨ x = 1) :
   rcases hx with rfl | rfl
   · exact ⟨0, Nat.zero_le 1, by norm_num⟩
   · exact ⟨1, le_rfl, by norm_num⟩
-
-/-- `Nat.cast` into `ZMod p` is injective below `2 ^ 17 < p`. -/
-private theorem natCastSmall_inj {a b : ℕ} (ha : a < 2 ^ 17) (hb : b < 2 ^ 17)
-    (h : (a : ZMod p) = (b : ZMod p)) : a = b := by
-  have hp : (2 : ℕ) ^ 17 < p := Fact.out
-  have hv := congrArg ZMod.val h
-  rwa [ZMod.val_natCast_of_lt (by omega), ZMod.val_natCast_of_lt (by omega)] at hv
 
 /-- A real physical Branch row's Program-bus opcode is never the `ECALL` discriminant `50`
 (the committed-fragment re-base's per-chip strengthening fact). Stated over the folded `main`
@@ -243,11 +219,11 @@ theorem BranchChip.physicalViewOpcode_ne_ecall (env : Environment (ZMod p))
             (size BranchChip.Inputs)))
   rw [hea, heb, hec, hed, hee, hef] at hsum
   have habSum : a + b + c + d + e + f = 1 :=
-    natCastSmall_inj (by omega) (by omega) (by exact_mod_cast hsum)
+    natCast_inj_of_limb_bound (p := p) (by omega) (by omega) (by exact_mod_cast hsum)
   intro hEq
   rw [opcodeEq, hea, heb, hec, hed, hee, hef] at hEq
   have hcontra : a * 40 + b * 41 + c * 42 + d * 43 + e * 44 + f * 45 = 50 :=
-    natCastSmall_inj (by omega) (by omega) (by exact_mod_cast hEq)
+    natCast_inj_of_limb_bound (p := p) (by omega) (by omega) (by exact_mod_cast hEq)
   omega
 
 end SP1Clean.Soundness

@@ -1,6 +1,8 @@
-import SP1Clean.Native.Operations.WriteGroup
+module
+
+public import SP1Clean.Native.Operations.WriteGroup
 import SP1Clean.Native.Operations.WriteSliceSource
-import SP1Clean.Proofs.Operations.WriteEffects
+public import SP1Clean.Proofs.Operations.WriteEffects
 import ToClean.Circuit.EmptyChannelInterface
 import ToClean.Air.Footprint
 
@@ -10,6 +12,10 @@ The two read sites retain multiplicity zero for absent blocks. The word itself a
 selection plan are always consumed. All coordinate arithmetic and all eight comparison lanes
 emit no other physical interaction.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.WriteEffects
 open Circuit Air.Flat
@@ -89,7 +95,7 @@ theorem guarded_group_valid (r : Var (ProvablePair Group field) (ZMod p)) (n : N
   · exact Operations.channelGuarantees_of_trivial _ (by simp [blockChannel,Channel.toRaw]) _ _
 
 /-- Exactly one grouped placement per authentic word, irrespective of dispatch or payload size. -/
-def groupComponent : Component (ZMod p) where
+@[expose] def groupComponent : Component (ZMod p) where
   circuit := Guarded.circuit groupCircuit inferInstance
   generation := Witgen.HintIndex.unitDemandKeys (groupCircuit (p := p)).name octetsChannel .push
     (fun r => [WriteBuffer.hintKey r.clock,WriteBuffer.hintKey r.key]) (fun r => r.1.octets) (fun r => r.2)

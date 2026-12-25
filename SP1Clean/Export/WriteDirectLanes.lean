@@ -1,13 +1,18 @@
-import SP1Clean.Export.WriteBlockOrigins
+module
+
+public import SP1Clean.Export.WriteBlockOrigins
 import SP1Clean.Proofs.Operations.WritePlacementPlans
 
 /-! # Actual guest lanes matched to immutable direct-hint blocks -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteAllocation WriteEffects WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 attribute [local irreducible] base withSources preprocessing
 
 private theorem registered : (sliceChannel (p := SP1Prime)).toRaw ∈ channels := List.mem_of_getElem? (i := 13) rfl
@@ -21,14 +26,14 @@ private theorem plan_ledger (w : EnsembleWitness (preprocessing image source tar
   simpa only [support,List.flatMap_cons,List.flatMap_nil,List.append_nil] using fresh_slots_ledger w ch registered
     (fun eq => Bool.noConfusion (congrArg (fun c => c.name == "sp1.native.write_readback") eq))
 
-private theorem plan_not_push (p : SlicePlan F) {a : F} (binary : IsBool a) :
+private theorem plan_not_push (p : SlicePlan SP1Field) {a : SP1Field} (binary : IsBool a) :
     ¬(sliceChannel.pulledIfValue a p).Push := by
   intro push
   rcases binary with rfl | rfl
   · exact push.1 rfl
   · exact push.2 rfl rfl
 
-private theorem group_facts (t : Table F) (installed : t.component = groupComponent) (ok : t.Constraints)
+private theorem group_facts (t : Table SP1Field) (installed : t.component = groupComponent) (ok : t.Constraints)
     {row} (m : row ∈ t.table) :
     let r := valueFromOffset (ProvablePair WriteEffects.Group field) 0 (t.environment row)
     IsBool r.2 ∧ (r.2 = 1 → r.1.Valid) := by
@@ -40,7 +45,7 @@ private theorem group_facts (t : Table F) (installed : t.component = groupCompon
 /-- The full physical plan request selects one legal pair of guest and destination windows
 and the actual enabled placement satisfies its semantic byte and coordinate relations. -/
 theorem native_group_plan (w : EnsembleWitness (assembly image source target final)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (g : WriteEffects.Group F) (m : g ∈ allocationGroups (observed w)) :
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (g : WriteEffects.Group SP1Field) (m : g ∈ allocationGroups (observed w)) :
     g.Valid ∧ ∃ first size offset : Nat, first < 8 ∧ first+size ≤ 8 ∧ offset < 8 ∧ g.plan = .ofNat first size offset := by
   let seen := observed w
   let h : TableSlot (preprocessing image source target final).tables groupComponent := slot image source target final 9
@@ -84,7 +89,7 @@ theorem native_group_plan (w : EnsembleWitness (assembly image source target fin
 /-- Every selected lane of a retained group lies inside the declared occupied extent of
 one genuine pulled block. Its absolute position is preserved across either block boundary. -/
 theorem native_placement_block (w : EnsembleWitness (assembly image source target final)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (g : WriteEffects.Group F) (mg : g ∈ allocationGroups (observed w))
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (g : WriteEffects.Group SP1Field) (mg : g ∈ allocationGroups (observed w))
     (retained : g.previous.sink ≠ 0) (j : Fin 8) (live : j.val < g.plan.size.val) :
     ∃ side : Bool, (if side then g.rightGate else g.leftGate) = 1 ∧ ∃ k : Fin 8, k.val < (g.block side).used.val ∧
       Address.toNat (g.block side).index * 8 + k.val = Address.toNat g.previous.position + j.val ∧
@@ -115,8 +120,8 @@ theorem native_placement_block (w : EnsembleWitness (assembly image source targe
     have extent := extents.2.2.2.2.2 gate
     have decoded : g.plan.secondExtent.val = s+o-8 := by rw [plan]; exact ZMod.val_natCast_of_lt (by omega)
     have advance := v.1.2.2.2.2.2.2.2.2.2
-    change Address.toNat g.nextBlock = Address.toNat g.firstBlock + Address.toNat (#v[1,0,0] : fields 3 F) at advance
-    rw [show Address.toNat (#v[1,0,0] : fields 3 F) = 1 by decide] at advance
+    change Address.toNat g.nextBlock = Address.toNat g.firstBlock + Address.toNat (#v[1,0,0] : fields 3 SP1Field) at advance
+    rw [show Address.toNat (#v[1,0,0] : fields 3 SP1Field) = 1 by decide] at advance
     refine ⟨true,gate,k,?_,?_,field.trans (by rwa [ite_eq_right left] at lanes)⟩
     · change (o+j.val)%8 < g.rightSize.val
       omega

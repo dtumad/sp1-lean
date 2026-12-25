@@ -1,5 +1,8 @@
-import SP1Clean.Soundness.LocalCoreExit
-import SP1Clean.Soundness.CoreExecutionEvents
+module
+
+public import SP1Clean.Soundness.LocalCoreExit
+public import SP1Clean.Soundness.CoreExecutionEvents
+import SP1Clean.Soundness.TypedSelectors
 
 /-! # Recovering the source of a nonzero public Exit
 The sole emitted Exit can come from HALT padding, a real legacy HALT, or a selected syscall
@@ -7,10 +10,13 @@ instruction. Padding emits zero. Both remaining cases contribute a parked event 
 physical CPU inventory.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.LocalCore
 open Circuit Air.Flat Channels Semantics NativeCore
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
-local instance exitEventClockBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
 
 private theorem real_of_halt (input : Var SyscallInstrsChip.Inputs (ZMod p)) (offset : ℕ)
     (env : Environment (ZMod p))
@@ -21,8 +27,8 @@ private theorem real_of_halt (input : Var SyscallInstrsChip.Inputs (ZMod p)) (of
   rw [selected, mul_one] at pad
   exact sub_eq_zero.mp pad
 
-/-- Match the equality used to filter active emissions in the physical Exit inventory. -/
-local instance exitEventDecidableEq : DecidableEq (ZMod p) := FiniteField.instDecidableEq
+-- Use Clean’s field equality for the active-message filters.
+attribute [local instance 2000] FiniteField.instDecidableEq
 
 variable [Fact (2 ^ 25 < p)]
 

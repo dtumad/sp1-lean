@@ -7,6 +7,8 @@ public import ToClean.Circuit.ExpressionSum
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.Native.Keccak.Flags
 
 open Circuit

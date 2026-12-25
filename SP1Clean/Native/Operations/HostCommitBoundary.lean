@@ -1,8 +1,10 @@
-import SP1Clean.FormalModel.Contracts.HostCommitBoundary
-import Clean.Gadgets.Bits
+module
+
+public import SP1Clean.FormalModel.Contracts.HostCommitBoundary
+public import Clean.Gadgets.Bits
 import ToClean.Circuit.InteractionRecovery
-import ToClean.Circuit.VerifierInteractions
-import ToClean.Air.HintIndex
+public import ToClean.Circuit.VerifierInteractions
+public import ToClean.Air.HintIndex
 
 /-! # Fixed endpoints for a mutable native bank
 
@@ -11,6 +13,10 @@ keeps the last ordinary timestamp private, checks its bounds, and preserves all 
 No semantic truth is asserted by the bank channel.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.HostCommitBoundary
 
 open Circuit HostCommitChip
@@ -18,13 +24,13 @@ open scoped Classical
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-def terminalMain (deferred : Bool) (input : Var State (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def terminalMain (deferred : Bool) (input : Var State (ZMod p)) : Circuit (ZMod p) Unit := do
   assertion (Gadgets.ToBits.rangeCheck 24 (by have := Fact.out (p := 2 ^ 25 < p); omega)) input.clk_high
   assertion (Gadgets.ToBits.rangeCheck 24 (by have := Fact.out (p := 2 ^ 25 < p); omega)) input.clk_low
   (stateChannel deferred).pull input
   (stateChannel deferred).push (final input.values)
 
-def terminal (deferred : Bool) : GeneralFormalCircuit (ZMod p) State unit where
+@[expose] def terminal (deferred : Bool) : GeneralFormalCircuit (ZMod p) State unit where
   name := s!"sp1.native.{if deferred then "commit_deferred" else "commit"}.terminal"
   main := terminalMain deferred
   Spec input _ _ := TerminalSpec input
@@ -39,12 +45,12 @@ def terminal (deferred : Bool) : GeneralFormalCircuit (ZMod p) State unit where
 
 /-- Exactly the complete private terminal state routes the bank's final cursor occurrence.
 A valid bank has one terminal row, so its physical height needs no extra padding. -/
-def terminalGeneration (deferred : Bool) : Air.Flat.WitnessGeneration.Generation (ZMod p) State :=
+@[expose] def terminalGeneration (deferred : Bool) : Air.Flat.WitnessGeneration.Generation (ZMod p) State :=
   .demand {
     channel := stateChannel deferred
     trigger := .push
     guard message :=
-      let candidate : State (Witgen.FExpr (ZMod p)) :=
+      let candidate : State (Clean.FExpr (ZMod p)) :=
         fromElements (Vector.ofFn fun column =>
           .hintGet (terminal (p := p) deferred).name (size State) 0 column)
       Witgen.HintIndex.messageEq candidate message
@@ -52,12 +58,12 @@ def terminalGeneration (deferred : Bool) : Air.Flat.WitnessGeneration.Generation
       (fun value => Air.Flat.WitnessGeneration.Cell.witness (.expr value))))
   }
 
-def verifierMain (deferred : Bool) (initialValues : Vector (Word (ZMod p)) 8) (values : Var (ProvableVector Word 8) (ZMod p)) :
+@[expose] def verifierMain (deferred : Bool) (initialValues : Vector (Word (ZMod p)) 8) (values : Var (ProvableVector Word 8) (ZMod p)) :
     Circuit (ZMod p) Unit := do
   (stateChannel deferred).push (const (start initialValues))
   (stateChannel deferred).pull (final values)
 
-def verifier (deferred : Bool) (initialValues : Vector (Word (ZMod p)) 8) :
+@[expose] def verifier (deferred : Bool) (initialValues : Vector (Word (ZMod p)) 8) :
     GeneralFormalCircuit (ZMod p) (ProvableVector Word 8) unit where
   main := verifierMain deferred initialValues
   Spec _ _ _ := True
@@ -68,7 +74,7 @@ def verifier (deferred : Bool) (initialValues : Vector (Word (ZMod p)) 8) :
 
 /-- The same endpoint traffic admitted into Clean's separate public verifier. The circuit bundle
 remains the composition boundary for the complete host-boundary circuit. -/
-def verifierProgram (deferred : Bool) (initialValues : Vector (Word (ZMod p)) 8) :
+@[expose] def verifierProgram (deferred : Bool) (initialValues : Vector (Word (ZMod p)) 8) :
     Verifier.Program (ZMod p) (ProvableVector Word 8) where
   Spec _ _ := True
   soundness := by intros; trivial
@@ -88,7 +94,7 @@ private theorem range_empty (target : RawChannel (ZMod p)) (n : ℕ) (bound : 2 
   InteractionRecovery.filter_interactions_formalAssertion_eq_nil
     (Gadgets.ToBits.rangeCheck n bound) target input List.not_mem_nil List.not_mem_nil
 
-theorem terminal_interactions (deferred : Bool) (input : Var State (ZMod p)) (offset : ℕ) :
+private theorem terminal_interactions (deferred : Bool) (input : Var State (ZMod p)) (offset : ℕ) :
     ((terminalMain deferred input).operations offset).interactionsWith (stateChannel deferred).toRaw =
       [((stateChannel deferred).pulled input).toRaw,
        ((stateChannel deferred).pushed (final input.values)).toRaw] := by
@@ -121,7 +127,7 @@ theorem verifier_values (deferred : Bool) (initialValues : Vector (Word (ZMod p)
       [(stateChannel deferred).pushedValue (start initialValues),
        (stateChannel deferred).pulledValue (final (Eval.eval env values))] := by
   simp only [Operations.interactionValuesWith, verifier_interactions, List.map_cons, List.map_nil,
-    Channel.eval_pulled, Channel.eval_pushed, ProvableType.eval_const, eval_final]
+    Channel.eval_pulled, Channel.eval_pushed, ProvableType.Clean.eval_const, eval_final]
 
 theorem terminal_strict (input : State (ZMod p)) (valid : TerminalSpec input) :
     Semantics.clkNat input.clk_high input.clk_low <

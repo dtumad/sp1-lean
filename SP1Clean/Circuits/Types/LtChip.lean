@@ -13,6 +13,8 @@ circuit implementations and witness generation.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.LtChip
 
 open Circuit
@@ -59,7 +61,7 @@ theorem eval_inputs {F : Type} [FiniteField F]
     Eval.eval env input =
       ({ state := Eval.eval env input.state, adapter := Eval.eval env input.adapter,
          isSlt := Eval.eval env input.isSlt, isSltu := Eval.eval env input.isSltu } : Inputs F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 theorem eval_columns {F : Type} [FiniteField F]
     (env : Environment F) (cols : Columns (Expression F)) :
@@ -67,7 +69,7 @@ theorem eval_columns {F : Type} [FiniteField F]
       ({ state := Eval.eval env cols.state, adapter := Eval.eval env cols.adapter,
          is_slt := Eval.eval env cols.is_slt, is_sltu := Eval.eval env cols.is_sltu,
          lt_operation := Eval.eval env cols.lt_operation } : Columns F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 theorem eval_inputAdapter {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
@@ -83,8 +85,8 @@ theorem eval_inputAdapter {F : Type} [FiniteField F]
 /-- Evaluation of derived activity at the struct boundary. -/
 theorem eval_isReal {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).is_real = Expression.eval env input.is_real := by
-  rw [← ProvableStruct.eval_eq_eval]
+    (ProvableStruct.Clean.eval env input).is_real = Expression.eval env input.is_real := by
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   exact eval_inputIsReal env input
 
 end SP1Clean.LtChip

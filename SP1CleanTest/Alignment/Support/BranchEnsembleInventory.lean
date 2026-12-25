@@ -1,20 +1,24 @@
-import SP1CleanTest.Alignment.Support.BranchEnsembleFixture
+module
+
+public import SP1CleanTest.Alignment.Support.BranchEnsembleFixture
 
 /-! # Authenticated finite checking of the complete branch host assembly -/
+
+public section
 
 namespace SP1Clean.Audit.BranchEnsemble
 
 open SP1CleanTest.Alignment.InstalledAssembly
 open SP1Clean.Export.InstalledAssembly
-open Circuit Air.Flat SP1Clean.Semantics
+open Clean.Air.Flat SP1Clean.Semantics
 
 /-- Check actual physical rows and every registered channel, including their capacity bound. -/
-def checkPhysical (target : ExecutionSnapshot) (input : SP1PublicIO Fp) (seeds : List Seed)
+@[expose] def checkPhysical (target : ExecutionSnapshot) (input : SP1PublicIO SP1Field) (seeds : List Seed)
     (bounded : seeds.length ≤ UInt64.size) : Bool :=
   (description (context target)).checkWitness (witness target input seeds bounded)
 
 /-- The Boolean checker proves the raw predicates on the original full host assembly. -/
-theorem checkPhysical_iff (target : ExecutionSnapshot) (input : SP1PublicIO Fp) (seeds : List Seed)
+theorem checkPhysical_iff (target : ExecutionSnapshot) (input : SP1PublicIO SP1Field) (seeds : List Seed)
     (bounded : seeds.length ≤ UInt64.size) :
     checkPhysical target input seeds bounded = true ↔
       (assembly (context target)).interactionsFit .logUp (witness target input seeds bounded).heights ∧
@@ -22,7 +26,7 @@ theorem checkPhysical_iff (target : ExecutionSnapshot) (input : SP1PublicIO Fp) 
   EnsembleCheck.checkWitness_iff _ _
 
 /-- Reject malformed seeds before construction, then check the original complete physical witness. -/
-def check (target : ExecutionSnapshot) (input : SP1PublicIO Fp) (consumers : List Seed) : Bool :=
+@[expose] def check (target : ExecutionSnapshot) (input : SP1PublicIO SP1Field) (consumers : List Seed) : Bool :=
   match seeds? target input consumers with
   | none => false
   | some seeds => if bounded : seeds.length ≤ UInt64.size then

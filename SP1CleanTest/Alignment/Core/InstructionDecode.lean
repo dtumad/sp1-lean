@@ -1,5 +1,9 @@
-import SP1Clean.Alignment.Chips.FixedProgramProvider.Bridge
-import SP1Clean.Math.SP1Field
+module
+
+meta import SP1Clean.Alignment.Chips.FixedProgramProvider.Bridge
+meta import SP1Clean.Math.SP1Field
+public import SP1Clean.Alignment.Chips.FixedProgramProvider.Bridge
+public import SP1Clean.Math.SP1Field
 
 /-! # Executable decoder regressions
 
@@ -8,15 +12,15 @@ immediate and reserved-bit edge cases. The uniform parser/Sail agreement theorem
 proof library; these regressions also witness the official hint-extension priority concretely.
 -/
 
+public section
+
 namespace SP1CleanTest.Core.InstructionDecode
 
-open Circuit LeanRV64D SP1Clean.Semantics SP1Clean.Soundness SP1Clean.Channels
-open SP1Clean (runSail)
-
-private abbrev Fp := ZMod SP1Clean.SP1Prime
+open LeanRV64D SP1Clean.Semantics SP1Clean.Channels
+open SP1Clean (runSail SP1Field)
 
 /-- One literal encoding per supported SP1 discriminant, in discriminant order. -/
-private def examples : List (BitVec 32 × Opcode) :=
+def examples : List (BitVec 32 × Opcode) :=
   [(0x003100b3, .ADD), (0x00710093, .ADDI), (0x403100b3, .SUB),
    (0x003140b3, .XOR), (0x003160b3, .OR), (0x003170b3, .AND),
    (0x003110b3, .SLL), (0x003150b3, .SRL), (0x403150b3, .SRA),
@@ -42,7 +46,7 @@ theorem opcodeCoverage : examples.map Prod.snd = Opcode.all.take 51 := by native
 /-- Parsing and field projection reach every supported discriminant. -/
 theorem literalEncodings : examples.all (fun (word, opcode) =>
     ((ProgramTable.message? (p := SP1Clean.SP1Prime) (65536, word)).map fun msg =>
-      msg.opcode == (opcode.toNat : Fp)).getD false) = true := by native_decide
+      msg.opcode == (opcode.toNat : SP1Field)).getD false) = true := by native_decide
 
 /-- Signed/discontiguous immediates, all shift-width boundaries, and register endpoints. -/
 theorem operandEdges :
@@ -98,7 +102,7 @@ theorem sailHintPriority (s : SailState) :
       simp [currentlyEnabled, hartSupports]]
     rfl
 
-private def image : ProgramImage := ⟨[(65536, 0x003100b3), (65540, 0x73)], 65536, []⟩
+def image : ProgramImage := ⟨[(65536, 0x003100b3), (65540, 0x73)], 65536, []⟩
 
 /-- Validation checks every ROM word, including unsupported instructions at unused addresses. -/
 theorem checkedProgram :

@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.HostLocalCoreLedger
-import ToClean.Air.Authentication
+module
+
+public import SP1Clean.Soundness.HostLocalCoreLedger
+public import ToClean.Air.Authentication
 
 /-! # Authentication on fresh host protocols
 
@@ -9,14 +11,15 @@ proofs and the original count-bounded balance authenticate all unit pulls, witho
 ledger equality or physical-table alignment premise.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.HostLocalCore
 
 open Circuit Air.Flat Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 theorem authenticated_auxiliary_pull {image : ProgramImage} {source : ExecutionSnapshot}
     {auxiliary : List (Component (ZMod p))} {channels : List (RawChannel (ZMod p))}

@@ -1,5 +1,8 @@
-import SP1Clean.Proofs.Completeness.ClosureRealization
-import SP1Clean.Proofs.Completeness.FieldClosure
+module
+
+public import SP1Clean.Proofs.Completeness.ClosureRealization
+public import SP1Clean.Proofs.Completeness.FieldClosure
+import SP1Clean.Machine.Ledger.BalanceBridge
 
 /-!
 # Canonical preprocessed-provider closure
@@ -19,14 +22,13 @@ physical rows. Only the literal interaction ledger is invariant; data-dependent 
 predicates require their own authenticated-table or named-key agreement proofs.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness
 
-open Air.Flat (Table)
-
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-
-local instance canonicalClosureFieldBound : Fact (2 ^ 24 < p) :=
-  ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 open LookupAccessList (LookupKey keyOf multOf multiplicitySum)
 
@@ -38,24 +40,19 @@ when the count crosses `p / 2`.  `withFieldMultiplicity` keeps the key and recor
 representative.  Casting it back to `ZMod p` is lossless for *every* count.
 -/
 
-/-- Replace only an access's multiplicity by the centered representative of an actual field
-multiplicity. -/
-def withFieldMultiplicity (access : LookupAccess) (multiplicity : ZMod p) : LookupAccess :=
-  (access.1, access.2.1, access.2.2.1, signedVal multiplicity)
-
 omit [Fact p.Prime] [Fact (2 ^ 25 < p)] in
 @[simp] theorem keyOf_withFieldMultiplicity (access : LookupAccess) (multiplicity : ZMod p) :
     keyOf (withFieldMultiplicity access multiplicity) = keyOf access := rfl
 
 omit [Fact (2 ^ 25 < p)] in
-theorem intCast_multOf_withFieldMultiplicity (access : LookupAccess) (multiplicity : ZMod p) :
+private theorem intCast_multOf_withFieldMultiplicity (access : LookupAccess) (multiplicity : ZMod p) :
     ((multOf (withFieldMultiplicity access multiplicity) : ℤ) : ZMod p) = multiplicity :=
   intCast_signedVal multiplicity
 
 omit [Fact (2 ^ 25 < p)] in
 /-- Replacing each integer multiplicity by any congruent centered field representative preserves
 every key's sum modulo `p`. -/
-theorem intCast_multiplicitySum_map_congr {Entry : Type}
+private theorem intCast_multiplicitySum_map_congr {Entry : Type}
     (entries : List Entry) (actual intended : Entry → LookupAccess)
     (hkey : ∀ entry, keyOf (actual entry) = keyOf (intended entry))
     (hmult : ∀ entry,
@@ -72,12 +69,8 @@ theorem intCast_multiplicitySum_map_congr {Entry : Type}
       · simp only [h, ite_true, Int.cast_add, hmult entry, ih]
       · simpa only [h, ite_false, zero_add] using ih
 
-/-- One provider occurrence's access with the multiplicity the built Clean row actually carries. -/
-def actualProviderAccess (access : LookupAccess) (multiplicity : ℕ) : LookupAccess :=
-  withFieldMultiplicity (p := p) access (multiplicity : ZMod p)
-
 omit [Fact (2 ^ 25 < p)] in
-theorem intCast_actualProviderAccess (access : LookupAccess) (multiplicity : ℕ) :
+private theorem intCast_actualProviderAccess (access : LookupAccess) (multiplicity : ℕ) :
     ((multOf (actualProviderAccess (p := p) access multiplicity) : ℤ) : ZMod p) =
       (multiplicity : ZMod p) :=
   intCast_multOf_withFieldMultiplicity access _
@@ -101,7 +94,7 @@ theorem intCast_multiplicitySum_actualProviderAccess {Entry : Type}
 
 omit [Fact (2 ^ 25 < p)] in
 /-- Modular per-key congruence composes through a family `flatMap`. -/
-theorem intCast_multiplicitySum_flatMap_congr {Index : Type}
+private theorem intCast_multiplicitySum_flatMap_congr {Index : Type}
     (indices : List Index) (actual intended : Index → LookupAccessList)
     (h : ∀ index key,
       ((multiplicitySum (actual index) key : ℤ) : ZMod p) =
@@ -147,170 +140,6 @@ theorem balancedInteractions_of_fieldClosurePermutation {Message : Type*}
       encode pull provider pull_msg pull_mult provider_msg provider_mult messages hlen')
     hperm.symm
 
-/-! ### Provider-table closed forms without a multiplicity bound -/
-
-theorem u8Range_traceTable_actualAccesses (entries : List TraceGen.ByteEntry)
-    (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
-    (bounded : entries.length ≤ UInt64.size)
-    (consistent : data.tables (ByteChip.U8Range.component (p := p)).circuit.name (size (ByteChip.U8Range.component (p := p)).Input) =
-      ((ByteChip.U8Range.traceInputs entries).map toElements).toArray)
-    (hwf : ∀ e ∈ entries, e.WellFormed) :
-    tableCleanAccesses (Table.build (ByteChip.U8Range.component (p := p))
-        (ByteChip.U8Range.traceInputs entries) data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent) =
-      entries.map fun e => actualProviderAccess (p := p) (u8RangeAccess e) e.multiplicity := by
-  refine tableCleanAccesses_build_map_singleton (ByteChip.U8Range.component (p := p)) entries
-    ByteChip.U8Range.ofEntry _ data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent (fun e he => ?_)
-  rw [u8Range_buildRow_cleanAccesses]
-  have hb := (hwf e he).1
-  have hc := (hwf e he).2
-  simp only [actualProviderAccess, withFieldMultiplicity, u8RangeAccess,
-    ByteChip.U8Range.ofEntry,
-    val_ofNat_small (p := p) (n := 3) (by norm_num), val_zero_zmod,
-    val_natCast_eq (p := p) (by omega : e.b < 2 ^ 24),
-    val_natCast_eq (p := p) (by omega : e.c < 2 ^ 24)]
-
-theorem msb_traceTable_actualAccesses (entries : List TraceGen.ByteEntry)
-    (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
-    (bounded : entries.length ≤ UInt64.size)
-    (consistent : data.tables (ByteChip.MSB.component (p := p)).circuit.name (size (ByteChip.MSB.component (p := p)).Input) =
-      ((ByteChip.MSB.traceInputs entries).map toElements).toArray)
-    (hwf : ∀ e ∈ entries, e.WellFormed) :
-    tableCleanAccesses (Table.build (ByteChip.MSB.component (p := p))
-        (ByteChip.MSB.traceInputs entries) data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent) =
-      entries.map fun e => actualProviderAccess (p := p) (msbAccess e) e.multiplicity := by
-  refine tableCleanAccesses_build_map_singleton (ByteChip.MSB.component (p := p)) entries
-    ByteChip.MSB.ofEntry _ data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent (fun e he => ?_)
-  rw [msb_buildRow_cleanAccesses _ _ _ (val_natCast_lt (hwf e he).1 (by norm_num))]
-  simp only [actualProviderAccess, withFieldMultiplicity, msbAccess, ByteChip.MSB.ofEntry,
-    val_ofNat_small (p := p) (n := 5) (by norm_num), val_ite_bit, val_zero_zmod,
-    val_natCast_eq (p := p) (by have := (hwf e he).1; omega : e.b < 2 ^ 24)]
-
-theorem and_traceTable_actualAccesses (entries : List TraceGen.ByteEntry)
-    (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
-    (bounded : entries.length ≤ UInt64.size)
-    (consistent : data.tables (ByteChip.AndByte.component (p := p)).circuit.name (size (ByteChip.AndByte.component (p := p)).Input) =
-      ((ByteChip.AndByte.traceInputs entries).map toElements).toArray)
-    (hwf : ∀ e ∈ entries, e.WellFormed) :
-    tableCleanAccesses (Table.build (ByteChip.AndByte.component (p := p))
-        (ByteChip.AndByte.traceInputs entries) data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent) =
-      entries.map fun e => actualProviderAccess (p := p) (andAccess e) e.multiplicity := by
-  refine tableCleanAccesses_build_map_singleton (ByteChip.AndByte.component (p := p)) entries
-    ByteChip.AndByte.ofEntry _ data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent (fun e he => ?_)
-  rw [and_buildRow_cleanAccesses _ _ _
-    ⟨val_natCast_lt (hwf e he).1 (by norm_num), val_natCast_lt (hwf e he).2 (by norm_num)⟩]
-  simp only [actualProviderAccess, withFieldMultiplicity, andAccess, ByteChip.AndByte.ofEntry,
-    val_zero_zmod,
-    val_natCast_eq (p := p) (by have := (hwf e he).1; omega : e.b < 2 ^ 24),
-    val_natCast_eq (p := p) (by have := (hwf e he).2; omega : e.c < 2 ^ 24)]
-
-theorem or_traceTable_actualAccesses (entries : List TraceGen.ByteEntry)
-    (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
-    (bounded : entries.length ≤ UInt64.size)
-    (consistent : data.tables (ByteChip.OrByte.component (p := p)).circuit.name (size (ByteChip.OrByte.component (p := p)).Input) =
-      ((ByteChip.OrByte.traceInputs entries).map toElements).toArray)
-    (hwf : ∀ e ∈ entries, e.WellFormed) :
-    tableCleanAccesses (Table.build (ByteChip.OrByte.component (p := p))
-        (ByteChip.OrByte.traceInputs entries) data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent) =
-      entries.map fun e => actualProviderAccess (p := p) (orAccess e) e.multiplicity := by
-  refine tableCleanAccesses_build_map_singleton (ByteChip.OrByte.component (p := p)) entries
-    ByteChip.OrByte.ofEntry _ data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent (fun e he => ?_)
-  rw [or_buildRow_cleanAccesses _ _ _
-    ⟨val_natCast_lt (hwf e he).1 (by norm_num), val_natCast_lt (hwf e he).2 (by norm_num)⟩]
-  simp only [actualProviderAccess, withFieldMultiplicity, orAccess, ByteChip.OrByte.ofEntry,
-    val_one_zmod,
-    val_natCast_eq (p := p) (by have := (hwf e he).1; omega : e.b < 2 ^ 24),
-    val_natCast_eq (p := p) (by have := (hwf e he).2; omega : e.c < 2 ^ 24)]
-
-theorem xor_traceTable_actualAccesses (entries : List TraceGen.ByteEntry)
-    (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
-    (bounded : entries.length ≤ UInt64.size)
-    (consistent : data.tables (ByteChip.XorByte.component (p := p)).circuit.name (size (ByteChip.XorByte.component (p := p)).Input) =
-      ((ByteChip.XorByte.traceInputs entries).map toElements).toArray)
-    (hwf : ∀ e ∈ entries, e.WellFormed) :
-    tableCleanAccesses (Table.build (ByteChip.XorByte.component (p := p))
-        (ByteChip.XorByte.traceInputs entries) data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent) =
-      entries.map fun e => actualProviderAccess (p := p) (xorAccess e) e.multiplicity := by
-  refine tableCleanAccesses_build_map_singleton (ByteChip.XorByte.component (p := p)) entries
-    ByteChip.XorByte.ofEntry _ data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent (fun e he => ?_)
-  rw [xor_buildRow_cleanAccesses _ _ _
-    ⟨val_natCast_lt (hwf e he).1 (by norm_num), val_natCast_lt (hwf e he).2 (by norm_num)⟩]
-  simp only [actualProviderAccess, withFieldMultiplicity, xorAccess, ByteChip.XorByte.ofEntry,
-    val_ofNat_small (p := p) (n := 2) (by norm_num),
-    val_natCast_eq (p := p) (by have := (hwf e he).1; omega : e.b < 2 ^ 24),
-    val_natCast_eq (p := p) (by have := (hwf e he).2; omega : e.c < 2 ^ 24)]
-
-theorem ltu_traceTable_actualAccesses (entries : List TraceGen.ByteEntry)
-    (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
-    (bounded : entries.length ≤ UInt64.size)
-    (consistent : data.tables (ByteChip.Ltu.component (p := p)).circuit.name (size (ByteChip.Ltu.component (p := p)).Input) =
-      ((ByteChip.Ltu.traceInputs entries).map toElements).toArray)
-    (hwf : ∀ e ∈ entries, e.WellFormed) :
-    tableCleanAccesses (Table.build (ByteChip.Ltu.component (p := p))
-        (ByteChip.Ltu.traceInputs entries) data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent) =
-      entries.map fun e => actualProviderAccess (p := p) (ltuAccess e) e.multiplicity := by
-  refine tableCleanAccesses_build_map_singleton (ByteChip.Ltu.component (p := p)) entries
-    ByteChip.Ltu.ofEntry _ data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent (fun e he => ?_)
-  rw [ltu_buildRow_cleanAccesses _ _ _
-    ⟨val_natCast_lt (hwf e he).1 (by norm_num), val_natCast_lt (hwf e he).2 (by norm_num)⟩]
-  simp only [actualProviderAccess, withFieldMultiplicity, ltuAccess, ByteChip.Ltu.ofEntry,
-    val_ofNat_small (p := p) (n := 4) (by norm_num), val_ite_bit,
-    val_natCast_eq (p := p) (by have := (hwf e he).1; omega : e.b < 2 ^ 24),
-    val_natCast_eq (p := p) (by have := (hwf e he).2; omega : e.c < 2 ^ 24)]
-
-theorem range_traceTable_actualAccesses (width : RangeChip.Width)
-    (entries : List TraceGen.RangeEntry)
-    (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
-    (bounded : entries.length ≤ UInt64.size)
-    (consistent : data.tables (RangeChip.componentFor (p := p) width).circuit.name (size (RangeChip.componentFor (p := p) width).Input) =
-      ((RangeChip.traceInputs entries).map toElements).toArray)
-    (hwf : ∀ e ∈ entries, e.WellFormed width.val) :
-    tableCleanAccesses (Table.build (RangeChip.componentFor (p := p) width)
-        (RangeChip.traceInputs entries) data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent) =
-      entries.map fun e =>
-        actualProviderAccess (p := p) (rangeAccess width e) e.multiplicity := by
-  refine tableCleanAccesses_build_map_singleton (RangeChip.componentFor (p := p) width) entries
-    RangeChip.ofEntry _ data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent (fun e he => ?_)
-  rw [range_buildRow_cleanAccesses]
-  have ha : e.a < 2 ^ 24 := by
-    have hlt : e.a < 2 ^ width.val := hwf e he
-    exact lt_of_lt_of_le hlt (Nat.pow_le_pow_right (by norm_num) (by omega))
-  simp only [actualProviderAccess, withFieldMultiplicity, rangeAccess, RangeChip.ofEntry,
-    val_ofNat_small (p := p) (n := 6) (by norm_num), val_zero_zmod,
-    val_natCast_eq (p := p) ha,
-    val_natCast_eq (p := p) (by omega : width.val < 2 ^ 24)]
-
-theorem program_traceTable_actualAccesses (entries : List TraceGen.RomEntry)
-    (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
-    (bounded : entries.length ≤ UInt64.size)
-    (consistent : data.tables (ProgramProviderChip.component (p := p)).circuit.name (size (ProgramProviderChip.component (p := p)).Input) =
-      ((ProgramProviderChip.traceInputs entries).map toElements).toArray)
-    (hfit : ∀ e ∈ entries, RomKeyFits e) :
-    tableCleanAccesses (Table.build (ProgramProviderChip.component (p := p))
-        (ProgramProviderChip.traceInputs entries) data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent) =
-      entries.map fun e =>
-        actualProviderAccess (p := p) (programEntryAccess e) e.multiplicity := by
-  refine tableCleanAccesses_build_map_singleton (ProgramProviderChip.component (p := p)) entries
-    ProgramProviderChip.ofEntry _ data hint (by exact (List.length_map _).le.trans bounded) (by trivial) consistent (fun e he => ?_)
-  rw [program_buildRow_cleanAccesses]
-  obtain ⟨hop, hopa, hopa0, himmb, himmc⟩ := hfit e he
-  simp only [actualProviderAccess, withFieldMultiplicity, programRowAccess, programEntryAccess,
-    ProgramProviderChip.ofEntry, TraceGen.wordOfNat_zero, TraceGen.wordOfNat_one,
-    TraceGen.wordOfNat_two, TraceGen.wordOfNat_three,
-    val_natCast_eq (p := p) (by omega : e.pc % 2 ^ 16 < 2 ^ 24),
-    val_natCast_eq (p := p) (by omega : e.pc / 2 ^ 16 % 2 ^ 16 < 2 ^ 24),
-    val_natCast_eq (p := p) (by omega : e.pc / 2 ^ 32 % 2 ^ 16 < 2 ^ 24),
-    val_natCast_eq (p := p) (by omega : e.opB % 2 ^ 16 < 2 ^ 24),
-    val_natCast_eq (p := p) (by omega : e.opB / 2 ^ 16 % 2 ^ 16 < 2 ^ 24),
-    val_natCast_eq (p := p) (by omega : e.opB / 2 ^ 32 % 2 ^ 16 < 2 ^ 24),
-    val_natCast_eq (p := p) (by omega : e.opB / 2 ^ 48 % 2 ^ 16 < 2 ^ 24),
-    val_natCast_eq (p := p) (by omega : e.opC % 2 ^ 16 < 2 ^ 24),
-    val_natCast_eq (p := p) (by omega : e.opC / 2 ^ 16 % 2 ^ 16 < 2 ^ 24),
-    val_natCast_eq (p := p) (by omega : e.opC / 2 ^ 32 % 2 ^ 16 < 2 ^ 24),
-    val_natCast_eq (p := p) (by omega : e.opC / 2 ^ 48 % 2 ^ 16 < 2 ^ 24),
-    val_natCast_eq (p := p) hop, val_natCast_eq (p := p) hopa,
-    val_natCast_eq (p := p) hopa0, val_natCast_eq (p := p) himmb,
-    val_natCast_eq (p := p) himmc]
-
 namespace SupportedCoreTraceWitness
 
 variable (trace : SupportedCoreTraceWitness p)
@@ -319,7 +148,7 @@ variable (trace : SupportedCoreTraceWitness p)
 
 /-- The canonical access keys of the provider rows, but with each row's actual field
 multiplicity read through `signedVal`. -/
-def actualProviderLedger : LookupAccessList :=
+@[expose] def actualProviderLedger : LookupAccessList :=
   ((trace.providerOccurrences (.byte .u8Range)).map fun e =>
       actualProviderAccess (p := p) (u8RangeAccess e) e.multiplicity) ++
     ((trace.providerOccurrences (.byte .msb)).map fun e =>
@@ -417,7 +246,7 @@ theorem actualProviderLedger_mod_providerLedger (key : LookupKey) :
 
 /-- The canonical occurrence list for one provider identity.  Preprocessed providers are rebuilt
 from the consumer skeleton; Memory boundaries and the two bump tables are left untouched. -/
-def canonicalProviderOccurrences : (id : ProviderTableId) → List id.Occurrence
+@[expose] def canonicalProviderOccurrences : (id : ProviderTableId) → List id.Occurrence
   | .byte .u8Range => trace.closureU8RangeEntries
   | .byte .msb => trace.closureMsbEntries
   | .byte .andByte => trace.closureAndByteEntries
@@ -435,7 +264,7 @@ def canonicalProviderOccurrences : (id : ProviderTableId) → List id.Occurrence
 
 /-- Exact physical representability of the recounted provider inventory. This is separate from
 field multiplicity and channel-count bounds, and preserves every generated occurrence. -/
-def CanonicalCapacity : Prop :=
+@[expose] def CanonicalCapacity : Prop :=
   ∀ id, (trace.canonicalProviderOccurrences id).length ≤ UInt64.size
 
 /-- Each recounted family filters the closing-key list before mapping keys to rows. Non-recounted
@@ -459,7 +288,7 @@ theorem canonicalCapacity_of_closingKeyList (bounded : trace.closingKeyList.leng
   | syscallInstrs => exact trace.providerCapacity .syscallInstrs
 
 /-- Rebuild only the Byte, Range, and Program provider window from the trace's own demand. -/
-def canonicalClosure (capacity : trace.CanonicalCapacity) : SupportedCoreTraceWitness p where
+@[expose] def canonicalClosure (capacity : trace.CanonicalCapacity) : SupportedCoreTraceWitness p where
   instructionEvents := trace.instructionEvents
   providerOccurrences := trace.canonicalProviderOccurrences
   instructionCapacity := trace.instructionCapacity
@@ -503,7 +332,7 @@ theorem canonicalClosure_stateBump :
     (trace.canonicalClosure capacity).instructionTableFor id = trace.instructionTableFor id := by
   cases id <;> rfl
 
-theorem canonicalClosure_instructionTables :
+private theorem canonicalClosure_instructionTables :
     (trace.canonicalClosure capacity).instructionTables = trace.instructionTables := by
   rw [instructionTables, instructionTables]
   exact List.map_congr_left fun id _ => trace.canonicalClosure_instructionTableFor capacity id
@@ -683,51 +512,29 @@ theorem fullLedger_mod_skeleton_provider
     LookupAccessList.multiplicitySum_append, LookupAccessList.multiplicitySum_append,
     Int.cast_add, Int.cast_add, trace.actualProviderLedger_mod_providerLedger key]
 
-/-- The natural-demand ledger cancels a selected consumer key exactly over `ℤ`. -/
-theorem skeleton_providerLedger_balanced
-    (hsupply : trace.SuppliesDemand)
-    (hnonpos : ∀ key ∈ trace.closingKeyList,
-      multiplicitySum trace.skeletonLedger key ≤ 0)
-    {key : LookupKey} (hsel : preprocessedKey key = true) :
-    multiplicitySum (trace.skeletonLedger ++ trace.providerLedger) key = 0 := by
-  rw [LookupAccessList.multiplicitySum_append, hsupply key]
-  by_cases hkey : key ∈ trace.closingKeyList
-  · rw [ite_eq_left hkey]
-    have hbalanced := trace.closingAccesses_balances hnonpos hsel
-    rw [LookupAccessList.multiplicitySum_append, closingAccesses,
-      LookupAccessList.multiplicitySum_closingAccesses _
-        (LookupAccessList.closingKeys_nodup _ _) hkey] at hbalanced
-    exact hbalanced
-  · rw [ite_eq_right hkey, add_zero]
-    have hnot : key ∉ LookupAccessList.closingKeys trace.skeletonLedger preprocessedKey := hkey
-    have hbalanced := trace.closingAccesses_balances hnonpos hsel
-    rw [LookupAccessList.multiplicitySum_append, closingAccesses,
-      LookupAccessList.multiplicitySum_closingAccesses_of_not_mem _ hnot, add_zero] at hbalanced
-    exact hbalanced
-
 /-- Field-native cancellation at every Byte or Program key in the actual full ledger. -/
 theorem fullLedger_intCast_zero
     (hwf : trace.WellFormed)
     (hromKeys : ∀ entry ∈ trace.providerOccurrences .program, RomKeyFits entry)
     (hsupply : trace.SuppliesDemand)
-    (hnonpos : ∀ key ∈ trace.closingKeyList,
-      multiplicitySum trace.skeletonLedger key ≤ 0)
-    {key : LookupKey} (hsel : preprocessedKey key = true) :
+    {key : LookupKey} (hsel : preprocessedKey key = true)
+    (hnonpos : key ∈ trace.closingKeyList → multiplicitySum trace.skeletonLedger key ≤ 0) :
     ((multiplicitySum trace.fullLedger key : ℤ) : ZMod p) = 0 := by
   rw [trace.fullLedger_mod_skeleton_provider hwf hromKeys key,
-    trace.skeleton_providerLedger_balanced hsupply hnonpos hsel, Int.cast_zero]
+    trace.skeleton_providerLedger_balanced hsupply hsel hnonpos, Int.cast_zero]
 
-/-- Canonical providers cancel each Byte/Program key in the actual LogUp field equation.
-No centered-count bound is imposed on aggregated provider multiplicities. -/
+/-- Canonical providers cancel each key on the requested Byte or Program channel.
+Only that channel needs a polarity proof. The field equation tolerates aggregated
+provider multiplicities outside the centered range. -/
 theorem canonicalClosure_logUpBalanced
     (hwf : (trace.canonicalClosure capacity).WellFormed)
     (hserv : trace.DemandServable)
-    (hnonpos : ∀ key ∈ trace.closingKeyList,
-      multiplicitySum trace.skeletonLedger key ≤ 0)
     (channel : RawChannel (ZMod p))
     (hchannel : channel ∈ (sp1Ensemble (p := p)).channels)
     (hkind : kindOf channel.name = InteractionKind.Byte ∨
-      kindOf channel.name = InteractionKind.Program) :
+      kindOf channel.name = InteractionKind.Program)
+    (hnonpos : ∀ key ∈ trace.closingKeyList, key.1 = kindOf channel.name →
+      multiplicitySum trace.skeletonLedger key ≤ 0) :
     LogUpBalanced ((trace.canonicalClosure capacity).witness.interactionsWith channel) := by
   let closed := (trace.canonicalClosure capacity)
   change LogUpBalanced (closed.witness.interactionsWith channel)
@@ -737,12 +544,6 @@ theorem canonicalClosure_logUpBalanced
     exact trace.canonicalClosure_closureRealized capacity
   have hsupply : closed.SuppliesDemand :=
     closed.suppliesDemand_of_closureRealized hreal hservClosed
-  have hnonposClosed : ∀ key ∈ closed.closingKeyList,
-      multiplicitySum closed.skeletonLedger key ≤ 0 := by
-    intro key hkey
-    rw [canonicalClosure_closingKeyList] at hkey
-    rw [canonicalClosure_skeletonLedger]
-    exact hnonpos key hkey
   have hromKeys : ∀ entry ∈ closed.providerOccurrences .program, RomKeyFits entry :=
     trace.canonicalClosure_romKeyFits capacity hserv
   intro message
@@ -753,13 +554,13 @@ theorem canonicalClosure_logUpBalanced
       (closed.witness.interactionsWith channel) channel
       (fun i hi => Air.Flat.EnsembleWitness.channel_eq_of_mem_interactionsWith hi)
       interaction hinteraction]
-    rw [closed.fullLedger_multiplicitySum_channel channel hchannel (by
-      have hch := Air.Flat.EnsembleWitness.channel_eq_of_mem_interactionsWith hinteraction
-      simp only [Interaction.toAccess, hch])]
-    refine closed.fullLedger_intCast_zero hwf hromKeys hsupply hnonposClosed ?_
     have hch := Air.Flat.EnsembleWitness.channel_eq_of_mem_interactionsWith hinteraction
-    simp only [preprocessedKey, Interaction.toAccess, hch]
-    rcases hkind with hkind | hkind <;> rw [hkind]
+    rw [closed.fullLedger_multiplicitySum_channel channel hchannel (by simp only [Interaction.toAccess, hch])]
+    refine closed.fullLedger_intCast_zero hwf hromKeys hsupply ?_ ?_
+    · simp only [preprocessedKey, Interaction.toAccess, hch]
+      rcases hkind with hkind | hkind <;> rw [hkind]
+    · rw [canonicalClosure_closingKeyList, canonicalClosure_skeletonLedger]
+      exact fun member => hnonpos _ member (by simp only [Interaction.toAccess, hch])
   · unfold balanceOf
     apply List.sum_eq_zero
     intro value present
@@ -772,44 +573,31 @@ theorem canonicalClosure_logUpBalanced
 theorem canonicalClosure_balancedInteractions
     (hwf : (trace.canonicalClosure capacity).WellFormed)
     (hserv : trace.DemandServable)
-    (hnonpos : ∀ key ∈ trace.closingKeyList,
-      multiplicitySum trace.skeletonLedger key ≤ 0)
     (channel : RawChannel (ZMod p))
     (hchannel : channel ∈ (sp1Ensemble (p := p)).channels)
     (hkind : kindOf channel.name = InteractionKind.Byte ∨
       kindOf channel.name = InteractionKind.Program)
+    (hnonpos : ∀ key ∈ trace.closingKeyList, key.1 = kindOf channel.name →
+      multiplicitySum trace.skeletonLedger key ≤ 0)
     (hlen : ((trace.canonicalClosure capacity).witness.interactionsWith channel).length < p) :
     BalancedInteractions ((trace.canonicalClosure capacity).witness.interactionsWith channel) := by
   apply (Balance.logUp (F := ZMod p)).balancedInteractions_of_balanced _
     (by simpa only [Balance.logUp, ComputableRingChar.char_eq, ZMod.ringChar_zmod_n,
       decide_eq_true_eq] using hlen)
-  exact trace.canonicalClosure_logUpBalanced capacity hwf hserv hnonpos channel hchannel hkind
+  exact trace.canonicalClosure_logUpBalanced capacity hwf hserv channel hchannel hkind hnonpos
 
 /-- Byte-channel specialization of `canonicalClosure_balancedInteractions`. -/
 theorem canonicalClosure_byte_balancedInteractions
     (hwf : (trace.canonicalClosure capacity).WellFormed)
     (hserv : trace.DemandServable)
-    (hnonpos : ∀ key ∈ trace.closingKeyList,
+    (hnonpos : ∀ key ∈ trace.closingKeyList, key.1 = InteractionKind.Byte →
       multiplicitySum trace.skeletonLedger key ≤ 0)
     (hlen : ((trace.canonicalClosure capacity).witness.interactionsWith
       Channels.byteChannel.toRaw).length < p) :
     BalancedInteractions
       ((trace.canonicalClosure capacity).witness.interactionsWith Channels.byteChannel.toRaw) :=
-  trace.canonicalClosure_balancedInteractions capacity hwf hserv hnonpos _
-    (by simp [sp1Ensemble_channels]) (Or.inl rfl) hlen
-
-/-- Program-channel specialization of `canonicalClosure_balancedInteractions`. -/
-theorem canonicalClosure_program_balancedInteractions
-    (hwf : (trace.canonicalClosure capacity).WellFormed)
-    (hserv : trace.DemandServable)
-    (hnonpos : ∀ key ∈ trace.closingKeyList,
-      multiplicitySum trace.skeletonLedger key ≤ 0)
-    (hlen : ((trace.canonicalClosure capacity).witness.interactionsWith
-      Channels.programChannel.toRaw).length < p) :
-    BalancedInteractions
-      ((trace.canonicalClosure capacity).witness.interactionsWith Channels.programChannel.toRaw) :=
-  trace.canonicalClosure_balancedInteractions capacity hwf hserv hnonpos _
-    (by simp [sp1Ensemble_channels]) (Or.inr rfl) hlen
+  trace.canonicalClosure_balancedInteractions capacity hwf hserv Channels.byteChannel.toRaw
+    (by simp [sp1Ensemble_channels]) (Or.inl rfl) hnonpos hlen
 
 end SupportedCoreTraceWitness
 

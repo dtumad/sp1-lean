@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Operations.HintQueueSnapshot
-import SP1ToMathlib.RankedCoverage
+module
+
+public import SP1Clean.Proofs.Operations.HintQueueSnapshot
+public import SP1ToMathlib.RankedCoverage
 import ToClean.Air.UnitBalance
 
 /-! # Public ordinals force the physical order of the outgoing queue walk
@@ -8,8 +10,12 @@ Every active word has a distinct verifier-fixed ordinal. The reader's physical o
 the unique order compatible with the signed cursor ledger, including on empty targets.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.HostHintSnapshot
-open Circuit Air.Flat Semantics Semantics.HintQueue Soundness Multiset.RankedGrounding
+open Circuit Air.Flat Semantics Semantics.HintQueue Multiset.RankedGrounding
 open scoped Classical
 variable {p : ℕ} [Fact p.Prime]
 
@@ -49,11 +55,11 @@ theorem fixed_ordinals (hints : List Bytes) (fit : fits hints = true) (i : Fin (
     rfl
 
 /-- The verifier's fixed schedule and the private link cells in the committed word row. -/
-def physicalInput (t : Table (ZMod p)) (i : Fin t.table.length) : Inputs (ZMod p) :=
+@[expose] def physicalInput (t : Table (ZMod p)) (i : Fin t.table.length) : Inputs (ZMod p) :=
   valueFromOffset Inputs 0 (t.environment t.table[i.val])
 
 /-- Both full cursors of a physical word, retaining its head and tail fields. -/
-def physicalEdge (t : Table (ZMod p)) (i : Fin t.table.length) : Cursor (ZMod p) × Cursor (ZMod p) :=
+@[expose] def physicalEdge (t : Table (ZMod p)) (i : Fin t.table.length) : Cursor (ZMod p) × Cursor (ZMod p) :=
   let r := physicalInput t i
   (r.1.before r.2.1, r.1.after r.2.1)
 

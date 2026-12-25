@@ -1,23 +1,28 @@
-import SP1Clean.Proofs.Operations.WriteAllocation
-import SP1Clean.Proofs.Operations.HintQueueSnapshot
-import SP1Clean.Math.SP1Field
+module
+
+public import SP1Clean.Proofs.Operations.WriteAllocation
+public import SP1Clean.Proofs.Operations.HintQueueSnapshot
+public import SP1Clean.Math.SP1Field
 
 /-! # Physical global-queue edges of allocating calls and the target seal -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean
 open Circuit Air.Flat Semantics HostHintQueue
-private abbrev F := ZMod SP1Prime
 
 namespace WriteAllocation
 
 /-- The complete guarded global state replacement made by one allocating WRITE. -/
-def queueValues (r : Open F × F) : List (Interaction F) :=
+@[expose] def queueValues (r : Open SP1Field × SP1Field) : List (Interaction SP1Field) :=
   [stateChannel.pulledIfValue r.2 r.1.previous, stateChannel.pushedIfValue r.2 r.1.outgoing]
 
-private theorem open_queue_values (r : Var Open F) (env : Environment F) (n : Nat) :
+private theorem open_queue_values (r : Var Open SP1Field) (env : Environment SP1Field) (n : Nat) :
     ((openMain r).operations n).interactionValuesWith stateChannel.toRaw env =
-      [stateChannel.pulledValue (ProvableStruct.eval env r).previous,
-       stateChannel.pushedValue (ProvableStruct.eval env r).outgoing] := by
+      [stateChannel.pulledValue (ProvableStruct.Clean.eval env r).previous,
+       stateChannel.pushedValue (ProvableStruct.Clean.eval env r).outgoing] := by
   have occurrences : ((openMain r).operations n).interactionsWith stateChannel.toRaw =
       [(stateChannel.pulled r.previous).toRaw,(stateChannel.pushed r.outgoing).toRaw] := by
     rw [open_ledger]
@@ -29,27 +34,27 @@ private theorem open_queue_values (r : Var Open F) (env : Environment F) (n : Na
     ClockParts.high24,ClockParts.low24,circuit_norm]
 
 /-- Both physical queue occurrences, retaining the input row's original activity. -/
-theorem openInput_queue (env : Environment F) :
+theorem openInput_queue (env : Environment SP1Field) :
     openComponent.operations.interactionValuesWith stateChannel.toRaw env =
       queueValues (valueFromOffset (ProvablePair Open field) 0 env) := by
   let I := ProvablePair Open field
-  let input := varFromOffset I (F := F) 0
+  let input := varFromOffset I (F := SP1Field) 0
   rw [Operations.interactionValuesWith, Component.interactionsWith_eq]
   change ((Guarded.main openCircuit openSupported input).operations (size I)).interactionValuesWith _ env = _
   rw [Guarded.main_interactionValuesWith]
   change (((openMain input.1).operations (size I)).interactionValuesWith _ env).map _ = _
   rw [open_queue_values]
-  have project (i : Var (ProvablePair Open field) F) : ProvableStruct.eval env i.1 = (eval env i).1 := by
+  have project (i : Var (ProvablePair Open field) SP1Field) : ProvableStruct.Clean.eval env i.1 = (eval env i).1 := by
     simp only [circuit_norm]
   simp only [List.map_cons, List.map_nil, Channel.pulledValue, Channel.pushedValue,Channel.pulledIfValue,
     Channel.pushedIfValue,mul_one,Guarded.eval_activity,project,input,eval_varFromOffset_valueFromOffset,queueValues,I]
 
 /-- An enabled header authenticates its own strict global queue timestamp from local constraints. -/
-theorem openInput_valid (env : Environment F) (checked : openComponent.operations.ConstraintsHold env) :
+theorem openInput_valid (env : Environment SP1Field) (checked : openComponent.operations.ConstraintsHold env) :
     let r := valueFromOffset (ProvablePair Open field) 0 env
     IsBool r.2 ∧ (r.2 = 1 → r.1.Valid) := by
   let I := ProvablePair Open field
-  let input := varFromOffset I (F := F) 0
+  let input := varFromOffset I (F := SP1Field) 0
   let g := Guarded.circuit (openCircuit (p := SP1Prime)) openSupported
   have facts : IsBool (eval env input).2 ∧ ((eval env input).2 = 1 → (eval env input).1.Valid) := by
     apply (g.spec_of_constraintsHold (size I) env input (fun _ => trivial) ((Component.constraintsHold_iff _).mp checked) ?_).1
@@ -65,12 +70,12 @@ end WriteAllocation
 
 namespace HostHintSnapshot.Seal
 
-private theorem checked_queue (hints : List Bytes) (env : Environment F)
+private theorem checked_queue (hints : List Bytes) (env : Environment SP1Field)
     (checked : (component hints).operations.ConstraintsHold env) :
     (component hints).operations.interactionValuesWith stateChannel.toRaw env =
       [stateChannel.pulledValue (valueFromOffset Inputs 0 env).2.1,
        stateChannel.pushedValue (HostHintQueueBoundary.initial hints)] := by
-  let r : Var Inputs F := varFromOffset Inputs 0
+  let r : Var Inputs SP1Field := varFromOffset Inputs 0
   have cells : eval env r = valueFromOffset Inputs 0 env := eval_varFromOffset_valueFromOffset ..
   have c := (Component.constraintsHold_iff env).mp checked
   change ((main hints r).operations (size Inputs)).ConstraintsHold env at c
@@ -86,12 +91,12 @@ private theorem checked_queue (hints : List Bytes) (env : Environment F)
   rw [Operations.interactionValuesWith,Component.interactionsWith_eq]
   change (((main hints r).operations (size Inputs)).interactionsWith stateChannel.toRaw).map _ = _
   rw [occurrences,← cells]
-  simp only [List.map_cons,List.map_nil,Channel.eval_pulled,Channel.eval_pushedIf,ProvableType.eval_const]
+  simp only [List.map_cons,List.map_nil,Channel.eval_pulled,Channel.eval_pushedIf,ProvableType.Clean.eval_const]
   simp only [enabled,Channel.pushedIfValue,Channel.pushedValue,circuit_norm]
 
 /-- The unique checked seal consumes the genuine final global state and reproduces
 the public target initial token which the original boundary verifier consumes. -/
-theorem physical_queue_ledger (hints : List Bytes) (t : Table F) (same : t.component = component hints)
+theorem physical_queue_ledger (hints : List Bytes) (t : Table SP1Field) (same : t.component = component hints)
     (checked : t.Constraints) :
     t.interactionsWith stateChannel.toRaw =
       [stateChannel.pulledValue (physicalState hints t same),stateChannel.pushedValue (HostHintQueueBoundary.initial hints)] := by

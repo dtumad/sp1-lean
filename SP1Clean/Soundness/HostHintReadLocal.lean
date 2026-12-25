@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.HostHintReadHandoff
+module
+
+public import SP1Clean.Soundness.HostHintReadHandoff
 
 /-! # HINT_READ cursor accounting in the installed local AIR
 
@@ -9,14 +11,15 @@ supplies the shared cursor ledger and every selected call's balance. Queue authe
 Memory currency remain separate semantic obligations.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.HostHintReadLocal
 
 open Circuit Air.Flat Semantics HostHintReadHandoff
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 abbrev ensemble (image : ProgramImage) (source : ExecutionSnapshot)
     (others : List (HostLocalHandoff.Receiver (p := p))) (resources : List (Component (ZMod p)))
@@ -121,10 +124,10 @@ theorem resources_hostCall_silent (interface : ExtensionInterface others resourc
   · exact interface.hostCall component extra
 
 /-- The registered handler retains its original physical rows and environment. -/
-def handlerTable (witness : EnsembleWitness (ensemble image source others resources channels names channelNames tableChannels)) :=
+@[expose] def handlerTable (witness : EnsembleWitness (ensemble image source others resources channels names channelNames tableChannels)) :=
   HostLocalHandoff.receiverTable witness ⟨0, by simp⟩
 
-def wordTables (witness : EnsembleWitness (ensemble image source others resources channels names channelNames tableChannels)) :=
+@[expose] def wordTables (witness : EnsembleWitness (ensemble image source others resources channels names channelNames tableChannels)) :=
   (HostLocalHandoff.resourceTables witness).take 2
 
 theorem handlerTable_mem (witness : EnsembleWitness (ensemble image source others resources channels names channelNames tableChannels)) :
@@ -321,6 +324,5 @@ theorem consumer_has_handler (witness : EnsembleWitness (ensemble image source o
       HostHintReadPartition.callClock env = HostHintReadPartition.clock (HintReadCoverage.rowInput row).previous :=
   consumer_has_handler_of_balancedChannel witness interface constraints
     (balanced _ (by simp [ensemble, HostLocalHandoff.ensemble, HostLocalCore.ensemble, PublicVerifier.install, HostLocalCore.baseEnsemble, HostLocalCore.registry])) wordSpecs row member
-
 
 end SP1Clean.Soundness.HostHintReadLocal

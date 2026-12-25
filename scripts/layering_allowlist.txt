@@ -8,25 +8,3 @@
 #
 #   import    <importer-path> <imported-path>
 #   namespace <path>
-
-# ---------------------------------------------------------------------------
-# 1. The two proof-decomposition exceptions. DivRem and the shifts keep `main` in Proofs/ because
-#    their mains are
-#    entangled with proof-layer decomposition; the cost is these two edges.
-import SP1Clean/Proofs/Operations/DivRemOperation/Core.lean SP1Clean/Proofs/Chips/DivRemChip/Extract.lean
-import SP1Clean/Proofs/Chips/BranchChip/Core.lean SP1Clean/Proofs/Chips/BranchChip/Contracts.lean
-
-# ---------------------------------------------------------------------------
-# 2. Namespace exceptions where the PATH is right and the namespace is a deliberate naming choice,
-#    not a placement signal. These legacy namespace choices identify their first consumers;
-#    complete API migration may rename them. The declarations are consumed by the
-#    soundness layer and named for it, while structurally belonging to the semantic substrate, which
-#    has no imports from any higher pillar.
-#
-namespace SP1Clean/Semantics/ISA/Opcode.lean
-namespace SP1Clean/Semantics/Execution/GuestBoot.lean
-# Shared configured-state construction retains the existing Target vocabulary after its hoist.
-namespace SP1Clean/Semantics/Execution/ConfiguredState.lean
-namespace SP1Clean/Semantics/ISA/Decode.lean
-namespace SP1Clean/Semantics/Sail/GuestProgram.lean
-namespace SP1Clean/FormalModel/Trace/Witness.lean

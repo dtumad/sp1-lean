@@ -1,23 +1,29 @@
-import SP1Clean.Semantics.Specs.Chips.Mul
-import SP1Clean.Circuits.Gadgets.Mul
-import ToClean.Circuit.WitnessCombinator
-import SP1Clean.Native.Readers.CPUState
-import SP1Clean.Native.Readers.RTypeReader
-import SP1Clean.Native.Readers.RegisterWrite
-import SP1Clean.Circuits.Channels.Channels
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
+module
+
+public import SP1Clean.Semantics.Specs.Chips.Mul
+public import SP1Clean.Circuits.Gadgets.Mul
+public import ToClean.Circuit.WitnessCombinator
+public import SP1Clean.Native.Readers.CPUState
+public import SP1Clean.Native.Readers.RTypeReader
+public import SP1Clean.Native.Readers.RegisterWrite
+public import SP1Clean.Circuits.Channels.Channels
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
 
 /-! # The `Mul` chip row as a `GeneralFormalCircuit`
 
 `MUL`/`MULH`/`MULHU`/`MULHSU`/`MULW`: witnesses the `MulOperation` column struct via
 `MulOperation.populate` and composes `MulOperation.circuit` (a `FormalAssertion`) as a Clean `assertion`,
 gated by the flag-sum `is_real = is_mul + … + is_mulw` (`alu/mul/mod.rs:234`). The semantic, flag-gated
-`Spec` (RV64 `mul`/`mulh`/`mulhu`/`mulhsu`/`mulw` identities on `cols.a`) is in `FormalModel/Contracts/Chips.lean`.
+`Spec` (RV64 `mul`/`mulh`/`mulhu`/`mulhsu`/`mulw` identities on `cols.a`) is in `Semantics/Specs/Chips/Mul.lean`.
 
 The chip checks the five opcode selectors, their sum and the destination's x0 flag.
 The composed multiplication operation checks byte ranges and bounds the column sums. -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.MulChip
 
@@ -29,9 +35,8 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 /-- Compose the `CPUState`/`RTypeReader` readers and the witnessed `MulOperation` as Clean sub-circuits.
 Witnesses result word `a`; derives activity from the input selectors and assembles `Columns`.
 `RTypeReader` carries the flag-weighted opcode (`E16–E23`). -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
-  let _ ← Readers.CPUState.circuit
-    ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, input.is_real⟩
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
+  let _ ← Readers.CPUState.circuit (Readers.CPUState.sequential input.state input.is_real)
   let is_mul := input.isMul; let is_mulh := input.isMulh; let is_mulhu := input.isMulhu
   let is_mulhsu := input.isMulhsu; let is_mulw := input.isMulw
   -- Clean's witness IR computes the arithmetic block; `populateFE_eval` relates it to `populate`.
@@ -70,12 +75,12 @@ def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p))
   -- The reader authenticates the flag-weighted opcode and the source operands.
   let _ ← Readers.RTypeReader.circuit
     ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
-     input.state.clk_0_16 + input.state.clk_16_24 * 65536, input.state.pc,
+     input.state.clkLow, input.state.pc,
      is_mul * 11 + is_mulh * 12 + is_mulhu * 13 + is_mulhsu * 14 + is_mulw * 24,
      a[0], a[1], a[2], a[3]⟩
   -- Write the completed result at clock + 4; `MulOperation` supplies its word-range guarantee.
   assertion Readers.RegisterWrite.circuit
-    ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+    ⟨input.state.clk_high, input.state.clkLow + 4,
      input.adapter.op_a, a, input.is_real⟩
   return ⟨input.state, input.adapter, a, cols, is_mul, is_mulh, is_mulhu, is_mulhsu, is_mulw⟩
 
@@ -85,11 +90,9 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs Columns main := by
       [byteChannel.toRaw, stateChannel.toRaw, programChannel.toRaw, memoryChannel.toRaw]
   }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     ((elaborated (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p)))
       = [byteChannel.toRaw, stateChannel.toRaw, programChannel.toRaw, memoryChannel.toRaw] := rfl
-set_option linter.unusedSectionVars false in
 -- `↓` (pre-order): fires on the public projection before `simp` reduces the derived instance.
 @[circuit_norm ↓] lemma localLength_eq (x : Var Inputs (ZMod p)) :
     (elaborated (p := p)).localLength x = 49 := rfl
@@ -105,7 +108,7 @@ Selectors remain in the input; grounding uses this folded normalization boundary
 
 /-- The exact R-type reader input retained after MUL's 49 local cells.  Naming this value keeps
 downstream timestamp and structural proofs independent of the multiplication witness internals. -/
-def rTypeReaderInput (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def rTypeReaderInput (input : Var Inputs (ZMod p)) (offset : ℕ) :
     Var Readers.RTypeReader.Inputs (ZMod p) :=
   let value : Word (Expression (ZMod p)) :=
     Vector.mapRange 4 fun i => var { index := offset + 45 + i }
@@ -116,7 +119,7 @@ def rTypeReaderInput (input : Var Inputs (ZMod p)) (offset : ℕ) :
       input.isMulhsu * Expression.const (14 : ZMod p) +
       input.isMulw * Expression.const (24 : ZMod p)
   ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
-    input.state.clk_0_16 + input.state.clk_16_24 * 65536, input.state.pc,
+    input.state.clkLow, input.state.pc,
     opcode, value[0], value[1], value[2], value[3]⟩
 
 /-! ### Operand words, in `circuit_norm`'s own orientation (the `AddChip/Defs.lean` pattern) —
@@ -124,17 +127,17 @@ the `ComputableWitnesses` proof projects the struct-level input agreement onto t
 
 @[circuit_norm ←] theorem eval_opBVal {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).op_b_val
+    (ProvableStruct.Clean.eval env input).op_b_val
       = Eval.eval env input.op_b_val := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [Inputs.op_b_val, eval_inputs, Readers.RTypeReader.eval_cols,
     Readers.RTypeReader.eval_registerAccessCols]
 
 @[circuit_norm ←] theorem eval_opCVal {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).op_c_val
+    (ProvableStruct.Clean.eval env input).op_c_val
       = Eval.eval env input.op_c_val := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [Inputs.op_c_val, eval_inputs, Readers.RTypeReader.eval_cols,
     Readers.RTypeReader.eval_registerAccessCols]
 

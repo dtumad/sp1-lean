@@ -1,8 +1,10 @@
-import SP1Clean.FormalModel.Contracts.HostHintRead
-import SP1Clean.Proofs.Operations.HintReadSpan
-import SP1Clean.Proofs.Operations.HintReadStep
-import SP1Clean.Native.Operations.ClockOrder
-import Clean.Gadgets.Equality
+module
+
+public import SP1Clean.FormalModel.Contracts.HostHintRead
+public import SP1Clean.Proofs.Operations.HintReadSpan
+public import SP1Clean.Proofs.Operations.HintReadStep
+public import SP1Clean.Native.Operations.ClockOrder
+public import Clean.Gadgets.Equality
 
 /-! # Native HINT_READ handler
 
@@ -11,15 +13,17 @@ request are connected by Clean subcircuits. The emitted word endpoints require t
 consumer tables to cover the whole write. This row itself performs no physical Memory access.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.HostHintReadChip
 
 open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertion (Gadgets.Equality.circuit Word) (input.call.code, const codeWord)
   assertion (Gadgets.Equality.circuit Word) (input.call.result, const codeWord)
   assertion (Gadgets.Equality.circuit Word) (input.call.arg1, Address.asWord input.span.start)

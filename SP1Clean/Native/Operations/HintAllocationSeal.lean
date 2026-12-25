@@ -1,5 +1,7 @@
-import SP1Clean.Native.Operations.HintQueueSeal
-import SP1Clean.Native.Operations.CumulativeBudget
+module
+
+public import SP1Clean.Native.Operations.HintQueueSeal
+public import SP1Clean.Native.Operations.CumulativeBudget
 import ToClean.Circuit.EmptyChannelInterface
 import ToClean.Circuit.SubcircuitProjection
 
@@ -11,13 +13,17 @@ nodes subsequently consumed. Compare that same frontier once against the public 
 The queue supplies canonical limbs. The comparison uses local cells and adds no channel.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.HostHintSnapshot.Seal.Allocations
 open Circuit Air.Flat Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Preserve the seal and check the exact three frontier cells from its authenticated state. -/
-def main (hints : List Bytes) (limit : ℕ) (r : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (hints : List Bytes) (limit : ℕ) (r : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let _ ← (Seal.circuit hints) r
   assertion AddressOrder.circuit ⟨r.2.1.allocated, const (CumulativeBudget.ceiling limit)⟩
 
@@ -27,7 +33,7 @@ instance elaborated (hints : List Bytes) (limit : ℕ) :
   elaborate_circuit
 
 /-- The existing seal's ticket checks, plus the natural upper bound on its canonical frontier. -/
-def circuit (hints : List Bytes) (limit : ℕ) : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def circuit (hints : List Bytes) (limit : ℕ) : GeneralFormalCircuit (ZMod p) Inputs unit where
   name := Seal.name
   main := main hints limit
   elaborated := elaborated hints limit
@@ -50,7 +56,7 @@ def circuit (hints : List Bytes) (limit : ℕ) : GeneralFormalCircuit (ZMod p) I
     exact ⟨ticket, ⟨bounded, Address.bounded_ofNat _⟩, (CumulativeBudget.within bounded limit).mpr limitOk⟩
 
 /-- The fixed registration and private witness inputs are those of the original queue seal. -/
-def component (hints : List Bytes) (limit : ℕ) : Component (ZMod p) where
+@[expose] def component (hints : List Bytes) (limit : ℕ) : Component (ZMod p) where
   circuit := circuit hints limit
   generation := .preallocated Seal.generation
 

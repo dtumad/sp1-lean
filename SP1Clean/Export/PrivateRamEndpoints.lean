@@ -1,7 +1,11 @@
-import SP1Clean.Export.PrivateRamCut
-import SP1Clean.Native.Operations.MemoryRank
-import SP1Clean.Native.Operations.AddressOrder
-import SP1Clean.Native.Operations.WordRangeCheck
+module
+
+public import SP1Clean.Export.PrivateRamCut
+public import SP1Clean.Native.Operations.MemoryRank
+public import SP1Clean.Native.Operations.AddressOrder
+public import SP1Clean.Native.Operations.WordRangeCheck
+import SP1Clean.Math.WordEquality
+public import SP1Clean.Semantics.Memory.MemoryTable
 
 /-! # Authenticate a native RAM interval's physical endpoints
 
@@ -10,8 +14,12 @@ inclusive last byte has an ordinary 48-bit address even when the exclusive endpo
 is one past RAM. Its successor and the order check enforce a nonempty interval.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.PrivateRamByte
-open Circuit Semantics Soundness.Target FinalMemoryChange
+open Circuit Semantics FinalMemoryChange
 
 variable {p : Nat} [Fact p.Prime] [Fact (2^17 < p)]
 
@@ -131,6 +139,14 @@ theorem endsCircuit_spec (s : MemorySnapshot) {n : Nat} (x : EndsInput n (ZMod p
   · rintro ⟨v,l,r,last,order,stop⟩
     exact ⟨⟨v,l,r⟩,last,order,stop⟩
 
+/-- Bound the lower endpoint and recover the inclusive last byte for interior comparisons. -/
+theorem ends_bounds (s : MemorySnapshot) {n : Nat} {x : EndsInput n (ZMod p)}
+    (ok : (endsCircuit s n).Spec x) :
+    (Word.isU64 x.2.row.lower ∧ Word.toNat x.2.row.lower < 2^48 ∧ Address.Bounded x.2.last) ∧
+    Word.toNat x.2.row.upper = Address.toNat x.2.last + 1 := by
+  obtain ⟨lower, _, _, last, _, stop⟩ := (endsCircuit_spec s x).mp ok
+  exact ⟨⟨lower.1, lower.2.1, last⟩, stop⟩
+
 /-- The parent derives the order and successor preconditions from the authenticated queries. -/
 theorem endsCircuit_assumptions (s : MemorySnapshot) {n : Nat} (x : EndsInput n (ZMod p)) :
     (endsCircuit s n).Assumptions x := ⟨trivial,trivial,trivial⟩
@@ -144,7 +160,7 @@ private theorem required_boundary {pt sentinel : Word (ZMod p)} {C : Prop} [Deci
 
 private theorem encode_point {a : Word (ZMod p)} (bounded : Word.isU64 a) :
     pointWord (Word.toNat a) = a :=
-  Word.eq_of_toBitVec64_eq (isU64_bitVecToWord _) bounded (toBitVec64_bitVecToWord _)
+  Word.eq_of_toBitVec64_eq (Word.isU64_ofBitVec64 _) bounded (Word.toBitVec64_ofBitVec64 _)
 
 /-- Once the arithmetic endpoint assertion passes, the sole remaining requirement for
 membership in the native provider is the absence of an interior change. -/
@@ -181,7 +197,7 @@ theorem native_iff_noInterior (s : MemorySnapshot) {n : Nat} {x : EndsInput n (Z
     exact (MemoryIntervalRow.mk.injEq ..).mpr ⟨encode_point lc,encode_point uc,value.symm⟩
 
 /-- Honest endpoint auxiliaries for the complete native interval row. -/
-def populateEnds (t : MemorySnapshot) (r : MemoryInterval) : Endpoints (ZMod p) :=
+@[expose] def populateEnds (t : MemorySnapshot) (r : MemoryInterval) : Endpoints (ZMod p) :=
   ⟨r.encode,(populate t r.encode.lower).octets,(populateCut t r.lower).edge,(populateCut t r.upper).edge,
     Address.ofNat (r.upper-1)⟩
 
@@ -198,13 +214,13 @@ private theorem boundary_complete (s t : MemorySnapshot) {n : Nat} {slots} (open
     · rintro rfl
       rfl
   have label : expected (pointWord (p := p) a) (pointWord b) = (populateCut (p := p) t a).bit := by
-    change (if pointWord (p := p) a = pointWord b then 0 else 1) = (if a ∈ t.memory.changePoints (2^48) then 1 else 0)
-    simp only [eq]
+    rw [populateCut_bit]
+    simp only [expected,eq]
     rcases maximal with rfl | cut
     · simp only [ite_true,ite_eq_right absent]
     · have ne : a ≠ b := fun same => absent (same ▸ cut)
       simp only [ite_eq_right ne,ite_eq_left cut]
-  rw [label]
+  rw [label, ← populateCut_point (p := p) t a]
   exact cut_complete s t opened inside
 
 /-- Every eligible native RAM provider row supplies passing endpoint auxiliaries under the same
@@ -218,7 +234,7 @@ theorem ends_complete (s t : MemorySnapshot) {n : Nat} {slots} (opened : s.openP
   apply (endsCircuit_spec ..).mpr
   refine ⟨?_,boundary_complete s t opened (by omega) (by decide) (by simp) start,
     boundary_complete s t opened inside le_rfl (by simp) finish,Address.bounded_ofNat _,?_,?_⟩
-  · have byte := complete s t opened r.encode.lower (isU64_bitVecToWord _) (by omega)
+  · have byte := complete s t opened r.encode.lower (Word.isU64_ofBitVec64 _) (by omega)
     change Valid s (slots.map encodeSlot,⟨r.encode.lower,(r.value.toNat : ZMod p),_⟩)
     rw [value,← lo]
     exact byte

@@ -12,7 +12,7 @@ including cancellation, repetitions and unused rows.
 
 @[expose] public section
 
-namespace StaticTable
+namespace Clean.StaticTable
 open Circuit Air.Flat
 
 variable {F : Type} [FiniteField F] {Row : TypeMap} [ProvableType Row]
@@ -23,14 +23,14 @@ def payloadPort (Row : TypeMap) [ProvableType Row] (env : Environment F) : Row F
   (r.1.payload,r.2)
 
 /-- Exact original source order, retaining unused and duplicate physical rows. -/
-def payloadPorts (Row : TypeMap) [ProvableType Row] (physical : Table F) : List (Row F × F) :=
+def payloadPorts (Row : TypeMap) [ProvableType Row] (physical : Air.Flat.Table F) : List (Row F × F) :=
   physical.table.map fun r => payloadPort Row (physical.environment r)
 
 /-- Extracting port values from native cells preserves the complete target ledger,
 including zero-weight occurrences, and authenticates each nonzero payload. -/
 theorem payloadPorts_checked (t : StaticTable F Row) (ch : Channel F Row)
     (valid : ∀ r, t.Spec r → ∀ data, ch.Guarantees r data) (bound : t.height < UInt64.size)
-    (physical : Table F) (same : physical.component = t.payloadComponent ch valid bound) (checked : physical.Constraints) :
+    (physical : Air.Flat.Table F) (same : physical.component = t.payloadComponent ch valid bound) (checked : physical.Constraints) :
     (∀ e ∈ payloadPorts Row physical, e.2 ≠ 0 → t.Spec e.1) ∧
       physical.interactionsWith ch.toRaw = (payloadPorts Row physical).map (fun e => ch.emittedValue e.2 e.1) := by
   constructor
@@ -45,7 +45,7 @@ theorem payloadPorts_checked (t : StaticTable F Row) (ch : Channel F Row)
       (physical.circuitAssumptions_of_assumptions assumptions r present) (checked r present)).1
     rw [same] at sound
     exact sound
-  · simp only [Table.interactionsWith, same, t.payload_emits ch valid bound, payloadPorts,
+  · simp only [Air.Flat.Table.interactionsWith, same, t.payload_emits ch valid bound, payloadPorts,
       ← List.map_eq_flatMap, List.map_map, Function.comp_def]
     rfl
 
@@ -201,15 +201,15 @@ theorem weightedMembership_checked (t : StaticTable F Row) (bound : t.height < U
 abbrev Ports (Row : TypeMap) (capacity : Nat) := ProvableVector (ProvablePair Row field) capacity
 
 /-- Preserve physical order, filling unused publication slots with a zero weight. -/
-def packPorts (Row : TypeMap) [ProvableType Row] (capacity : Nat) (physical : Table F) : Ports Row capacity F :=
+def packPorts (Row : TypeMap) [ProvableType Row] (capacity : Nat) (physical : Air.Flat.Table F) : Ports Row capacity F :=
   let ports := payloadPorts Row physical
   Vector.ofFn fun i => ports[i.val]?.getD (0,0)
 
 /-- Packing a fitting native table changes its signed ledger only by zero-weight padding. -/
-theorem packPorts_list (capacity : Nat) (physical : Table F) (fits : physical.length ≤ capacity) :
+theorem packPorts_list (capacity : Nat) (physical : Air.Flat.Table F) (fits : physical.length ≤ capacity) :
     (packPorts Row capacity physical).toList =
       payloadPorts Row physical ++ List.replicate (capacity - physical.length) (0,0) := by
-  have len : (payloadPorts Row physical).length = physical.length := by simp [payloadPorts,Table.length]
+  have len : (payloadPorts Row physical).length = physical.length := by simp [payloadPorts,Air.Flat.Table.length]
   apply List.ext_getElem
   · simp only [Vector.length_toList,List.length_append,List.length_replicate,len]; omega
   · intro i _ hi
@@ -220,14 +220,14 @@ def Funded (t : StaticTable F Row) {capacity : Nat} (ports : Ports Row capacity 
   ∀ e ∈ ports.toList, e.2 ≠ 0 → t.Spec e.1
 
 /-- Two provider representations fund the same amount for every complete message. -/
-def Funds (ch : Channel F Row) {capacity : Nat} (ports : Ports Row capacity F) (physical : Table F) : Prop :=
+def Funds (ch : Channel F Row) {capacity : Nat} (ports : Ports Row capacity F) (physical : Air.Flat.Table F) : Prop :=
   ∀ key, balanceOf ((ports.toList).map fun e => ch.emittedValue e.2 e.1) key =
     balanceOf (physical.interactionsWith ch.toRaw) key
 
 /-- Honest extraction authenticates each publication and preserves the native balance for every key. -/
 theorem packPorts_checked (t : StaticTable F Row) (ch : Channel F Row)
     (valid : ∀ r, t.Spec r → ∀ data, ch.Guarantees r data) (bound : t.height < UInt64.size)
-    (physical : Table F) (same : physical.component = t.payloadComponent ch valid bound)
+    (physical : Air.Flat.Table F) (same : physical.component = t.payloadComponent ch valid bound)
     (ok : physical.Constraints) {capacity : Nat} (fits : physical.length ≤ capacity) :
     t.Funded (packPorts Row capacity physical) ∧ Funds ch (packPorts Row capacity physical) physical := by
   obtain ⟨members,ledger⟩ := t.payloadPorts_checked ch valid bound physical same ok
@@ -263,7 +263,7 @@ variable (p : PayloadProvider F Row)
 def component := p.table.payloadComponent p.channel p.valid p.bound
 
 /-- Materialize the native provider from arbitrary authenticated signed publications. -/
-def realize {cap : Nat} (ports : Ports Row cap F) (ok : p.table.Funded ports) (data : ProverData F) : Table F :=
+def realize {cap : Nat} (ports : Ports Row cap F) (ok : p.table.Funded ports) (data : ProverData F) : Air.Flat.Table F :=
   p.table.buildPayload p.channel p.valid p.bound (fun i => (p.table.weightedCounts ports.toList ok)[i]) data
 
 /-- Materialization preserves the channel balance at the original physical height. -/
@@ -275,13 +275,13 @@ theorem realize_checked {cap : Nat} (ports : Ports Row cap F) (ok : p.table.Fund
   exact ⟨rfl,valid,guarantees,p.table.buildPayload_length ..,fun key => (balances key).symm⟩
 
 /-- Every native realization of this provider has its original physical height. -/
-theorem height {t : Table F} (same : t.component = p.component) : t.length = p.table.height := by
+theorem height {t : Air.Flat.Table F} (same : t.component = p.component) : t.length = p.table.height := by
   have fixed := t.fixed_rows_match
   rw [same] at fixed
   exact fixed.1
 
 /-- Its registered payload channel is the only channel on which the provider can publish. -/
-theorem silent {t : Table F} (same : t.component = p.component) {ch : RawChannel F} (other : ch ≠ p.channel.toRaw) :
+theorem silent {t : Air.Flat.Table F} (same : t.component = p.component) {ch : RawChannel F} (other : ch ≠ p.channel.toRaw) :
     t.interactionsWith ch = [] := by
   apply t.interactionsWith_nil_of_channel_not_mem
   rw [same]
@@ -290,4 +290,4 @@ theorem silent {t : Table F} (same : t.component = p.component) {ch : RawChannel
 
 end PayloadProvider
 
-end StaticTable
+end Clean.StaticTable

@@ -1,5 +1,8 @@
-import SP1Clean.Proofs.Completeness.HintQueuePublicationRange
-import SP1Clean.Semantics.Resources.HostReceiptResources
+module
+
+public import SP1Clean.Proofs.Completeness.HintQueuePublicationRange
+public import SP1Clean.Semantics.Resources.HostReceiptResources
+import SP1Clean.Proofs.Completeness.WriteWitnessInputs
 
 /-! # Exhaustive immutable publication history across a mixed execution
 
@@ -7,9 +10,10 @@ Consecutive allocation intervals meet exactly at the persistent frontier. The ac
 fresh node and its padded words once, including buffers since popped from the public outgoing queue.
 -/
 
+public section
+
 namespace SP1Clean.WriteEffects.Witness
 open Semantics Machine FormalModel.Shard TraceGen WriteAllocation HintQueue
-private abbrev F := ZMod SP1Prime
 
 private def sites : Option Entry → List NodeRows := fun e => (((e.bind Entry.allocation).map BatchRows.nodes).getD [])
 

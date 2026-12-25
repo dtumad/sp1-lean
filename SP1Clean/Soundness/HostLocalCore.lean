@@ -1,6 +1,8 @@
-import SP1Clean.Soundness.ProtectedLocalCoreProjection
-import SP1Clean.Soundness.HostCallProjection
-import SP1Clean.Soundness.HostCallOrder
+module
+
+public import SP1Clean.Soundness.ProtectedLocalCoreProjection
+public import SP1Clean.Soundness.HostCallProjection
+public import SP1Clean.Soundness.HostCallOrder
 
 /-! # Local AIR with the instruction-to-host wrapper installed
 
@@ -9,8 +11,13 @@ provider. Its syscall component is replaced by the full-code/WRITE-read wrapper;
 are appended before allocating the public source-check channel. State chronology projects
 independently of their Memory effects and of changes to canonical data.
 Auxiliary Byte requirements and State silence are static component-interface obligations.
-Complete host execution, source-record authentication, and outgoing Memory currency remain open.
+The complete assembly separately authenticates the source, checks host execution and
+accounts for the outgoing Memory ledger.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Soundness.HostLocalCore
 
@@ -18,10 +25,7 @@ open Circuit Air.Flat Channels Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
-def tables (image : ProgramImage) (source : ExecutionSnapshot) (auxiliary : List (Component (ZMod p))) :=
+@[expose] def tables (image : ProgramImage) (source : ExecutionSnapshot) (auxiliary : List (Component (ZMod p))) :=
   (ProtectedLocalCore.tables image source).set 58 HostCallLedger.producer ++ auxiliary
 
 /-- The host wrapper replaces the syscall key; appended resources retain their own keys. -/
@@ -33,7 +37,7 @@ theorem tables_names (image : ProgramImage) (source : ExecutionSnapshot)
   simp only [tables, List.map_append, List.map_set]
 
 /-- Complete physical protocol registry, before allocating the source assertion channel. -/
-def registry (image : ProgramImage) (source : ExecutionSnapshot)
+@[expose] def registry (image : ProgramImage) (source : ExecutionSnapshot)
     (channels : List (RawChannel (ZMod p))) : List (RawChannel (ZMod p)) :=
   HostCallChip.channel.toRaw :: WritePermissionProvider.channel.toRaw ::
     image.writePermissionTable.channel.toRaw ::
@@ -57,7 +61,7 @@ private theorem producer_channels_subset (channel : RawChannel (ZMod p))
   tauto
 
 /-- Install the complete physical inventory before choosing the source-check channel. -/
-def baseEnsemble (image : ProgramImage) (source : ExecutionSnapshot)
+@[expose] def baseEnsemble (image : ProgramImage) (source : ExecutionSnapshot)
     (auxiliary : List (Component (ZMod p))) (channels : List (RawChannel (ZMod p)))
     (names : ((tables image source auxiliary).map (·.circuit.name)).Nodup)
     (channelNames : ((registry image source channels).map (·.name)).Nodup)
@@ -90,7 +94,7 @@ def baseEnsemble (image : ProgramImage) (source : ExecutionSnapshot)
       (List.mem_append_left _ known)))
 
 /-- Source assertions are authenticated on a channel fresh for the complete host assembly. -/
-def ensemble (image : ProgramImage) (source : ExecutionSnapshot)
+@[expose] def ensemble (image : ProgramImage) (source : ExecutionSnapshot)
     (auxiliary : List (Component (ZMod p))) (channels : List (RawChannel (ZMod p)))
     (names : ((tables image source auxiliary).map (·.circuit.name)).Nodup)
     (channelNames : ((registry image source channels).map (·.name)).Nodup)
@@ -112,42 +116,50 @@ theorem core_component (image : ProgramImage) (source : ExecutionSnapshot)
   rw [List.getElem_append_left (by simp only [List.length_set, ProtectedLocalCore.tables_length]; omega),
     List.getElem_set]
 
-omit [Fact (2 ^ 25 < p)] in
-private theorem unchanged_projection (original extended : Component (ZMod p))
-    (assertions : extended.operations.constraints = original.operations.constraints)
-    (lookups : extended.operations.lookups = original.operations.lookups)
-    (byte : extended.operations.interactionsWith byteChannel.toRaw = original.operations.interactionsWith byteChannel.toRaw)
-    (state : extended.operations.interactionsWith stateChannel.toRaw = original.operations.interactionsWith stateChannel.toRaw) :
-    (∀ env, extended.operations.ConstraintsHold env → original.operations.ConstraintsHold env) ∧
-    (∀ env, extended.operations.ChannelGuarantees byteChannel.toRaw env → original.operations.ChannelGuarantees byteChannel.toRaw env) ∧
-      original.operations.interactionsWith stateChannel.toRaw = extended.operations.interactionsWith stateChannel.toRaw := by
-  refine ⟨?_, ?_, state.symm⟩
-  · intro env checked
-    simpa only [Operations.ConstraintsHold, assertions, lookups] using checked
-  · intro env guarantees
-    exact Operations.channelGuarantees_of_interactionsWith_subset _ _ _ (byte ▸ List.Subset.refl _) env guarantees
+/-- Store protection and host installation preserve every other local component in place. -/
+theorem retained_component (image : ProgramImage) (source : ExecutionSnapshot)
+    (auxiliary : List (Component (ZMod p))) (index : Fin 61)
+    (outside : index.val < 25 ∨ 28 < index.val) (syscall : index.val ≠ 58) :
+    (tables image source auxiliary)[index.val]'(by rw [tables_length]; omega) =
+      (LocalCore.tables image source)[index.val]'(by rw [LocalCore.tables_length]; exact index.isLt) := by
+  rw [core_component image source auxiliary index, ite_eq_right (Ne.symm syscall),
+    ProtectedLocalCore.tables_getElem image source index.val index.isLt]
+  split_ifs <;> first | omega | rfl
 
-/-- Every retained component projects its constraints, Byte guarantees, and complete State ledger. -/
-theorem component_projection (image : ProgramImage) (source : ExecutionSnapshot)
-    (auxiliary : List (Component (ZMod p))) (index : Fin 61) :
-    let extended := (tables image source auxiliary)[index.val]'(by rw [tables_length]; omega)
-    let original := (LocalCore.tables (p := p) image source)[index.val]'(by rw [LocalCore.tables_length]; exact index.isLt)
-    (∀ env, extended.operations.ConstraintsHold env → original.operations.ConstraintsHold env) ∧
-    (∀ env, extended.operations.ChannelGuarantees byteChannel.toRaw env → original.operations.ChannelGuarantees byteChannel.toRaw env) ∧
-      original.operations.interactionsWith stateChannel.toRaw = extended.operations.interactionsWith stateChannel.toRaw := by
-  dsimp only
-  rw [core_component]
-  by_cases wrapper : 58 = index.val
-  · have same : index = ⟨58, by decide⟩ := Fin.ext wrapper.symm
-    subst index
-    simp only [↓reduceIte]
-    exact ⟨HostCallProjection.constraints_original, HostCallProjection.byte_guarantees,
-      HostCallProjection.state_interactions⟩
-  · rw [ite_eq_right wrapper]
-    have old := ProtectedLocalCore.component_projection (p := p) image source index
-    exact unchanged_projection _ _ old.1 old.2.1
-      (old.2.2 _ (by simp [byteChannel, WritePermissionProvider.channel, Channel.toRaw]))
-      (old.2.2 _ (by simp [stateChannel, WritePermissionProvider.channel, Channel.toRaw]))
+/-- The syscall position before installing the full-code host producer. -/
+@[expose] def syscallSlot (image : ProgramImage) (source : ExecutionSnapshot) :
+    TableSlot (ProtectedLocalCore.tables (p := p) image source) SyscallInstrsChip.component :=
+  ⟨⟨58, by rw [ProtectedLocalCore.tables_length]; decide⟩, rfl⟩
+
+/-- Installing the producer replaces the protected syscall in place. Appending
+any host resources leaves the selected physical position unchanged. -/
+@[expose] def hostCallSlot (image : ProgramImage) (source : ExecutionSnapshot)
+    (auxiliary : List (Component (ZMod p))) :
+    TableSlot (tables image source auxiliary) HostCallLedger.producer :=
+  ((syscallSlot image source).setSelf HostCallLedger.producer).appendLeft auxiliary
+
+/-- The widened syscall component retains the original instruction prefix.
+Only the new HostCall channel is excluded from the per-row ledger identity. -/
+theorem protectedExtension (image : ProgramImage) (source : ExecutionSnapshot)
+    (auxiliary : List (Component (ZMod p))) :
+    TableExtension (fun ch => ch ≠ HostCallChip.channel.toRaw)
+      (ProtectedLocalCore.tables (p := p) image source) (tables image source auxiliary) := by
+  have wrapper : (SyscallInstrsChip.component (p := p)).Strengthening HostCallLedger.producer
+      (fun ch => ch ≠ HostCallChip.channel.toRaw) :=
+    ⟨of_decide_eq_true rfl, rfl, fun row data data' _ => HostCallProjection.constraints_prefix row data data',
+      fun ch kept row data data' _ => HostCallProjection.other_values_prefix row data data' ch kept⟩
+  exact TableExtension.replace (syscallSlot image source) wrapper
+    (ProtectedLocalCore.tables_lookupFree image source) auxiliary
+
+/-- All core components can be read from the host inventory at their original offsets
+following the initial-memory block. This includes the permission and syscall wrappers. -/
+theorem coreExtension (image : ProgramImage) (source : ExecutionSnapshot)
+    (auxiliary : List (Component (ZMod p))) :
+    TableExtension (fun ch => ch ≠ WritePermissionProvider.channel.toRaw ∧
+      ch ≠ HostCallChip.channel.toRaw) (NativeCore.afterInitialTables (p := p) image)
+        (tables image source auxiliary) 3 := by
+  simpa only [true_and] using (LocalCore.coreExtension (p := p) image source).trans
+    ((ProtectedLocalCore.localExtension image source).trans (protectedExtension image source auxiliary))
 
 /-- Host tables can add arbitrary Memory effects. Their Byte requirements must follow locally,
 and they do not contribute CPU State edges. These are static circuit-interface properties. -/
@@ -196,13 +208,13 @@ private theorem protected_byte_requirements (image : ProgramImage) (source : Exe
   obtain ⟨index, bound, rfl⟩ := List.mem_iff_getElem.mp member
   have limit : index < 63 := by simpa only [ProtectedLocalCore.tables_length] using bound
   by_cases core : index < 61
-  · have projection := ProtectedLocalCore.component_projection (p := p) image source ⟨index, core⟩
+  · have projection := ProtectedLocalCore.decoration (p := p) image source ⟨index, core⟩
     have original := LocalCore.component_byte_requirements image source
       ((LocalCore.tables image source)[index]'(by rw [LocalCore.tables_length]; exact core))
       (List.getElem_mem _) env (by
-        simpa only [Operations.ConstraintsHold, projection.1, projection.2.1] using constraints)
+        simpa only [Operations.ConstraintsHold, ← projection.constraints, ← projection.lookups] using constraints)
     apply Operations.channelRequirements_of_interactionsWith_subset _ _ _ ?_ env original
-    rw [projection.2.2 byteChannel.toRaw (by simp [byteChannel, WritePermissionProvider.channel, Channel.toRaw])]
+    rw [← projection.interactions byteChannel.toRaw (by simp [byteChannel, WritePermissionProvider.channel, Channel.toRaw])]
   · apply Operations.requirements_of_not_mem _ _ _
       (((ProtectedLocalCore.tables image source)[index]).inChannelsOrRequirements_of_constraints env constraints)
     rcases (show index = 61 ∨ index = 62 by omega) with rfl | rfl
@@ -241,50 +253,43 @@ private theorem suffix_components (image : ProgramImage) (source : ExecutionSnap
     List.drop_set_of_lt (by decide), suffix]
   rfl
 
-
-private theorem component_other_interactions (image : ProgramImage) (source : ExecutionSnapshot)
-    (auxiliary : List (Component (ZMod p))) (index : Fin 61) (channel : RawChannel (ZMod p))
-    (notCall : channel ≠ HostCallChip.channel.toRaw) (notPermission : channel ≠ WritePermissionProvider.channel.toRaw) :
-    ((LocalCore.tables (p := p) image source)[index.val]'(by rw [LocalCore.tables_length]; exact index.isLt)).operations.interactionsWith channel =
-      ((tables image source auxiliary)[index.val]'(by rw [tables_length]; omega)).operations.interactionsWith channel := by
-  rw [core_component]
-  by_cases wrapper : 58 = index.val
-  · have same : index = ⟨58, by decide⟩ := Fin.ext wrapper.symm
-    subst index
-    simp only [↓reduceIte]
-    exact HostCallProjection.other_interactions channel notCall
-  · rw [ite_eq_right wrapper]
-    exact ((ProtectedLocalCore.component_projection (p := p) image source index).2.2 channel notPermission).symm
-
-
 private theorem component_width_eq (image : ProgramImage) (source : ExecutionSnapshot)
     (auxiliary : List (Component (ZMod p))) (index : Fin 61) (unchanged : 58 ≠ index.val) :
     ((LocalCore.tables (p := p) image source)[index.val]'(by rw [LocalCore.tables_length]; exact index.isLt)).width =
       ((tables image source auxiliary)[index.val]'(by rw [tables_length]; omega)).width := by
   rw [core_component, ite_eq_right unchanged]
-  exact (ProtectedLocalCore.component_layout image source index).1
-
-private theorem component_layout (image : ProgramImage) (source : ExecutionSnapshot)
-    (auxiliary : List (Component (ZMod p))) (index : Fin 61) :
-    let original := (LocalCore.tables (p := p) image source)[index.val]'(by rw [LocalCore.tables_length]; exact index.isLt)
-    let extended := (tables image source auxiliary)[index.val]'(by rw [tables_length]; omega)
-    original.width ≤ extended.width ∧ original.FixedRowsMatch = extended.FixedRowsMatch := by
-  dsimp only
-  rw [core_component]
-  by_cases wrapper : 58 = index.val
-  · have same : index = ⟨58, by decide⟩ := Fin.ext wrapper.symm
-    subst index
-    simp only [↓reduceIte]
-    exact ⟨by exact of_decide_eq_true rfl, rfl⟩
-  · rw [ite_eq_right wrapper]
-    have old := ProtectedLocalCore.component_layout (p := p) image source index
-    exact ⟨old.1.le, old.2⟩
+  exact (ProtectedLocalCore.decoration image source index).width
 
 variable {image : ProgramImage} {source : ExecutionSnapshot}
   {auxiliary : List (Component (ZMod p))} {channels : List (RawChannel (ZMod p))}
   {names : ((tables image source auxiliary).map (·.circuit.name)).Nodup}
   {channelNames : ((registry (p := p) image source channels).map (·.name)).Nodup}
   {registered : ∀ component ∈ auxiliary, component.circuit.channels ⊆ registry image source channels}
+
+variable {tableChannels : ∀ component ∈ auxiliary, component.circuit.channels ⊆ registry image source channels}
+
+/-- The actual host tables after the local and permission components. -/
+@[expose] def auxiliaryTables (witness : EnsembleWitness (ensemble image source auxiliary channels names channelNames tableChannels)) :=
+  witness.tables.drop 63
+
+/-- The public offset used by the physical exporter is exactly the length
+of the protected registry, including both permission providers. -/
+theorem auxiliaryTables_eq (witness : EnsembleWitness
+    (ensemble image source auxiliary channels names channelNames tableChannels)) :
+    auxiliaryTables witness =
+      witness.tables.drop (ProtectedLocalCore.tables (p := p) image source).length := by
+  simp only [auxiliaryTables, ProtectedLocalCore.tables_length]
+
+/-- Auxiliary tables retain the exact registered component inventory and order. -/
+theorem auxiliaryTables_components (witness : EnsembleWitness
+    (ensemble image source auxiliary channels names channelNames tableChannels)) :
+    (auxiliaryTables witness).map (·.component) = auxiliary := by
+  rw [auxiliaryTables_eq, List.map_drop, witness.tables_map_component]
+  change ((ProtectedLocalCore.tables image source).set 58 HostCallLedger.producer ++ auxiliary).drop _ = _
+  exact List.drop_left' (by rw [List.length_set])
+
+-- Keep elaboration from enumerating the protected tables to infer the implicit inventory.
+attribute [local irreducible] tables
 
 /-- A physical witness for the installed host inventory and its public source-check verifier. -/
 abbrev Witness := EnsembleWitness (ensemble image source auxiliary channels names channelNames registered)
@@ -307,38 +312,16 @@ theorem source_balanced_iff :
         (ens := baseEnsemble image source auxiliary channels names channelNames registered) witness)).to_iff
   · rw [LocalSourceBoundary.checks_iff]
 
-private theorem projectionLength :
-    (LocalCore.ensemble (p := p) image source).tables.length ≤
-      (ensemble image source auxiliary channels names channelNames registered).tables.length := by
-  change (LocalCore.tables (p := p) image source).length ≤ (tables image source auxiliary).length
-  rw [LocalCore.tables_length, tables_length]
-  omega
-
-private theorem projectionWidths (index : Fin (LocalCore.ensemble (p := p) image source).tables.length) :
-    (LocalCore.ensemble (p := p) image source).tables[index.val].width ≤
-      ((ensemble image source auxiliary channels names channelNames registered).tables[index.val]'(by
-        have := projectionLength (names := names) (channelNames := channelNames) (registered := registered) (channels := channels); omega)).width :=
-  (component_layout image source auxiliary ⟨index.val, by
-    simpa only [LocalCore.tables_length] using (show index.val < (LocalCore.tables (p := p) image source).length from index.isLt)⟩).1
-
-private theorem projectionFixed (index : Fin (LocalCore.ensemble (p := p) image source).tables.length) :
-    (LocalCore.ensemble (p := p) image source).tables[index.val].FixedRowsMatch =
-      ((ensemble image source auxiliary channels names channelNames registered).tables[index.val]'(by
-        have := projectionLength (names := names) (channelNames := channelNames) (registered := registered) (channels := channels); omega)).FixedRowsMatch :=
-  (component_layout image source auxiliary ⟨index.val, by
-    simpa only [LocalCore.tables_length] using (show index.val < (LocalCore.tables (p := p) image source).length from index.isLt)⟩).2
-
-private theorem projectionWidth_eq (index : Fin (LocalCore.ensemble (p := p) image source).tables.length)
-    (unchanged : 58 ≠ index.val) :
-    (LocalCore.ensemble (p := p) image source).tables[index.val].width =
-      ((ensemble image source auxiliary channels names channelNames registered).tables[index.val]'(by
-        have := projectionLength (names := names) (channelNames := channelNames) (registered := registered) (channels := channels); omega)).width :=
-  component_width_eq image source auxiliary ⟨index.val, by
-    simpa only [LocalCore.tables_length] using (show index.val < (LocalCore.tables (p := p) image source).length from index.isLt)⟩ unchanged
+/-- Compose the permission and host stages before reading any witness cells. -/
+theorem localExtension :
+    TableExtension (fun ch => ch ≠ WritePermissionProvider.channel.toRaw ∧ ch ≠ HostCallChip.channel.toRaw)
+      (LocalCore.ensemble (p := p) image source).tables
+      (ensemble image source auxiliary channels names channelNames registered).tables :=
+  (ProtectedLocalCore.localExtension image source).trans (protectedExtension image source auxiliary)
 
 /-- Keep each original component's physical prefix and derive its canonical data from those rows. -/
-def localWitness : EnsembleWitness (LocalCore.ensemble (p := p) image source) :=
-  witness.projectPrefix (LocalCore.ensemble (p := p) image source) projectionLength projectionWidths projectionFixed
+@[expose] def localWitness : EnsembleWitness (LocalCore.ensemble (p := p) image source) :=
+  TableExtension.project localExtension witness
 
 @[simp] theorem localWitness_publicInput : (localWitness witness).publicInput = witness.publicInput := rfl
 
@@ -351,28 +334,15 @@ theorem localWitness_table (index : Fin 61) (unchanged : 58 ≠ index.val) :
       (witness.tables[index.val]'(by
         rw [← witness.same_length]; change index.val < (tables image source auxiliary).length
         rw [tables_length]; omega)).table :=
-  witness.projectPrefix_getElem_rows_of_width_eq projectionLength projectionWidths projectionFixed
+  witness.projectPrefix_getElem_rows_of_width_eq localExtension.length
+    (fun i => (localExtension.slot i).width) (fun i => (localExtension.slot i).fixed)
     ⟨index.val, by
       change index.val < (LocalCore.tables (p := p) image source).length
       rw [LocalCore.tables_length]; exact index.isLt⟩
     (component_width_eq image source auxiliary index unchanged)
 
-theorem localWitness_constraints (constraints : witness.Constraints) : (localWitness witness).Constraints := by
-  apply witness.projectPrefix_constraints_of (target := LocalCore.ensemble image source)
-    projectionLength projectionWidths projectionFixed ?_ constraints
-  intro index row rowWidth checked
-  have bound : index.val < 61 := by
-    simpa only [LocalCore.tables_length] using (show index.val < (LocalCore.tables (p := p) image source).length from index.isLt)
-  change ((tables image source auxiliary)[index.val]'(by rw [tables_length]; omega)).operations.ConstraintsHold
-    (Environment.fromArray row witness.data) at checked
-  by_cases wrapper : 58 = index.val
-  · have same : index = ⟨58, by change 58 < (LocalCore.tables (p := p) image source).length; rw [LocalCore.tables_length]; decide⟩ := Fin.ext wrapper.symm
-    subst index
-    rw [core_component image source auxiliary ⟨58, by decide⟩, ite_eq_left rfl] at checked
-    exact HostCallProjection.constraints_prefix row witness.data (localWitness witness).data checked
-  · rw [projectionWidth_eq (names := names) (channelNames := channelNames) (registered := registered) (channels := channels) index wrapper, ← rowWidth, Array.extract_size]
-    exact (LocalCore.tables_lookupFree image source).constraintsHold_setData (List.getElem_mem _)
-      ((component_projection image source auxiliary ⟨index.val, bound⟩).1 _ checked)
+theorem localWitness_constraints (constraints : witness.Constraints) : (localWitness witness).Constraints :=
+  TableExtension.constraints localExtension witness constraints
 
 private theorem base_channel_registered (channel : RawChannel (ZMod p))
     (member : channel ∈ (LocalCore.baseEnsemble image source).channels) :
@@ -395,63 +365,64 @@ theorem localWitness_verifier_interactions (channel : RawChannel (ZMod p))
     PublicVerifier.install_verifier_interactions_of_mem _ _ _ _ (base_channel_registered channel member)]
   exact Operations.interactionValuesWith_congr rfl
 
-/-- Channels unaffected by the wrappers retain their complete registered ledger. -/
+private theorem permission_tables_silent (channel : RawChannel (ZMod p))
+    (notMembership : channel ≠ image.writePermissionTable.channel.toRaw)
+    (notPermission : channel ≠ WritePermissionProvider.channel.toRaw) :
+    ((witness.tables.drop 61).take 2).flatMap (·.interactionsWith channel) = [] := by
+  apply List.flatMap_eq_nil_iff.mpr
+  intro table member
+  have mapped := List.mem_map_of_mem (f := fun table : Table (ZMod p) => table.component) member
+  rw [List.map_take, List.map_drop, witness.tables_map_component] at mapped
+  change table.component ∈ ((tables image source auxiliary).drop 61).take 2 at mapped
+  rw [suffix_components] at mapped
+  change table.component ∈ [WritePermissionProvider.component image,
+    WritePermissionProvider.membershipComponent image] at mapped
+  apply table.interactionsWith_nil_of_channel_not_mem
+  rcases List.mem_cons.mp mapped with same | extra
+  · rw [same]
+    change channel ∉ [image.writePermissionTable.channel.toRaw, WritePermissionProvider.channel.toRaw]
+    simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
+    exact ⟨notMembership, notPermission⟩
+  · rw [List.mem_singleton.mp extra]
+    change channel ∉ [image.writePermissionTable.channel.toRaw]
+    simpa only [List.mem_singleton] using notMembership
+
+/-- The complete ledger on an original channel consists of the projected local
+ledger followed by all actual host occurrences, including disabled rows. -/
+theorem localWitness_interactions (channel : RawChannel (ZMod p))
+    (channelRegistered : channel ∈ (LocalCore.baseEnsemble image source).channels)
+    (notCall : channel ≠ HostCallChip.channel.toRaw) (notPermission : channel ≠ WritePermissionProvider.channel.toRaw) :
+    witness.interactionsWith channel = (localWitness witness).interactionsWith channel ++
+      (auxiliaryTables witness).flatMap (·.interactionsWith channel) := by
+  have notMembership := ProtectedLocalCore.old_channel_ne_membership channel
+    (List.mem_append_left _ channelRegistered)
+  have physical := TableExtension.ledger (old := LocalCore.ensemble image source)
+    localExtension witness channel ⟨notPermission, notCall⟩
+  change (localWitness witness).tables.flatMap (·.interactionsWith channel) =
+    (witness.tables.take (LocalCore.tables image source).length).flatMap (·.interactionsWith channel) at physical
+  rw [LocalCore.tables_length] at physical
+  have split := congrArg (List.flatMap (fun table : Table (ZMod p) => table.interactionsWith channel))
+    (List.take_append_drop (61 + 2) witness.tables)
+  rw [List.take_add, List.flatMap_append, List.flatMap_append,
+    permission_tables_silent witness channel notMembership notPermission, List.append_nil] at split
+  simp only [EnsembleWitness.interactionsWith, EnsembleWitness.toTables, Tables.interactionsWith]
+  rw [localWitness_verifier_interactions witness channel channelRegistered, physical, List.append_assoc]
+  exact congrArg (witness.verifierInteractionsWith channel ++ ·) split.symm
+
+/-- Channels unaffected by the wrappers and host tables retain the local ledger. -/
 theorem localWitness_other (channel : RawChannel (ZMod p))
     (channelRegistered : channel ∈ (LocalCore.baseEnsemble image source).channels)
     (notCall : channel ≠ HostCallChip.channel.toRaw) (notPermission : channel ≠ WritePermissionProvider.channel.toRaw)
     (silent : ∀ component ∈ auxiliary, channel ∉ component.circuit.channels) :
     (localWitness witness).interactionsWith channel = witness.interactionsWith channel := by
-  have notMembership := ProtectedLocalCore.old_channel_ne_membership channel
-    (List.mem_append_left _ channelRegistered)
-  have physical := witness.projectPrefix_tables_interactions (target := LocalCore.ensemble image source)
-    projectionLength projectionWidths projectionFixed channel ?_
-  · change (localWitness witness).tables.flatMap (·.interactionsWith channel) =
-      (witness.tables.take (LocalCore.ensemble (p := p) image source).tables.length).flatMap (·.interactionsWith channel) at physical
-    simp only [EnsembleWitness.interactionsWith, EnsembleWitness.toTables, Tables.interactionsWith]
-    rw [localWitness_verifier_interactions witness channel channelRegistered, physical]
-    congr 1
-    conv_rhs => rw [← List.take_append_drop (LocalCore.ensemble (p := p) image source).tables.length witness.tables]
-    rw [List.flatMap_append]
-    have empty : (witness.tables.drop (LocalCore.ensemble (p := p) image source).tables.length).flatMap
-        (·.interactionsWith channel) = [] := by
-      change (witness.tables.drop (LocalCore.tables image source).length).flatMap _ = []
-      rw [LocalCore.tables_length]
-      apply List.flatMap_eq_nil_iff.mpr
-      intro table member
-      have mapped := List.mem_map_of_mem (f := fun table : Table (ZMod p) => table.component) member
-      rw [List.map_drop, witness.tables_map_component] at mapped
-      change table.component ∈ (tables image source auxiliary).drop 61 at mapped
-      rw [suffix_components] at mapped
-      apply table.interactionsWith_nil_of_channel_not_mem
-      rcases List.mem_cons.mp mapped with same | extra
-      · rw [same]
-        change channel ∉ [image.writePermissionTable.channel.toRaw, WritePermissionProvider.channel.toRaw]
-        simp only [List.mem_cons, List.not_mem_nil, or_false, not_or]
-        exact ⟨notMembership, notPermission⟩
-      · rcases List.mem_cons.mp extra with same | extra
-        · rw [same]
-          change channel ∉ [image.writePermissionTable.channel.toRaw]
-          simpa only [List.mem_singleton] using notMembership
-        · exact silent table.component extra
-    rw [empty, List.append_nil]
-  · intro index row rowWidth
-    have bound : index.val < 61 := by
-      simpa only [LocalCore.tables_length] using (show index.val < (LocalCore.tables (p := p) image source).length from index.isLt)
-    by_cases wrapper : 58 = index.val
-    · have same : index = ⟨58, by change 58 < (LocalCore.tables (p := p) image source).length; rw [LocalCore.tables_length]; decide⟩ := Fin.ext wrapper.symm
-      subst index
-      change HostCallProjection.original.operations.interactionValuesWith channel _ =
-        ((tables image source auxiliary)[58]'(by rw [tables_length]; omega)).operations.interactionValuesWith channel _
-      rw [core_component image source auxiliary ⟨58, by decide⟩, ite_eq_left rfl]
-      exact HostCallProjection.other_values_prefix row witness.data (localWitness witness).data channel notCall
-    · rw [projectionWidth_eq (names := names) (channelNames := channelNames) (registered := registered) (channels := channels) index wrapper, ← rowWidth, Array.extract_size]
-      have projected := component_other_interactions image source auxiliary ⟨index.val, bound⟩ channel notCall notPermission
-      change (LocalCore.ensemble (p := p) image source).tables[index.val].operations.interactionsWith channel =
-        ((ensemble image source auxiliary channels names channelNames registered).tables[index.val]'(by
-          have := projectionLength (names := names) (channelNames := channelNames) (registered := registered) (channels := channels); omega)).operations.interactionsWith channel at projected
-      exact (congrArg (List.map (AbstractInteraction.eval
-        (Environment.fromArray row (localWitness witness).data))) projected).trans
-          (List.map_congr_left fun interaction _ => AbstractInteraction.eval_congr rfl)
+  have empty : (auxiliaryTables witness).flatMap (·.interactionsWith channel) = [] := by
+    apply List.flatMap_eq_nil_iff.mpr
+    intro table member
+    apply table.interactionsWith_nil_of_channel_not_mem
+    apply silent table.component
+    rw [← auxiliaryTables_components witness]
+    exact List.mem_map_of_mem member
+  rw [localWitness_interactions witness channel channelRegistered notCall notPermission, empty, List.append_nil]
 
 /-- Host effects preserve the complete State ledger, including every repeated or disabled edge. -/
 theorem localWitness_state (interface : AuxiliaryInterface auxiliary) :
@@ -484,42 +455,26 @@ theorem localWitness_membership (channel : RawChannel (ZMod p))
         StaticTable.ofRows, WritePermissionProvider.channel, Channel.toRaw]
     · exact silent
 
-omit [Fact (2 ^ 25 < p)] in
-/-- Byte predicates depend on their message cells, not on canonical prover data. -/
-private theorem byte_guarantees_setData (ops : Operations (ZMod p)) (row : Array (ZMod p))
-    (data data' : ProverData (ZMod p))
-    (guarantees : ops.ChannelGuarantees byteChannel.toRaw (Environment.fromArray row data)) :
-    ops.ChannelGuarantees byteChannel.toRaw (Environment.fromArray row data') := by
-  intro interaction member same
-  have kept := guarantees interaction member same
-  rw [← AbstractInteraction.eval_guarantees,
-    AbstractInteraction.eval_congr (env := Environment.fromArray row data')
-      (env' := Environment.fromArray row data) (i := interaction) rfl]
-  rcases interaction with ⟨declared, mult, msg, assume⟩
-  cases same
-  simpa only [Interaction.Guarantees, AbstractInteraction.eval, AbstractInteraction.Guarantees,
-    Interaction.msgVector, byteChannel, Channel.toRaw] using kept
-
 /-- Transfer Byte guarantees at the projected canonical data; Byte balance need not project. -/
 theorem localWitness_byte_of_guarantees
     (byte : ∀ table ∈ witness.tables, table.ChannelGuarantees byteChannel.toRaw) :
     ∀ table ∈ (localWitness witness).tables,
       table.ChannelGuarantees byteChannel.toRaw := by
-  apply witness.projectPrefix_channelGuarantees_of (target := LocalCore.ensemble image source)
-    projectionLength projectionWidths projectionFixed byteChannel.toRaw ?_ byte
-  intro index row rowWidth guaranteed
-  have bound : index.val < 61 := by
-    simpa only [LocalCore.tables_length] using (show index.val < (LocalCore.tables (p := p) image source).length from index.isLt)
-  change ((tables image source auxiliary)[index.val]'(by rw [tables_length]; omega)).operations.ChannelGuarantees
-    byteChannel.toRaw (Environment.fromArray row witness.data) at guaranteed
-  by_cases wrapper : 58 = index.val
-  · have same : index = ⟨58, by change 58 < (LocalCore.tables (p := p) image source).length; rw [LocalCore.tables_length]; decide⟩ := Fin.ext wrapper.symm
-    subst index
-    rw [core_component image source auxiliary ⟨58, by decide⟩, ite_eq_left rfl] at guaranteed
-    exact HostCallProjection.byte_guarantees_prefix row witness.data (localWitness witness).data guaranteed
-  · rw [projectionWidth_eq (names := names) (channelNames := channelNames) (registered := registered) (channels := channels) index wrapper, ← rowWidth, Array.extract_size]
-    exact byte_guarantees_setData _ row witness.data (localWitness witness).data
-      ((component_projection image source auxiliary ⟨index.val, bound⟩).2.1 _ guaranteed)
+  intro table member
+  rw [Table.channelGuarantees_iff_forall]
+  intro interaction emitted
+  have kept : interaction ∈ (localWitness witness).tables.flatMap (·.interactionsWith byteChannel.toRaw) :=
+    List.mem_flatMap.mpr ⟨table, member, emitted⟩
+  have ledger := TableExtension.ledger (old := LocalCore.ensemble image source)
+    localExtension witness byteChannel.toRaw (by
+      simp [byteChannel, WritePermissionProvider.channel, HostCallChip.channel, Channel.toRaw])
+  rw [show (localWitness witness).tables.flatMap (·.interactionsWith byteChannel.toRaw) = _ from ledger] at kept
+  obtain ⟨t, ht, used⟩ := List.mem_flatMap.mp kept
+  have h := (t.channelGuarantees_iff_forall _).mp (byte t (List.mem_of_mem_take ht)) interaction used
+  have channel := table.channel_eq_of_mem_interactionsWith emitted
+  rcases interaction with ⟨declared, mult, msg⟩
+  cases channel
+  exact h
 
 /-- Public Byte guarantees also transport through the actual verifier ledger. -/
 theorem localWitness_verifier_byte
@@ -607,24 +562,26 @@ theorem executionRows_ordered (interface : AuxiliaryInterface auxiliary) (constr
         (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) ordered :=
   executionRows_ordered_of_orderingChannels witness constraints (orderingChannels witness interface constraints balanced)
 
+/-- Attaching the source check preserves the physical host slot. -/
+@[expose] def installedHostSlot :
+    TableSlot (ensemble image source auxiliary channels names channelNames registered).tables
+      HostCallLedger.producer :=
+  hostCallSlot image source auxiliary
+
 /-- The installed syscall wrapper's actual physical table. -/
-def hostCallTable : Table (ZMod p) :=
-  witness.tables[58]'(by
-    rw [← witness.same_length]
-    change 58 < (tables image source auxiliary).length
-    rw [tables_length]
-    omega)
+@[expose] def hostCallTable : Table (ZMod p) :=
+  installedHostSlot.table witness
 
-theorem hostCallTable_component : (hostCallTable witness).component = HostCallLedger.producer := by
-  rw [hostCallTable, ← witness.same_circuits]
-  exact (core_component image source auxiliary ⟨58, by decide⟩).trans (ite_eq_left rfl)
+theorem hostCallTable_component : (hostCallTable witness).component = HostCallLedger.producer :=
+  installedHostSlot.table_component witness
 
-theorem hostCallTable_mem : hostCallTable witness ∈ witness.tables := List.getElem_mem _
+theorem hostCallTable_mem : hostCallTable witness ∈ witness.tables :=
+  installedHostSlot.table_mem witness
 
 /-- The ECALL projection keeps precisely the original instruction column prefix. -/
 theorem hostCallTable_originalRows :
     (LocalCore.systemTable (localWitness witness) 3).table =
-      (hostCallTable witness).table.map (·.extract 0 (HostCallProjection.original (p := p)).width) := rfl
+      (hostCallTable witness).table.map (·.extract 0 (SyscallInstrsChip.component (p := p)).width) := rfl
 
 /-- The active instruction inventory is decoded from the same actual rows, including padding. -/
 theorem hostCallTable_projection :
@@ -632,12 +589,12 @@ theorem hostCallTable_projection :
       activeSystemRows (LocalCore.systemTable (localWitness witness) 3)
         (syscallInstrsRow (localWitness witness).data) (·.is_real) := by
   have rows : (LocalCore.systemTable (localWitness witness) 3).table =
-      (hostCallTable witness).table.map (·.extract 0 (HostCallProjection.original (p := p)).width) := by
+      (hostCallTable witness).table.map (·.extract 0 (SyscallInstrsChip.component (p := p)).width) := by
     exact hostCallTable_originalRows witness
   simp only [HostCallLedger.activeRows, activeSystemRows, rows,
     List.map_map, List.filter_map, Function.comp_def]
   have decode (row : Array (ZMod p)) :
-      syscallInstrsRow (localWitness witness).data (row.extract 0 (HostCallProjection.original (p := p)).width) =
+      syscallInstrsRow (localWitness witness).data (row.extract 0 (SyscallInstrsChip.component (p := p)).width) =
         (HostCallLedger.input (Environment.fromArray row witness.data)) :=
     HostCallProjection.input_prefix row witness.data (localWitness witness).data
   simp only [decode]

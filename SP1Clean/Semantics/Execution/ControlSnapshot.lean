@@ -14,7 +14,7 @@ of the official instruction supplies the same alignment for the completeness dir
 @[expose] public section
 
 namespace SP1Clean.Semantics.SailSnapshot
-open Sail LeanRV64D LeanRV64D.Functions Soundness.Target Advance
+open Sail LeanRV64D LeanRV64D.Functions Semantics Advance
 
 /-- Sparse register writeback with the architecture's discarded write to x0. -/
 def writeGPR (snap : SailSnapshot) (rd : BitVec 5) (value : BitVec 64) : SailSnapshot :=

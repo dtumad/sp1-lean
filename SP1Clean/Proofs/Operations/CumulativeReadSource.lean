@@ -1,7 +1,9 @@
-import SP1Clean.Native.Operations.CumulativeTables
-import SP1Clean.Proofs.Operations.WriteDispatch
-import ToClean.Air.EnsembleRelabel
-import ToClean.Circuit.Receipt
+module
+
+public import SP1Clean.Native.Operations.CumulativeTables
+public import SP1Clean.Proofs.Operations.WriteDispatch
+public import ToClean.Air.EnsembleRelabel
+public import ToClean.Circuit.Receipt
 
 /-! # Issuing an authenticated cumulative charge at the original WRITE dispatch slot
 
@@ -10,6 +12,10 @@ clock. The historical and decorated circuits have identical columns, assertions 
 lookups, and the added occurrence retains the original activity even on padding.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.CumulativeBudget.ReadSource
 open Circuit Air.Flat WriteEffects
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)] (names : Names)
@@ -17,16 +23,18 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)] (names : Names)
 abbrev Input := ProvablePair Dispatch field
 
 /-- Resource key zero owns the recorded WRITE length. -/
-def receipt {T : Type} [Zero T] (r : Dispatch T) : Charge T := ((0,r.request.header.clock),r.payloadLength)
+@[expose] def receipt {T : Type} [Zero T] (r : Dispatch T) : Charge T := ((0,r.request.header.clock),r.payloadLength)
 
-private abbrev old : GeneralFormalCircuit (ZMod p) Input unit := Guarded.circuit dispatchCircuit inferInstance
+/-- The guarded provider before publishing its work receipt. -/
+abbrev old : GeneralFormalCircuit (ZMod p) Input unit := Guarded.circuit dispatchCircuit inferInstance
 
-private def projection : Receipt.Projection (ZMod p) Input Charge where
+/-- Publish the actual guarded row activity and its charge. -/
+def projection : Receipt.Projection (ZMod p) Input Charge where
   gate r _ := r.2
   message r _ := receipt r.1
 
 /-- Keep the original dispatch generation policy and assumptions without another table key. -/
-def component : Component (ZMod p) where
+@[expose] def component : Component (ZMod p) where
   circuit := Receipt.circuit old (chargeChannel names) (fun _ _ => trivial) projection
   generation := dispatchComponent.generation
   Assumptions := (dispatchComponent (p := p)).Assumptions

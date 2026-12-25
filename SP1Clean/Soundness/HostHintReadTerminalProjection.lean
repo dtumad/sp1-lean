@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.HostHintReadBanks
+module
+
+public import SP1Clean.Soundness.HostHintReadBanks
 import SP1Clean.Soundness.HostQueueCPUReplay
 
 /-! # Legacy padding has no event in the installed CPU inventory
@@ -8,14 +10,16 @@ its zero-selector assertion. Thus every HALT event in the mixed assembly comes f
 syscall wrapper and participates in HostCall accounting.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.HostHintReadTerminal
 
 open Circuit Air.Flat Channels Semantics NativeCore HostHintReadLocal
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))}
-local instance terminalLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance terminalClockBound : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 variable {image : ProgramImage} {source : ExecutionSnapshot} {final : HostHintQueue.State (ZMod p)}
   {bankFinal : HostState} {channels : List (RawChannel (ZMod p))}
 
@@ -23,23 +27,6 @@ variable [sourceRegistration : HostFinalMemory.Registration image source extra H
     (HostHintReadLocal.sourceResources source.host.io.hints) channels]
   {sourceNames : HostFinalMemory.UniqueNames image source extra HostCallReceivers.available
     (HostHintReadLocal.sourceResources source.host.io.hints)}
-
-private theorem bound
-    (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames) : 57 < witness.tables.length := by
-  rw [← witness.same_length]
-  change 57 < ((HostLocalCore.tables image source _).set 57 _).length
-  rw [List.length_set, HostLocalCore.tables_length]
-  omega
-
-private theorem projected_rows
-    (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames) :
-    (LocalCore.systemTable (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)) 2).table =
-      (witness.tables[57]'(bound witness)).table := by
-  change ((HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).tables[57]'_).table = _
-  rw [HostLocalCore.localWitness_table _ ⟨57, by decide⟩ (by decide)]
-  change ((witness.tables.set 57 _)[57]'_).table = _
-  erw [List.getElem_set_self]
-  rfl
 
 /-- The original carrier contains no active legacy HALT row. -/
 theorem legacy_rows_nil
@@ -51,24 +38,10 @@ theorem legacy_rows_nil
   apply List.eq_nil_iff_forall_not_mem.mpr
   intro row member
   obtain ⟨physical, physicalMem, rfl, real⟩ := activeSystemRows_member _ _ _ member
-  rw [projected_rows] at physicalMem
-  have checked := constraints _ (List.getElem_mem _) physical physicalMem
-  have component : (witness.tables[57]'(bound witness)).component = HaltPaddingChip.component :=
-    HaltPadding.table_component witness
-  have shared : (witness.tables[57]'(bound witness)).data = witness.data :=
-    witness.same_data _ (List.getElem_mem _)
-  simp only [Table.environment, shared] at checked
-  change (witness.tables[57]'(bound witness)).component.operations.ConstraintsHold
-    (Environment.fromArray physical witness.data) at checked
-  rw [component] at checked
-  have zero := ((HaltPaddingChip.constraints _).mp checked).2
-  change (valueFromOffset HaltChip.Inputs 0 _).is_real = 0 at zero
-  have same : (haltRow (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).data
-      physical).is_real = 0 := by
-    have input := ProvableType.valueFromOffset_congr HaltChip.Inputs 0
-      (env := Environment.fromArray physical (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).data)
-      (env' := Environment.fromArray physical witness.data) (fun _ _ => rfl)
-    exact (congrArg HaltChip.Inputs.is_real input).trans zero
-  exact zero_ne_one (same.symm.trans real)
+  change physical ∈ ((HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).tables[57]'_).table at physicalMem
+  rw [HostLocalCore.localWitness_table _ ⟨57, by decide⟩ (by decide)] at physicalMem
+  have inactive := HaltPadding.projected_inactive witness constraints physical physicalMem
+    (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)).data
+  exact zero_ne_one (inactive.symm.trans real)
 
 end SP1Clean.Soundness.HostHintReadTerminal

@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.BoundaryPayloadPrefixLedger
+module
+
+public import SP1Clean.Proofs.Completeness.BoundaryPayloadPrefixLedger
 
 /-! # Witness inputs for complete contributing retirements
 
@@ -6,27 +8,27 @@ Each group retains the ordered original RAM and host contributions. Its two
 whole-cut payloads exclude the temporary prefixes created while summing the group.
 -/
 
+public section
+
 namespace SP1Clean.BoundaryPayload
-open Circuit
-private abbrev F := ZMod SP1Prime
 
 /-- Data to construct every private prefix row and the terminal retirement row. -/
 structure RetirementGroup where
   /-- The CPU clock shared by the sources of this group's receipts. -/
   clock : ℕ
   /-- Every contribution at that clock, retaining duplicate receipts. -/
-  receipts : List (Contribution F)
+  receipts : List (Contribution SP1Field)
   /-- Live boundary payload size immediately before the retirement, in bytes. -/
   before : ℕ
   /-- Live boundary payload size immediately after the retirement, in bytes. -/
   after : ℕ
 
 /-- Total unpadded removals from the original receiver outputs. -/
-def RetirementGroup.consumed (g : RetirementGroup) : ℕ :=
+@[expose] def RetirementGroup.consumed (g : RetirementGroup) : ℕ :=
   (g.receipts.map (fun c => Address.toNat c.consumed)).sum
 
 /-- Total unpadded additions from the original receiver outputs. -/
-def RetirementGroup.produced (g : RetirementGroup) : ℕ :=
+@[expose] def RetirementGroup.produced (g : RetirementGroup) : ℕ :=
   (g.receipts.map (fun c => Address.toNat c.produced)).sum
 
 /-- Natural accounting and representability required by the installed circuit for this group. -/
@@ -44,10 +46,10 @@ structure RetirementGroup.Valid (g : RetirementGroup) (limit : ℕ) : Prop where
   peak : g.after ≤ limit
 
 /-- Exact physical parts, including repeated and zero-change contributions. -/
-def RetirementGroup.parts (g : RetirementGroup) : List (Part F) := compileParts 0 0 0 g.receipts
+@[expose] def RetirementGroup.parts (g : RetirementGroup) : List (Part SP1Field) := compileParts 0 0 0 g.receipts
 
 /-- A single row closes the complete group and advances the sparse cut cursor. -/
-def RetirementGroup.retirement (g : RetirementGroup) (previousRank : ℕ) : Retirement F :=
+@[expose] def RetirementGroup.retirement (g : RetirementGroup) (previousRank : ℕ) : Retirement SP1Field :=
   Retirement.encode g.clock g.receipts.length previousRank g.before g.after g.consumed g.produced
 
 /-- The canonical retirement passes its local constraints at the sparse predecessor rank. -/

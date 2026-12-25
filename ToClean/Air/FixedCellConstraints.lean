@@ -12,13 +12,13 @@ physical cells. Witness columns and multiplicities keep their native meaning.
 
 @[expose] public section
 
-namespace Air.Flat.FixedCellConstraints
+namespace Clean.Air.Flat.FixedCellConstraints
 open WitnessGeneration
 
 variable {F : Type} [FiniteField F] {Input : TypeMap} [ProvableType Input]
 
 /-- Polynomial equality contributed by this column if the generator marks it fixed. -/
-def equation (ctx : Witgen.Ctx F) (column : Nat) : Cell F → Option (Expression F)
+def equation (ctx : Clean.Ctx F) (column : Nat) : Cell F → Option (Expression F)
   | .fixed value => some ((Expression.var ⟨column⟩ : Expression F) - .const (value.eval ctx))
   | .witness _ | .multiplicity => none
 
@@ -32,7 +32,7 @@ def expressions (mode : PreallocatedMode F Input) (i : UInt64) : List (Expressio
 def circuit (mode : PreallocatedMode F Input) (i : UInt64) (width : Nat) : FormalAssertion F (fields width) :=
   RowConstraints.assertions width (expressions mode i)
 
-private theorem equation_iff (ctx : Witgen.Ctx F) (column : Nat) (cell : Cell F) (row : Array F) :
+private theorem equation_iff (ctx : Clean.Ctx F) (column : Nat) (cell : Cell F) (row : Array F) :
     (∀ e, equation ctx column cell = some e → e.eval (.fromArray row (.empty F)) = 0) ↔
       cell.FixedMatches ctx (row[column]?.getD 0) := by
   cases cell <;> simp [equation, Cell.FixedMatches, circuit_norm, sub_eq_zero]
@@ -72,4 +72,4 @@ theorem tableHolds_iff (c : Component F) (rows : List (Array F)) :
     TableHolds c rows ↔ c.FixedRowsMatch rows := by
   cases g : c.generation <;> simp [TableHolds, Component.FixedRowsMatch, g, circuit_iff]
 
-end Air.Flat.FixedCellConstraints
+end Clean.Air.Flat.FixedCellConstraints

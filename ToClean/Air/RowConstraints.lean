@@ -17,7 +17,7 @@ the corresponding facts for untyped submissions.
 
 @[expose] public section
 
-namespace Air.Flat.RowConstraints
+namespace Clean.Air.Flat.RowConstraints
 open Circuit
 variable {F : Type} [FiniteField F] [DecidableEq F]
 
@@ -178,4 +178,4 @@ theorem checkWitness_fieldCapacity_iff [ComputableRingChar F] {PublicIO : TypeMa
     exact ⟨ok, fun ch mem => Nat.le_sub_one_of_lt (room ch mem)⟩
   · exact And.left
 
-end Air.Flat.RowConstraints
+end Clean.Air.Flat.RowConstraints

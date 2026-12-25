@@ -1,5 +1,7 @@
-import SP1Clean.FormalModel.Contracts.StockExecutionChain
-import SP1Clean.Math.SP1Field
+module
+
+public import SP1Clean.FormalModel.Contracts.StockExecutionChain
+public import SP1Clean.Math.SP1Field
 
 /-! # Opening the released Core global memory and page cursors
 
@@ -8,13 +10,15 @@ streams. The address indices restart in each physical table. The public cursors 
 the last key across records, including records where that stream is empty.
 -/
 
+public section
+
 deriving instance DecidableEq for SP1Clean.SP1MProtectPublicValues
 
 namespace SP1Clean
 
 /-- Static public-values AIR conditions on the machine key. Disabled handlers have
 zero trap slots, and a supervisor has neither an active handler nor an untrusted region. -/
-def SP1UntrustedConfig.checkAir {p : Nat} (layout : SP1PublicValuesLayout) (cfg : SP1UntrustedConfig (ZMod p)) : Bool :=
+@[expose] def SP1UntrustedConfig.checkAir {p : Nat} (layout : SP1PublicValuesLayout) (cfg : SP1UntrustedConfig (ZMod p)) : Bool :=
   let enabled := cfg.enable_untrusted_programs
   (enabled == 0 || enabled == 1) && match layout, cfg.mprotect with
     | .base, none => true
@@ -42,8 +46,6 @@ end SP1Clean
 
 namespace SP1Clean.FormalModel.StockMemoryLedger
 
-private abbrev F := ZMod SP1Prime
-
 /-- Four ordered streams consumed by the global memory and page-protection tables. -/
 inductive Lane | init | finalize | pageInit | pageFinalize
   deriving DecidableEq
@@ -69,33 +71,35 @@ private def Lane.page : Lane → Bool
 
 /-- Memory keys use 16/16/16 little-endian limbs. Page indices use 4/16/16 so
 shifting the low limb left by twelve reconstructs an aligned address. -/
-def Lane.encode (lane : Lane) (n : Nat) : SP1Word48 F :=
-  let base := if lane.page then 16 else 65536
-  #v[(n % base : Nat), (n / base % 65536 : Nat), (n / (base * 65536) % 65536 : Nat)]
+@[expose] def Lane.encode (lane : Lane) (n : Nat) : SP1Word48 SP1Field :=
+  match lane with
+  | .init | .finalize => Address.ofNat n
+  | .pageInit | .pageFinalize =>
+    #v[(n % 16 : Nat), (n / 16 % 65536 : Nat), (n / 2 ^ 20 % 65536 : Nat)]
 
 /-- Incoming cursor in the released public record for the given table. -/
-def previous (v : SP1PublicValues F) : Lane → SP1Word48 F
+@[expose] def previous (v : SP1PublicValues SP1Field) : Lane → SP1Word48 SP1Field
   | .init => v.previous_init_addr
   | .finalize => v.previous_finalize_addr
   | .pageInit => v.previous_init_page_idx
   | .pageFinalize => v.previous_finalize_page_idx
 
 /-- Outgoing cursor in the released public record for the given table. -/
-def outgoing (v : SP1PublicValues F) : Lane → SP1Word48 F
+@[expose] def outgoing (v : SP1PublicValues SP1Field) : Lane → SP1Word48 SP1Field
   | .init => v.last_init_addr
   | .finalize => v.last_finalize_addr
   | .pageInit => v.last_init_page_idx
   | .pageFinalize => v.last_finalize_page_idx
 
 /-- Number of active rows claimed by the given global table. -/
-def count (v : SP1PublicValues F) : Lane → F
+@[expose] def count (v : SP1PublicValues SP1Field) : Lane → SP1Field
   | .init => v.global_init_count
   | .finalize => v.global_finalize_count
   | .pageInit => v.global_page_prot_init_count
   | .pageFinalize => v.global_page_prot_finalize_count
 
 /-- The last key in this batch, carrying the incoming key across an empty batch. -/
-def after (start : Nat) (events : List Event) : Nat :=
+@[expose] def after (start : Nat) (events : List Event) : Nat :=
   (events.getLast?.map Event.key).getD start
 
 private def eventValid (lane : Lane) (e : Event) : Bool :=
@@ -109,7 +113,7 @@ private def eventValid (lane : Lane) (e : Event) : Bool :=
 /-- Admissible ordered table of event keys. The first memory table starts with x0. A
 real table ending at zero would send a cleared comparison flag to a public endpoint
 requiring one. Empty tables simply pass their cursor. -/
-def validBatch (layout : SP1PublicValuesLayout) (enabled : F) (lane : Lane)
+def validBatch (layout : SP1PublicValuesLayout) (enabled : SP1Field) (lane : Lane)
     (start : Nat) (events : List Event) : Bool :=
   decide (events.length < SP1Prime) && events.all (eventValid lane) &&
     decide ((events.map Event.key).IsChain (· < ·)) &&
@@ -120,38 +124,39 @@ def validBatch (layout : SP1PublicValuesLayout) (enabled : F) (lane : Lane)
       (if start = 0 then lane.page || first.key == 0 else decide (start < first.key)) && after start events != 0
 
 /-- Compare both public cursors and the natural event count to one opened table. -/
-def opensLane (layout : SP1PublicValuesLayout) (v : SP1PublicValues F) (lane : Lane)
+@[expose] def opensLane (layout : SP1PublicValuesLayout) (v : SP1PublicValues SP1Field) (lane : Lane)
     (start : Nat) (events : List Event) : Bool :=
   previous v lane == lane.encode start && outgoing v lane == lane.encode (after start events) &&
     (count v lane).val == events.length && validBatch layout v.is_untrusted_programs_enabled lane start events
 
 /-- Cursor continuity, proof nonce, verifying-key configuration and the initial zeros
 on the unique marked first execution shard. -/
-def opensRecord (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig F) (nonce : Vector F 4)
-    (start : Lane → Nat) (rows : Rows) (v : SP1PublicValues F) : Bool :=
+def opensRecord (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig SP1Field) (nonce : Vector SP1Field 4)
+    (start : Lane → Nat) (rows : Rows) (v : SP1PublicValues SP1Field) : Bool :=
   v.proof_nonce == nonce && v.is_untrusted_programs_enabled == config.enable_untrusted_programs &&
     decide (v.mprotect = config.mprotect) &&
     lanes.all fun lane => (v.is_first_execution_shard != 1 || start lane == 0) &&
       opensLane layout v lane (start lane) (rows lane)
 
-private def advance (start : Lane → Nat) (rows : Rows) (lane : Lane) := after (start lane) (rows lane)
+/-- Update each lane with the last address in its own batch. -/
+def advance (start : Lane → Nat) (rows : Rows) (lane : Lane) := after (start lane) (rows lane)
 
 /-- Check a sequence of physical event batches with independently chosen shard cuts. -/
-def scan (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig F) (nonce : Vector F 4)
-    (start : Lane → Nat) : List Rows → List (SP1PublicValues F) → Bool
+@[expose] def scan (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig SP1Field) (nonce : Vector SP1Field 4)
+    (start : Lane → Nat) : List Rows → List (SP1PublicValues SP1Field) → Bool
   | [], [] => start .init != 0 && start .finalize != 0
   | r :: rs, v :: vs => opensRecord layout config nonce start r v && scan layout config nonce (advance start r) rs vs
   | _, _ => false
 
 /-- The proof fixes a single nonce in its first record. The key fixes the configuration. -/
-def check (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig F)
-    (rows : List Rows) (records : List (SP1PublicValues F)) : Bool :=
+@[expose] def check (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig SP1Field)
+    (rows : List Rows) (records : List (SP1PublicValues SP1Field)) : Bool :=
   config.checkAir layout && records.head?.any fun first => scan layout config first.proof_nonce (fun _ => 0) rows records
 
 /-- A successful check binds every public count as a natural number, both physical
 cursor words, the nonce, and the verifier configuration on each shard. -/
-theorem opensRecord_fields {layout : SP1PublicValuesLayout} {config : SP1UntrustedConfig F} {nonce : Vector F 4}
-    {start : Lane → Nat} {r : Rows} {v : SP1PublicValues F} (ok : opensRecord layout config nonce start r v = true) :
+theorem opensRecord_fields {layout : SP1PublicValuesLayout} {config : SP1UntrustedConfig SP1Field} {nonce : Vector SP1Field 4}
+    {start : Lane → Nat} {r : Rows} {v : SP1PublicValues SP1Field} (ok : opensRecord layout config nonce start r v = true) :
     v.proof_nonce = nonce ∧ v.is_untrusted_programs_enabled = config.enable_untrusted_programs ∧
       v.mprotect = config.mprotect ∧ ∀ lane, previous v lane = lane.encode (start lane) ∧
       outgoing v lane = lane.encode (after (start lane) (r lane)) ∧ (count v lane).val = (r lane).length := by
@@ -165,9 +170,68 @@ theorem opensRecord_fields {layout : SP1PublicValuesLayout} {config : SP1Untrust
 /-- The natural cursor after an arbitrary prefix of submitted batches. -/
 def cursor (start : Lane → Nat) (rs : List Rows) : Lane → Nat := rs.foldl advance start
 
+private theorem after_lt {layout : SP1PublicValuesLayout} {enabled : SP1Field}
+    {lane : Lane} {start : Nat} {events : List Event}
+    (valid : validBatch layout enabled lane start events = true)
+    (bound : start < 2^48) : after start events < 2^48 := by
+  unfold after
+  cases last : events.getLast? with
+  | none => exact bound
+  | some e =>
+    simp only [validBatch, Bool.and_eq_true] at valid
+    have all := valid.1.1.2
+    have one := List.all_eq_true.mp all e (List.mem_of_getLast? last)
+    simp only [eventValid, Bool.and_eq_true] at one
+    have small := one.1.1
+    change e.key < 2^48
+    split at small
+    · exact lt_trans (of_decide_eq_true small).1 (by decide)
+    · exact (of_decide_eq_true small).1
+
+/-- Read all four cursors, including the narrower low limbs of page indices. -/
+@[expose] def encodeCursors (atKey : Lane → Nat) : Lane → SP1Word48 SP1Field :=
+  fun lane => lane.encode (atKey lane)
+
+/-- A successful scan carries all four cursors and one nonce through the same cuts.
+The bounds refer to the original natural keys, before field encoding. -/
+theorem scan_cursors {layout : SP1PublicValuesLayout} {config : SP1UntrustedConfig SP1Field}
+    {nonce : Vector SP1Field 4} {start : Lane → Nat} {batches : List Rows}
+    {records : List (SP1PublicValues SP1Field)}
+    (ok : scan layout config nonce start batches records = true)
+    (bound : ∀ lane, start lane < 2^48) :
+    (encodeCursors start, nonce) :: records.map (fun v => (outgoing v, v.proof_nonce)) =
+      records.map (fun v => (previous v, v.proof_nonce)) ++
+        [(encodeCursors (cursor start batches), nonce)] ∧
+    (∀ lane, cursor start batches lane < 2^48) ∧
+    ∀ v ∈ records, v.is_untrusted_programs_enabled = config.enable_untrusted_programs ∧
+      v.mprotect = config.mprotect := by
+  induction batches generalizing start records with
+  | nil =>
+    cases records with
+    | nil => exact ⟨rfl, bound, by simp⟩
+    | cons => contradiction
+  | cons r rs ih =>
+    cases records with
+    | nil => contradiction
+    | cons v vs =>
+      rw [scan, Bool.and_eq_true] at ok
+      obtain ⟨opened, rest⟩ := ok
+      obtain ⟨same, enabled, protect, fields⟩ := opensRecord_fields opened
+      have before : previous v = encodeCursors start := funext fun l => (fields l).1
+      have afterRow : outgoing v = encodeCursors (advance start r) :=
+        funext fun l => (fields l).2.1
+      have bounded (l : Lane) : advance start r l < 2^48 := by
+        have mem : l ∈ lanes := by cases l <;> decide
+        simp only [opensRecord, Bool.and_eq_true, List.all_eq_true, opensLane] at opened
+        exact after_lt (opened.2 l mem).2.2 (bound l)
+      obtain ⟨links, small, configTail⟩ := ih rest bounded
+      refine ⟨?_, small, List.forall_mem_cons.mpr ⟨⟨enabled, protect⟩, configTail⟩⟩
+      rw [List.map_cons, List.map_cons, List.cons_append, before, same, afterRow]
+      exact congrArg _ links
+
 /-- Open any one submitted shard after any prefix, including an empty prefix. -/
-theorem scan_at {layout : SP1PublicValuesLayout} {config : SP1UntrustedConfig F} {nonce : Vector F 4}
-    {start : Lane → Nat} {pre post : List Rows} {r : Rows} {records : List (SP1PublicValues F)}
+theorem scan_at {layout : SP1PublicValuesLayout} {config : SP1UntrustedConfig SP1Field} {nonce : Vector SP1Field 4}
+    {start : Lane → Nat} {pre post : List Rows} {r : Rows} {records : List (SP1PublicValues SP1Field)}
     (ok : scan layout config nonce start (pre ++ r :: post) records = true) :
     ∃ v, records[pre.length]? = some v ∧ opensRecord layout config nonce (cursor start pre) r v = true := by
   induction pre generalizing start records with
@@ -181,8 +245,8 @@ theorem scan_at {layout : SP1PublicValuesLayout} {config : SP1UntrustedConfig F}
     | cons v vs => exact ih (Bool.and_eq_true_iff.mp ok).2
 
 /-- The last memory address in both complete streams must be nonzero. -/
-theorem scan_terminal {layout : SP1PublicValuesLayout} {config : SP1UntrustedConfig F} {nonce : Vector F 4}
-    {start : Lane → Nat} {rs : List Rows} {records : List (SP1PublicValues F)}
+theorem scan_terminal {layout : SP1PublicValuesLayout} {config : SP1UntrustedConfig SP1Field} {nonce : Vector SP1Field 4}
+    {start : Lane → Nat} {rs : List Rows} {records : List (SP1PublicValues SP1Field)}
     (ok : scan layout config nonce start rs records = true) :
     records.length = rs.length ∧ cursor start rs .init ≠ 0 ∧ cursor start rs .finalize ≠ 0 := by
   induction rs generalizing start records with
@@ -196,8 +260,8 @@ theorem scan_terminal {layout : SP1PublicValuesLayout} {config : SP1UntrustedCon
 
 /-- Fill exactly the fields owned by the global tables, the proof nonce and the key
 configuration. The caller chooses the allocation of real events to records. -/
-def write (config : SP1UntrustedConfig F) (nonce : Vector F 4) (start : Lane → Nat)
-    (r : Rows) (v : SP1PublicValues F) : SP1PublicValues F :=
+@[expose] def write (config : SP1UntrustedConfig SP1Field) (nonce : Vector SP1Field 4) (start : Lane → Nat)
+    (r : Rows) (v : SP1PublicValues SP1Field) : SP1PublicValues SP1Field :=
   let endKey := advance start r
   {v with previous_init_addr := Lane.init.encode (start .init), last_init_addr := Lane.init.encode (endKey .init)
           previous_finalize_addr := Lane.finalize.encode (start .finalize), last_finalize_addr := Lane.finalize.encode (endKey .finalize)
@@ -208,8 +272,8 @@ def write (config : SP1UntrustedConfig F) (nonce : Vector F 4) (start : Lane →
           proof_nonce := nonce, is_untrusted_programs_enabled := config.enable_untrusted_programs, mprotect := config.mprotect }
 
 /-- The admissibility of event batches and first markers, independent of supplied cursor fields. -/
-def ValidCuts (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig F) (start : Lane → Nat) :
-    List (Rows × SP1PublicValues F) → Prop
+@[expose] def ValidCuts (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig SP1Field) (start : Lane → Nat) :
+    List (Rows × SP1PublicValues SP1Field) → Prop
   | [] => start .init ≠ 0 ∧ start .finalize ≠ 0
   | (r,v) :: rest =>
     (∀ lane, (v.is_first_execution_shard = 1 → start lane = 0) ∧
@@ -217,13 +281,13 @@ def ValidCuts (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig F) (
       ValidCuts layout config (advance start r) rest
 
 /-- Publish one initialized or continued global record for every event batch. -/
-def attach (config : SP1UntrustedConfig F) (nonce : Vector F 4) (start : Lane → Nat) :
-    List (Rows × SP1PublicValues F) → List (SP1PublicValues F)
+@[expose] def attach (config : SP1UntrustedConfig SP1Field) (nonce : Vector SP1Field 4) (start : Lane → Nat) :
+    List (Rows × SP1PublicValues SP1Field) → List (SP1PublicValues SP1Field)
   | [] => []
   | (r,v) :: rest => write config nonce start r v :: attach config nonce (advance start r) rest
 
-private theorem opens_write (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig F) (nonce : Vector F 4)
-    (start : Lane → Nat) (r : Rows) (v : SP1PublicValues F) :
+private theorem opens_write (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig SP1Field) (nonce : Vector SP1Field 4)
+    (start : Lane → Nat) (r : Rows) (v : SP1PublicValues SP1Field) :
     opensRecord layout config nonce start r (write config nonce start r v) = true ↔
       ∀ lane, (v.is_first_execution_shard = 1 → start lane = 0) ∧
         validBatch layout config.enable_untrusted_programs lane (start lane) (r lane) = true := by
@@ -240,8 +304,8 @@ private theorem opens_write (layout : SP1PublicValuesLayout) (config : SP1Untrus
 
 /-- Completeness and soundness of emitting the four public global tables at arbitrary valid
 record cuts. The equivalence includes empty records, packed CPU/global records and page-only records. -/
-theorem scan_attach (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig F) (nonce : Vector F 4)
-    (start : Lane → Nat) (rs : List (Rows × SP1PublicValues F)) :
+theorem scan_attach (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig SP1Field) (nonce : Vector SP1Field 4)
+    (start : Lane → Nat) (rs : List (Rows × SP1PublicValues SP1Field)) :
     scan layout config nonce start (rs.map Prod.fst) (attach config nonce start rs) = true ↔ ValidCuts layout config start rs := by
   induction rs generalizing start with
   | nil => simp [scan, attach, ValidCuts]

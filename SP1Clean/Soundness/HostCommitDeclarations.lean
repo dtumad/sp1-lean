@@ -1,5 +1,8 @@
+module
+
 import SP1Clean.Soundness.HostHintReadBankAgreement
-import SP1Clean.Soundness.CommitmentEnsemble
+public import SP1Clean.Soundness.CommitmentEnsemble
+public import SP1Clean.Soundness.HostBankCPUReplay
 
 /-! # Commitment calls request their declarations
 
@@ -10,13 +13,16 @@ existing bank replay; no order, provider or statement premise is added. Agreemen
 immutable statement follows once a provider authenticates the requests (`Declared.agrees`).
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.HostCommitDeclarations
 
 open Circuit Air.Flat Semantics NativeCore HostCommitBank
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))} [GroundingResources extra]
-local instance declarationsLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 variable {image : ProgramImage} {source : ExecutionSnapshot}
   {final : HostHintQueue.State (ZMod p)} {bankFinal : HostState} {channels : List (RawChannel (ZMod p))}

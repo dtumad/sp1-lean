@@ -1,6 +1,8 @@
-import SP1Clean.Soundness.CoreRowTransport
+module
+
+public import SP1Clean.Soundness.CoreRowTransport
 import SP1Clean.Math.WordEquality
-import SP1Clean.Semantics.Memory.MemorySnapshot
+public import SP1Clean.Semantics.Memory.MemorySnapshot
 
 /-! # Read-only observations at a cut in the physical Memory history
 
@@ -9,9 +11,11 @@ replaces the held word; all earlier accesses are read-backs. Sampling the held w
 Memory interaction. The same location can be sampled repeatedly at the same or different cuts.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.WriteObservationHistory
 
-open Semantics Target TimedGrounding
+open Semantics TimedGrounding
 open Channels (StateMsg MemoryMsg)
 
 variable {p : ℕ}
@@ -24,6 +28,13 @@ private def atEffect (row : RowFacts p) (loc : MemLoc) (msg : MemoryMsg (ZMod p)
 def effectPush? (loc : MemLoc) (row : RowFacts p) : Option (MemoryMsg (ZMod p)) :=
   row.memPushes.find? (atEffect row loc)
 
+/-- No effect was selected exactly when every push at the requested address has
+a different clock. This uses the physical row, including repeated pushes. -/
+theorem effectPush?_eq_none {loc : MemLoc} {row : RowFacts p} :
+    effectPush? loc row = none ↔ ∀ msg ∈ row.memPushes, MemoryMsg.locOf msg = loc →
+      MemoryMsg.timeNat msg ≠ StateMsg.timeNat row.statePull + writeOffset loc := by
+  simp only [effectPush?, List.find?_eq_none, atEffect, decide_eq_true_eq, not_and]
+
 /-- A version boundary carries the original typed message, its address, and its real SP1 clock. -/
 theorem effectPush?_some {loc : MemLoc} {row : RowFacts p} {msg : MemoryMsg (ZMod p)}
     (found : effectPush? loc row = some msg) : msg ∈ row.memPushes ∧ MemoryMsg.locOf msg = loc ∧
@@ -31,14 +42,14 @@ theorem effectPush?_some {loc : MemLoc} {row : RowFacts p} {msg : MemoryMsg (ZMo
   exact ⟨List.mem_of_find?_eq_some found, by simpa only [atEffect, decide_eq_true_eq] using List.find?_some found⟩
 
 /-- Carry a single physical word across this row, using the row's existing full Memory footprint. -/
-def carry (loc : MemLoc) (prior : Word (ZMod p)) (row : RowFacts p) : Word (ZMod p) :=
+@[expose] def carry (loc : MemLoc) (prior : Word (ZMod p)) (row : RowFacts p) : Word (ZMod p) :=
   ((effectPush? loc row).map (·.value)).getD prior
 
 variable [Fact p.Prime]
 
 /-- Observe the prefix ending strictly before `cut`, seeded by the complete incoming snapshot. -/
-def wordAt (snapshot : MemorySnapshot) (rows : List (RowFacts p)) (cut : ℕ) (loc : MemLoc) : Word (ZMod p) :=
-  (rows.take cut).foldl (carry loc) (bitVecToWord (snapshot.read loc))
+@[expose] def wordAt (snapshot : MemorySnapshot) (rows : List (RowFacts p)) (cut : ℕ) (loc : MemLoc) : Word (ZMod p) :=
+  (rows.take cut).foldl (carry loc) (Word.ofBitVec64 (snapshot.read loc))
 
 private theorem carry_truth {program : GuestProgram} {traj : Trajectory} {initial : SailState} {tl : Timeline}
     {row physical : RowFacts p} {clock n : ℕ} {loc : MemLoc} {prior : Word (ZMod p)}
@@ -111,8 +122,8 @@ theorem wordAt_prefix {snapshot : MemorySnapshot} {rows : List (RowFacts p)}
       LocalValueAt traj initial tl loc (tl.start cut) (wordAt snapshot rows cut loc) := by
   induction cut with
   | zero =>
-    refine ⟨isU64_bitVecToWord _, (localValueAt_stepStart_iff zero).mpr ?_⟩
-    simpa only [wordAt, List.take_zero, List.foldl_nil, toBitVec64_bitVecToWord] using seed
+    refine ⟨Word.isU64_ofBitVec64 _, (localValueAt_stepStart_iff zero).mpr ?_⟩
+    simpa only [wordAt, List.take_zero, List.foldl_nil, Word.toBitVec64_ofBitVec64] using seed
   | succ n ih =>
     have inside : n < rows.length := by omega
     obtain ⟨bounded, current⟩ := ih (by omega) (fun j hj => beforeCut j (by omega))

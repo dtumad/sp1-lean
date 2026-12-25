@@ -10,7 +10,7 @@ range and give both directions of the rounding criterion for capacity proofs.
 
 @[expose] public section
 
-namespace Air.Flat.WitnessGeneration
+namespace Clean.Air.Flat.WitnessGeneration
 
 private theorem aux_power (target fuel degree : Nat) :
     ∃ exponent : Nat, nextPowerOfTwoAux target fuel (2 ^ degree) = 2 ^ exponent := by
@@ -54,4 +54,4 @@ theorem demandHeight_of_interval {active exponent : Nat} (above : 2 ^ exponent <
   have eq : k = exponent+1 := by omega
   rw [height,eq]
 
-end Air.Flat.WitnessGeneration
+end Clean.Air.Flat.WitnessGeneration

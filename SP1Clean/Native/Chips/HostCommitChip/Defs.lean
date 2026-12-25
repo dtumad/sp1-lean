@@ -1,10 +1,12 @@
-import SP1Clean.FormalModel.Contracts.HostCommit
-import SP1Clean.FormalModel.Contracts.CommitmentStatement
-import SP1Clean.Native.Operations.ClockOrder
-import SP1Clean.Native.Operations.BoundedWord
-import SP1Clean.Circuits.Gadgets.U16toU8Safe
+module
+
+public import SP1Clean.FormalModel.Contracts.HostCommit
+public import SP1Clean.FormalModel.Contracts.CommitmentStatement
+public import SP1Clean.Native.Operations.ClockOrder
+public import SP1Clean.Native.Operations.BoundedWord
+public import SP1Clean.Circuits.Gadgets.U16toU8Safe
 import ToClean.Circuit.InteractionRecovery
-import Clean.Gadgets.Equality
+public import Clean.Gadgets.Equality
 
 /-! # A native commitment call and its mutable bank transition
 
@@ -13,20 +15,22 @@ consumes one actual instruction handoff; the formal wrapper guards padding rows.
 instruction checks while the separate state channel carries the mutable bank history.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.HostCommitChip
 
 open Circuit Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 omit [Fact p.Prime] [Fact (2 ^ 25 < p)] in
 theorem bound_fits (p : ℕ) (deferred : Bool) : bound p deferred < 2 ^ 64 := by
   cases deferred <;> simp only [bound, Bool.false_eq_true, ↓reduceIte, min_lt_iff]
   all_goals norm_num
 
-def main (deferred : Bool) (slot : Fin 8) (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (deferred : Bool) (slot : Fin 8) (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertion (Gadgets.Equality.circuit Word) (input.call.code, const (codeWord deferred))
   assertion (Gadgets.Equality.circuit Word) (input.call.arg1, const (slotWord slot))
   assertion (Gadgets.Equality.circuit Word) (input.call.result, const (codeWord deferred))

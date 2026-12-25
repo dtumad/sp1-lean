@@ -1,10 +1,17 @@
+module
+
+public import SP1Clean.Semantics.Execution.CommitmentStatement
+meta import SP1Clean.Export.SparseNativeCells
+meta import SP1CleanTest.Alignment.Core.SparseQueueRows
 import SP1Clean.Export.SparseNativeCells
 import SP1CleanTest.Alignment.Core.SparseQueueRows
 
 /-! # Declaration multiplicities from repeated public and deferred calls -/
 
+public section
+
 namespace SP1CleanTest.Alignment.Core.SparseCommitmentRows
-open Circuit Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.TraceGen SP1Clean.Export LeanRV64D
+open Clean.Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.TraceGen SP1Clean.Export LeanRV64D
 
 private def statement : CommitmentStatement :=
   ⟨Vector.replicate 8 0x12345678,Vector.replicate 8 160,true,true⟩
@@ -17,7 +24,7 @@ private def image : ProgramImage where
 
 private def source : ExecutionSnapshot :=
   { SparseQueueRows.source with sail := {
-      registers := (((SP1Clean.Soundness.Target.configuredState 65536).regs.insert .x5 16).insert .x10 2).insert .x11 0x12345678
+      registers := (((SP1Clean.Semantics.configuredState 65536).regs.insert .x5 16).insert .x10 2).insert .x11 0x12345678
       memory := image.initialMemory } }
 
 private def tape? : Option (ExecutionSnapshot × List ExecutionEvent) := do
@@ -33,7 +40,7 @@ private def tape? : Option (ExecutionSnapshot × List ExecutionEvent) := do
   let (target,events) ← [true,false,true,false,false,false,true].foldlM step (source,[])
   return (target,events.reverse)
 
-private def counts? (claim : CommitmentStatement) : Option (List Nat) := do
+def counts? (claim : CommitmentStatement) : Option (List Nat) := do
   let (target,calls) ← tape?
   let ctx : InstalledAssembly.Context := ⟨image,source,target,claim,InstalledAssembly.fixedProviderPreset⟩
   match SparseTape.declarations? ctx calls (.empty _) with

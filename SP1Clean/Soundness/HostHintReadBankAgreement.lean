@@ -1,5 +1,7 @@
+module
+
 import SP1Clean.Soundness.HostBankCPUReplay
-import SP1Clean.Soundness.HostHintReadExecutionPath
+public import SP1Clean.Soundness.HostHintReadExecutionPath
 
 /-! # Final commitment banks of the actual local execution
 
@@ -9,14 +11,16 @@ This strengthens the installed source-hint theorem; complete outgoing snapshot a
 WRITE installation, and constructive completeness remain separate obligations.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.HostHintReadCPU
 
 open Circuit Air.Flat Channels Semantics NativeCore HostHintReadLocal TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))} [GroundingResources extra]
-local instance bankAgreementLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance bankAgreementClockBound : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 variable {image : ProgramImage} {source : ExecutionSnapshot}
   {final : HostHintQueue.State (ZMod p)} {bankFinal : HostState} {channels : List (RawChannel (ZMod p))}

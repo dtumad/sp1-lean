@@ -17,7 +17,7 @@ counting lemmas. No existing Clean declaration is changed.
 
 /-- Removing disabled interactions preserves exactly the abstract balance facts.
 Count bounds belong to the chosen verifier balance check, before this projection. -/
-theorem BalancedInteractions.filter_nonzero_iff {F : Type} [FiniteField F]
+theorem Clean.BalancedInteractions.filter_nonzero_iff {F : Type} [FiniteField F]
     {interactions : List (Interaction F)} :
     BalancedInteractions (interactions.filter fun i => decide (i.mult ≠ 0)) ↔
       BalancedInteractions interactions := by
@@ -56,20 +56,20 @@ theorem BalancedInteractions.filter_nonzero_iff {F : Type} [FiniteField F]
       · exact binary i (by simp [hi, zero]) hmsg
 
 /-- Erase zero occurrences only when projecting the physical ledger to active messages. -/
-theorem BalancedInteractions.filter_nonzero {F : Type} [FiniteField F]
+theorem Clean.BalancedInteractions.filter_nonzero {F : Type} [FiniteField F]
     {interactions : List (Interaction F)} (balanced : BalancedInteractions interactions) :
     BalancedInteractions (interactions.filter fun i => decide (i.mult ≠ 0)) :=
   filter_nonzero_iff.mpr balanced
 
 /-- Abstract balance also supplies signed field balance when every multiplicity is Boolean. -/
-theorem BalancedInteractions.logUp_of_isBool {F : Type} [FiniteField F]
+theorem Clean.BalancedInteractions.logUp_of_isBool {F : Type} [FiniteField F]
     {interactions : List (Interaction F)} (balanced : BalancedInteractions interactions)
     (binary : ∀ i ∈ interactions, IsBool i.mult) : LogUpBalanced interactions := by
   intro msg
   rw [balanceOf_eq_sub_of_isBool (fun i hi _ => binary i hi),
     balanced.activeCount_push_eq_activeCount_pull_of_isBool msg (fun i hi _ => binary i hi), sub_self]
 
-namespace Channel
+namespace Clean.Channel
 
 variable {F : Type} [FiniteField F]
 variable {Message : TypeMap} [ProvableType Message]
@@ -108,26 +108,17 @@ theorem transitionLedger_perm {Row : Type*} (channel : Channel F Message)
     (split.cons (channel.pulledValue final) |>.cons (channel.pushedValue initial)).trans
       (List.perm_middle.symm.cons _)
 
-/-- Unit balance is exactly a permutation of typed messages, independently of the
-balance check that supplied the abstract facts. -/
-theorem balanced_unit_iff (channel : Channel F Message) (produced consumed : List (Message F)) :
-    BalancedInteractions (produced.map channel.pushedValue ++ consumed.map channel.pulledValue) ↔
-      produced.Perm consumed := by
-  have encode_injective : Function.Injective (fun value : Message F => (toElements value).toArray) := by
-    intro a b equal
-    have vectors := Vector.toArray_inj.mp equal
-    simpa only [ProvableType.fromElements_toElements] using congrArg fromElements vectors
-  have binary : ∀ i ∈ produced.map channel.pushedValue ++ consumed.map channel.pulledValue,
-      IsBool i.mult := by
-    intro i hi
-    rcases List.mem_append.mp hi with hi | hi <;>
-      obtain ⟨value, _, rfl⟩ := List.mem_map.mp hi <;> exact .inr rfl
-  have messages (direction : Channel.Direction) :
-      activeMessages (produced.map channel.pushedValue ++ consumed.map channel.pulledValue) direction =
-        (if direction = .push then produced else consumed).map
-          (fun value => (toElements value).toArray) := by
-    cases direction <;>
-      simp [activeMessages, List.filter_map, Function.comp_def, pushedValue, pulledValue]
+/-- When each count is zero or one, the typed active messages characterize
+abstract balance. The physical ledger can interleave pulls, pushes and padding. -/
+theorem balanced_iff_of_activeMessages (ledger : List (Interaction F))
+    (produced consumed : List (Message F))
+    (binary : ∀ i ∈ ledger, IsBool i.mult)
+    (messages : ∀ direction : Channel.Direction, activeMessages ledger direction =
+      (if direction = .push then produced else consumed).map
+        (fun value => (toElements value).toArray)) :
+    BalancedInteractions ledger ↔ produced.Perm consumed := by
+  have encode_injective : Function.Injective (fun value : Message F => (toElements value).toArray) :=
+    fun _ _ equal => ProvableType.toElements_inj_iff.mp (Vector.toArray_inj.mp equal)
   constructor
   · intro balanced
     apply (List.map_perm_map_iff encode_injective).mp
@@ -140,6 +131,24 @@ theorem balanced_unit_iff (channel : Channel F Message) (produced consumed : Lis
     apply Balance.multiset.balancedInteractions_of_balanced _ rfl
     refine ⟨binary, ?_⟩
     simpa [messages] using perm.map (fun value => (toElements value).toArray)
+
+/-- Unit balance is exactly a permutation of typed messages, independently of the
+balance check that supplied the abstract facts. -/
+theorem balanced_unit_iff (channel : Channel F Message) (produced consumed : List (Message F)) :
+    BalancedInteractions (produced.map channel.pushedValue ++ consumed.map channel.pulledValue) ↔
+      produced.Perm consumed := by
+  have binary : ∀ i ∈ produced.map channel.pushedValue ++ consumed.map channel.pulledValue,
+      IsBool i.mult := by
+    intro i hi
+    rcases List.mem_append.mp hi with hi | hi <;>
+      obtain ⟨value, _, rfl⟩ := List.mem_map.mp hi <;> exact .inr rfl
+  have messages (direction : Channel.Direction) :
+      activeMessages (produced.map channel.pushedValue ++ consumed.map channel.pulledValue) direction =
+        (if direction = .push then produced else consumed).map
+          (fun value => (toElements value).toArray) := by
+    cases direction <;>
+      simp [activeMessages, List.filter_map, Function.comp_def, pushedValue, pulledValue]
+  exact balanced_iff_of_activeMessages (Message := Message) _ _ _ binary messages
 
 /-- A closed unit-transition ledger has exactly the same produced and consumed typed messages. -/
 theorem pairedLedger_balanced_iff {Row : Type*} (channel : Channel F Message)
@@ -171,6 +180,15 @@ theorem transitionLedger_balanced_iff {Row : Type*} (channel : Channel F Message
     ⟨fun valid => BalancedInteractions.of_perm valid perm,
       fun valid => BalancedInteractions.of_perm valid perm.symm⟩
   rw [transport, balanced_unit_iff]
+
+/-- Every occurrence in a unit transition ledger has count one. -/
+theorem transitionLedger_mult {Row : Type*} (channel : Channel F Message)
+    (initial final : Message F) (rows : List Row) (edge : Row → Message F × Message F)
+    (i : Interaction F) (member : i ∈ channel.transitionLedger initial final rows edge) :
+    i.mult = 1 := by
+  simp only [transitionLedger, List.mem_append, List.mem_cons,
+    List.not_mem_nil, or_false, List.mem_flatMap] at member
+  rcases member with (rfl | rfl) | ⟨row, _, rfl | rfl⟩ <;> rfl
 
 /-- Removing zero contributions from Boolean-gated producers selects their unit occurrences. -/
 theorem pushedIfValues_filter_nonzero {Row : Type*} (channel : Channel F Message)
@@ -315,4 +333,4 @@ theorem gatedTransitionLedger_balanced_iff {Row : Type*} (channel : Channel F Me
     channel.gatedTransitionLedger_filter_nonzero initial final rows gate edge binary,
     channel.transitionLedger_balanced_iff]
 
-end Channel
+end Clean.Channel

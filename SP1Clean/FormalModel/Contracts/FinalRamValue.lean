@@ -1,6 +1,8 @@
-import SP1Clean.Semantics.Memory.MemorySnapshot
+module
+
+public import SP1Clean.Semantics.Memory.MemorySnapshot
 import SP1Clean.FormalModel.Contracts.InitialMemoryRead
-import SP1Clean.FormalModel.Contracts.FinalRam
+public import SP1Clean.FormalModel.Contracts.FinalRam
 import SP1Clean.Circuits.Channels.FinalMemoryValue
 
 /-! # Complete outgoing RAM values
@@ -10,13 +12,15 @@ RAM finalizer owns alignment and the RAM address domain; its full-record handoff
 facts. This operation neither consumes the Memory bus nor invents a second final inventory.
 -/
 
+public section
+
 namespace SP1Clean.FinalRamValue
 
 open Semantics Channels
 
 variable {p : ℕ} [Fact p.Prime]
 
-def Spec (target : MemorySnapshot) (record : MemoryMsg (ZMod p)) : Prop :=
+@[expose] def Spec (target : MemorySnapshot) (record : MemoryMsg (ZMod p)) : Prop :=
   Word.isU64 (MemoryBoundary.address record) ∧
     Word.toNat (MemoryBoundary.address record) + 8 ≤ 2 ^ 48 ∧
     Word.isU64 record.value ∧ Word.toBitVec64 record.value =

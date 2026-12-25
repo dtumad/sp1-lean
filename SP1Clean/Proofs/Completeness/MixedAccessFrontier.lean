@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.SemanticAccess
+module
+
+public import SP1Clean.Proofs.Completeness.SemanticAccess
 import SP1Clean.Semantics.Host.HostFootprint
 
 /-! # Constructing ordinary input timestamps across a mixed shard
@@ -9,11 +11,13 @@ and a HINT_READ posts each padded output word at the host RAM offset. These are 
 used by the installed row families. The separate WRITE observation circuit is outside this inventory.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen
-open Semantics Machine FormalModel.Shard Soundness.Target
+open Semantics Machine FormalModel.Shard
 
 /-- Exact C/B/A register reads, read-backs and x5 write of the SyscallInstrs adapter. -/
-def syscallRegisterPlan (event : CoreSyscallEvent) : InstructionAccessPlan :=
+@[expose] def syscallRegisterPlan (event : CoreSyscallEvent) : InstructionAccessPlan :=
   [⟨.opC, .reg 11, event.arg2, event.arg2⟩,
    ⟨.opB, .reg 10, event.arg1, event.arg1⟩,
    ⟨.opA, .reg 5, event.rawCode, event.result⟩]
@@ -34,7 +38,7 @@ theorem syscallRegisterPlan_wellFormed (event : CoreSyscallEvent) :
     · simp at reader
 
 /-- The outgoing timestamps posted by the installed ECALL register and host RAM records. -/
-def syscallFrontier (prior : AccessFrontier) (base : ℕ) (event : CoreSyscallEvent) : AccessFrontier
+@[expose] def syscallFrontier (prior : AccessFrontier) (base : ℕ) (event : CoreSyscallEvent) : AccessFrontier
   | .reg index =>
     advancePlan prior base (syscallRegisterPlan event) (.reg index)
   | .ram cell =>
@@ -82,7 +86,7 @@ private theorem syscallFrontier_bounded (event : CoreSyscallEvent) {frontier : A
 
 /-- Consume a mixed tape position with the existing successor replay and ordinary compiler.
 The emitter gets the actual compiled register schedule or the released syscall record. -/
-noncomputable def emitMixedAccessStep? {α : Type} (policy : HostPolicy) (program : GuestProgram)
+@[expose] noncomputable def emitMixedAccessStep? {α : Type} (policy : HostPolicy) (program : GuestProgram)
     (cursor : ExecutionState × AccessFrontier) (event : ExecutionEvent)
     (ordinary : ExecutionState → CompiledInstructionEvent → Option α)
     (syscall : ExecutionState → CoreSyscallEvent → Option α) : Option α := do
@@ -95,7 +99,7 @@ noncomputable def emitMixedAccessStep? {α : Type} (policy : HostPolicy) (progra
   | .syscall call => syscall next call
 
 /-- One compiler pass threads the actual semantic state and the timestamps posted on Memory. -/
-noncomputable def mixedAccessStep (policy : HostPolicy) (program : GuestProgram)
+@[expose] noncomputable def mixedAccessStep (policy : HostPolicy) (program : GuestProgram)
     (cursor : ExecutionState × AccessFrontier) (event : ExecutionEvent) :
     Option (ExecutionState × AccessFrontier) :=
   emitMixedAccessStep? policy program cursor event
@@ -103,7 +107,7 @@ noncomputable def mixedAccessStep (policy : HostPolicy) (program : GuestProgram)
     (fun next call => some (next, syscallFrontier cursor.2 cursor.1.clock call))
 
 /-- The concrete frontier for a chronological prefix of a local statement. -/
-noncomputable def mixedAccessPrefix (policy : HostPolicy) (program : GuestProgram)
+@[expose] noncomputable def mixedAccessPrefix (policy : HostPolicy) (program : GuestProgram)
     (source : ExecutionState) (events : List ExecutionEvent) (cut : ℕ) :
     Option (ExecutionState × AccessFrontier) :=
   (events.take cut).foldlM (mixedAccessStep policy program) (source, AccessFrontier.initial)

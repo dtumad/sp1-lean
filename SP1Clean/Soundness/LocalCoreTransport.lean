@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.LocalCoreMemoryOrder
-import SP1Clean.Soundness.CoreRowTransport
+module
+
+public import SP1Clean.Soundness.LocalCoreMemoryOrder
+public import SP1Clean.Soundness.CoreRowTransport
 
 /-! # The local mixed carrier after refresh elimination
 
@@ -9,16 +11,15 @@ semantic step/frame transport are derived from the checked image and raw constra
 The original rows' actual execution facts remain the next semantic obligation.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.LocalCore
 
 open SP1Clean.Soundness.NativeCore (ExecutionRow canonicalRow rewrittenRows rewritten_core
   rewriteRows_forall₂ rewritten_memory syscall_readsInWindow_of_committed)
-open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics TimedGrounding
+open Clean.Air.Flat SP1Clean.Channels SP1Clean.Semantics TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 private theorem syscallRows_readsInWindow {image : ProgramImage} {source : ExecutionSnapshot} (valid : image.Valid)
     (witness : EnsembleWitness (ensemble (p := p) image source))

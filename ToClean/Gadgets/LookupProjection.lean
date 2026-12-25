@@ -12,6 +12,8 @@ proof-bearing circuit or each iteration of the bit loop.
 
 @[expose] public section
 
+open Clean
+
 namespace Gadgets.ToBits
 
 variable {p : ℕ} [Fact p.Prime]

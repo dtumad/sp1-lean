@@ -95,7 +95,8 @@ from an accepted native chain satisfy these timestamp equations. Equal timestamp
 value of their difference inverse in submitted records.
 
 For an admitted boot run within the preset, Lean constructs the native and memory witnesses at
-every requested cut. The remaining stock-facing obligations include valid physical batches,
+every requested cut. Constructing the records and opening their individual contributions
+does not imply that the Global sum closes. The remaining obligations include valid physical batches,
 representable Global contributions whose sum closes at the key's curve offset, and agreement
 with the SDK's output and status policy.
 [ELF record constructor and theorems](../SP1Clean/Export/ShardCoreRecords.lean) · [Wire round trips](../SP1Clean/FormalModel/Contracts/CoreProofValues.lean) · [Released timestamp AIR](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/core/executor/src/record.rs#L1046-L1088)
@@ -129,27 +130,44 @@ and decodes every instruction in the resulting ROM.
 
 For an ELF statement within the compiler preset, some native witness checks exactly when
 private hints realize the requested bounded execution, HALT status, output bytes and
-commitment declarations. The ArkLib matrix-and-opening equivalence uses the same decoded
-claim and requires an arithmetic encoding of its circuit. The separate
-`checkElfBootCore` checks a stock record chain with the initial key digest and boot source
-recomputed from that file. At each cut between execution shards the tracer refreshes
+commitment declarations. On the same claim, the [public ArkLib table relation](machine-tables.md#which-implication-to-inspect)
+uses polynomial constraints and exact weighted channel balance. Its witnesses are
+field vectors. A single-matrix reduction requires an additional arithmetic encoding.
+
+`checkElfBootCore` checks a stock record chain with the initial key digest and boot
+source recomputed from that file. At each cut between execution shards the tracer refreshes
 all 32 register timestamps, including registers that the guest has never touched.
 Deferred records after HALT do not create such a cut. `checkElfPublicCore` also checks
 the actual bytes written by the guest against the SDK digest and exit status on the last
 record in that chain. It takes the machine key, submitted native witnesses and records.
 [Public-output theorem](../SP1Clean/Export/ElfPublicOutput.lean)
 
-For each supervisor shard, the authenticated retirement tape fixes the first and last
-local memory records at every touched address. Their clock history includes the
-32-register refresh at an execution cut and zero-clock initialization by HINT_READ.
-Each local pair contributes two Global interactions. Each global initializer or
+[`checkElfBootCore_authenticatedLedger`](../SP1Clean/Export/ElfBootCore.lean)
+recovers the ordered records from the submitted arrays. For either layout and exit
+policy, [three scans](../SP1Clean/FormalModel/Contracts/StockLedger.lean) establish
+the initial and terminal conditions and a unique first execution marker. The key’s
+three PC limbs and configuration satisfy their range and selector checks. Every
+record matches the configuration and the selected layout. No claim about the
+preprocessed commitment follows. Each adjacent pair agrees on the PC,
+timestamp, exit value, two digest banks, two commitment flags, four global cursors
+and proof nonce. Repeated records retain their positions. The bounds on physical
+keys rule out a nonzero terminal address encoding as zero. This is a consequence of
+the Core record checker. The [ledger predicate](../SP1Clean/FormalModel/Contracts/PublicValues.lean)
+alone says nothing about proof verification, deferred proofs or global-sum closure.
+
+For each supervisor shard, the authenticated retirement tape fixes the local pairs at
+addresses accessed by the CPU or the 32-register refresh at an execution cut. Each
+pair retains the pull with the smallest clock and the post with the largest clock,
+taking the first occurrence on ties. HINT_READ resets the carried clock to zero
+without emitting a local pair. Each local pair contributes two Global interactions. Each global initializer or
 finalizer contributes one. The eight supported host codes have a zero syscall-send byte.
 Lean checks the resulting count as a natural number and the digest as an offset curve
 point plus all receive points minus all send points. The field constructor reproduces
 the count and digest of each record that opens to these interactions.
 [Contribution and publication theorems](../SP1Clean/FormalModel/Contracts/StockGlobalInteraction.lean) · [Native shard projection](../SP1Clean/Export/ShardGlobalInteractions.lean)
 
-For records built by the ELF constructor, the chain closes exactly when the lifted
+For a successfully derived ELF key and records built by the ELF constructor,
+`StockGlobalSum.check` succeeds exactly when the lifted
 receive sum equals the sum of loaded-image and sent messages, the chain has fewer than
 2²⁴ records, and the ordered curve additions are defined. Pairing the original messages
 with multiplicity suffices for the sum equality.
@@ -160,8 +178,35 @@ physical initializer rows open each required address exactly once. The ELF bytes
 in setup agree with the execution's boot memory at every address, including executable
 padding and BSS. Addresses with the same opening and closing word and timestamp
 cancel from the comparison. The remaining messages come from the actual shard-local
-endpoints and changed boundary records. A chronological handoff at each address
-suffices to pair them. Deriving those handoffs from all admitted runs remains open.
+endpoints and changed boundary records. The
+[retirement proof](../SP1Clean/Export/ShardMemoryHandoffs.lean) relates both
+workers’ event streams, clock histories and address coverage, including empty shards. A register refresh at the end of one active shard coincides with the
+Global worker’s refresh before the next one.
+
+[First-use initialization](../SP1Clean/Export/ShardMemoryInitialization.lean)
+suffices to track each word through compression and pair these messages. If a CPU
+access comes first, the credited value must be the boot word. If a hint comes first,
+its entire post must equal the credited event. No later hint may reset the address.
+The stronger
+[freshness test](../SP1Clean/Export/ShardMemoryFreshness.lean) rejects every
+HINT_READ destination that was loaded, initialized or touched before the call,
+including the padded part of a hint. It derives the initial values and timestamp
+handoffs for arbitrary cuts and memory placements. Without HINT_READ, this test
+holds automatically. In either case the Global sum check on constructed records
+still requires the record bound and a defined ordered curve scan.
+
+The native domain admits a counterexample even with a single shard.
+[`BootElf.loaded-hint`](../SP1CleanTest/Alignment/Core/BootElf.lean) directs HINT_READ
+to the loaded word at `0x78030000`. Setup supplies 42 at timestamp zero. The hint
+changes it to 1, also at timestamp zero, without a local memory edge. The first CPU
+load requests that 1. Native execution and Core construction succeed, but the
+messages fail to pair and the ordered curve sum misses its required offset.
+Writing 42 back to the same word instead passes the first-use check even though
+the address is already loaded. This distinction keeps the freshness test out of
+the native execution contract.
+The [released guest allocator](https://github.com/succinctlabs/sp1/blob/d83ed91f96701209613720708f36ffce0e98ed33/crates/zkvm/entrypoint/src/lib.rs#L99-L132)
+uses fresh storage for hints. This example limits the implication from arbitrary
+native runs to Core records. It makes no claim about accepting a cryptographic proof.
 [ELF memory agreement](../SP1Clean/Semantics/Execution/ElfMemory.lean) · [Global memory endpoints](../SP1Clean/Export/ShardMemoryOrigins.lean)
 
 The supervisor key constructor reads the entry PC, loaded memory and optional trap symbol
@@ -174,6 +219,9 @@ Stock setup commits to Byte, Program and Range, in that order. Program rounds
 to the next 32-row block and repeats the first instruction for padding. The constructor packs
 the columns at height 2²¹ and applies CompPoly’s proven KoalaBear transform on the 2²³-point
 domain. ArkLib’s Poseidon2 rounds hash bit-reversed rows and compress their Merkle tree.
+For the full tree, Lean’s compiler uses a [specialized permutation](../SP1Clean/Math/StockPoseidon2.lean).
+The `[csimp]` theorem `Compiled.permute_eq_run` proves equality on every input, including
+the scalar correction in each partial round. The logical definition still uses ArkLib’s rounds.
 VCVio’s authentication-path theorem recovers the same root, including on multi-column inputs.
 The final two compressions bind the encoded dimensions and the jagged table shapes.
 `checkElfMachineCore_sound` relates that key to the same boot-to-HALT execution, public output
@@ -208,23 +256,251 @@ active BEQ, the exported circuit exposes the two State endpoints and keeps the i
 row private. Two distinct nonzero hints open the same public transition.
 [Compiler and exactness theorem](../SP1Clean/Export/BootExecution.lean) · [Branching guest](../SP1CleanTest/Alignment/Core/BootExecution.lean)
 
-A public capacity vector now reserves space for all 130 tables. Private prefix flags
-select the original rows in order. Commitment declaration presence comes from table 58 of that same assignment.
-Lean proves soundness for every capacity vector and exact agreement with the native checker
-when an honest witness fits. A uniform ceiling of `UInt64.size` gives a language equivalence
-under the original shard preset. That ceiling expresses the row-index domain and is
-impractical for circuit generation. The branching regression uses a smaller shared budget.
-Its 17- and 18-event runs generate 8 and 16 physical ADDI rows respectively, publish the
-same byte 42 and reopen to their complete native tables. Making hints and outgoing boundary
-values private in a whole-boot proof still requires provider wiring determined solely by the public claim and budget and
-arithmetic checks for the remaining boot observations.
-[Capacity-indexed boot witness](../SP1Clean/Export/BootSlots.lean) · [Packing and readback](../ToClean/Air/SlotAssignment.lean)
+### What the public ELF claim fixes
 
-The boot opening carries a single FIFO, its intermediate byte totals, and three fixed-capacity
-vectors of signed publications. They replace physical slots 86 (nodes), 87 (words) and 123
-(suffix occupancies). The two outgoing membership providers at slots 96 and 97 supply one field per row,
-the signed count. The decoder restores the complete register or RAM interval payload and
-its eligibility tag from the same endpoint. The other 125 native arrays retain their registry order. One Clean assertion checks the public FIFO prefix as well as every funded
+The [capacity proof](../SP1Clean/Export/BootSlotCapacity.lean) assigns a bound to each of
+the 130 physical positions. `compiled_slots_fit` covers the full installed preset.
+It uses the generator for each family, including the separate padding of the WRITE
+streams and the complete source and target providers. The [geometry proof](../SP1Clean/Export/BootGeometry.lean)
+fixes every row width and offset at a given event limit and capacity vector.
+`SlotWitness.cells` therefore has a length computed before reading hints or an endpoint.
+
+Private prefix flags select the occupied rows. Each occupied site counts toward
+the field bound, even at zero weight. Vacant slots contribute nothing. The per-table
+maxima need never occur together, so summing them would overcharge a valid run.
+Some bounds reach 2³⁰ rows. The release policy proves coverage but is too large
+to materialize for a small guest.
+
+The [public ArkLib relation](../backends/arklib/BootTables.lean) uses that policy in
+`Public.elf_executes_iff`. For each suffix, a bounded execution exists exactly when
+there is a satisfying assignment extracting that suffix. A malformed file has no
+assignment. On smaller layouts, `Public.check_iff` applies under the same preset and
+the [public safety conditions](../SP1Clean/Export/BootEditWitness.lean).
+These bound queue and stream space, the three chargeable capacities at positions
+87, 108 and 110, and the index width of each physical table. They suffice for
+the verifier checks. Completeness at a smaller budget still requires room for
+the actual trace. The [projection](../SP1Clean/Export/BootSlotProjection.lean)
+keeps every original row and height. It discards the header and prefix masks only
+after their checks have been accounted for.
+
+The [branching ELF regression](../SP1CleanTest/Alignment/Core/BootElf.lean) resolves
+one supervisor file and compiles `[[0]]` and `[[1]]` at one smaller public layout.
+Both executions publish byte 42. They take 17 and 18 events, use 8 and 16 ADDI rows
+and change zero and one RAM word respectively. A 17-event limit or an eight-slot
+ADDI budget admits only the shorter path. The test reopens both packed assignments
+and checks the eight symbolic final-memory pulls against the physical producers.
+Both branches share 4,896 physical row slots and eight edit slots. They occupy
+two and five edit slots respectively, including the changed registers. Dropping
+an occupied pull breaks balance. Duplicate edits, writes to x0, a malformed hint
+marker and mutations to the final PC or clock fail on either branch. The checker
+also rejects a changed value in an occupied register or RAM row with zero demand.
+
+The [memory edit checks](../SP1Clean/Export/BootChangeCheck.lean) authenticate
+a sparse patch with a sorted copy and weighted source reads.
+[Edit gates](../backends/arklib/BootTables/EditGates.lean) and
+[RAM gates](../backends/arklib/BootTables/RamGates.lean) use the same interval
+openings. The [joint polynomial](../backends/arklib/CleanArkLib/SlotDemand.lean)
+reads disjoint ranges for edits and table cells. The proof preserves the exact
+signed message totals and the natural count separately.
+
+The packed relation reads the header from its physical cells. `Slots.statement_of_satisfies`
+recovers the LogUp statement at the occupied heights. Shard soundness then forces
+the entire claimed header in `physical_header_iff`. This argument needs no assumption
+that the compiler produced the cells. The proof compares the public
+clock equations against the clock limbs used to reconstruct the private target.
+
+At the [register bank](../backends/arklib/BootTables/Registers.lean), the packed
+verifier replaces the fixed equations at position 96. It reads 32 words from
+the same edits, with the public boot registers as fallback. Each register
+index and eligibility tag follows from the physical row number. Every count
+stays on that row for the original channel ledger. A zero count removes the
+word from the balance sum, so the guest test also mutates a word on an
+occupied row with count zero. The register check rejects it.
+
+The [declaration check](../backends/arklib/BootTables/Declarations.lean) uses two
+products over the public ECALL slots. Each vacancy and padding row contributes one.
+An occupied real row contributes its low syscall limb minus the requested code.
+The installed full-code guard bounds that limb and restricts the entire register
+to the supported calls. A product vanishes exactly when that call occurs. This
+also handles repeated declarations without reducing a count modulo the field.
+
+At [position 97](../backends/arklib/BootTables/Ram.lean) a second check on those
+same edits authenticates the final RAM bank. [Each interval](../SP1Clean/Export/BootRamEdges.lean)
+adds its byte at its lower address and subtracts it at its exclusive upper address.
+A prefix sum of these endpoint weights recovers the byte at each address.
+[Eight byte differences per edit](../SP1Clean/Export/BootRamTarget.lean) therefore
+suffice to compare the original image with the proposed bank. Exact signed balance
+alone would allow extra splits of a constant run. The [shape proof](../SP1Clean/Export/BootRamPartition.lean)
+requires a complete ordered partition with unequal neighboring values and exact
+padding. [Physical wiring](../SP1Clean/Export/BootRamCells.lean) then checks all
+eleven cells of each occupied row, preserving its count for the original ledger.
+The auxiliary endpoint balance is separate from the native occurrence bound.
+
+The [host opening](../SP1Clean/Export/BootAdvice.lean) has a public size even
+when the private suffix includes unread hints. Each of the two queues has
+`min (liveHints + liveHintBytes) boundaryBytes` positions in the release layout.
+A [start marker](../ToClean/Gadgets/ByteChunks.lean)
+distinguishes an empty string from a string containing a zero byte. Each of
+stdout and stderr fits in `min outputBytes boundaryBytes` positions.
+`compiled_advice_fits` derives
+these bounds from the actual incoming and outgoing execution resources.
+The small two-branch layout uses two positions per queue and one per stream.
+
+[`Gates.exists_iff`](../backends/arklib/CleanArkLib/Gates.lean) handles local
+Clean assertions without lookups or interactions. It evaluates all arithmetic
+constraints over the input cells followed by exactly the declared number of
+auxiliary fields. Soundness allows an arbitrary suffix. For completeness,
+Clean’s own witness generator supplies one. [`controls_iff`](../backends/arklib/BootTables/Controls.lean)
+applies this result to the advice and each zero-register check.
+
+The initial queue has two different orders. A guest consumes the first hint
+first. Physical node one represents the **last** hint. For lengths `[2, 3]`,
+the [marker positions](../ToClean/Gadgets/ChunkCuts.lean) are `[0, 3, 7]`,
+including the final boundary. [Position 86](../SP1Clean/Export/BootHintCells.lean)
+orders its length rows as `[3, 2]`. A reverse scan checks two nonwrapping
+address additions per row. Exact signed balance at each marker binds all the
+lengths to the incoming queue, even when a hint is empty or never read.
+[Position 123](../SP1Clean/Export/BootHintSuffix.lean) reuses these same rows
+to accumulate the unpadded byte totals `[0, 3, 5]` from the empty root in
+increasing pointer order. Its physical capacity can differ from that at 86.
+
+[Position 87](../SP1Clean/Export/BootWordCells.lean) reads the very same
+tape. A [shared scan](../ToClean/Air/ChunkRows.lean) starts a word
+at each marker and after every eighth byte. That last rule supplies a final
+padding word even for an aligned hint. The next eight bytes are gated by the
+intervening data bits, so a word never borrows bytes from the following hint.
+A reverse count of markers supplies the pointer. The seven-field channel
+carries pointer, word index, four value limbs and the final flag.
+[Two range checks and strict order](../backends/arklib/BootTables/HintWords.lean)
+rule out field aliases and permutations. [Executable cases](../SP1CleanTest/Alignment/Core/BootHintWords.lean)
+demonstrate why balance alone misses both faults. In the release preset at
+most `2^26` word slots are needed. The public count check includes all tape
+and destination slots, even the unused ones.
+
+[Position 108](../backends/arklib/BootTables/Snapshot.lean) uses that scan
+in tape order for the outgoing queue. A backward count of bytes stops at
+each marker. Adding eight times the local word index gives the unpadded
+length of its buffer. The [ranked channel](../SP1Clean/Export/BootSnapshotBank.lean)
+checks both end flags, the index, that length and all four value limbs.
+The two cursor ordinals come from the physical row number. [The cell proof](../SP1Clean/Export/BootSnapshotCells.lean)
+fixes the zero shape on power-of-two padding and leaves the original links
+and multiplicity on each occupied row for the native constraints and ledger.
+
+[WRITE metadata at 105](../SP1Clean/Export/BootStreamCells.lean) starts with
+three length records for stdout, stderr and public output. The consumed
+prefix of the public reply list determines the remaining entries, including
+lengths of empty returned buffers. A final overflow test rules out a table
+too short for the complete prefix. [WRITE blocks at 110](../SP1Clean/Export/BootBlockRows.lean)
+use three ranges for stdout, stderr, and the public output followed by hook
+buffers. Each range checks its first omitted block. [One channel](../ToClean/Air/PackedRows.lean)
+indexes active blocks by the sum of preceding gates and compares them with
+the occupied prefix of the destination. This preserves order across gaps
+and charges every candidate, including disabled rows. With capacity `m` the
+extra channel has at most `4m` sites, strictly below the characteristic.
+
+[`Packed.providers_iff`](../backends/arklib/BootTables/Packed.lean) allows
+the verifier to check public representability before reading a witness and
+then use the queue and WRITE substitutions throughout the release preset.
+Oversized custom layouts can still use the original providers. The claim
+covers all submitted assignments, including malformed edits and masks.
+
+### Terminal values at public capacities
+
+[`Packed.terminals_iff`](../backends/arklib/BootTables/Packed.lean) proves
+that adding the [terminal checks](../backends/arklib/BootTables/Terminals.lean)
+preserves acceptance for **each assignment** in the release preset. It needs
+no premise that the compiler made the assignment. The stronger
+`withTerminals_iff` identifies the exact values of the three terminals.
+
+| Physical position | Inputs to the check | What the check fixes |
+|---|---|---|
+| [109](../SP1Clean/Export/BootQueueSeal.lean) | Public hint prefix, both byte tapes, allocation allowance | Incoming and outgoing queue heads, padded word count and historical allocation ceiling |
+| [112](../SP1Clean/Export/BootWriteCursor.lean) | Four clock limbs, two output masks, public output and reply cursor | The final WRITE clock and all four stream counters |
+| [129](../SP1Clean/Export/BootPayload.lean) | Public RAM, the RAM provider’s old and new bytes, queue and output masks, public hook records | The complete byte charges at both boundaries |
+
+The [host calculation](../SP1Clean/Export/BootHostCharges.lean) counts seven
+extra bytes for every queue marker. Its slot has already paid for one byte
+of the eight-byte length. Consuming a hook reply retains the request and
+removes the returned hints from the reply charge. The prefix mask selects
+that cost from the public list. Bounds on marker counts and stream lengths
+keep every intermediate field sum below the characteristic.
+
+For [RAM](../SP1Clean/Export/BootRamCharge.lean), one word can add eight
+live bytes. A field sum over all edited bytes could wrap. Instead each
+byte position has a separate column whose sum fits the field. A zero test
+counts the nonzero bytes, gated by the RAM tag. Register and unused slots
+contribute zero. [Three-limb additions](../SP1Clean/Export/BootTotals.lean)
+check that final support plus debits equals initial support plus credits.
+[Distinct edits](../SP1Clean/Export/BootRamSupport.lean) give exactly this
+identity for the patched memory. The [tests](../SP1CleanTest/Alignment/Core/BootTerminals.lean)
+include a forged sum differing from the true one by a field modulus.
+
+The [queue](../SP1Clean/Export/BootQueueTerminal.lean),
+[WRITE](../SP1Clean/Export/BootWriteTerminal.lean) and
+[payload](../SP1Clean/Export/BootPayloadTerminal.lean) proofs recover the
+native equations and channel sites by specializing the terminal expressions.
+[Boot retirement](../SP1Clean/Export/BootRetirement.lean) separately forces
+the clock to advance on an accepting submission and reduces the static Sail
+checks to bounds and a condition on the saved PC.
+
+### How the public installation is checked
+
+[The row template](../backends/arklib/BootTables/RowInstallation.lean) uses the
+public image with an empty private suffix as its reference. This reference need
+never halt. Of the 130 rows in the registry, 117 have identical components.
+Two readers and eight providers retain all arithmetic occurrences even when
+their typed channel contracts change. The three remaining rows use the terminal
+inputs above. Every fixed column outside the eight replacements is preserved,
+including those of the terminals.
+
+[`Parameters.install?`](../backends/arklib/BootTables/Parameters.lean)
+exposes the row and verifier templates, channel registry, memory pulls and
+shared parameter expressions at a public policy and ELF file. The expressions
+read the same advice, header, queue counters and payload totals. The verifier
+evaluates these coefficients before substituting the local row variables.
+This keeps the parameters outside the zero extension of each physical row.
+The [guard checks](../SP1Clean/Export/BootGuards.lean) force the correct clock,
+header, saved PC and resource bounds. Each false commitment flag requires an
+inverse of the corresponding ECALL product. A true flag forces a zero product.
+
+[Installation.Aligned.holds_iff](../backends/arklib/CleanArkLib/Installation.lean)
+preserves the local equations, ordered occurrences, occupied counts and exact
+signed balances. [Public.holds_iff](../backends/arklib/BootTables.lean) then
+identifies the relation with its [decoded specification](../backends/arklib/BootTables/Packed.lean)
+on each submission, including submissions the compiler could never produce.
+The setup uses no submitted endpoint or native trace. It is a table relation
+with internal field witnesses, local assertion contracts and separate natural
+occurrence checks. A single matrix or a commitment protocol covering those
+checks would require further work.
+
+### Endpoint openings
+
+The [Sail frame proof](../SP1Clean/FormalModel/BootFrame.lean) restores the unmodified
+registers, cycle count and simulator output from the public boot state. The raw
+[opening](../SP1Clean/FormalModel/BootTarget.lean) carries x1 through x31, PC,
+nextPC, the retirement counter and a Boolean retirement flag. The packed assignment
+uses [one edit list](../SP1Clean/FormalModel/BootEditFrame.lean) for the integer
+registers and RAM. Only nextPC, the retirement counter and its flag remain as
+separate register data. The [header proof](../SP1Clean/Export/BootHeader.lean)
+derives the final PC from HALT and reads the clock from the physical header.
+A bounded cursor in the public reply list determines both the hook requests and
+the unconsumed replies. The remaining hint queue can include host-generated data. [One quadratic constraint per slot](../SP1Clean/Export/BootChangeZero.lean)
+prevents a write to x0 while permitting RAM address zero. The compiler uses the
+original interpreter snapshot to create the edits and discards that snapshot
+before submission. The reconstructed endpoint agrees with the complete realized
+state, including its host and clock.
+
+### Separate native FIFO opening
+
+The native `HintOpening` carries a single FIFO, its intermediate byte totals and three
+fixed-capacity vectors of signed publications. They replace physical slots 86
+(nodes), 87 (words) and 123 (suffix occupancies). At slot 96 the decoder restores
+the register payloads from the endpoint and takes 32 signed counts. For slot 97
+it accepts [interval publications](../SP1Clean/Export/BootRamLedger.lean) with
+payloads, eligibility tags and weights. The other 125 native arrays retain their
+registry order. The packed ArkLib relation above still uses all 130 arrays.
+
+One Clean assertion checks the public FIFO prefix as well as every funded
 payload on the three channels. Adjacent occupancy bits locate each public buffer from
 the private queue head. Its byte mask distinguishes an empty buffer from a zero byte.
 The scan binds its final total to the exact number of occupied bytes. The remaining

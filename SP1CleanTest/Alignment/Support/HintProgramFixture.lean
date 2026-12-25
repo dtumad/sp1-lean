@@ -1,4 +1,6 @@
-import SP1CleanTest.Alignment.Support.HostProgramFixture
+module
+
+public import SP1CleanTest.Alignment.Support.HostProgramFixture
 
 /-! # Complete queue observations and overlapping padded reads
 
@@ -7,9 +9,11 @@ transfers. The nine-byte case also reads an empty hint at a distinct address and
 exhausted queue three times. The three registered handler tables each need one padding row.
 -/
 
+public section
+
 namespace SP1CleanTest.Alignment.HintProgram
 
-open Circuit SP1Clean SP1Clean.Semantics SP1Clean.Soundness
+open SP1Clean SP1Clean.Semantics SP1Clean.Soundness
 open SP1CleanTest.Alignment.InstalledAssembly HostProgram
 open SP1Clean.Export.InstalledAssembly
 
@@ -17,7 +21,7 @@ private def bytes (length : ℕ) : Bytes :=
   (List.range length).map fun index => BitVec.ofNat 8 (19 * index + 3)
 
 /-- The nine-byte case exercises three distinct calls in each native hint handler. -/
-def actions (length : ℕ) : List Action :=
+@[expose] def actions (length : ℕ) : List Action :=
   let observe := [Action.addi 5 0 240, .ecall]
   let read (length : ℕ) := [Action.addi 5 0 241, .addi 11 0 (BitVec.ofNat 12 length), .ecall]
   let calls := if length = 9 then
@@ -26,12 +30,12 @@ def actions (length : ℕ) : List Action :=
   calls ++ [.addi 5 0 0, .addi 10 0 0, .ecall]
 
 /-- Complete finite instance; the second read overwrites an already authenticated RAM cell. -/
-def prepare (length : ℕ) : Except String (Context × List Seed × SP1PublicIO Fp) := do
+def prepare (length : ℕ) : Except String (Context × List Seed × SP1PublicIO SP1Field) := do
   unless length = 0 ∨ length = 9 ∨ length = 16 do throw "unsupported finite hint case"
   let program := actions length
   let incoming : ExecutionSnapshot := {
     sail := {
-      registers := (((Target.configuredState 131072).regs.insert .x5 240).insert .x10 65536).insert .x11 17
+      registers := (((Semantics.configuredState 131072).regs.insert .x5 240).insert .x10 65536).insert .x11 17
       memory := (HostProgram.image program).initialMemory.writeBytes 65536 (List.replicate 32 255) }
     host := { io := { hints := [bytes length, bytes 8] ++ (if length = 9 then [[]] else []) } }, clock := 9 }
   HostProgram.prepare program incoming default

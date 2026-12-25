@@ -1,8 +1,11 @@
-import SP1Clean.Native.Operations.HintAllocationSeal
-import SP1Clean.Proofs.Operations.HintQueueSnapshot
+module
+
+public import SP1Clean.Native.Operations.HintAllocationSeal
+public import SP1Clean.Proofs.Operations.HintQueueSnapshot
 import ToClean.Air.ChannelClosure
-import ToClean.Air.StrengthenedSlot
+public import ToClean.Air.StrengthenedSlot
 import ToClean.Air.ExpressionScope
+import ToClean.Circuit.SubcircuitProjection
 
 /-! # Authenticating a bounded allocation seal from its committed row
 
@@ -11,6 +14,10 @@ registration and all four original messages, including their multiplicities, on 
 physical input. Accepted checked rows yield the natural ceiling once the original queue
 establishes canonical allocation limbs.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.HostHintSnapshot.Seal.Allocations
 open Circuit Air.Flat Semantics
@@ -42,6 +49,7 @@ private theorem scope (hints : List Bytes) :
   let r : Var Inputs (ZMod p) := varFromOffset Inputs 0
   change Backends.expressionsBadVariable 10 ((((Seal.main hints r).operations 10).interactions).flatMap _) = none
   rw [Seal.ledger]
+  simp only [endpoint, ← Address.ofNat_zero (p := p)]
   cbv
 
 /-- The original assertions occur before every local comparison constraint. -/
@@ -72,7 +80,7 @@ theorem strengthening (hints : List Bytes) (limit : ℕ) :
     have original : (Seal.component hints).operations.ConstraintsHold (Environment.fromArray row data) :=
       ⟨fun x m => valid.1 x (original_assertions hints limit m), by simp [noLookup]⟩
     exact Backends.constraints_extract row data data' noLookup (assertion_scope hints) original
-  interactions ch row data data' _ := by
+  interactions ch _ row data data' _ := by
     simp only [Operations.interactionValuesWith,Operations.interactionsWith,interactions]
     apply List.map_congr_left
     intro i used

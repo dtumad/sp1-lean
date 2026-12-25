@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.MixedCommitTables
+module
+
+public import SP1Clean.Proofs.Completeness.MixedCommitTables
 import ToClean.Air.GuardedLedger
 import SP1ToMathlib.ListChronology
 
@@ -9,21 +11,24 @@ in the physical ledgers with zero weight, and the one terminal transfers the las
 verifier's outgoing timestamp.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.TraceGen.CommitBanks
 
 open Circuit Air.Flat Machine Soundness HostCommitChip
 open WitnessGeneration
 
-private abbrev F := ZMod SP1Prime
-
-private def pair (d : Bool) (r : Entry) : List (Interaction F) :=
+private def pair (d : Bool) (r : Entry) : List (Interaction SP1Field) :=
   [(stateChannel d).pulledValue r.2.previous, (stateChannel d).pushedValue (r.2.next r.1)]
 
-private def guardedPair (d : Bool) (slot : Fin 8) (r : RowInput F) : List (Interaction F) :=
+/-- Both physical occurrences of the commit state channel, including inactive rows. -/
+@[expose] def guardedPair (d : Bool) (slot : Fin 8) (r : RowInput SP1Field) : List (Interaction SP1Field) :=
   [(stateChannel d).pulledIfValue r.2 r.1.previous, (stateChannel d).pushedIfValue r.2 (r.1.next slot)]
 
 /-- The actual physical bank lane emits both state occurrences on every padded row. -/
-theorem lane_ledger (d : Bool) (slot : Fin 8) (rows : List Entry) (data : ProverData F) (fit) :
+theorem lane_ledger (d : Bool) (slot : Fin 8) (rows : List Entry) (data : ProverData SP1Field) (fit) :
     (laneTable d slot rows data fit).interactionsWith (stateChannel d).toRaw =
       (guardedRows (lane slot rows)).flatMap (guardedPair d slot) := by
   apply Table.ofInputs_ledger
@@ -34,10 +39,10 @@ theorem lane_ledger (d : Bool) (slot : Fin 8) (rows : List Entry) (data : Prover
   rfl
 
 /-- The unpadded terminal consumes its last real state and emits the verifier's sentinel. -/
-theorem terminal_ledger (d : Bool) (last : State F) (data : ProverData F) :
+theorem terminal_ledger (d : Bool) (last : State SP1Field) (data : ProverData SP1Field) :
     (terminalTable d last data).interactionsWith (stateChannel d).toRaw =
       [(stateChannel d).pulledValue last, (stateChannel d).pushedValue (HostCommitBoundary.final last.values)] := by
-  let values (s : State F) := [(stateChannel d).pulledValue s, (stateChannel d).pushedValue (HostCommitBoundary.final s.values)]
+  let values (s : State SP1Field) := [(stateChannel d).pulledValue s, (stateChannel d).pushedValue (HostCommitBoundary.final s.values)]
   change _ = [last].flatMap values
   apply Table.ofInputs_ledger
   intro env
@@ -45,7 +50,7 @@ theorem terminal_ledger (d : Bool) (last : State F) (data : ProverData F) :
 
 /-- A bank table charges two state occurrences per independently padded lane row.
 Its terminal has exactly one row and charges the same two occurrences. -/
-theorem bank_state_count (d : Bool) (rows : List Entry) (last : State F) (data : ProverData F) (fit)
+theorem bank_state_count (d : Bool) (rows : List Entry) (last : State SP1Field) (data : ProverData SP1Field) (fit)
     (index : HostCommitBank.Index) :
     ((bankTable d rows last data fit index).interactionsWith (stateChannel d).toRaw).length =
       match index with
@@ -65,7 +70,7 @@ theorem lane_eq_filter (slot : Fin 8) (rows : List Entry) :
   | cons r rest ih =>
     by_cases selected : r.1 = slot <;> simp [lane, selected, ← ih]
 
-private theorem lane_sum (d : Bool) (slot : Fin 8) (rows : List Entry) (data : ProverData F) (fit) (msg : Array F) :
+private theorem lane_sum (d : Bool) (slot : Fin 8) (rows : List Entry) (data : ProverData SP1Field) (fit) (msg : Array SP1Field) :
     balanceOf ((laneTable d slot rows data fit).interactionsWith (stateChannel d).toRaw) msg =
       balanceOf ((rows.filter (fun r => decide (r.1 = slot))).flatMap (pair d)) msg := by
   rw [lane_ledger, guardedRows_balanceOf _ _ _ ?_, lane_eq_filter, List.flatMap_map]
@@ -75,11 +80,11 @@ private theorem lane_sum (d : Bool) (slot : Fin 8) (rows : List Entry) (data : P
     obtain rfl := of_decide_eq_true (List.mem_filter.mp selected).2
     rfl
   · simp only [guardedPair, balanceOf_cons, Channel.pulledIfValue, Channel.pushedIfValue,
-      Interaction.signedMult, show (0 : RowInput F).2 = 0 from rfl, neg_zero, ite_self,
-      show balanceOf ([] : List (Interaction F)) msg = 0 from rfl, add_zero]
+      Interaction.signedMult, show (0 : RowInput SP1Field).2 = 0 from rfl, neg_zero, ite_self,
+      show balanceOf ([] : List (Interaction SP1Field)) msg = 0 from rfl, add_zero]
 
-private theorem bank_sum (d : Bool) (rows : List Entry) (data : ProverData F) (fit : ∀ slot : Fin 8, demandHeight (lane slot rows).length ≤ UInt64.size)
-    (msg : Array F) :
+private theorem bank_sum (d : Bool) (rows : List Entry) (data : ProverData SP1Field) (fit : ∀ slot : Fin 8, demandHeight (lane slot rows).length ≤ UInt64.size)
+    (msg : Array SP1Field) :
     balanceOf ((List.finRange 8).flatMap (fun slot =>
       (laneTable d slot rows data (fit slot)).interactionsWith (stateChannel d).toRaw)) msg =
       balanceOf (rows.flatMap (pair d)) msg := by
@@ -96,7 +101,7 @@ private theorem bank_sum (d : Bool) (rows : List Entry) (data : ProverData F) (f
 
 /-- The original bank's two verifier endpoints and its nine tables have zero net field
 multiplicity for every state, including repeated values and the no-call path. -/
-theorem state_balanced (d : Bool) (rows : List Entry) (first last : State F) (data : ProverData F) (fit)
+theorem state_balanced (d : Bool) (rows : List Entry) (first last : State SP1Field) (data : ProverData SP1Field) (fit)
     (chain : first :: rows.map (fun r => r.2.next r.1) = rows.map (fun r => r.2.previous) ++ [last]) :
     LogUpBalanced ([(stateChannel d).pushedValue first, (stateChannel d).pulledValue (HostCommitBoundary.final last.values)] ++
       HostCommitBank.indices.flatMap (fun i => (bankTable d rows last data fit i).interactionsWith (stateChannel d).toRaw)) := by

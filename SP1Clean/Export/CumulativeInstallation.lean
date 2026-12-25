@@ -1,6 +1,7 @@
-import SP1Clean.Proofs.Operations.CumulativeReadSource
-import ToClean.Air.ComponentReplacement
-import ToClean.Air.AppendedBuild
+module
+
+public import SP1Clean.Proofs.Operations.CumulativeReadSource
+public import ToClean.Air.StageProjection
 
 /-! # Installation of shared native cumulative accounting
 
@@ -9,13 +10,15 @@ One shared addition component and one verifier-fixed resource registry follow th
 tables. The base public verifier and all earlier registry entries are preserved.
 -/
 
+public section
+
 namespace SP1Clean.Export.CumulativeInstallation
-open Circuit Air.Flat CumulativeBudget WriteEffects
+open Clean.Air.Flat CumulativeBudget WriteEffects
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)] {P : TypeMap} [ProvableType P]
   (base : Ensemble (ZMod p) P) (slot : TableSlot base.tables dispatchComponent)
 
 /-- The new component and channel names are fresh against both original registries. -/
-def names : Names := Names.fresh (base.channels.map (·.name) ++ base.tables.map (·.circuit.name))
+@[expose] def names : Names := Names.fresh (base.channels.map (·.name) ++ base.tables.map (·.circuit.name))
 
 omit [Fact (2^17 < p)] in
 private theorem fresh :
@@ -27,18 +30,18 @@ private theorem fresh :
     fun m => b (List.mem_append_left _ m),fun m => b (List.mem_append_right _ m),ne⟩
 
 /-- Register the two shared ledgers, preserving the old verifier and every original channel. -/
-def registered : Ensemble (ZMod p) P :=
-  { base with
-    channels := (stateChannel (names base)).toRaw :: (chargeChannel (names base)).toRaw :: base.channels
-    unique_channel_names := List.nodup_cons.mpr ⟨(by
-      change (names base).totals ∉ (names base).charges :: base.channels.map (·.name)
-      simpa only [List.mem_cons,not_or] using And.intro (fresh base).2.2.2.2 (fresh base).2.2.1),
-      List.nodup_cons.mpr ⟨(fresh base).1,base.unique_channel_names⟩⟩
-    verifier_channels := fun _ m => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (base.verifier_channels m))
-    tables_channels := fun t m _ used => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (base.tables_channels t m used)) }
+@[expose] def registered : Ensemble (ZMod p) P :=
+  base.registerChannels [(stateChannel (names base)).toRaw, (chargeChannel (names base)).toRaw] (by
+    change [(names base).totals, (names base).charges].Nodup
+    simp [(fresh base).2.2.2.2]) (by
+    intro name member
+    rcases List.mem_cons.mp member with rfl | last
+    · exact (fresh base).2.2.1
+    · obtain rfl := List.mem_singleton.mp last
+      exact (fresh base).1)
 
 /-- Only the identified dispatcher gains a clocked charge. -/
-def marked : Ensemble (ZMod p) P :=
+@[expose] def marked : Ensemble (ZMod p) P :=
   (registered base).replaceComponent slot (ReadSource.component (names base)) rfl (by
     intro ch used
     rw [ReadSource.channels] at used
@@ -49,42 +52,25 @@ def marked : Ensemble (ZMod p) P :=
     · obtain rfl := List.mem_singleton.mp extra
       exact List.mem_cons_of_mem _ List.mem_cons_self)
 
-private theorem marked_names : (marked base slot).tables.map (·.circuit.name) = base.tables.map (·.circuit.name) := by
-  change (base.tables.set slot.index.val (ReadSource.component (names base))).map _ = _
-  rw [List.map_set]
-  have same : (ReadSource.component (p := p) (names base)).circuit.name = base.tables[slot.index.val].circuit.name := by
-    rw [slot.component_eq]; rfl
-  rw [same,← List.getElem_map (f := fun t : Component (ZMod p) => t.circuit.name),List.set_getElem_self]
-  simp
+private theorem marked_names : (marked base slot).tables.map (·.circuit.name) = base.tables.map (·.circuit.name) :=
+  slot.set_names (ReadSource.component (names base)) rfl
 
 /-- The same two new components serve the entire fixed resource registry. -/
-def extra {n : ℕ} (limits : Vector ℕ n) (fits : n < UInt64.size) : List (Component (ZMod p)) :=
+@[expose] def extra {n : ℕ} (limits : Vector ℕ n) (fits : n < UInt64.size) : List (Component (ZMod p)) :=
   [additionComponent (names base),terminalComponent (names base) limits fits]
 
 /-- Mark the original dispatcher and append the shared addition and fixed terminal components. -/
-def assembly {n : ℕ} (limits : Vector ℕ n) (fits : n < UInt64.size) : Ensemble (ZMod p) P :=
-  let old := marked base slot
-  { old with
-    tables := old.tables ++ extra base limits fits
-    unique_names := by
-      rw [List.map_append,List.nodup_append]
-      have none := fresh base
-      refine ⟨old.unique_names,?_,?_⟩
-      · change [(names base).charges,(names base).totals].Nodup
-        simp [Ne.symm none.2.2.2.2]
-      · intro a ma b mb eq
-        subst b
-        change a ∈ [(names base).charges,(names base).totals] at mb
-        change a ∈ (marked base slot).tables.map _ at ma
-        rw [marked_names] at ma
-        rcases List.mem_cons.mp mb with rfl | singleton
-        · exact none.2.1 ma
-        · obtain rfl := List.mem_singleton.mp singleton
-          exact none.2.2.2.1 ma
-    tables_channels := by
-      intro table member
-      rcases List.mem_append.mp member with prior | added
-      · exact old.tables_channels table prior
+@[expose] def assembly {n : ℕ} (limits : Vector ℕ n) (fits : n < UInt64.size) : Ensemble (ZMod p) P :=
+  (marked base slot).appendTables (extra base limits fits) (by
+    change [(names base).charges, (names base).totals].Nodup
+    simp [Ne.symm (fresh base).2.2.2.2]) (by
+      intro name member
+      rw [marked_names]
+      rcases List.mem_cons.mp member with rfl | last
+      · exact (fresh base).2.1
+      · obtain rfl := List.mem_singleton.mp last
+        exact (fresh base).2.2.2.1) (by
+      intro table added
       rcases List.mem_cons.mp added with rfl | last
       · change _ ⊆ (stateChannel (names base)).toRaw :: (chargeChannel (names base)).toRaw :: base.channels
         intro ch used
@@ -95,7 +81,7 @@ def assembly {n : ℕ} (limits : Vector ℕ n) (fits : n < UInt64.size) : Ensemb
         intro ch used
         change ch ∈ [(stateChannel (names base)).toRaw] ++ [(stateChannel (names base)).toRaw] at used
         change ch ∈ (stateChannel (names base)).toRaw :: _
-        simp_all }
+        simp_all)
 
 theorem appended {n : ℕ} (limits : Vector ℕ n) (fits : n < UInt64.size) :
     Ensemble.AppendedTables (marked base slot) (assembly base slot limits fits) (extra base limits fits) := ⟨rfl,rfl⟩

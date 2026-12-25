@@ -6,16 +6,18 @@ public import ToClean.Circuit.InteractionRecovery
 
 /-! # Gated receipts from an existing circuit row
 
-Clean has no wrapper publishing an additional typed observation of a circuit's existing cells.
-This addition composes the original formal circuit and retains its name, contract, witness
-generation, assertions and lookups. The receipt channel has trivial local meaning: its global consumer must
-authenticate the observation through the proved exact ledger. SP1's ordinary State receipts use
-this to retain the original instruction decoder and whole-chip proof boundary.
+Clean lacks a wrapper for publishing a typed observation of an existing circuit's cells.
+Composing the original formal circuit preserves its name, contract, witness generation,
+assertions and lookups. The channel has a trivial local guarantee. Its global consumer
+authenticates the observation through the exact ledger.
+
+Retire this wrapper when Clean can attach an activity-gated projection and prove that
+each row adds exactly the specified interaction while preserving the original contract.
 -/
 
 @[expose] public section
 
-namespace Circuit.Receipt
+namespace Clean.Circuit.Receipt
 
 open Air.Flat
 
@@ -136,4 +138,4 @@ theorem row_receipt (silent : channel.toRaw ∉ provider.channels) (env : Enviro
   rw [receipt_interactions, InteractionRecovery.interactionsWith_main_eq_nil provider.base _ _ _ silent]
   simp only [List.nil_append, List.map_cons, List.map_nil, Channel.eval_pushedIf]
 
-end Circuit.Receipt
+end Clean.Circuit.Receipt

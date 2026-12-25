@@ -1,9 +1,14 @@
-import SP1Clean.Semantics.Sail.SailMemory
-import SP1Clean.Semantics.Sail.SailWrap
-import SP1Clean.Math.Word
-import SP1Clean.Proofs.Chips.StoreByteChip.Formal
-import SP1Clean.Soundness.ChipRow
-import SP1Clean.Proofs.Sail.Advance
+module
+
+public import SP1Clean.Semantics.Sail.SailMemory
+public import SP1Clean.Semantics.Sail.SailWrap
+public import SP1Clean.Math.Word
+public import SP1Clean.Semantics.Specs.Chips.StoreByte
+public import SP1Clean.Soundness.ChipRow
+import SP1Clean.Proofs.Sail.Retire
+import SP1Clean.Semantics.ISA.MemoryDecode
+import SP1Clean.Proofs.Sail.Store
+import SP1Clean.Semantics.Sail.SailMemoryExecute
 
 /-! # Native Sail bridge for StoreByte (SB)
 
@@ -11,6 +16,8 @@ import SP1Clean.Proofs.Sail.Advance
 emulation: write `nextPC = pc + 4` and the low byte of `rs2` into `mem[addr]`, via
 `SailMem.run_vmem_write_of_width_1`. Bytes have no alignment; the 8-byte read-modify-write
 `store_value` bus representation is a separate trace-level concern. -/
+
+public section
 
 open LeanRV64D
 namespace SP1Clean.StoreByteSail
@@ -21,13 +28,13 @@ open SP1Clean.SailMem
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the width-1 Sail `STORE`. -/
-noncomputable def spec_sb (imm : BitVec 12) (rs1 rs2 : BitVec 5) : SailM ExecutionResult := do
+@[expose] noncomputable def spec_sb (imm : BitVec 12) (rs1 rs2 : BitVec 5) : SailM ExecutionResult := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   execute_STORE imm (.Regidx rs2) (.Regidx rs1) (width := 1)
 
 /-- The SP1 chip emulation: write `nextPC = pc + 4` and the low byte of `data` (`= rs2[7:0]`) into
 `mem[addr]`, then retire. -/
-def sp1_sb (pc : BitVec 64) (addr : BitVec 64) (data : BitVec 8) : ArchSemSeqM exception ExecutionResult := do
+@[expose] def sp1_sb (pc : BitVec 64) (addr : BitVec 64) (data : BitVec 8) : ArchSemSeqM exception ExecutionResult := do
   modify fun st => { st with regs := st.regs.insert Register.nextPC (pc + 4#64) }
   modify fun st => { st with mem := (st.mem.insert addr.toNat data) }
   pure RETIRE_SUCCESS
@@ -130,46 +137,23 @@ namespace SP1Clean.StoreByteChip
 open SP1Clean.StoreByteSail
 open Sail Sail.ArchSem LeanRV64D LeanRV64D.Functions
 open SP1Clean.SailMem
-open SP1Clean SP1Clean.Soundness SP1Clean.Soundness.Target SP1Clean.Trace SP1Clean.Advance
+open SP1Clean SP1Clean.Soundness SP1Clean.Semantics SP1Clean.Trace SP1Clean.Advance
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-
-/-! ### Kernel-depth helper lemmas (SC Phase 4 · Phase 3b.3)
-
-The `advance` adapter below assembles `advance_of_store`'s `hcov`/`hncov`/`hbyteAt` obligations. Proving
-them with the natural inline `simp [Sail.BitVec.extractLsb, …]` / `simp [Std.ExtHashMap.get?_eq_getElem?]`
-grows the proof *term* deep enough that the whole-`advance` kernel type-check hits `(kernel) deep recursion
-detected` (a C-stack overflow — `--tstack` is the elaborator stack, not the kernel's). Factoring the three
-leaf reductions into these tiny, separately-checked lemmas keeps each `have` a shallow constant application,
-so the composed `advance` term stays under the kernel's recursion limit. Each is proven once here; the
-`StoreByte` `advance` only *applies* them. (The helpers are `private`, so Store{Half,Word,Double}
-declare their own copies — it is the pattern, not the declarations, that is reused.) -/
-
-private theorem extractLsb'_0_8_eq (v : BitVec 64) :
-    v.extractLsb' 0 8 = Sail.BitVec.extractLsb v 7 0 := by
-  simp [Sail.BitVec.extractLsb, BitVec.extractLsb]
-
-private theorem extHashMap_get?_insert_self (m : Std.ExtHashMap Nat (BitVec 8)) (k : Nat) (v : BitVec 8) :
-    (m.insert k v).get? k = some v := by simp [Std.ExtHashMap.get?_eq_getElem?]
-
-private theorem extHashMap_get?_insert_ne (m : Std.ExtHashMap Nat (BitVec 8)) (k a : Nat) (v : BitVec 8)
-    (h : k ≠ a) : (m.insert k v).get? a = m.get? a := by
-  rw [Std.ExtHashMap.get?_eq_getElem?, Std.ExtHashMap.get?_eq_getElem?, Std.ExtHashMap.getElem?_insert,
-    ite_eq_right (by simpa using h)]
 
 /-- **STORE's committed bus view** — opcode `36 = SB`, straight-line `next_pc = pc+4`, I-type adapter.
 `commit = .store ⟨addr, value, 1⟩`: a real 1-byte memory write — `addr` = the 3-limb `AddressOperation`
 subcircuit output recovered from the committed columns, `value = inp.adapter.op_a_memory.prev_value`
 (rs2's register value word; `MemWrite.byteAt` takes its low byte, matching Sail's
 `extractLsb rs2_val 7 0`). `rdWrite` is `inp.store_value` (a don't-care for a `writesReg = false` row). -/
-def rowView (inp : Inputs (ZMod p)) (cols : StoreByteChip.Columns (ZMod p)) :
+@[expose] def rowView (inp : Inputs (ZMod p)) (cols : StoreByteChip.Columns (ZMod p)) :
     Trace.RowView (ZMod p) :=
   ⟨inp.state, #v[inp.state.pc[0] + 4, inp.state.pc[1], inp.state.pc[2]],
     inp.adapter.toAdapterView, inp.is_real, inp.store_value, 36,
     .store ⟨cols.address_operation.addr_operation.value, inp.adapter.op_a_memory.prev_value, 1⟩⟩
 
 /-- StoreByte's exact aligned RAM-access projection. -/
-def ramAccessView (inp : Inputs (ZMod p)) (cols : StoreByteChip.Columns (ZMod p)) :
+@[expose] def ramAccessView (inp : Inputs (ZMod p)) (cols : StoreByteChip.Columns (ZMod p)) :
     Trace.RamAccessView (ZMod p) :=
   { compareLow := inp.memory_access.access_timestamp.compare_low
     prevHigh := inp.memory_access.access_timestamp.prev_high
@@ -183,33 +167,20 @@ def ramAccessView (inp : Inputs (ZMod p)) (cols : StoreByteChip.Columns (ZMod p)
     priorValue := inp.memory_access.prev_value
     newValue := inp.store_value }
 
-/-- The reconciled store byte-address as a `ℕ` (the three committed `AddressOperation` limbs). Used in
-`AdvanceReady`'s ROM-disjointness clause. -/
-def storeAddrNat (cols : StoreByteChip.Columns (ZMod p)) : ℕ :=
-  cols.address_operation.addr_operation.value[0].val
-    + cols.address_operation.addr_operation.value[1].val * 2 ^ 16
-    + cols.address_operation.addr_operation.value[2].val * 2 ^ 32
-
 /-- **StoreByte's `advanceReady` bundle**: the `op_a` source-read binding (rs2's value —
 `ValueOperandsBound` supplies only op_b/op_c, so op_a = rs2 is a read-back), the two operand-word
 bounds supplied by the grounded Memory bus, and the low-pc-limb bound. Wrapped address range facts
 come from the chip's `AddressOperation.Spec`, rather than being repeated as readiness hypotheses.
 Program-ROM preservation is a
 single execution-boundary `SailCodeMemoryCompatible` contract, not a store AIR precondition. -/
-def AdvanceReady (inp : Inputs (ZMod p)) (_cols : StoreByteChip.Columns (ZMod p))
+@[expose] def AdvanceReady (inp : Inputs (ZMod p)) (_cols : StoreByteChip.Columns (ZMod p))
     (_prog : GuestProgram) (s : SailState) : Prop :=
   (∀ idx : BitVec 5, (idx.toNat : ZMod p) = inp.adapter.op_a →
      s.get_reg? idx = some (Word.toBitVec64 inp.adapter.op_a_memory.prev_value)) ∧
   Word.isU64 inp.op_b_val ∧ Word.isU64 inp.op_c_imm ∧
   inp.state.pc[0].val < 2 ^ 16
 
-/-- **`StoreByteChip.advance`** — the per-STORE-row `try_step` lift (SC Phase 4 · Phase 3b.3, the FIRST chip
-with a real memory write, `commit = .store …`). Over `advance_of_store` (the memory-write ladder core), whose
-`execute_STORE_reaches` (via `decodesStore 1`) commits the 1-byte write and no register write. The write value
-is `extractLsb (op_a_memory.prev_value) 7 0` = `byteAt`; the address (`storeAddrNat cols`) reconciles to
-`(op_b_val + signExtend imm).toNat` via the chip `Spec`'s `AddressOperation.Spec` conjunct + the range facts
-(from `AdvanceReady`). The `hcov`/`hncov`/`hbyteAt` obligations are discharged through the three shallow
-kernel-depth helpers above (see their doc-comment). -/
+/-- The 1-byte Sail store installs the bytes of the committed row. -/
 theorem advance (inp : Inputs (ZMod p)) (cols : StoreByteChip.Columns (ZMod p))
     (data : ProverData (ZMod p)) (prog : GuestProgram) (s : SailState)
     (hreal : (rowView inp cols).is_real = 1) (hspec : Spec inp cols data)
@@ -229,7 +200,7 @@ theorem advance (inp : Inputs (ZMod p)) (cols : StoreByteChip.Columns (ZMod p))
   have himmc : r.adapter.imm_c = (1 : ZMod p) := rfl
   have himmb : r.adapter.imm_b = 0 := rfl
   obtain ⟨w, imm, rs2, rs1, hfetch, hdecw, hopa, hopb, hopc⟩ :=
-    decodesStore 1 hdecrom hop himmc storeOpcode_pin_one
+    decodesStore' 1 (by decide) hdecrom hop himmc
   have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
   have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
   have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
@@ -239,10 +210,10 @@ theorem advance (inp : Inputs (ZMod p)) (cols : StoreByteChip.Columns (ZMod p))
     hopa_bind rs2 hopa.symm
   have hse : (sign_extend (m := 64) imm : BitVec 64) = BitVec.signExtend 64 imm := by simp [sign_extend]
   have h_imm : Word.toBitVec64 inp.op_c_imm = sign_extend (m := 64) imm := by
-    have hoc : (inp.op_c_imm : Word (ZMod p)) = bitVecToWord (imm.signExtend 64) := hopc
-    rw [hoc, toBitVec64_bitVecToWord, hse]
+    have hoc : (inp.op_c_imm : Word (ZMod p)) = Word.ofBitVec64 (imm.signExtend 64) := hopc
+    rw [hoc, Word.toBitVec64_ofBitVec64, hse]
   set obv := Word.toBitVec64 inp.op_b_val with hobv
-  set opv := Word.toBitVec64 inp.adapter.op_a_memory.prev_value with hopvdef
+  set opv := Word.toBitVec64 inp.adapter.op_a_memory.prev_value
   set addressInput : AddressOperation.Inputs (ZMod p) :=
     ⟨inp.op_b_val, inp.op_c_imm, inp.offset_bit[0], inp.offset_bit[1],
       inp.offset_bit[2], inp.is_real⟩
@@ -253,62 +224,29 @@ theorem advance (inp : Inputs (ZMod p)) (cols : StoreByteChip.Columns (ZMod p))
       AddressOperation.effectiveAddress addressInput = obv + sign_extend (m := 64) imm := by
     simp [AddressOperation.effectiveAddress, addressInput, obv, h_imm]
   rw [heffective] at haddressFacts
-  have hsum : cols.address_operation.addr_operation.value[0].val
-      + 65536 * cols.address_operation.addr_operation.value[1].val
-      + 65536 ^ 2 * cols.address_operation.addr_operation.value[2].val
-      = (Word.toNat inp.op_b_val + Word.toNat inp.op_c_imm) % 2 ^ 48 := h_addr_spec.1
-  have haddr : storeAddrNat cols = (obv + sign_extend (m := 64) imm).toNat := by
-    unfold storeAddrNat
-    rw [show cols.address_operation.addr_operation.value[0].val
-          + cols.address_operation.addr_operation.value[1].val * 2 ^ 16
-          + cols.address_operation.addr_operation.value[2].val * 2 ^ 32
-        = cols.address_operation.addr_operation.value[0].val
-          + 65536 * cols.address_operation.addr_operation.value[1].val
-          + 65536 ^ 2 * cols.address_operation.addr_operation.value[2].val from by ring,
-       hsum, AddressOperation.addressMod48_eq_effectiveAddress_toNat hb64 hc64 hvalid,
-       heffective]
   set mw : Trace.MemWrite (ZMod p) :=
-    ⟨cols.address_operation.addr_operation.value, inp.adapter.op_a_memory.prev_value, 1⟩ with hmwdef
+    ⟨cols.address_operation.addr_operation.value, inp.adapter.op_a_memory.prev_value, 1⟩
   have hmw : r.commit.memWrite = some mw := rfl
-  have hmwaddr : mw.addrNat = (obv + sign_extend (m := 64) imm).toNat := haddr
-  have hcov_iff : ∀ a : ℕ, mw.covers a ↔ a = (obv + sign_extend (m := 64) imm).toNat := by
-    intro a; have hw1 : mw.width = 1 := rfl
-    unfold Trace.MemWrite.covers; rw [hmwaddr, hw1]; omega
-  have hbyteAt : mw.byteAt mw.addrNat = Sail.BitVec.extractLsb opv 7 0 := by
-    simp only [Trace.MemWrite.byteAt, Nat.sub_self, Nat.mul_zero, hmwdef]
-    rw [hopvdef]; exact extractLsb'_0_8_eq _
-  have hb2 : mw.byteAt ((obv + sign_extend (m := 64) imm).toNat) = Sail.BitVec.extractLsb opv 7 0 := by
-    rw [← hmwaddr]; exact hbyteAt
+  have hmwaddr : mw.addrNat = (obv + sign_extend (m := 64) imm).toNat :=
+    (h_addr_spec.address_toNat hb64 hc64).trans (congrArg BitVec.toNat heffective)
   have haligned : is_aligned_vaddr (virtaddr.Virtaddr (obv + sign_extend (m := 64) imm)) 1 = true := by
     rw [is_aligned_vaddr_iff_mod]; omega
   have hinr : range_subset (zero_extend (BitVec.addInt (obv + sign_extend (m := 64) imm) 0))
       (to_bits 1) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true :=
     range_subset_sp1_pma (obv + sign_extend (m := 64) imm) 1 (by norm_num)
       haddressFacts.2.1 (by omega)
-  have hcov : ∀ a : ℕ, mw.covers a →
-      ((fun m : Std.ExtHashMap Nat (BitVec 8) =>
-        m.insert ((obv + sign_extend (m := 64) imm).toNat) (Sail.BitVec.extractLsb opv 7 0)) s.mem).get? a
-        = some (mw.byteAt a) := by
-    intro a hcova
-    rw [(hcov_iff a).mp hcova, hb2]; exact extHashMap_get?_insert_self s.mem _ _
-  have hncov : ∀ a : ℕ, ¬ mw.covers a →
-      ((fun m : Std.ExtHashMap Nat (BitVec 8) =>
-        m.insert ((obv + sign_extend (m := 64) imm).toNat) (Sail.BitVec.extractLsb opv 7 0)) s.mem).get? a
-        = s.mem.get? a := by
-    intro a hncova
-    exact extHashMap_get?_insert_ne s.mem _ a _ (fun he => hncova ((hcov_iff a).mpr he.symm))
-  refine advance_of_store (.STORE (imm, .Regidx rs2, .Regidx rs1, 1)) (rcvPcOf (stateAccess r)) mw
-    (fun m => m.insert ((obv + sign_extend (m := 64) imm).toNat) (Sail.BitVec.extractLsb opv 7 0))
+  refine advance_of_store (.STORE (imm, .Regidx rs2, .Regidx rs1, 1)) (rcvPcOf (stateAccess r)) mw mw.writeTo
     (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
     hcfg hpcread rfl hfetchReady
     (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
     (fun t hframe _ hinit hcfgt => ?_)
-    hcov hncov rfl hpc0 rfl hmw
+    (mw.read_writeTo _) (mw.read_writeTo_outside _) rfl hpc0 rfl hmw
+  rw [mw.writeTo_byte t.mem hmwaddr rfl (v := opv) rfl]
   exact execute_STORE_reaches imm rs1 rs2 obv opv t hinit hcfgt.toValidMemConfig
     ((hframe rs1).trans hrs1) ((hframe rs2).trans hrs2) haligned hinr
 
 /-- `ChipKind` registration for StoreByte (SB, opcode 36). -/
-def kind : Soundness.ChipKind p where
+@[expose] def kind : Soundness.ChipKind p where
   name := "StoreByte"
   Inputs := StoreByteChip.Inputs
   Cols := StoreByteChip.Columns
@@ -316,6 +254,6 @@ def kind : Soundness.ChipKind p where
   ramAccess := fun inp cols => some (ramAccessView inp cols)
   chipSpec := fun inp cols data => StoreByteChip.Spec inp cols data
   advanceReady := AdvanceReady
-  advance := some (PLift.up advance)
+  advance := advance
 
 end SP1Clean.StoreByteChip

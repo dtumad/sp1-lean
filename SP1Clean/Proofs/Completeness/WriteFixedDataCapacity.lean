@@ -1,13 +1,19 @@
-import SP1Clean.Native.Operations.WriteSliceSource
-import SP1Clean.Native.Operations.WriteBlockSource
-import SP1Clean.Native.Operations.WriteStreamSource
-import SP1Clean.Proofs.Completeness.WriteStreamCapacity
+module
+
+public import SP1Clean.Native.Operations.WriteSliceSource
+public import SP1Clean.Native.Operations.WriteBlockSource
+public import SP1Clean.Native.Operations.WriteStreamSource
+public import SP1Clean.Proofs.Completeness.WriteStreamCapacity
 
 /-! # Paid table heights of fixed WRITE stream blocks and metadata
 
 Each nonempty string rounds separately to groups of eight. The existing per-buffer length
 charges cover all local partial blocks, including sequences of single-byte returned hints.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.WriteEffects
 open Semantics Machine FormalModel.Shard

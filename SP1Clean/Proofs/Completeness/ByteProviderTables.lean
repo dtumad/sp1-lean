@@ -1,29 +1,32 @@
-import SP1Clean.Proofs.Completeness.ByteProviderDemand
+module
+
+public import SP1Clean.Proofs.Completeness.ByteProviderDemand
+public import ToClean.Air.GuardedDemandTable
 
 /-! # Building the registered Byte and Range tables from their counted requests -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Soundness.ByteProviderDemand
 open Air.Flat LookupAccessList
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2^25 < p)]
-private local instance providerTablesWordBound : Fact (2^24 < p) := ⟨by have := Fact.out (p := 2^25 < p); omega⟩
 
 /-- Registered physical table at a position in the original Byte provider window. -/
-def component (id : Id) : Component (ZMod p) := providerTableFor (slot id)
+@[expose] def component (id : Id) : Component (ZMod p) := providerTableFor (slot id)
 
 /-- Populate the registered component's own input columns. -/
-def input : (id : Id) → (slot id).Occurrence → (component (p := p) id).Input (ZMod p)
-  | .inl .u8Range => ByteChip.U8Range.ofEntry
+@[expose] def input : (id : Id) → (slot id).Occurrence → (component (p := p) id).Input (ZMod p)
+  | .inl .u8Range | .inl .andByte | .inl .orByte | .inl .xorByte | .inl .ltu =>
+    ByteChip.PairInputs.ofEntry
   | .inl .msb => ByteChip.MSB.ofEntry
-  | .inl .andByte => ByteChip.AndByte.ofEntry
-  | .inl .orByte => ByteChip.OrByte.ofEntry
-  | .inl .xorByte => ByteChip.XorByte.ofEntry
-  | .inl .ltu => ByteChip.Ltu.ofEntry
   | .inr _ => RangeChip.ofEntry
 
 omit [Fact p.Prime] [Fact (2^25 < p)] in
 /-- Natural reader count installed in the native multiplicity column. -/
-def amount : (id : Id) → (slot id).Occurrence → ℕ
+@[expose] def amount : (id : Id) → (slot id).Occurrence → ℕ
   | .inl _ => TraceGen.ByteEntry.multiplicity
   | .inr _ => TraceGen.RangeEntry.multiplicity
 
@@ -54,16 +57,16 @@ private theorem input_height (id : Id) : ((entries requests count id).map (input
   exact (height_bound requests count id valid).trans ((Nat.pow_le_pow_right (by decide : 0 < 2) (operandBits_le id)).trans (by decide))
 
 /-- Generate a demand bucket at its actual checked input height, retaining every zero padding row. -/
-def tableAtHeight (id : Id) (bounded : ((entries requests count id).map (input (p := p) id)).length ≤ UInt64.size) : Table (ZMod p) :=
-  Table.ofInputs (component id) ((entries requests count id).map (input id)) data bounded (fixed id)
+@[expose] def tableAtHeight (id : Id) (bounded : ((entries requests count id).map (input (p := p) id)).length ≤ UInt64.size) : Table (ZMod p) :=
+  Table.ofInputs (component id) ((entries requests count id).map (input id)) data bounded (by exact fixed id)
 
 /-- Each demand bucket builds through the original physical component, with one counted row
 per selected key and the actual zero-input padding of its demand generator. -/
-def table (id : Id) : Table (ZMod p) :=
-  tableAtHeight requests count data id (input_height requests count valid id)
+@[expose] def table (id : Id) : Table (ZMod p) :=
+  tableAtHeight requests count data id (by exact input_height requests count valid id)
 
 /-- All 23 physical tables are assembled in the verifier's registered order. -/
-def tables : List (Table (ZMod p)) := all.map (table requests count valid data)
+@[expose] def tables : List (Table (ZMod p)) := all.map (table requests count valid data)
 
 theorem table_valid (id : Id) :
     (table requests count valid data id).Constraints ∧ (table requests count valid data id).Guarantees := by

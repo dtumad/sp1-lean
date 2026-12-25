@@ -1,5 +1,9 @@
+module
+
+meta import SP1Clean.FormalModel.ShardPreservation
+meta import SP1Clean.Semantics.Execution.InstructionFetch
 import SP1Clean.Semantics.Execution.InstructionFetch
-import SP1Clean.FormalModel.ShardPreservation
+public import SP1Clean.FormalModel.ShardPreservation
 
 /-! # Authenticated ordinary fetch and boundaries without a successor instruction
 
@@ -8,13 +12,15 @@ of its four bytes fails source validation. A valid empty segment can nevertheles
 outside the finite ROM: source validity does not invent a fetch obligation at an unused boundary.
 -/
 
+public section
+
 namespace SP1CleanTest.Core.InstructionFetch
 
-open SP1Clean SP1Clean.Semantics SP1Clean.Soundness.Target LeanRV64D LeanRV64D.Functions
+open SP1Clean SP1Clean.Semantics LeanRV64D LeanRV64D.Functions
 
-private def image : ProgramImage := ⟨[(65536, 0x00008067)], 65536, []⟩
+def image : ProgramImage := ⟨[(65536, 0x00008067)], 65536, []⟩
 
-private def source : ExecutionSnapshot where
+def source : ExecutionSnapshot where
   sail := { registers := ((configuredState 65536).regs.insert .x1 65545)
             memory := image.initialMemory }
   host := {}
@@ -36,7 +42,7 @@ theorem rejectsCorruptedCode :
       [false, false, false, false] := by
   native_decide
 
-private def unusedBoundary : ExecutionSnapshot :=
+def unusedBoundary : ExecutionSnapshot :=
   { source with sail.registers := source.sail.registers.insert .PC 65544 }
 
 private theorem unused_valid : ExecutionSourceValid image unusedBoundary := by
@@ -45,13 +51,13 @@ private theorem unused_valid : ExecutionSourceValid image unusedBoundary := by
 
 /-- Empty segments need no next instruction, even when the host remains running. -/
 theorem identityWithoutFetch (characteristic : ℕ) :
-    (image.toGuestProgram unused_valid.1.1).fetchWord unusedBoundary.pc = none ∧
+    (image.toGuestProgram (by exact unused_valid.1.1)).fetchWord unusedBoundary.pc = none ∧
       FormalModel.Shard.Executes characteristic image unusedBoundary unusedBoundary [] := by
   refine ⟨by native_decide, ?_⟩
   exact FormalModel.Shard.Executes.nil_iff.mpr
     ⟨unused_valid, (ExecutionSnapshot.equivalent_iff _ _).mpr rfl⟩
 
-private def stoppedBoundary : ExecutionSnapshot :=
+def stoppedBoundary : ExecutionSnapshot :=
   { unusedBoundary with host.exitCode := some 7 }
 
 private theorem stopped_valid : ExecutionSourceValid image stoppedBoundary := by
@@ -60,16 +66,16 @@ private theorem stopped_valid : ExecutionSourceValid image stoppedBoundary := by
 
 /-- A stopped empty shard preserves ROM at every held prefix without fetching its unused PC. -/
 theorem stoppedIdentityPreservesRom (characteristic cut : ℕ) :
-    (image.toGuestProgram stopped_valid.1.1).fetchWord stoppedBoundary.pc = none ∧
-      executionTrajectory (FormalModel.Shard.policy characteristic image) (image.toGuestProgram stopped_valid.1.1)
+    (image.toGuestProgram (by exact stopped_valid.1.1)).fetchWord stoppedBoundary.pc = none ∧
+      executionTrajectory (FormalModel.Shard.policy characteristic image) (image.toGuestProgram (by exact stopped_valid.1.1))
         stoppedBoundary.realize [] cut = some stoppedBoundary.realize ∧
       SailConfigured stoppedBoundary.sail.realize ∧
-      RomLoaded (image.toGuestProgram stopped_valid.1.1) stoppedBoundary.sail.realize := by
+      RomLoaded (image.toGuestProgram (by exact stopped_valid.1.1)) stoppedBoundary.sail.realize := by
   have execution : FormalModel.Shard.Executes characteristic image stoppedBoundary stoppedBoundary [] :=
     FormalModel.Shard.Executes.nil_iff.mpr
       ⟨stopped_valid, (ExecutionSnapshot.equivalent_iff _ _).mpr rfl⟩
   have replay : executionTrajectory (FormalModel.Shard.policy characteristic image)
-      (image.toGuestProgram stopped_valid.1.1) stoppedBoundary.realize [] cut = some stoppedBoundary.realize := by
+      (image.toGuestProgram (by exact stopped_valid.1.1)) stoppedBoundary.realize [] cut = some stoppedBoundary.realize := by
     simp only [executionTrajectory, List.take_nil, replayEvents?]
   have frame := execution.frame_prefix replay
   exact ⟨by native_decide, replay, frame.1, frame.2.1⟩

@@ -1,6 +1,8 @@
-import SP1Clean.Soundness.LocalCoreBoundaries
-import SP1Clean.Soundness.GenericWalk
-import SP1Clean.Soundness.TypedState
+module
+
+public import SP1Clean.Soundness.LocalCoreBoundaries
+public import SP1Clean.Soundness.GenericWalk
+public import SP1Clean.Soundness.TypedState
 
 /-! # Grounding genesis from the checked complete local source
 
@@ -11,13 +13,13 @@ nonzero clock. A source record's zero timestamp is a local seed, not a claim abo
 in an earlier shard. The mixed execution walk and complete outgoing boundary remain separate work.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.LocalCore
 
-open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics TimedGrounding
+open Clean.Air.Flat SP1Clean.Channels SP1Clean.Semantics TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
-
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
 
 /-- The public verifier's incoming State message names the complete source's actual time and PC. -/
 theorem source_state_encoding_of_checks {image : ProgramImage} {source : ExecutionSnapshot}
@@ -66,7 +68,7 @@ theorem initialStateTruth {image : ProgramImage} {source : ExecutionSnapshot} (v
     (balanced _ (List.mem_append_right _ (List.mem_singleton_self _))) trajectory timeline initial start
 
 /-- The initial frontier selects the authentic physical source record for each location. -/
-noncomputable def memoryInitialFrontier {image : ProgramImage} {source : ExecutionSnapshot}
+@[expose] noncomputable def memoryInitialFrontier {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (ensemble (p := p) image source)) : MemLoc → Option (MemoryMsg (ZMod p)) :=
   fun loc => (((SnapshotMemoryEnsemble.inventory source.sail.memorySnapshot).records (sourceWitness witness)).filter
     (fun message => decide (MemoryMsg.locOf message = loc))).head?

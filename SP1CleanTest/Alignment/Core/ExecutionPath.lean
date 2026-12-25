@@ -1,9 +1,15 @@
-import SP1Clean.Semantics.Execution.ExecutionReplay
+module
+
+meta import SP1Clean.Semantics.Execution.SailBookkeeping
+meta import SP1Clean.Semantics.Host.QueueReplay
+meta import SP1CleanTest.Alignment.Support.AnchorShard
+public import SP1Clean.Semantics.Execution.ExecutionReplay
 import SP1Clean.Semantics.Memory.InstructionWrite
-import SP1Clean.Semantics.Execution.SailBookkeeping
-import SP1Clean.Semantics.Host.QueueReplay
-import SP1Clean.Math.SP1Field
-import SP1CleanTest.Alignment.Support.AnchorShard
+public import SP1Clean.Semantics.Execution.SailBookkeeping
+public import SP1Clean.Semantics.Host.QueueReplay
+public import SP1Clean.Math.SP1Field
+public import SP1CleanTest.Alignment.Support.AnchorShard
+import SP1Clean.Proofs.Sail.Advance
 
 /-! # Native local-path and terminal-boundary regressions
 
@@ -12,14 +18,16 @@ incoming host state and RAM. Each call is a separate semantic shard, and their j
 same two-step execution. These test the semantic interface, not an AIR witness.
 -/
 
+public section
+
 namespace SP1CleanTest.Core.ExecutionPath
 
-open SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.Soundness.Target
-  LeanRV64D LeanRV64D
+open SP1Clean SP1Clean.Semantics SP1Clean.Machine
+  LeanRV64D
 
-private def policy : HostPolicy := ⟨⟨fun _ => false, NativeLayout.guestMemory⟩, SP1Prime⟩
+def policy : HostPolicy := ⟨⟨fun _ => false, NativeLayout.guestMemory⟩, SP1Prime⟩
 
-private def program : GuestProgram where
+def program : GuestProgram where
   rom := [(65536, 0x73), (65540, 0x73)]
   pc_start := 65536
   memImage := []
@@ -28,7 +36,7 @@ private def program : GuestProgram where
   rom_in_window := by simp
   rom_full_width := by simp
 
-private def source : ExecutionState where
+def source : ExecutionState where
   sail := { (default : SailState) with
     regs := ((((default : SailState).regs.insert Register.PC 65536).insert Register.x5 3).insert
       Register.x10 70000).insert Register.x11 0
@@ -38,16 +46,16 @@ private def source : ExecutionState where
   host := { io := ⟨[[7, 8]], [9]⟩ }
   clock := 17
 
-private def enter : SP1Clean.Semantics.HostExecution :=
+def enter : SP1Clean.Semantics.HostExecution :=
   ⟨.enterUnconstrained, 70000, 0, 0, ⟨source.host, none⟩⟩
 
-private def middle : ExecutionState :=
+def middle : ExecutionState :=
   ⟨enter.apply source.sail 65536, enter.effect.state, source.clock + 264⟩
 
-private def halt : SP1Clean.Semantics.HostExecution :=
+def halt : SP1Clean.Semantics.HostExecution :=
   ⟨.halt, 70000, 0, 0, ⟨{ middle.host with exitCode := some 70000 }, none⟩⟩
 
-private def target : ExecutionState :=
+def target : ExecutionState :=
   ⟨halt.apply middle.sail 65540, halt.effect.state, middle.clock + 264⟩
 
 private theorem enter_run : source.host.run policy (.ofSail source.sail) = some enter := by
@@ -64,26 +72,21 @@ private theorem halt_step : ExecutionStep policy program middle
     (.syscall (halt.toEvent middle.clock 65540)) target := by
   exact .syscall (HostState.step_of_run (by native_decide) (by native_decide) halt_run _)
 
-/-- A continuing shard need not start at boot or end at HALT. -/
-theorem continuingShard : ExecutionSegment policy program source 1 middle :=
-  ⟨_, rfl, .cons enter_step (.nil _)⟩
+-- The two single-event traces must compose and split at the same complete state.
+private theorem continuingShard : ExecutionPath policy program source
+    [.syscall (enter.toEvent source.clock 65536)] middle :=
+  .cons enter_step (.nil _)
 
-/-- The terminal syscall is a single real step in the same local relation. -/
-theorem terminalShard : ExecutionSegment policy program middle 1 target :=
-  ⟨_, rfl, .cons halt_step (.nil _)⟩
+private theorem terminalShard : ExecutionPath policy program middle
+    [.syscall (halt.toEvent middle.clock 65540)] target :=
+  .cons halt_step (.nil _)
 
-theorem joinedShards : ExecutionSegment policy program source 2 target :=
-  continuingShard.append terminalShard
+theorem joinedShards : (executionSystem policy program).ReachableIn 2 source target :=
+  (continuingShard.append terminalShard).reachableIn
 
-theorem splitJoinedShards : ∃ boundary, ExecutionSegment policy program source 1 boundary ∧
-    ExecutionSegment policy program boundary 1 target :=
-  ExecutionSegment.add_iff.mp joinedShards
-
-theorem polyFunPath : (executionSystem policy program).ReachableIn 2 source target :=
-  ExecutionSegment.iff_reachableIn.mp joinedShards
-
-/-- Identity at a terminal state adds no instruction and preserves every state component. -/
-theorem terminalIdentity : ExecutionSegment policy program target 0 target := .refl target
+theorem splitJoinedShards : ∃ boundary, (executionSystem policy program).ReachableIn 1 source boundary ∧
+    (executionSystem policy program).ReachableIn 1 boundary target :=
+  PFunctor.DynSystem.ReachableIn.split (m := 1) (n := 1) joinedShards
 
 private theorem target_halted : target.host.exitCode ≠ none := by native_decide
 
@@ -92,26 +95,26 @@ theorem rejectsAfterHalt (event : ExecutionEvent) (next : ExecutionState) :
   ExecutionStep.not_of_halted target_halted
 
 theorem rejectsPositiveTerminalSegment (steps : ℕ) (positive : 0 < steps)
-    (next : ExecutionState) : ¬ ExecutionSegment policy program target steps next := by
+    (next : ExecutionState) : ¬ (executionSystem policy program).ReachableIn steps target next := by
   intro segment
-  have stopped := segment.of_halted target_halted
+  have stopped := executionSystem.of_halted segment target_halted
   omega
 
 /-- Host continuity cannot be replaced by equality of the PC and clock. -/
-theorem rejectsForgedHost : ¬ ExecutionSegment policy program source 2
+theorem rejectsForgedHost : ¬ (executionSystem policy program).ReachableIn 2 source
     { target with host := { target.host with io := ⟨[], [99]⟩ } } := by
   intro forged
   have equal := congrArg (fun state : ExecutionState => state.host.io.publicOutput)
-    (joinedShards.deterministic forged)
+    (executionSystem.deterministic joinedShards forged)
   have wrong : target.host.io.publicOutput ≠ [99] := by native_decide
   exact wrong equal
 
 /-- Even a zero-step shard cannot alter an unaccessed RAM location. -/
-theorem rejectsForgedMemory : ¬ ExecutionSegment policy program target 0
+theorem rejectsForgedMemory : ¬ (executionSystem policy program).ReachableIn 0 target
     { target with sail := { target.sail with mem := target.sail.mem.insert 65552 99 } } := by
   intro forged
   have equal := congrArg (fun state : ExecutionState => state.sail.mem.get? 65552)
-    (ExecutionSegment.zero_iff.mp forged)
+    (PFunctor.DynSystem.reachableIn_zero_iff.mp forged)
   have wrong : (target.sail.mem.insert 65552 99).get? 65552 ≠ target.sail.mem.get? 65552 := by
     native_decide
   exact wrong equal
@@ -175,7 +178,7 @@ theorem replayOrdinaryPreservesHost (host : HostState) (running : host.exitCode 
         some ⟨Audit.AnchorShard.activeTarget, host, clock + 8⟩ :=
   (ExecutionPath.cons (ordinaryContinues host running clock) (.nil _)).replay
 
-private noncomputable def bookkeepingSource (inhibit : Bool) : SailState :=
+noncomputable def bookkeepingSource (inhibit : Bool) : SailState :=
   { Audit.AnchorShard.anchorState with
     regs := (((((Audit.AnchorShard.anchorState.regs.insert .mcountinhibit
       (if inhibit then 4 else 0)).insert .minstretcfg 0).insert .minstret (BitVec.allOnes 64)).insert
@@ -213,10 +216,10 @@ theorem ordinaryBookkeeping (inhibit : Bool) :
     Audit.AnchorShard.jalView_decodedInROM rfl rfl rfl
     (by rw [Audit.AnchorShard.jalView_sndPc]; decide)
     (fun imm bound => by
-      have bytes : bitVecToWord (p := SP1Prime) ((0#21 : BitVec 21).signExtend 64) =
-          bitVecToWord (imm.signExtend 64) := bound
+      have bytes : Word.ofBitVec64 (p := SP1Prime) ((0#21 : BitVec 21).signExtend 64) =
+          Word.ofBitVec64 (imm.signExtend 64) := bound
       have value := congrArg Word.toBitVec64 bytes
-      rw [toBitVec64_bitVecToWord, toBitVec64_bitVecToWord] at value
+      rw [Word.toBitVec64_ofBitVec64, Word.toBitVec64_ofBitVec64] at value
       rw [Audit.AnchorShard.jalView_rcvPc, Audit.AnchorShard.jalView_sndPc,
         show LeanRV64D.Functions.sign_extend (m := 64) imm = imm.signExtend 64 from rfl, ← value]
       decide)
@@ -243,7 +246,7 @@ theorem ordinaryBookkeeping (inhibit : Bool) :
       (fun index => by unfold reg_idx_to_Register; split <;> decide)]
     exact Std.ExtDHashMap.get?_insert_self
 
-private def hostBookkeepingSource : ExecutionState :=
+def hostBookkeepingSource : ExecutionState :=
   { source with sail := { source.sail with
     regs := ((((source.sail.regs.insert Register.nextPC 80000).insert Register.minstret
       (BitVec.allOnes 64)).insert Register.minstret_increment true).insert Register.mcountinhibit 4).insert
@@ -252,7 +255,7 @@ private def hostBookkeepingSource : ExecutionState :=
 private def hostBookkeepingMiddle : ExecutionState :=
   ⟨enter.apply hostBookkeepingSource.sail 65536, enter.effect.state, hostBookkeepingSource.clock + 264⟩
 
-private def hostBookkeepingTarget : ExecutionState :=
+def hostBookkeepingTarget : ExecutionState :=
   ⟨halt.apply hostBookkeepingMiddle.sail 65540, halt.effect.state, hostBookkeepingMiddle.clock + 264⟩
 
 /-- A real ENTER/HALT path has no ordinary retirement. It keeps nonzero nextPC and minstret,
@@ -291,9 +294,12 @@ theorem bookkeepingObservationExamples :
     nextPcAfter [.syscall (enter.toEvent 17 65536), .syscall (halt.toEvent 281 65540)]
       (some 80000) (some haltPc) = some 80000 ∧
     nextPcAfter [] (some 80000) (some 90000) = some 80000 := by
-  decide
+  refine ⟨by decide, by decide, ?_, nextPcAfter_ordinary [.syscall (enter.toEvent 17 65536)] _ _,
+    nextPcAfter_of_countP_ordinary_eq_zero _ _ (by decide), nextPcAfter_nil _ _⟩
+  refine (nextPcAfter_syscall [.ordinary, .syscall (enter.toEvent 17 65536)] (halt.toEvent 281 65540) _ _).trans ?_
+  exact (nextPcAfter_syscall [.ordinary] (enter.toEvent 17 65536) _ _).trans (nextPcAfter_ordinary [] _ _)
 
-private def queueProgram : GuestProgram where
+def queueProgram : GuestProgram where
   rom := [(65536, 0x73), (65540, 0x73), (65544, 0x73)]
   pc_start := 65536
   memImage := []
@@ -302,7 +308,7 @@ private def queueProgram : GuestProgram where
   rom_in_window := by simp
   rom_full_width := by simp
 
-private def queueSource : ExecutionState where
+def queueSource : ExecutionState where
   sail := { (default : SailState) with
     regs := ((((default : SailState).regs.insert Register.PC 65536).insert Register.x5 241).insert
       Register.x10 65552).insert Register.x11 8
@@ -313,7 +319,7 @@ private def queueSource : ExecutionState where
   host := { io := ⟨[[1, 2, 3, 4, 5, 6, 7, 8], [11, 12, 13, 14, 15, 16, 17, 18]], [9]⟩ }
   clock := 2 ^ 24 - 263
 
-private def readEvent (index : ℕ) : CoreSyscallEvent where
+def readEvent (index : ℕ) : CoreSyscallEvent where
   clock := queueSource.clock + 264 * index
   pc := BitVec.ofNat 64 (65536 + 4 * index)
   nextPc := BitVec.ofNat 64 (65540 + 4 * index)
@@ -322,7 +328,7 @@ private def readEvent (index : ℕ) : CoreSyscallEvent where
   arg2 := 8
   result := 241
 
-private def queueObserved (state : ExecutionState) :=
+def queueObserved (state : ExecutionState) :=
   (state.clock, state.host.io.hints, state.host.io.publicOutput,
     [65552, 65559, 65560, 65567, 65576].map fun address => state.sail.mem.get? address)
 

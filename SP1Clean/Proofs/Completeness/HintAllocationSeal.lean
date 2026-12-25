@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Operations.HintAllocationSeal
-import SP1Clean.Proofs.Completeness.HintSnapshotTables
+module
+
+public import SP1Clean.Proofs.Operations.HintAllocationSeal
+public import SP1Clean.Proofs.Completeness.HintSnapshotTables
 
 /-! # Generate the bounded outgoing allocation seal
 
@@ -8,12 +10,16 @@ local comparator generates only its own witness suffix. Its exact four signed me
 therefore agree with the original generated singleton at arbitrary canonical data.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.HostHintSnapshot.Seal.Allocations
 open Air.Flat Circuit HostHintQueue Semantics
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)]
 
 /-- Build the comparison witnesses around the given authentic outgoing private state. -/
-def tableFor (hints : List Bytes) (limit : ℕ) (state : State (ZMod p)) (data : ProverData (ZMod p)) : Table (ZMod p) :=
+@[expose] def tableFor (hints : List Bytes) (limit : ℕ) (state : State (ZMod p)) (data : ProverData (ZMod p)) : Table (ZMod p) :=
   let c := component (p := p) hints limit
   let inputs : List (c.Input (ZMod p)) := [(1,state,1)]
   let own := c.inputData inputs data
@@ -67,6 +73,6 @@ theorem tableFor_ledger (hints : List Bytes) (limit : ℕ) (state : State (ZMod 
   symm
   apply List.flatMap_congr
   intro row mem
-  exact (strengthening hints limit).interactions ch row wide.data old.data (wide.uniform_width row mem)
+  exact (strengthening hints limit).interactions ch trivial row wide.data old.data (wide.uniform_width row mem)
 
 end SP1Clean.HostHintSnapshot.Seal.Allocations

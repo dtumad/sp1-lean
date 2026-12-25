@@ -1,7 +1,7 @@
 module
 
 public import SP1Clean.Semantics.Execution.ExecutionReplay
-public import SP1Clean.Semantics.ISA.JumpLink
+public import SP1Clean.Semantics.ISA.ProgramCounter
 
 /-! # Released jump-link encoding on complete local execution paths
 
@@ -14,7 +14,7 @@ fetch and successful decode at every ordinary cut.
 
 namespace SP1Clean.Semantics
 
-open SP1Clean.Machine SP1Clean.Soundness.Target LeanRV64D LeanRV64D.Functions
+open SP1Clean.Machine SP1Clean.Semantics LeanRV64D LeanRV64D.Functions
 
 /-- Use the same three-limb link check as the instruction-event predicates. -/
 def instructionLinkFits (pc : BitVec 64) : instruction → Prop

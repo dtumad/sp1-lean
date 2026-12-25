@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.HostCallLedger
-import SP1Clean.Soundness.LocalCoreEventUniqueness
+module
+
+public import SP1Clean.Soundness.HostCallLedger
+public import SP1Clean.Soundness.LocalCoreEventUniqueness
 
 /-! # Instruction clock uniqueness at the host handoff
 
@@ -9,14 +11,15 @@ corollary remains available. `HostLocalCore` installs the wrapper and proves thi
 projection internally, retaining all host RAM effects in the extended Memory ledger.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.LocalCore
 
 open Circuit Air.Flat Channels Semantics NativeCore
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 /-- Exact active-row projection identifies every wrapper call with a distinct actual CPU event.
 It neither assumes handler uniqueness nor changes the local shard's arbitrary endpoints. -/
@@ -32,8 +35,8 @@ theorem hostCalls_clocks_nodup_of_orderingChannels {image : ProgramImage} {sourc
   have syscalls := (List.nodup_append.mp unique).2.1
   rw [← projected] at syscalls
   simpa only [HostCallLedger.calls, List.map_map, Function.comp_def, ExecutionRow.edge,
-    SyscallInstrsChip.statePulledMessage, HostCallLedger.clock, HostCallLedger.call,
-    HostCallChip.message] using syscalls
+    SyscallInstrsChip.statePulledMessage, Readers.CPUState.stateMsgOf, HostCallLedger.clock,
+    HostCallLedger.call, HostCallChip.message] using syscalls
 
 /-- Complete channel balance supplies the smaller ordering interface. -/
 theorem hostCalls_clocks_nodup {image : ProgramImage} {source : ExecutionSnapshot}

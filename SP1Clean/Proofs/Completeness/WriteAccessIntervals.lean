@@ -1,4 +1,7 @@
-import SP1Clean.Proofs.Completeness.MemoryReadbackIntervals
+module
+
+public import SP1Clean.Proofs.Completeness.MemoryReadbackIntervals
+public import SP1Clean.Native.Operations.AddressOperation
 
 /-! # Coverage of incoming CPU cuts by genuine predecessor records
 
@@ -6,6 +9,8 @@ A mutating Memory push lands strictly after its row's incoming clock. An access 
 that clock is value-preserving. Real CPU starts are at least eight ticks apart, so clipping a
 predecessor interval to the incoming clock drops no eligible CPU cut before its push.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen.MemoryLocationHistory
 
@@ -51,7 +56,7 @@ theorem incoming_covers_cut (history : MemoryLocationHistory) (chain : history.I
 
 /-- Pick the first genuine access strictly after the requested clock. A missing selection uses
 the finalized suffix, including when the clock equals the last push. -/
-def nextAccess? (history : MemoryLocationHistory) (time : ℕ) : Option MemoryHistoryAccess :=
+@[expose] def nextAccess? (history : MemoryLocationHistory) (time : ℕ) : Option MemoryHistoryAccess :=
   history.accesses.find? fun a => time < a.current
 
 private theorem selected_previous {time : ℕ} (first : MemoryHistoryAccess) (rest : List MemoryHistoryAccess)
@@ -135,7 +140,7 @@ theorem sourceStarts_nodup (history : MemoryLocationHistory) (chain : history.Is
   (history.sourceStarts_sorted chain strict).pairwise.imp (fun earlier => Nat.ne_of_lt earlier)
 
 /-- Address and starting timestamp of each original predecessor followed by the finalizer. -/
-def sourceKeys (history : MemoryLocationHistory) : List (ℕ × ℕ) :=
+@[expose] def sourceKeys (history : MemoryLocationHistory) : List (ℕ × ℕ) :=
   (history.accesses.map (·.previous) ++ [history.last.current]).map (history.loc.busAddress, ·)
 
 /-- Across all touched locations, source keys remain unique even when instructions alias

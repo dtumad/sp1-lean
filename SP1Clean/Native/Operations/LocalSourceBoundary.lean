@@ -1,5 +1,7 @@
-import SP1Clean.FormalModel.Contracts.LocalCoreBoundary
-import ToClean.Air.PublicVerifier
+module
+
+public import SP1Clean.FormalModel.Contracts.LocalCoreBoundary
+public import ToClean.Air.PublicVerifier
 
 /-! # Public checks for a complete local source
 
@@ -9,27 +11,31 @@ public-verifier adapter installs these checks through sixteen fresh-channel occu
 no physical table. State limb bounds and ordered Memory boundaries belong to the assembly.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.LocalSourceBoundary
 
-open Circuit Air.Flat Semantics Soundness
+open Circuit Air.Flat Semantics
 
 variable {p : ℕ} [Fact p.Prime]
 
 /-- Check source validity, incoming PC and clock, and clock preservation after stopping. -/
-def main (image : ProgramImage) (source : ExecutionSnapshot)
+@[expose] def main (image : ProgramImage) (source : ExecutionSnapshot)
     (input : Var SP1PublicIO (ZMod p)) : Circuit (ZMod p) Unit := do
   assertZero (.const (if checkExecutionSource image source then 0 else 1))
   assertZero (input.init_clk_high - .const (source.clock / 2 ^ 24 : ℕ))
   assertZero (input.init_clk_low - .const (source.clock % 2 ^ 24 : ℕ))
-  assertZero (input.init_pc0 - .const (Target.bitVecToWord source.pc)[0])
-  assertZero (input.init_pc1 - .const (Target.bitVecToWord source.pc)[1])
-  assertZero (input.init_pc2 - .const (Target.bitVecToWord source.pc)[2])
+  assertZero (input.init_pc0 - .const (Word.ofBitVec64 source.pc)[0])
+  assertZero (input.init_pc1 - .const (Word.ofBitVec64 source.pc)[1])
+  assertZero (input.init_pc2 - .const (Word.ofBitVec64 source.pc)[2])
   let stopped : Expression (ZMod p) := .const (if source.host.exitCode = none then 0 else 1)
   assertZero (stopped * (input.final_clk_high - input.init_clk_high))
   assertZero (stopped * (input.final_clk_low - input.init_clk_low))
 
 /-- Proved source assertions with no private cells, lookups or channel traffic. -/
-def circuit (image : ProgramImage) (source : ExecutionSnapshot) :
+@[expose] def circuit (image : ProgramImage) (source : ExecutionSnapshot) :
     GeneralFormalCircuit (ZMod p) SP1PublicIO unit where
   main := main image source
   Spec input _ _ := Spec image source input
@@ -61,7 +67,7 @@ def circuit (image : ProgramImage) (source : ExecutionSnapshot) :
       · simp [running, (stopped running).2]
 
 /-- Reuse the generic assertion installer, including automatic channel separation. -/
-def checker (image : ProgramImage) (source : ExecutionSnapshot) :
+@[expose] def checker (image : ProgramImage) (source : ExecutionSnapshot) :
     PublicVerifier (ZMod p) SP1PublicIO where
   name := "sp1.local.source"
   circuit := circuit image source
@@ -96,6 +102,6 @@ theorem checks_iff (image : ProgramImage) (source : ExecutionSnapshot)
     · have invalid := mt (checkExecutionSource_iff image source).mpr valid
       simp [main, circuit_norm, seval, valid, Spec, invalid]
   exact (raw (varFromOffset SP1PublicIO 0) (size SP1PublicIO) (Environment.fromInput input data)).trans
-    (by rw [ProvableType.eval_fromInput_varFromOffset_zero])
+    (by rw [ProvableType.Clean.eval_fromInput_varFromOffset_zero])
 
 end SP1Clean.LocalSourceBoundary

@@ -1,7 +1,9 @@
-import SP1Clean.Soundness.HostHintReadLocalRecords
-import SP1Clean.Soundness.FinalMemoryChecks
-import SP1Clean.Native.Operations.InstructionReceipt
-import SP1Clean.FormalModel.Contracts.OrdinaryObservation
+module
+
+public import SP1Clean.Soundness.HostHintReadLocalRecords
+public import SP1Clean.Soundness.FinalMemoryChecks
+public import SP1Clean.Native.Operations.InstructionReceipt
+public import SP1Clean.FormalModel.Contracts.OrdinaryObservation
 
 /-! # Static registry of the complete-memory host inventory
 
@@ -10,12 +12,15 @@ validators have a proved static host-resource interface. The source-backed host 
 over this one inventory, so these facts sit below them.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.HostFinalMemory
 
 open Circuit Air.Flat Channels Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-local instance finalNamesLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 /-- The complete physical host inventory has distinct canonical names before receipt wrapping. -/
 abbrev UniqueNames (image : ProgramImage) (source : ExecutionSnapshot) (extra : List (Component (ZMod p)))
@@ -38,11 +43,11 @@ class Registration (image : ProgramImage) (source : ExecutionSnapshot) (extra : 
     HostLocalCore.registry image source (HintReadWordChip.stateChannel.toRaw :: channels)
 
 /-- Finalizers hand these three protocols to the outgoing memory checks. -/
-def receiptChannels : List (RawChannel (ZMod p)) :=
+@[expose] def receiptChannels : List (RawChannel (ZMod p)) :=
   [(FinalMemoryValue.channel false).toRaw, (FinalMemoryValue.channel true).toRaw, FinalMemoryChange.channel.toRaw]
 
 /-- Channels supplied above the complete-memory host proof view. -/
-def externalChannels : List (RawChannel (ZMod p)) :=
+@[expose] def externalChannels : List (RawChannel (ZMod p)) :=
   [CommitmentDeclaration.channel.toRaw, InstructionReceipt.channel.toRaw, OrdinaryObservation.stateChannel.toRaw]
 
 /-- Target consumers register both receipt protocols and the change protocol. -/
@@ -71,7 +76,7 @@ theorem Registration.targetChannels {image : ProgramImage} {source : ExecutionSn
 /-- Each host protocol is registered once; shared core channels are inherited from the core.
 The ordinary receipt and observation protocols are registered here with their future consumer;
 their producers are installed above this inventory. -/
-def sourceChannels (target : MemorySnapshot) : List (RawChannel (ZMod p)) :=
+@[expose] def sourceChannels (target : MemorySnapshot) : List (RawChannel (ZMod p)) :=
   [HostHintQueue.wordChannel.toRaw, HostHintQueue.nodeChannel.toRaw, HostHintQueue.stateChannel.toRaw,
     HostExitBoundary.channel.toRaw, (HostCommitChip.stateChannel false).toRaw,
     (HostCommitChip.stateChannel true).toRaw, HostRamAccessChip.channel.toRaw] ++ receiptChannels ++

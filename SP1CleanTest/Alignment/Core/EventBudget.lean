@@ -1,11 +1,16 @@
+module
+
 import SP1Clean.Export.NativeEndpointBudget
-import SP1Clean.Export.NativeEventSoundness
+public import SP1Clean.Export.NativeEventSoundness
 import SP1CleanTest.Core.ShardResources
+public import SP1Clean.Soundness.Shard.Contract
 
 /-! # One genuine HINT_READ distinguishes a one-event budget from an empty budget -/
 
+public section
+
 namespace SP1CleanTest.Alignment.EventBudget
-open Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.FormalModel.Shard
+open Clean.Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.FormalModel.Shard
 open SP1Clean.Export SP1Clean.Soundness
 
 /-- For the concrete HINT_READ, a complete compiler at one event and raw soundness at zero

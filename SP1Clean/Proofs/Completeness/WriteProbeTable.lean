@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Operations.WriteProbeLedger
-import ToClean.Air.GuardedDemandTable
+module
+
+public import SP1Clean.Proofs.Operations.WriteProbeLedger
+public import ToClean.Air.GuardedDemandTable
 
 /-! # Building the physical native WRITE observation table
 
@@ -7,13 +9,17 @@ Clean builds the row witnesses and pads the actual read demand to its physical h
 The table retains exactly one version pull and one read receipt per row at that row's activity.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.WriteProbe
 open Circuit Air.Flat
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Honest physical rows in demand order followed by zero-activity padding. -/
-def physicalInputs (inputs : List (Inputs (ZMod p))) : List (RowInput (ZMod p)) :=
+@[expose] def physicalInputs (inputs : List (Inputs (ZMod p))) : List (RowInput (ZMod p)) :=
   WitnessGeneration.guardedRows inputs
 
 omit [Fact (2 ^ 17 < p)] in
@@ -21,7 +27,7 @@ theorem physicalInputs_length (inputs : List (Inputs (ZMod p))) :
     (physicalInputs inputs).length = WitnessGeneration.demandHeight inputs.length := WitnessGeneration.guardedRows_length inputs
 
 /-- Generate the complete demand-padded table with Clean's ordinary row builder and private inputs. -/
-def table (inputs : List (Inputs (ZMod p))) (data : ProverData (ZMod p))
+@[expose] def table (inputs : List (Inputs (ZMod p))) (data : ProverData (ZMod p))
     (height : WitnessGeneration.demandHeight inputs.length ≤ UInt64.size) : Table (ZMod p) :=
   let rows := physicalInputs inputs
   Table.ofInputs component rows data ((physicalInputs_length inputs).trans_le height) (fun _ => trivial)

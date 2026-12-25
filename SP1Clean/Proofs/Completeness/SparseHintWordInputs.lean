@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.HintReadTables
+module
+
+public import SP1Clean.Proofs.Completeness.HintReadTables
 
 /-! # Finite HINT_READ word inputs at a retirement
 
@@ -7,14 +9,14 @@ word comes directly from the incoming sparse memory and its timestamp from the
 current access frontier. Every padded word, including the final one, is retained.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.HintReadTransfers
 open Semantics Machine FormalModel.Shard HintQueue
 
-private abbrev Entry := Bool × HintReadWordChip.RowInput (ZMod SP1Prime)
-
 /-- Emit the exact word burst of one call using the native finite data carried to its cut. -/
 def sparseInputs? (sail : SailSnapshot) (frontier : AccessFrontier) (cursor : Store × Nat) :
-    ExecutionEvent → Option (List Entry)
+    ExecutionEvent → Option (List WordEntry)
   | .ordinary => some []
   | .syscall call =>
     if call.rawCode = SyscallKind.hintRead.code then do

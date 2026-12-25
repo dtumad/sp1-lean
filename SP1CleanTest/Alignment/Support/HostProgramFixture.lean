@@ -1,16 +1,20 @@
-import SP1CleanTest.Alignment.Support.BoundaryFixture
-import SP1Clean.Proofs.Chips.HostHintReadChip.Populate
-import SP1Clean.Proofs.Chips.HintReadWordChip.Populate
+module
+
+public import SP1CleanTest.Alignment.Support.BoundaryFixture
+import SP1Clean.Proofs.Chips.AddiChip.Complete
+public import SP1Clean.Proofs.Chips.HostHintReadChip.Populate
+public import SP1Clean.Proofs.Chips.HintReadWordChip.Populate
 import SP1Clean.Proofs.Chips.HostCallChip.Formal
-import SP1Clean.Semantics.Host.HostSnapshot
-import SP1Clean.Proofs.Chips.HostCommitChip.Populate
-import SP1Clean.Proofs.Chips.HostHaltChip.Formal
-import SP1Clean.Proofs.Chips.HostHintLengthChip.Populate
-import SP1Clean.Proofs.Completeness.MixedBumpInventory
-import SP1Clean.Proofs.Completeness.MixedSyscallInstruction
+public import SP1Clean.Semantics.Host.HostSnapshot
+public import SP1Clean.Proofs.Chips.HostCommitChip.Populate
+public import SP1Clean.Proofs.Chips.HostHaltChip.Formal
+public import SP1Clean.Proofs.Chips.HostHintLengthChip.Populate
+public import SP1Clean.Proofs.Completeness.MixedBumpInventory
+public import SP1Clean.Proofs.Completeness.MixedSyscallInstruction
 import SP1Clean.Proofs.Completeness.Providers
-import SP1Clean.FormalModel.TraceGen.Inputs
-import SP1Clean.Semantics.Sail.SailArithmeticExecute
+public import SP1Clean.FormalModel.TraceGen.Inputs
+public import SP1Clean.Semantics.Sail.SailArithmeticExecute
+public import SP1Clean.Proofs.Chips.HostRamAccessChip.Populate
 
 /-! # Shared host-program fixture construction
 
@@ -20,9 +24,11 @@ The host RAM constructor uses its event-clock role. Clean owns witness schedulin
 This finite constructor does not replace the complete Sail execution relation or its open compiler.
 -/
 
+public section
+
 namespace SP1CleanTest.Alignment.HostProgram
 
-open Circuit Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.Soundness
+open SP1Clean SP1Clean.Semantics SP1Clean.Soundness
 open SP1Clean.Semantics SP1Clean.TraceGen LeanRV64D
 open SP1CleanTest.Alignment.InstalledAssembly
 open SP1Clean.Export.InstalledAssembly
@@ -33,24 +39,24 @@ inductive Action
   | ecall
 
 /-- Legal instruction encodings, independently decoded/executed in Rust. -/
-def Action.encoding : Action → BitVec 32
+@[expose] def Action.encoding : Action → BitVec 32
   | .addi destination source immediate => BitVec.ofNat 32
       (immediate.toNat * 2 ^ 20 + source.toNat * 2 ^ 15 + destination.toNat * 2 ^ 7 + 0x13)
   | .ecall => 0x73
 
 /-- A contiguous ROM whose extra unused words remain verifier-owned provider rows. -/
-def image (actions : List Action) : ProgramImage :=
+@[expose] def image (actions : List Action) : ProgramImage :=
   ⟨actions.zipIdx.map (fun (action, index) =>
     (BitVec.ofNat 64 (131072 + 4 * index), action.encoding)), 131072, []⟩
 
-private def word (value : ℕ) : Word Fp := Target.bitVecToWord (BitVec.ofNat 64 value)
+private def word (value : ℕ) : Word SP1Field := Word.ofBitVec64 (BitVec.ofNat 64 value)
 
 structure Construction where
   current : ExecutionSnapshot
   frontier : AccessFrontier := AccessFrontier.initial
   consumers : List Seed := []
-  committed : HostCommitChip.State Fp := HostCommitBoundary.initial
-  deferred : HostCommitChip.State Fp := HostCommitBoundary.initial
+  committed : HostCommitChip.State SP1Field := HostCommitBoundary.initial
+  deferred : HostCommitChip.State SP1Field := HostCommitBoundary.initial
   touched : List MemLoc := []
   store : HintQueue.Store := #[]
   queueHead : ℕ := 0
@@ -71,7 +77,7 @@ def addi (construction : Construction) (destination source : BitVec 5)
     sail := retiredSnapshot before.sail executed.regs (pc + 4)
     clock := before.clock + 8 }
   let decoded := LeanRV64D.instruction.ITYPE (immediate, .Regidx source, .Regidx destination, .ADDI)
-  let some routeKey := Target.instructionRouteKey decoded | throw "ADDI route missing"
+  let some routeKey := Semantics.instructionRouteKey decoded | throw "ADDI route missing"
   let view : SP1TransitionView := {
     pc, word := (Action.addi destination source immediate).encoding, decoded
     routeKey, chipId := .addi
@@ -84,7 +90,7 @@ def addi (construction : Construction) (destination source : BitVec 5)
     touched := construction.touched ++ [.reg source, .reg destination]
     consumers := construction.consumers ++ bumpSeeds (.ofOrdinary compiled) ++ [⟨8, (toElements event.toAddiInputs).toList⟩] }
 
-def ecall (construction : Construction) (policy : HostPolicy) (program : Target.GuestProgram) :
+def ecall (construction : Construction) (policy : HostPolicy) (program : Semantics.GuestProgram) :
     Except String Construction := do
   let before := construction.current
   let some (after, event) := before.hostStep? policy program | throw "semantic host step failed"
@@ -140,8 +146,8 @@ def ecall (construction : Construction) (policy : HostPolicy) (program : Target.
   else throw "commitment index outside the bank"
 
 /-- Finish with shared physical memory boundaries, mutable bank terminals and one public Exit. -/
-def finish (image : ProgramImage) (incoming : ExecutionSnapshot) (commitments : CommitmentStatement)
-    (final : Construction) : Except String (Context × List Seed × SP1PublicIO Fp) := do
+@[expose] def finish (image : ProgramImage) (incoming : ExecutionSnapshot) (commitments : CommitmentStatement)
+    (final : Construction) : Except String (Context × List Seed × SP1PublicIO SP1Field) := do
   let context : Context := {
     image, source := incoming, target := final.current
     commitments }
@@ -152,15 +158,15 @@ def finish (image : ProgramImage) (incoming : ExecutionSnapshot) (commitments : 
   return (context, consumers, context.header)
 
 /-- Begin replay with the source's actual immutable hint store and commitment banks. -/
-def start (incoming : ExecutionSnapshot) : Construction :=
+@[expose] def start (incoming : ExecutionSnapshot) : Construction :=
   let queue := HintQueue.ofList incoming.host.io.hints
   { current := incoming, store := queue.1, queueHead := queue.2
     committed := HostCommitBoundary.start (HostCommitEnsemble.sourceValues false incoming.host)
     deferred := HostCommitBoundary.start (HostCommitEnsemble.sourceValues true incoming.host) }
 
 /-- Build one finite program from its complete source and independently chosen statement. -/
-def prepare (actions : List Action) (incoming : ExecutionSnapshot) (commitments : CommitmentStatement) :
-    Except String (Context × List Seed × SP1PublicIO Fp) := do
+@[expose] def prepare (actions : List Action) (incoming : ExecutionSnapshot) (commitments : CommitmentStatement) :
+    Except String (Context × List Seed × SP1PublicIO SP1Field) := do
   let some checked := (image actions).check | throw "invalid host program image"
   let image := checked.val
   let program := image.toGuestProgram checked.property

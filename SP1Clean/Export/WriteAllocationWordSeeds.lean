@@ -1,17 +1,22 @@
-import SP1Clean.Export.WriteAllocationWalks
+module
+
+public import SP1Clean.Export.WriteAllocationWalks
 import SP1Clean.Proofs.Completeness.WriteAllocationTableHandoff
 
 /-! # Exactly one physical word walk is seeded by every fresh persistent node -/
 
+public section
+
+open Clean hiding Table Step
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics WriteAllocation WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 attribute [local irreducible] base withSources preprocessing
 
 /-- Complete physical word-walk seeds, including their source metadata, pointer and byte count. -/
-def allocationSeeds (w : EnsembleWitness (preprocessing image source target final)) : List (Contents F) :=
+@[expose] def allocationSeeds (w : EnsembleWitness (preprocessing image source target final)) : List (Contents SP1Field) :=
   enabledInputs (guardedInputs Contents ((slot image source target final 17).table w))
 
 private theorem contents_registered : (contentsChannel (p := SP1Prime)).toRaw ∈ channels := List.mem_of_getElem? (i := 17) rfl

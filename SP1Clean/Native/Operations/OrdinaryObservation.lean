@@ -1,9 +1,12 @@
-import SP1Clean.FormalModel.Contracts.OrdinaryObservation
-import SP1Clean.Native.Operations.InstructionReceipt
-import SP1Clean.Native.Operations.ClockOrder
-import SP1Clean.Native.Operations.WordRangeCheck
-import SP1Clean.Proofs.Operations.AddOperation.Formal
-import Clean.Gadgets.Boolean
+module
+
+public import SP1Clean.FormalModel.Contracts.OrdinaryObservation
+public import SP1Clean.Native.Operations.InstructionReceipt
+public import SP1Clean.Native.Operations.ClockOrder
+public import SP1Clean.Native.Operations.WordRangeCheck
+public import SP1Clean.Proofs.Operations.AddOperation.Formal
+public import Clean.Gadgets.Boolean
+public import SP1Clean.Native.Operations.AddOperation.Populate
 
 /-! # Consuming ordinary receipts in strict clock order
 
@@ -14,18 +17,19 @@ Counter result ranges use the actual Byte ledger; the complete mixed installatio
 these pulls. Endpoint binding and exhaustive ordering are separate global obligations.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.OrdinaryObservation
 
 open Circuit Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-/-- The existing word gadgets need only the weaker field bound. -/
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- An instruction receipt advances the observation chain and retirement counter by the chain's
 Boolean flag. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let _ ← ClockOrder.circuit input.clock
   assertBool input.previous.enabled
   assertion WordRangeCheck.circuit input.previous.counter
@@ -79,7 +83,7 @@ theorem completeness :
     fun _ => ⟨bounded, by simpa only [increment_bits] using addition⟩⟩
 
 /-- A complete local observation contract with explicit receipt and state-link requirements. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
   name := "sp1.native.ordinary_observation"
   main := main
   computableWitnesses := by computable_witnesses [Inputs.clock, increment]
@@ -104,7 +108,7 @@ theorem circuit_channels_subset :
   tauto
 
 /-- Data-only construction uses the existing addition population algorithm. -/
-def populate (previous : State (ZMod p)) (receipt : StateMsg (ZMod p)) : Inputs (ZMod p) :=
+@[expose] def populate (previous : State (ZMod p)) (receipt : StateMsg (ZMod p)) : Inputs (ZMod p) :=
   ⟨receipt, previous, AddOperation.populate previous.counter (increment previous.enabled)⟩
 
 /-- Population is total for any Boolean-flagged, bounded incoming counter and strictly

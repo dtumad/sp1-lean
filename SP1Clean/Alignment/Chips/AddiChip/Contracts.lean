@@ -1,4 +1,7 @@
-import SP1Clean.Alignment.Chips.AddiChip.Bridge
+module
+
+import ToClean.Gadgets.Equality
+public import SP1Clean.Proofs.Chips.AddiChip.Formal
 import SP1Clean.Soundness.TypedMemory
 
 /-! # Addi — circuit-grounding contracts
@@ -8,16 +11,15 @@ in `AddiChip.Spec`; these lemmas expose only state/adapter passthrough and the p
 routing assertion used by whole-machine grounding.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness
 
 open Air.Flat Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem equalityConstraint_mem (x y : Expression (ZMod p)) (offset : ℕ) :
-    x - y ∈ ((Gadgets.Equality.main (M := field) (x, y)).operations offset).constraints := by
-  simp [Gadgets.Equality.main, Circuit.forEach.operations_eq, circuit_norm]
 
 /-- The folded `main` constraint list contains Addi's `op_a_0 = 0` routing assertion. -/
 theorem AddiChip.eval_inputOpA0_eq_zero_of_mainConstraints
@@ -30,23 +32,22 @@ theorem AddiChip.eval_inputOpA0_eq_zero_of_mainConstraints
     right; right; right; right; left
     simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
       Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-      equalityConstraint_mem input.adapter.op_a_0 0 _
+      Gadgets.Equality.sub_mem_constraints input.adapter.op_a_0 0 _
   rw [eval_sub] at flagConstraint
   simpa only [Expression.eval] using sub_eq_zero.mp flagConstraint
 
 /-- Addi passes its independent state input through to the completed row. -/
 theorem AddiChip.inputOutputState (env : Environment (ZMod p)) :
-    (({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).rowInput env).state =
-      (({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).rowOutput env).state := by
+    ((AddiChip.component (p := p)).rowInput env).state =
+      ((AddiChip.component (p := p)).rowOutput env).state := by
   let input : Var AddiChip.Inputs (ZMod p) := varFromOffset AddiChip.Inputs 0
   let offset := size AddiChip.Inputs
   have inputEq : Eval.eval env input =
-      (({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).rowInput env) :=
+      ((AddiChip.component (p := p)).rowInput env) :=
     eval_varFromOffset_valueFromOffset AddiChip.Inputs 0 env
   have outputEq : Eval.eval env
       ((AddiChip.circuit (p := p)).output input offset) =
-      (({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).rowOutput env) := by
-    simp only [input, offset, Component.rowOutput, circuit_norm]
+      ((AddiChip.component (p := p)).rowOutput env) := rfl
   rw [← inputEq, ← outputEq]
   change (Eval.eval env input).state =
     (Eval.eval env ((AddiChip.elaborated (p := p)).output input offset)).state
@@ -54,17 +55,16 @@ theorem AddiChip.inputOutputState (env : Environment (ZMod p)) :
 
 /-- Addi passes its independent I-type adapter input through to the completed row. -/
 theorem AddiChip.inputOutputAdapter (env : Environment (ZMod p)) :
-    (({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).rowInput env).adapter =
-      (({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).rowOutput env).adapter := by
+    ((AddiChip.component (p := p)).rowInput env).adapter =
+      ((AddiChip.component (p := p)).rowOutput env).adapter := by
   let input : Var AddiChip.Inputs (ZMod p) := varFromOffset AddiChip.Inputs 0
   let offset := size AddiChip.Inputs
   have inputEq : Eval.eval env input =
-      (({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).rowInput env) :=
+      ((AddiChip.component (p := p)).rowInput env) :=
     eval_varFromOffset_valueFromOffset AddiChip.Inputs 0 env
   have outputEq : Eval.eval env
       ((AddiChip.circuit (p := p)).output input offset) =
-      (({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).rowOutput env) := by
-    simp only [input, offset, Component.rowOutput, circuit_norm]
+      ((AddiChip.component (p := p)).rowOutput env) := rfl
   rw [← inputEq, ← outputEq]
   change (Eval.eval env input).adapter =
     (Eval.eval env ((AddiChip.elaborated (p := p)).output input offset)).adapter

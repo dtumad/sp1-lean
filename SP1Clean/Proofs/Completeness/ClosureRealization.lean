@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.Closure
+module
+
+public import SP1Clean.Proofs.Completeness.Closure
 import SP1Clean.Soundness.EnsembleChannels
 
 /-! # Realizing preprocessed-provider demand
@@ -14,6 +16,10 @@ These local contracts support Byte/Program cancellation. State, Memory, Exit, ho
 program-commitment authentication remain separate obligations.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness
 
 open Air.Flat (Table)
@@ -26,22 +32,22 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 /-- One cell of a key's entry, defaulting outside the row. Total so the builders below need no
 length side condition; `Servable` supplies the shape. -/
-def cell (k : LookupKey) (i : ℕ) : ℕ := k.2.2.getD i 0
+@[expose] def cell (k : LookupKey) (i : ℕ) : ℕ := k.2.2.getD i 0
 
 /-- A well-shaped Byte key: the byte bus, SP1's single byte table, four cells. -/
-def IsByteKey (k : LookupKey) : Bool :=
+@[expose] def IsByteKey (k : LookupKey) : Bool :=
   decide (k.1 = InteractionKind.Byte ∧ k.2.1 = "SP1Byte" ∧ k.2.2.length = 4)
 
 /-- A well-shaped Program key: the program bus, SP1's ROM table, sixteen cells. -/
-def IsProgramKey (k : LookupKey) : Bool :=
+@[expose] def IsProgramKey (k : LookupKey) : Bool :=
   decide (k.1 = InteractionKind.Program ∧ k.2.1 = "SP1Program" ∧ k.2.2.length = 16)
 
 /-- A Byte key claimed by the byte-opcode table `s`. -/
-def selByte (s : ℕ) (k : LookupKey) : Bool := IsByteKey k && decide (cell k 0 = s)
+@[expose] def selByte (s : ℕ) (k : LookupKey) : Bool := IsByteKey k && decide (cell k 0 = s)
 
 /-- A Byte key claimed by the fixed-width range table at `width`: opcode `6`, with the width in
 its third cell. -/
-def selRange (width : RangeChip.Width) (k : LookupKey) : Bool :=
+@[expose] def selRange (width : RangeChip.Width) (k : LookupKey) : Bool :=
   IsByteKey k && decide (cell k 0 = 6 ∧ cell k 2 = width.val)
 
 /-! ## Building the entry a key asks for -/
@@ -49,15 +55,15 @@ def selRange (width : RangeChip.Width) (k : LookupKey) : Bool :=
 /-- The byte occurrence a key names: its two operand cells, at the demanded multiplicity. Serves
 all six byte tables — `MSB` reads only the first operand, and its key's fourth cell is `0`, so the
 same builder produces its occurrence too. -/
-def byteEntryOfKey (k : LookupKey) (m : ℕ) : TraceGen.ByteEntry := ⟨cell k 2, cell k 3, m⟩
+@[expose] def byteEntryOfKey (k : LookupKey) (m : ℕ) : TraceGen.ByteEntry := ⟨cell k 2, cell k 3, m⟩
 
 /-- The range occurrence a key names. Note the value is the *second* cell: a range key is
 `[6, value, width, 0]`, so the width occupies the slot a byte key uses for its second operand. -/
-def rangeEntryOfKey (k : LookupKey) (m : ℕ) : TraceGen.RangeEntry := ⟨cell k 1, m⟩
+@[expose] def rangeEntryOfKey (k : LookupKey) (m : ℕ) : TraceGen.RangeEntry := ⟨cell k 1, m⟩
 
 /-- The committed ROM entry a key names, reassembling the two 64-bit operand slots and the fetch
 address from the limbs the key carries. -/
-def romEntryOfKey (k : LookupKey) (m : ℕ) : TraceGen.RomEntry where
+@[expose] def romEntryOfKey (k : LookupKey) (m : ℕ) : TraceGen.RomEntry where
   pc := cell k 0 + 2 ^ 16 * cell k 1 + 2 ^ 32 * cell k 2
   opcode := cell k 3
   opA := cell k 4
@@ -110,7 +116,6 @@ theorem family_multiplicitySum {Entry : Type} (skeleton : LookupAccessList)
       LookupAccessList.multiplicitySum_closingAccesses_of_not_mem skeleton
         (fun h => hmem (by rw [List.mem_filter] at h; exact ⟨h.1, h.2⟩))]
 
-
 /-! ## Servability
 
 What an honest preprocessed provider can supply. Each case pins the key's whole entry, because the
@@ -120,7 +125,7 @@ cell disagrees is unservable, and no closure can rescue it.
 -/
 
 /-- A Byte key an honest byte or range provider can supply. -/
-def ByteServable (k : LookupKey) : Prop :=
+@[expose] def ByteServable (k : LookupKey) : Prop :=
   match cell k 0 with
   | 0 => k.2.2 = [0, cell k 2 &&& cell k 3, cell k 2, cell k 3] ∧
            cell k 2 < 2 ^ 8 ∧ cell k 3 < 2 ^ 8
@@ -149,7 +154,7 @@ theorem byteKey_kind {k : LookupKey} (h : IsByteKey k = true) : k.1 = Interactio
   simp only [IsByteKey, decide_eq_true_eq] at h
   exact h.1
 
-theorem byteKey_table {k : LookupKey} (h : IsByteKey k = true) : k.2.1 = "SP1Byte" := by
+private theorem byteKey_table {k : LookupKey} (h : IsByteKey k = true) : k.2.1 = "SP1Byte" := by
   simp only [IsByteKey, decide_eq_true_eq] at h
   exact h.2.1
 
@@ -235,7 +240,7 @@ theorem cells_eq_sixteen {k : LookupKey} (h : k.2.2.length = 16) :
 pc and operand limbs really are 16-bit limbs, and the five field cells the provider passes through
 unchecked fit the field's headroom.  The first conjunct is load-bearing for completeness:
 `RomEntry.WellFormed` requires both the destination-register bound and the `op_a_0` bit. -/
-def ProgramServable (k : LookupKey) : Prop :=
+@[expose] def ProgramServable (k : LookupKey) : Prop :=
   (cell k 4 < 32 ∧ (cell k 13 = 0 ∨ cell k 13 = 1)) ∧
   (cell k 0 < 2 ^ 16 ∧
     cell k 1 < 2 ^ 16 ∧
@@ -255,11 +260,11 @@ theorem programKey_kind {k : LookupKey} (h : IsProgramKey k = true) :
   simp only [IsProgramKey, decide_eq_true_eq] at h
   exact h.1
 
-theorem programKey_table {k : LookupKey} (h : IsProgramKey k = true) : k.2.1 = "SP1Program" := by
+private theorem programKey_table {k : LookupKey} (h : IsProgramKey k = true) : k.2.1 = "SP1Program" := by
   simp only [IsProgramKey, decide_eq_true_eq] at h
   exact h.2.1
 
-theorem programKey_length {k : LookupKey} (h : IsProgramKey k = true) : k.2.2.length = 16 := by
+private theorem programKey_length {k : LookupKey} (h : IsProgramKey k = true) : k.2.2.length = 16 := by
   simp only [IsProgramKey, decide_eq_true_eq] at h
   exact h.2.2
 
@@ -291,7 +296,6 @@ theorem program_round (k : LookupKey) (m : ℕ)
     programKey_table hsel, cells_eq_sixteen (programKey_length hsel),
     p0, p1, p2, b0, b1, b2, b3, c0, c1, c2, c3]
 
-
 namespace SupportedCoreTraceWitness
 
 variable (trace : SupportedCoreTraceWitness p)
@@ -299,40 +303,40 @@ variable (trace : SupportedCoreTraceWitness p)
 /-! ## The entry lists a shard's demand determines -/
 
 /-- The keys this trace's consumers demand, on the buses a preprocessed provider may supply. -/
-def closingKeyList : List LookupKey :=
+@[expose] def closingKeyList : List LookupKey :=
   closingKeys trace.skeletonLedger preprocessedKey
 
 /-- The `U8Range` occurrences the shard's demand determines. -/
-def closureU8RangeEntries : List TraceGen.ByteEntry :=
+@[expose] def closureU8RangeEntries : List TraceGen.ByteEntry :=
   (trace.closingKeyList.filter (selByte 3)).map fun k => byteEntryOfKey k (trace.providerDemand k)
 
 /-- The `Msb` occurrences the shard's demand determines. -/
-def closureMsbEntries : List TraceGen.ByteEntry :=
+@[expose] def closureMsbEntries : List TraceGen.ByteEntry :=
   (trace.closingKeyList.filter (selByte 5)).map fun k => byteEntryOfKey k (trace.providerDemand k)
 
 /-- The `AndByte` occurrences the shard's demand determines. -/
-def closureAndByteEntries : List TraceGen.ByteEntry :=
+@[expose] def closureAndByteEntries : List TraceGen.ByteEntry :=
   (trace.closingKeyList.filter (selByte 0)).map fun k => byteEntryOfKey k (trace.providerDemand k)
 
 /-- The `OrByte` occurrences the shard's demand determines. -/
-def closureOrByteEntries : List TraceGen.ByteEntry :=
+@[expose] def closureOrByteEntries : List TraceGen.ByteEntry :=
   (trace.closingKeyList.filter (selByte 1)).map fun k => byteEntryOfKey k (trace.providerDemand k)
 
 /-- The `XorByte` occurrences the shard's demand determines. -/
-def closureXorByteEntries : List TraceGen.ByteEntry :=
+@[expose] def closureXorByteEntries : List TraceGen.ByteEntry :=
   (trace.closingKeyList.filter (selByte 2)).map fun k => byteEntryOfKey k (trace.providerDemand k)
 
 /-- The `Ltu` occurrences the shard's demand determines. -/
-def closureLtuEntries : List TraceGen.ByteEntry :=
+@[expose] def closureLtuEntries : List TraceGen.ByteEntry :=
   (trace.closingKeyList.filter (selByte 4)).map fun k => byteEntryOfKey k (trace.providerDemand k)
 
 /-- The range occurrences at one width the shard's demand determines. -/
-def closureRangeEntries (width : RangeChip.Width) : List TraceGen.RangeEntry :=
+@[expose] def closureRangeEntries (width : RangeChip.Width) : List TraceGen.RangeEntry :=
   (trace.closingKeyList.filter (selRange width)).map fun k =>
     rangeEntryOfKey k (trace.providerDemand k)
 
 /-- The committed ROM entries the shard's demand determines. -/
-def closureRomEntries : List TraceGen.RomEntry :=
+@[expose] def closureRomEntries : List TraceGen.RomEntry :=
   (trace.closingKeyList.filter IsProgramKey).map fun k => romEntryOfKey k (trace.providerDemand k)
 
 /-- **A trace whose provider occurrence lists are the ones its own demand determines.**
@@ -373,7 +377,6 @@ theorem kind_of_mem_closingKeyList {k : LookupKey} (hk : k ∈ trace.closingKeyL
 
 end SupportedCoreTraceWitness
 
-
 /-! ## Each family's contribution
 
 One `family_multiplicitySum` per family: it supplies exactly the demanded multiplicity at the keys
@@ -384,7 +387,7 @@ namespace SupportedCoreTraceWitness
 
 variable (trace : SupportedCoreTraceWitness p)
 
-theorem closureU8Range_contribution (hserv : trace.DemandServable) (k : LookupKey) :
+private theorem closureU8Range_contribution (hserv : trace.DemandServable) (k : LookupKey) :
     multiplicitySum (trace.closureU8RangeEntries.map u8RangeAccess) k =
       if k ∈ trace.closingKeyList ∧ selByte 3 k = true then (trace.providerDemand k : ℤ)
       else 0 :=
@@ -393,7 +396,7 @@ theorem closureU8Range_contribution (hserv : trace.DemandServable) (k : LookupKe
     (fun key hk hsel => u8Range_round key _ hsel
       (hserv.byte key hk (byteKey_kind (isByteKey_of_selByte hsel))).2) k
 
-theorem closureMsb_contribution (hserv : trace.DemandServable) (k : LookupKey) :
+private theorem closureMsb_contribution (hserv : trace.DemandServable) (k : LookupKey) :
     multiplicitySum (trace.closureMsbEntries.map msbAccess) k =
       if k ∈ trace.closingKeyList ∧ selByte 5 k = true then (trace.providerDemand k : ℤ)
       else 0 :=
@@ -402,7 +405,7 @@ theorem closureMsb_contribution (hserv : trace.DemandServable) (k : LookupKey) :
     (fun key hk hsel => msb_round key _ hsel
       (hserv.byte key hk (byteKey_kind (isByteKey_of_selByte hsel))).2) k
 
-theorem closureAndByte_contribution (hserv : trace.DemandServable) (k : LookupKey) :
+private theorem closureAndByte_contribution (hserv : trace.DemandServable) (k : LookupKey) :
     multiplicitySum (trace.closureAndByteEntries.map andAccess) k =
       if k ∈ trace.closingKeyList ∧ selByte 0 k = true then (trace.providerDemand k : ℤ)
       else 0 :=
@@ -411,7 +414,7 @@ theorem closureAndByte_contribution (hserv : trace.DemandServable) (k : LookupKe
     (fun key hk hsel => and_round key _ hsel
       (hserv.byte key hk (byteKey_kind (isByteKey_of_selByte hsel))).2) k
 
-theorem closureOrByte_contribution (hserv : trace.DemandServable) (k : LookupKey) :
+private theorem closureOrByte_contribution (hserv : trace.DemandServable) (k : LookupKey) :
     multiplicitySum (trace.closureOrByteEntries.map orAccess) k =
       if k ∈ trace.closingKeyList ∧ selByte 1 k = true then (trace.providerDemand k : ℤ)
       else 0 :=
@@ -420,7 +423,7 @@ theorem closureOrByte_contribution (hserv : trace.DemandServable) (k : LookupKey
     (fun key hk hsel => or_round key _ hsel
       (hserv.byte key hk (byteKey_kind (isByteKey_of_selByte hsel))).2) k
 
-theorem closureXorByte_contribution (hserv : trace.DemandServable) (k : LookupKey) :
+private theorem closureXorByte_contribution (hserv : trace.DemandServable) (k : LookupKey) :
     multiplicitySum (trace.closureXorByteEntries.map xorAccess) k =
       if k ∈ trace.closingKeyList ∧ selByte 2 k = true then (trace.providerDemand k : ℤ)
       else 0 :=
@@ -429,7 +432,7 @@ theorem closureXorByte_contribution (hserv : trace.DemandServable) (k : LookupKe
     (fun key hk hsel => xor_round key _ hsel
       (hserv.byte key hk (byteKey_kind (isByteKey_of_selByte hsel))).2) k
 
-theorem closureLtu_contribution (hserv : trace.DemandServable) (k : LookupKey) :
+private theorem closureLtu_contribution (hserv : trace.DemandServable) (k : LookupKey) :
     multiplicitySum (trace.closureLtuEntries.map ltuAccess) k =
       if k ∈ trace.closingKeyList ∧ selByte 4 k = true then (trace.providerDemand k : ℤ)
       else 0 :=
@@ -438,7 +441,7 @@ theorem closureLtu_contribution (hserv : trace.DemandServable) (k : LookupKey) :
     (fun key hk hsel => ltu_round key _ hsel
       (hserv.byte key hk (byteKey_kind (isByteKey_of_selByte hsel))).2) k
 
-theorem closureRange_contributionAt (hserv : trace.DemandServable)
+private theorem closureRange_contributionAt (hserv : trace.DemandServable)
     (width : RangeChip.Width) (k : LookupKey) :
     multiplicitySum ((trace.closureRangeEntries width).map (rangeAccess width)) k =
       if k ∈ trace.closingKeyList ∧ selRange width k = true then (trace.providerDemand k : ℤ)
@@ -450,7 +453,7 @@ theorem closureRange_contributionAt (hserv : trace.DemandServable)
         simp only [selRange, Bool.and_eq_true] at hsel
         exact hsel.1))).2) k
 
-theorem closureRom_contribution (hserv : trace.DemandServable) (k : LookupKey) :
+private theorem closureRom_contribution (hserv : trace.DemandServable) (k : LookupKey) :
     multiplicitySum (trace.closureRomEntries.map programEntryAccess) k =
       if k ∈ trace.closingKeyList ∧ IsProgramKey k = true then (trace.providerDemand k : ℤ)
       else 0 :=
@@ -460,7 +463,6 @@ theorem closureRom_contribution (hserv : trace.DemandServable) (k : LookupKey) :
       (hserv.program key hk (programKey_kind hsel)).2) k
 
 end SupportedCoreTraceWitness
-
 
 /-! ## The range family across all seventeen widths
 
@@ -529,25 +531,23 @@ theorem closureRange_contribution (hserv : trace.DemandServable) (k : LookupKey)
 
 end SupportedCoreTraceWitness
 
-
 /-! ## The closure is realized
 
-The eight contributions add up to the closure, so a trace whose provider lists are the ones its own
-demand determines supplies exactly `closingAccesses` — and Byte/Program balance follows from
-`closingAccesses_balances` with no per-shard evaluation.
+The eight contributions supply the exact demand at each closing key. The integer and field
+balance proofs both use `skeleton_providerLedger_balanced` for this cancellation.
 -/
 
 theorem selByte_eq_true_iff {s : ℕ} {k : LookupKey} :
     selByte s k = true ↔ IsByteKey k = true ∧ cell k 0 = s := by
   simp only [selByte, Bool.and_eq_true, decide_eq_true_eq]
 
-theorem isProgramKey_false_of_isByteKey {k : LookupKey} (h : IsByteKey k = true) :
+private theorem isProgramKey_false_of_isByteKey {k : LookupKey} (h : IsByteKey k = true) :
     IsProgramKey k = false := by
   simp only [IsProgramKey, decide_eq_false_iff_not, not_and]
   intro hkind
   exact absurd (byteKey_kind h) (by rw [hkind]; simp)
 
-theorem isByteKey_false_of_isProgramKey {k : LookupKey} (h : IsProgramKey k = true) :
+private theorem isByteKey_false_of_isProgramKey {k : LookupKey} (h : IsProgramKey k = true) :
     IsByteKey k = false := by
   simp only [IsByteKey, decide_eq_false_iff_not, not_and]
   intro hkind
@@ -591,11 +591,10 @@ theorem providerLedger_multiplicitySum (hreal : trace.ClosureRealized)
       simp [hk, selByte_eq_true_iff, hbyte, hprog]
   · simp [hk]
 
-
 /-! ## The payoff: Byte and Program balance without evaluating a shard -/
 
 /-- The public verifier's accesses followed by all 55 physical table ledgers. -/
-def fullLedger : LookupAccessList :=
+@[expose] def fullLedger : LookupAccessList :=
   trace.verifierLedger ++ tablesCleanAccesses trace.tables
 
 /-- The assembled table list really is the skeleton's two pieces with the provider window between
@@ -626,7 +625,7 @@ from the *canonical* realization — one aggregated row per demanded key — but
 provider that works. A generator emitting one unit-multiplicity row per occurrence supplies the
 same per-key sums with different lists, and the ledger cannot tell the difference. Stating balance
 against the sums rather than the lists keeps both in scope. -/
-def SuppliesDemand : Prop :=
+@[expose] def SuppliesDemand : Prop :=
   ∀ key, multiplicitySum trace.providerLedger key =
     if key ∈ trace.closingKeyList then (trace.providerDemand key : ℤ) else 0
 
@@ -653,33 +652,30 @@ theorem suppliesDemand_of_keys
     exact LookupAccessList.multiplicitySum_eq_zero_of_keyOf_ne
       fun a ha hka => hk.1 (hka ▸ List.mem_map_of_mem ha)
 
-/-- **Byte and Program balance.**
+/-- The supplied demand cancels a selected key. Its own signed sum is the only polarity
+condition, so one channel can be closed independently of the other. -/
+theorem skeleton_providerLedger_balanced (hsupply : trace.SuppliesDemand)
+    {key : LookupKey} (selected : preprocessedKey key = true)
+    (nonpos : key ∈ trace.closingKeyList → multiplicitySum trace.skeletonLedger key ≤ 0) :
+    multiplicitySum (trace.skeletonLedger ++ trace.providerLedger) key = 0 := by
+  rw [LookupAccessList.multiplicitySum_append, hsupply key]
+  by_cases present : key ∈ trace.closingKeyList
+  · rw [ite_eq_left present, providerDemand, providerRecount,
+      Int.toNat_of_nonneg (neg_nonneg.mpr (nonpos present)), add_neg_cancel]
+  · rw [ite_eq_right present, add_zero]
+    by_contra touched
+    exact present (LookupAccessList.mem_closingKeys_of_multiplicitySum_ne_zero
+      trace.skeletonLedger preprocessedKey selected touched)
 
-The theorem this whole file exists for: given only that the providers supply the demand and that no
-consumer key is already net-supplied, the ledger the ensemble sees cancels on both preprocessed
-buses. No compiled evaluation, no concrete shard. State and Memory are untouched and remain
-explicit — `closingAccesses_state` / `closingAccesses_memory` record that. -/
+/-- With centered provider counts, the actual integer ledger inherits cancellation. -/
 theorem byteProgram_balanced (hwf : trace.WellFormed) (hfit : trace.CountsFit)
     (hsupply : trace.SuppliesDemand)
     (hnonpos : ∀ key ∈ trace.closingKeyList,
       multiplicitySum trace.skeletonLedger key ≤ 0)
     {k : LookupKey} (hsel : preprocessedKey k = true) :
     multiplicitySum trace.fullLedger k = 0 := by
-  rw [fullLedger_multiplicitySum trace hwf hfit,
-    LookupAccessList.multiplicitySum_append, hsupply k]
-  by_cases hk : k ∈ trace.closingKeyList
-  · rw [ite_eq_left hk]
-    have hbal := trace.closingAccesses_balances hnonpos hsel
-    rw [LookupAccessList.multiplicitySum_append, closingAccesses,
-      LookupAccessList.multiplicitySum_closingAccesses _
-        (LookupAccessList.closingKeys_nodup _ _) hk] at hbal
-    exact hbal
-  · rw [ite_eq_right hk, add_zero]
-    have hk' : k ∉ LookupAccessList.closingKeys trace.skeletonLedger preprocessedKey := hk
-    have hbal := trace.closingAccesses_balances hnonpos hsel
-    rw [LookupAccessList.multiplicitySum_append, closingAccesses,
-      LookupAccessList.multiplicitySum_closingAccesses_of_not_mem _ hk', add_zero] at hbal
-    exact hbal
+  rw [fullLedger_multiplicitySum trace hwf hfit]
+  exact trace.skeleton_providerLedger_balanced hsupply hsel (hnonpos k)
 
 /-! ## Channel projection
 
@@ -699,7 +695,6 @@ theorem fullLedger_eq_witness_interactions :
       (Air.Flat.withDerivedData trace.tables _ (toElements trace.publicValues).toArray)
   rw [tablesCleanAccesses_withDerivedData]
 
-
 /-- **One channel's ledger and the whole ledger agree at every key that channel could produce.** -/
 theorem fullLedger_multiplicitySum_channel (channel : RawChannel (ZMod p))
     (hchannel : channel ∈ (sp1Ensemble (p := p)).channels)
@@ -709,10 +704,9 @@ theorem fullLedger_multiplicitySum_channel (channel : RawChannel (ZMod p))
   classical
   rw [Air.Flat.EnsembleWitness.interactionsWith_eq_filter, fullLedger_eq_witness_interactions]
   refine LookupAccessList.multiplicitySum_filter_map_eq _ _ _ _ fun i hi hkey => ?_
-  have same := channel_eq_of_name_eq (witness_interaction_channel_mem trace.witness hi)
-    hchannel ((channel_name_of_keyOf_toAccess hkey).trans hname)
+  have same := List.inj_on_of_nodup_map (sp1Ensemble (p := p)).unique_channel_names
+    (Air.Flat.EnsembleWitness.channel_mem_of_mem_interactions hi) hchannel ((channel_name_of_keyOf_toAccess hkey).trans hname)
   simp only [same, decide_true]
-
 
 /-- Every access in one channel's ledger carries that channel's kind and name — because
 `Interaction.toAccess` reads both off the emitting channel, and a channel-filtered list emits only
@@ -754,7 +748,6 @@ theorem channelLedger_isConsistentBalanced (hwf : trace.WellFormed) (hfit : trac
   · exact LookupAccessList.multiplicitySum_eq_zero_of_keyOf_ne fun a ha hka =>
         hname (by rw [← hka]; exact (trace.keyOf_mem_channelLedger channel ha).2)
 
-
 /-! ## The per-bus ledgers, computably
 
 `fullLedger` computes — `Table.build`, `Table.interactions` and `Interaction.toAccess` are all plain
@@ -768,11 +761,11 @@ and Program closure works directly from `skeletonLedger` and its selected keys, 
 filters would only duplicate that projection. -/
 
 /-- The State bus's half of a trace's ledger. -/
-def stateLedger : LookupAccessList :=
+@[expose] def stateLedger : LookupAccessList :=
   trace.fullLedger.filter fun a => a.1 = InteractionKind.State
 
 /-- The Memory bus's half. -/
-def memoryLedger : LookupAccessList :=
+@[expose] def memoryLedger : LookupAccessList :=
   trace.fullLedger.filter fun a => a.1 = InteractionKind.Memory
 
 /-- **A bus-local hand-off obligation discharges that channel's `isConsistentBalanced`.**

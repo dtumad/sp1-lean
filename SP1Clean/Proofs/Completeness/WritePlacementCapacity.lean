@@ -1,8 +1,12 @@
-import SP1Clean.Proofs.Operations.WriteDispatch
-import SP1Clean.Proofs.Operations.WriteGroup
-import SP1Clean.Native.Operations.WriteCursorBoundary
-import SP1Clean.Proofs.Completeness.WriteProbeDemand
-import SP1Clean.Proofs.Completeness.WriteStreamCapacity
+module
+
+public import SP1Clean.Proofs.Operations.WriteDispatch
+public import SP1Clean.Proofs.Operations.WriteGroup
+public import SP1Clean.Native.Operations.WriteCursorBoundary
+public import SP1Clean.Proofs.Completeness.WriteProbeDemand
+public import SP1Clean.Proofs.Completeness.WriteStreamCapacity
+public import SP1Clean.Native.Operations.WriteSliceSource
+import ToClean.Air.Footprint
 
 /-! # Physical occurrence budgets for native WRITE effects
 
@@ -10,6 +14,10 @@ Count the whole ledger of each classifier, decoder, dispatcher, grouped word, fi
 and terminal. The semantic demand estimate includes all released descriptors and both empty
 and unaligned packets. All height formulas retain padded rows regardless of multiplicity.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.WriteEffects
 open Circuit Air.Flat Semantics Machine FormalModel.Shard
@@ -134,10 +142,8 @@ theorem placement_targetHeight (state : WitnessGeneration.ComponentState (ZMod p
     (installed : state.component = requestComponent ∨ state.component = wordComponent ∨
       state.component = dispatchComponent ∨ state.component = groupComponent) :
     state.targetHeight = WitnessGeneration.demandHeight state.rows.size := by
-  cases state with
-  | mk component multiplicity operations interactions rows messageRows =>
-    rcases installed with eq | eq | eq | eq <;> change component = _ at eq <;> subst component <;>
-      exact WitnessGeneration.ComponentState.targetHeight_of_demand _ rfl
+  rcases installed with eq | eq | eq | eq <;>
+    exact WitnessGeneration.ComponentState.targetHeight_of_component (state := state) eq rfl
 
 /-- The actual resource preset pays for both demand table heights from the recovered event tape. -/
 theorem admissible_placement_heights {limits : ResourceLimits} {image : ProgramImage} {source target : ExecutionSnapshot}

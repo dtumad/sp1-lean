@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.HintHandlerHistory
-import SP1Clean.Proofs.Completeness.WriteWitnessPosition
+module
+
+public import SP1Clean.Proofs.Completeness.HintHandlerHistory
+public import SP1Clean.Proofs.Completeness.WriteWitnessPosition
 import SP1Clean.Semantics.Host.QueueReplay
 
 /-! # The mutable hint queue at successive original tape cuts
@@ -8,24 +10,25 @@ A HINT_LEN preserves the live head, HINT_READ consumes its actual node, and an a
 WRITE prepends precisely its batch. The queue clock advances even for empty hook replies.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.MutableHintQueue
 open Semantics Machine FormalModel.Shard WriteEffects WriteAllocation HintQueue HostHintQueue
-private abbrev F := ZMod SP1Prime
 
 /-- Physical queue states before and after a HINT handler. -/
-def hintEdge : HintHandlers.Row → State F × State F
+@[expose] def hintEdge : HintHandlers.Row → State SP1Field × State SP1Field
   | .length _ r => (r.previous,r.next)
   | .read r => (r.previous,r.next)
 
 /-- All physical queue operations at a position. An opening exists for a hook with zero returned buffers. -/
-def edges (hint : Option HintHandlers.Row) (opening : Option (Open F)) : List (State F × State F) :=
+@[expose] def edges (hint : Option HintHandlers.Row) (opening : Option (Open SP1Field)) : List (State SP1Field × State SP1Field) :=
   hint.toList.map hintEdge ++ opening.toList.map fun o => (o.previous,o.outgoing)
 
 /-- State carried on the mutable queue channel after the indicated tape prefix. -/
-def stateAt (events : List ExecutionEvent) (cut : Nat) (store : Store × Nat) : State F :=
+@[expose] def stateAt (events : List ExecutionEvent) (cut : Nat) (store : Store × Nat) : State SP1Field :=
   State.encode ((events.take cut).foldl advanceQueueClock 0) store.2 store.1.size
 
-private theorem unchanged {current next : ExecutionState} {program : Soundness.Target.GuestProgram} {host : HostPolicy}
+private theorem unchanged {current next : ExecutionState} {program : Semantics.GuestProgram} {host : HostPolicy}
     {call : CoreSyscallEvent} (step : ExecutionStep host program current (.syscall call) next)
     (noWrite : call.rawCode ≠ SyscallKind.write.code) (noRead : call.rawCode ≠ SyscallKind.hintRead.code)
     (cursor : Store × Nat) : advance? current.host next.host cursor (.syscall call) = some cursor := by
@@ -90,8 +93,8 @@ private theorem written {image : ProgramImage} {source target : ExecutionSnapsho
     simp [stateAt,takeEq,advanceQueueClock,used,clock,Batch.openRow]
 
 /-- The chronological mutable queue accesses of one original event. -/
-noncomputable def atCut (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent)
-    (readers : Readers) (e : ExecutionEvent × Nat) : List (State F × State F) :=
+@[expose] noncomputable def atCut (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent)
+    (readers : Readers) (e : ExecutionEvent × Nat) : List (State SP1Field × State SP1Field) :=
   edges (HintHandlers.at? image source events e.2)
     (((Witness.position image source events readers e.1 e.2).bind Witness.Entry.allocation).map BatchRows.opening)
 

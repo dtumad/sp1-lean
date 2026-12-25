@@ -1,7 +1,12 @@
-import SP1Clean.Soundness.HostLocalCoreRows
-import SP1Clean.Soundness.HostHintReadCPUMemory
+module
+
+public import SP1Clean.Soundness.HostLocalCoreMemory
+public import SP1Clean.Soundness.HostHintReadCPUMemory
 import SP1Clean.Soundness.HostQueueCallProjection
 import SP1Clean.Soundness.HostLocalCoreProgram
+import SP1Clean.Soundness.CoreTableProjection
+public import SP1Clean.Soundness.CoreTouches
+import SP1Clean.Soundness.LocalCoreTouches
 
 /-! # CPU execution rows with their installed hint Memory effects
 
@@ -10,6 +15,10 @@ the two installed ledgers. The host ECALL row preserves every released Memory oc
 HINT_READ contributes the auxiliary word writes.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.HostHintReadCPU
 
 open Circuit Air.Flat Channels Semantics NativeCore HostHintReadLocal TimedGrounding
@@ -17,11 +26,8 @@ open Circuit Air.Flat Channels Semantics NativeCore HostHintReadLocal TimedGroun
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))} [GroundingResources extra]
 
-local instance executionClockBound : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance executionLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- The original CPU event and its complete additional hint-word footprint. -/
-noncomputable def eventFacts (data : ProverData (ZMod p)) (words : List (HintReadCoverage.Row (p := p)))
+@[expose] noncomputable def eventFacts (data : ProverData (ZMod p)) (words : List (HintReadCoverage.Row (p := p)))
     (event : ExecutionRow p) : RowFacts p :=
   { event.facts data with
     memPulls := (event.facts data).memPulls ++ (wordsAt data words event).map (fun row => (touch row).1)
@@ -58,14 +64,6 @@ theorem eventFacts_memory (data : ProverData (ZMod p)) (words : List (HintReadCo
       (Multiset.coe_eq_coe.mpr split)
     simpa only [pullsAt_flatMap, List.flatMap_map, Function.comp_def, eventFacts, List.map_append,
       List.map_map, List.map_flatMap, filter_coe_append] using same
-
-private theorem unit_signs : signedVal (1 : ZMod p) = 1 ∧ signedVal (-1 : ZMod p) = -1 := by
-  have hp : 2 < p := by have := Fact.out (p := 2 ^ 25 < p); omega
-  constructor
-  · rw [signedVal_is_real hp (Or.inr rfl), ZMod.val_one_eq_one_mod, Nat.mod_eq_of_lt (by omega)]
-    norm_num
-  · rw [signedVal_neg_is_real hp (Or.inr rfl), ZMod.val_one_eq_one_mod, Nat.mod_eq_of_lt (by omega)]
-    norm_num
 
 /-- Each active word emits one prior/new pair; inactive physical occurrences carry no records. -/
 theorem word_memory_messages (tables : List (Table (ZMod p)))
@@ -138,14 +136,6 @@ private theorem auxiliary_memory_words
 
 variable {final : HostHintQueue.State (ZMod p)} {bankFinal : HostState}
 
-omit [Fact (2 ^ 25 < p)] in
-private theorem messages_perm (left right : List (TypedInteraction (memoryChannel (p := p))))
-    (perm : left.Perm right) :
-    (producedMessages left).Perm (producedMessages right) ∧
-      (consumedMessages left).Perm (consumedMessages right) :=
-  ⟨(perm.filter _).map _, (perm.filter _).map _⟩
-
-
 variable [sourceRegistration : HostFinalMemory.Registration image source extra HostCallReceivers.available
     (HostHintReadLocal.sourceResources source.host.io.hints) channels]
   {sourceNames : HostFinalMemory.UniqueNames image source extra HostCallReceivers.available
@@ -166,7 +156,7 @@ theorem source_memory_messages
   exact ⟨.refl _, .refl _⟩
 
 /-- The actual CPU inventory with all installed hint-word Memory effects attached. -/
-noncomputable def sourceExecutionRows
+@[expose] noncomputable def sourceExecutionRows
     (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames) : List (RowFacts p) :=
   (LocalCore.executionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness))).map
     (eventFacts witness.data (TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view

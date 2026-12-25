@@ -1,10 +1,16 @@
-import SP1Clean.Circuits.Gadgets.IsZero
-import SP1Clean.Circuits.Channels.Channels
-import SP1Clean.Circuits.Channels.ByteTable
-import SP1Clean.Math.Address
-import Clean.Gadgets.Boolean
+module
+
+public import SP1Clean.Circuits.Gadgets.IsZero
+public import SP1Clean.Circuits.Channels.Channels
+public import SP1Clean.Circuits.Channels.ByteTable
+public import SP1Clean.Math.Address
+public import Clean.Gadgets.Boolean
 
 /-! # The supervisor Keccak controller's aligned 200-byte syscall address check -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Native.Keccak.AddressGuard
 open Circuit
@@ -31,7 +37,7 @@ deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
 
 /-- Check alignment and exclude buffers that reach the end of the guest address space. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let c := input.cols
   let top := c.addr[1] + c.addr[2]
   assertZero (input.real * (input.real - 1))
@@ -41,7 +47,7 @@ def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   Channels.byteChannel.pullIf input.real (⟨6, q, 13, 0⟩ : ByteRow (Expression (ZMod p)))
 
 /-- Address witness conditions, including the range of the aligned low limb. -/
-def Spec (input : Inputs (ZMod p)) : Prop :=
+@[expose] def Spec (input : Inputs (ZMod p)) : Prop :=
   let c := input.cols
   let top := c.addr[1] + c.addr[2]
   IsBool input.real ∧ c.minInverse * top = input.real ∧
@@ -52,7 +58,7 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
   elaborate_circuit_with { channelsWithGuarantees := [Channels.byteChannel.toRaw] }
 
 /-- Verified address guard with the byte table supplying the range check. -/
-def circuit : FormalAssertion (ZMod p) Inputs where
+@[expose] def circuit : FormalAssertion (ZMod p) Inputs where
   main
   elaborated
   Spec
@@ -126,7 +132,7 @@ theorem bounds {c : Cols (ZMod p)} (valid : Spec ⟨c, 1⟩) (bounded : Address.
     omega
 
 /-- The witness columns filled by SP1 for a live supervisor address. -/
-def populate (addr : fields 3 (ZMod p)) : Cols (ZMod p) :=
+@[expose] def populate (addr : fields 3 (ZMod p)) : Cols (ZMod p) :=
   let top := addr[1] + addr[2]
   ⟨addr, top⁻¹, IsZeroOperation.populate (top - 131070)⟩
 

@@ -1,4 +1,7 @@
-import SP1Clean.Soundness.WriteSourceRows
+module
+
+public import SP1Clean.Soundness.WriteSourceRows
+import SP1Clean.Proofs.Chips.SyscallInstrsChip.Ledger
 
 /-! # Every genuine predecessor pull publishes its WRITE supply record
 
@@ -6,12 +9,14 @@ Recover the exact physical source occurrence in the reverse direction, including
 register aliases. The source uses the accessing row's own clock for its upper endpoint.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.WriteProbe.AccessInventory
 open Circuit Air.Flat Soundness Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 /-- Evaluate expressions using the registered instruction's exact input representation. -/
 local instance (id : InstructionChipId) : ProvableType (supportedChipFor (p := p) id).kind.Inputs :=
@@ -114,7 +119,7 @@ theorem refresh_records_of_pull (env : Environment (ZMod p)) (weight : ZMod p) (
     (AbstractInteraction.eval env)) at occurs
   rw [memoryBumpMain_memoryInteractions] at occurs
   simp only [List.map_cons, List.map_nil, List.mem_cons, List.not_mem_nil, or_false, Channel.eval_pulledIf,
-    Channel.eval_pushedIf, ProvableType.eval_field, eval_memoryBump_pulledMsg, input, eval_varFromOffset_valueFromOffset] at occurs
+    Channel.eval_pushedIf, ProvableType.Clean.eval_field, eval_memoryBump_pulledMsg, input, eval_varFromOffset_valueFromOffset] at occurs
   rcases occurs with pulled | pushed
   · obtain ⟨gate, rfl⟩ := pull_eq pulled
     simp only [rowRecords, List.mem_singleton]
@@ -133,7 +138,7 @@ theorem final_records_of_pull (ram : Bool) (env : Environment (ZMod p)) (weight 
 
 /-- The last eligible incoming clock comes from this particular physical source:
 ordinary or host incoming clock, refresh installation time, or the final 48-bit suffix. -/
-noncomputable def upper (id : Source) (env : Environment (ZMod p)) : ZMod p × ZMod p :=
+@[expose] noncomputable def upper (id : Source) (env : Environment (ZMod p)) : ZMod p × ZMod p :=
   match id with
   | .ordinary instruction =>
     let state := eval env ((OrdinarySources.layout (p := p) instruction).incoming (varFromOffset _ 0))

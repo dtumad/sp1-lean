@@ -1,5 +1,7 @@
-import SP1Clean.Export.BoundaryPayloadSources
-import SP1Clean.Native.Operations.BoundaryPayloadEndpoints
+module
+
+public import SP1Clean.Export.BoundaryPayloadSources
+public import SP1Clean.Native.Operations.BoundaryPayloadEndpoints
 
 /-! # The native verifier with all three live resource checks
 
@@ -8,14 +10,17 @@ changes. Five additional tables convert them to byte counts, group them at
 retirement, apply the signed update, and bind both complete boundary sizes.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Semantics BoundaryPayload
 
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
 /-- The six added raw ledgers, in verifier registration order. -/
-def channels : List (RawChannel F) :=
+@[expose] def channels : List (RawChannel SP1Field) :=
   [ramChannel.toRaw,headerChannel.toRaw,contributionChannel.toRaw,prefixChannel.toRaw,summaryChannel.toRaw,cutChannel.toRaw]
 
 private def names : List HintPeaks.NewName := [.payloadRam,.payloadHost,.payloadContribution,.payloadPrefix,.payloadSummary,.payloadCut]
@@ -43,10 +48,10 @@ theorem channels_fresh (s : String) (member : s ∈ channels.map RawChannel.name
     s ∉ (prior ctx).channels.map RawChannel.name := (fresh ctx member).1
 
 /-- The source is selected by its original physical position, independently of its private input. -/
-def atPosition (i : ℕ) : Option Publisher := publishers.find? (fun f => position f == i)
+@[expose] def atPosition (i : ℕ) : Option Publisher := publishers.find? (fun f => position f == i)
 
 /-- Replace only the mandatory source ports, retaining all of their previous traffic. -/
-def decorate (i : ℕ) (old : Component F) := (atPosition i).elim old (publisher ctx)
+@[expose] def decorate (i : ℕ) (old : Component SP1Field) := (atPosition i).elim old (publisher ctx)
 
 /-- Recover the original physical position from source selection. -/
 theorem position_of_atPosition {i : ℕ} {f : Publisher} (found : atPosition i = some f) : position f = i :=
@@ -64,9 +69,9 @@ private theorem marked_names : ((prior ctx).tables.mapIdx (decorate ctx)).map (�
     | some f =>
       have installed := original_at ctx f
       rw [position_of_atPosition found,List.getElem?_eq_getElem (by simpa using right)] at installed
-      exact (sameRows ctx f).name.trans (congrArg (fun c : Component F => c.circuit.name) (Option.some.inj installed).symm)
+      exact (sameRows ctx f).name.trans (congrArg (fun c : Component SP1Field => c.circuit.name) (Option.some.inj installed).symm)
 
-private theorem publisher_roles (f : Publisher) {ch : RawChannel F}
+private theorem publisher_roles (f : Publisher) {ch : RawChannel SP1Field}
     (used : ch ∈ (publisher ctx f).circuit.channels) :
     ch ∈ (original ctx f).circuit.channels ∨ ch ∈ channels := by
   cases f with
@@ -84,8 +89,8 @@ private theorem publisher_roles (f : Publisher) {ch : RawChannel F}
 attribute [local irreducible] HintPeaks.assembly atPosition publisher
 
 /-- The original table order with the six fresh channel names and all thirteen publishers. -/
-def marked : Ensemble F SP1PublicIO :=
-  let old := Machine.registerChannels (prior ctx) channels
+@[expose] def marked : Ensemble SP1Field SP1PublicIO :=
+  let old := Ensemble.registerChannels (prior ctx) channels
     (by change (names.map HintPeaks.NewName.text).Nodup; decide) (channels_fresh ctx)
   { old with
     tables := (prior ctx).tables.mapIdx (decorate ctx)
@@ -108,7 +113,7 @@ def marked : Ensemble F SP1PublicIO :=
         · exact List.mem_append_left _ added }
 
 /-- All resource-specific dynamic and fixed tables for the complete payload. -/
-def extra : List (Component F) :=
+@[expose] def extra : List (Component SP1Field) :=
   [ramComponent,hostComponent,partComponent,retirementComponent ctx.limits.boundaryBytes,
     endpointsComponent ctx.limits.boundaryBytes (ctx.source.resources .boundaryBytes) (ctx.target.resources .boundaryBytes)]
 
@@ -116,7 +121,7 @@ private theorem extra_names : (extra ctx).map (·.circuit.name) =
     ([.payloadRam,.payloadHost,.payloadContribution,.payloadSummary,.payloadCut] : List HintPeaks.NewName).map HintPeaks.NewName.text := rfl
 
 /-- Every added component interacts only with the six new ledgers. -/
-theorem extra_registered {t : Component F} (member : t ∈ extra ctx) : t.circuit.channels ⊆ channels := by
+theorem extra_registered {t : Component SP1Field} (member : t ∈ extra ctx) : t.circuit.channels ⊆ channels := by
   simp only [extra,List.mem_cons,List.not_mem_nil,or_false] at member
   rcases member with rfl | rfl | rfl | rfl | rfl
   all_goals
@@ -131,8 +136,8 @@ theorem extra_registered {t : Component F} (member : t ∈ extra ctx) : t.circui
     tauto
 
 /-- The physical ensemble checking signed boundary payload changes at semantic cuts. -/
-def assembly : Ensemble F SP1PublicIO :=
-  Machine.appendTables (marked ctx) (extra ctx) (by rw [extra_names]; decide) (by
+@[expose] def assembly : Ensemble SP1Field SP1PublicIO :=
+  Ensemble.appendTables (marked ctx) (extra ctx) (by rw [extra_names]; decide) (by
       intro a newMem oldMem
       rw [extra_names] at newMem
       have known : a ∈ names.map HintPeaks.NewName.text := by

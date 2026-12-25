@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.WritePacketWordSpan
-import SP1Clean.Proofs.Completeness.QuietWordIntervals
+module
+
+public import SP1Clean.Proofs.Completeness.WritePacketWordSpan
+public import SP1Clean.Proofs.Completeness.QuietWordIntervals
 import SP1Clean.Math.WordEquality
 
 /-! # The untouched part of the released WRITE word demand
@@ -8,16 +10,16 @@ Filtering a genuine packet by the original Memory trace gives an exact ordered l
 of read receipts. The source snapshot determines every retained word at its Sail cut.
 -/
 
+public section
+
 namespace SP1Clean.WriteBuffer
 
-open Semantics Machine TraceGen Soundness.Target FormalModel.Shard
+open Semantics Machine TraceGen FormalModel.Shard
 open PacketRows (footprint)
 
-private abbrev F := ZMod SP1Prime
-
 /-- The complete receipt of an untouched cell in the incoming snapshot. -/
-def cellReceipt (memory : ByteMemory) (point : fields 3 F × ℕ) : WriteProbe.Read F :=
-  ⟨Address.ofNat (8 * point.2),point.1,bitVecToWord (memory.readWord (8 * point.2))⟩
+@[expose] def cellReceipt (memory : ByteMemory) (point : fields 3 SP1Field × ℕ) : WriteProbe.Read SP1Field :=
+  ⟨Address.ofNat (8 * point.2),point.1,Word.ofBitVec64 (memory.readWord (8 * point.2))⟩
 
 /-- A real word read at an untouched RAM address is equal in all columns to its fixed receipt. -/
 private theorem quiet_step {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
@@ -25,7 +27,7 @@ private theorem quiet_step {image : ProgramImage} {source target : ExecutionSnap
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some mixed)
     {packets : List WriteObservations.Packet}
     (collected : WriteObservations.packets? (policy SP1Prime image) image.program source.realize events = some packets)
-    {packet : PacketRows F} (member : packet ∈ packetRows events packets) {s : Step F} (used : s ∈ packet.steps)
+    {packet : PacketRows SP1Field} (member : packet ∈ packetRows events packets) {s : Step SP1Field} (used : s ∈ packet.steps)
     (absent : Address.toNat s.read.key / 8 ∉ QuietWordIntervals.touchedCells (MixedMemoryHistory.stream image source events mixed)) :
     s.read = cellReceipt source.sail.memory (packet.span.header.clock,Address.toNat s.read.key / 8) := by
   have demand : (packet.cut,s.read) ∈ readDemand (packetRows events packets) := List.mem_flatMap.mpr
@@ -51,8 +53,8 @@ private theorem quiet_step {image : ProgramImage} {source target : ExecutionSnap
     have held := QuietWordIntervals.untouched_at_cut run routed atCut cell canonical absent
     have sample := Option.some.inj (observed.symm.trans held)
     rw [Nat.mul_comm cell.toNat 8] at sample
-    have value := Word.eq_of_toBitVec64_eq word (isU64_bitVecToWord _)
-      (sample.trans (toBitVec64_bitVecToWord _).symm)
+    have value := Word.eq_of_toBitVec64_eq word (Word.isU64_ofBitVec64 _)
+      (sample.trans (Word.toBitVec64_ofBitVec64 _).symm)
     have address : s.read.key = Address.ofNat (8 * cell.toNat) := by simpa only [MemLoc.busAddress,Nat.mul_comm cell.toNat 8] using key
     change WriteProbe.Read.mk s.read.key s.read.clock s.read.value = _
     rw [address,step_clock run collected member used,value]
@@ -74,7 +76,7 @@ theorem quiet_packet_receipts {image : ProgramImage} {source target : ExecutionS
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some mixed)
     {packets : List WriteObservations.Packet}
     (collected : WriteObservations.packets? (policy SP1Prime image) image.program source.realize events = some packets)
-    {packet : PacketRows F} (member : packet ∈ packetRows events packets) :
+    {packet : PacketRows SP1Field} (member : packet ∈ packetRows events packets) :
     let touched := QuietWordIntervals.touchedCells (MixedMemoryHistory.stream image source events mixed)
     (packet.steps.filter (fun s => decide (Address.toNat s.read.key / 8 ∉ touched))).map Step.read =
       ((footprint packet).cells.filter (fun i => decide (i ∉ touched))).map

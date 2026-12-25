@@ -15,6 +15,8 @@ Move this gadget upstream and delete the local addition when Clean supplies this
 
 @[expose] public section
 
+open Clean
+
 namespace Gadgets.VariableRange
 
 open Circuit Utils.Bits

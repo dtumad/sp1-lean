@@ -1,4 +1,6 @@
-import SP1Clean.FormalModel.Contracts.WritePacketHeader
+module
+
+public import SP1Clean.FormalModel.Contracts.WritePacketHeader
 
 /-! # Private WRITE effect receipts
 
@@ -6,6 +8,10 @@ A classified header retains all original ECALL arguments, and each decoded word 
 incoming clock, aligned guest address and all eight little-endian lanes. Even ignored writes
 use the same pair of receipts.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.WriteEffects
 
@@ -19,7 +25,7 @@ deriving ProvableStruct
 provable_struct_eval_lemmas Request
 
 /-- Private effect demand for one actual WRITE. -/
-def requestChannel {p : Nat} : Channel (ZMod p) Request where
+@[expose] def requestChannel {p : Nat} : Channel (ZMod p) Request where
   name := "sp1.native.write_effect_request"
   Guarantees _ _ := True
 
@@ -35,7 +41,7 @@ deriving ProvableStruct
 provable_struct_eval_lemmas Octets
 
 /-- Private content demand for every actual aligned-word observation. -/
-def octetsChannel {p : Nat} : Channel (ZMod p) Octets where
+@[expose] def octetsChannel {p : Nat} : Channel (ZMod p) Octets where
   name := "sp1.native.write_effect_octets"
   Guarantees _ _ := True
 

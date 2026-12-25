@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.LocalCoreOrder
+module
+
+public import SP1Clean.Soundness.LocalCoreOrder
 
 /-! # Unique event clocks from the actual local State ledger
 
@@ -7,14 +9,13 @@ strictly advances its clock. Their incoming clocks are therefore distinct. Paddi
 from this inventory by the physical decoder, not by an additional execution premise.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.LocalCore
 
-open Circuit Air.Flat Channels Semantics NativeCore
+open Clean.Air.Flat Channels Semantics NativeCore
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 /-- Constraints and balance rule out two active events at the same natural clock. -/
 theorem executionRows_times_nodup_of_orderingChannels {image : ProgramImage} {source : ExecutionSnapshot}

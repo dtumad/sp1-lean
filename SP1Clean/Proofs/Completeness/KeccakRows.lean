@@ -1,10 +1,12 @@
-import SP1Clean.Proofs.Completeness.SparseRows
-import SP1Clean.Proofs.Completeness.KeccakTape
+module
+
+public import SP1Clean.Proofs.Completeness.SparseRows
+public import SP1Clean.Proofs.Completeness.KeccakTape
 import SP1Clean.Proofs.Completeness.MixedSyscallArms
-import SP1Clean.Proofs.Completeness.MixedSyscallCoordinates
-import SP1Clean.Native.Chips.Keccak.Syscall
-import SP1Clean.Math.SP1Field
-import SP1Clean.Native.Chips.Keccak.PhysicalRounds
+public import SP1Clean.Proofs.Completeness.MixedSyscallCoordinates
+public import SP1Clean.Native.Chips.Keccak.Syscall
+public import SP1Clean.Math.SP1Field
+public import SP1Clean.Native.Chips.Keccak.PhysicalRounds
 
 /-! # Chronological supervisor row compilation
 
@@ -13,19 +15,21 @@ of each call. The incoming RAM timestamps come from the same frontier that subse
 loads and the existing eight inline calls use.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.SparseTape.Supervisor
-open Semantics Machine Soundness.Target ExecutionSnapshot Native.Keccak
+open Semantics Machine ExecutionSnapshot Native.Keccak
 
 /-- Physical RAM key of a Keccak lane, in the same word-address space as ordinary LD and SD. -/
-def laneCell (ptr : ℕ) (i : Fin 25) : RamCell := BitVec.ofNat 61 (ptr / 8 + i.val)
+@[expose] def laneCell (ptr : ℕ) (i : Fin 25) : RamCell := BitVec.ofNat 61 (ptr / 8 + i.val)
 
 /-- Apply the three ECALL register accesses and the 25 final in-place writes. -/
-def afterCall (before : AccessFrontier) (clk : ℕ) (call : CoreSyscallEvent) : AccessFrontier
+@[expose] def afterCall (before : AccessFrontier) (clk : ℕ) (call : CoreSyscallEvent) : AccessFrontier
   | .reg index => syscallFrontier before clk call (.reg index)
   | .ram cell => if call.arg1.toNat / 8 ≤ cell.toNat ∧ cell.toNat < call.arg1.toNat / 8 + 25
     then clk + 1 else before (.ram cell)
 
-theorem laneCell_toNat {ptr : ℕ} (bound : ptr + 200 < 2 ^ 48) (i : Fin 25) :
+private theorem laneCell_toNat {ptr : ℕ} (bound : ptr + 200 < 2 ^ 48) (i : Fin 25) :
     (laneCell ptr i).toNat = ptr / 8 + i.val := by
   rw [laneCell, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
 
@@ -38,8 +42,6 @@ theorem afterCall_outside (before : AccessFrontier) (clk : ℕ) (call : CoreSysc
     (cell : RamCell) (outside : cell.toNat < call.arg1.toNat / 8 ∨ call.arg1.toNat / 8 + 25 ≤ cell.toNat) :
     afterCall before clk call (.ram cell) = before (.ram cell) := by
   exact ite_eq_right (by omega)
-
-private abbrev F := ZMod SP1Prime
 
 /-- The chronological CPU input satisfies every supervisor circuit prover assumption, including
 the active syscall dispatch and three ordered register accesses. It decodes to the guest label. -/
@@ -62,7 +64,7 @@ theorem physical_cpu {policy : HostMemoryPolicy} (before : AccessFrontier) (pc p
     exact byte.symm.trans (one.trans (by decide))
   have bounds := law.2.2.2 one
   have arm : SyscallInstrsChip.DispatchArm.Spec (SyscallInstrsChip.toDispatchArm row) := fun _ =>
-    ⟨wordOfNat_three_eq_zero bounds.1, wordOfNat_three_eq_zero bounds.2⟩
+    ⟨Word.ofNat_limb3_eq_zero bounds.1, Word.ofNat_limb3_eq_zero bounds.2⟩
   have id : call.syscallId = 9 := by change (0x10109 : ℕ) % 256 = 9; decide
   obtain ⟨gates, sel, writeA, writeS, dispatchA, dispatchS, bA, bS, cA, cS, commitA, commitS, bytes⟩ :=
     syscallInstruction_arms before call ⟨Or.inr on, arm⟩ law.2.1
@@ -74,9 +76,9 @@ theorem physical_cpu {policy : HostMemoryPolicy} (before : AccessFrontier) (pc p
   refine ⟨decoded, fun _ _ => ⟨?_, Or.inr rfl, fun _ => Or.inr ?_⟩⟩
   · exact ⟨gates, cpu, a, b, c, sel, writeA, writeS, pcA, pcS, dispatchA, dispatchS, bA, bS,
       cA, cS, commitA, commitS, syscallInstruction_pulledFacts before call, bytes⟩
-  · change wordOfNat Semantics.Keccak.code.toNat = bitVecToWord (p := SP1Prime) Semantics.Keccak.code
-    apply Word.eq_of_toBitVec64_eq (wordOfNat_isU64 _) (isU64_bitVecToWord _)
-    rw [toBitVec64_wordOfNat, toBitVec64_bitVecToWord, BitVec.ofNat_toNat]
+  · change Word.ofNat Semantics.Keccak.code.toNat = Word.ofBitVec64 (p := SP1Prime) Semantics.Keccak.code
+    apply Word.eq_of_toBitVec64_eq (Word.isU64_ofNat _) (Word.isU64_ofBitVec64 _)
+    rw [Word.toBitVec64_ofNat, Word.toBitVec64_ofBitVec64, BitVec.ofNat_toNat]
     rfl
 
 /-- The physical controller and its rounds can be built from the current RAM frontier. -/
@@ -97,11 +99,11 @@ inductive Row where
   /-- Ordinary instructions and inline ECALLs use the original compiler and access scheduler. -/
   | core (row : MixedCompiledRow)
   /-- The incoming register timestamps also determine the CPU's physical ECALL input. -/
-  | keccak (cpu : SyscallInstrsChip.Inputs F) (controller : Controller.Inputs F)
-      (rounds : Fin 24 → Permute.Inputs F)
+  | keccak (cpu : SyscallInstrsChip.Inputs SP1Field) (controller : Controller.Inputs SP1Field)
+      (rounds : Fin 24 → Permute.Inputs SP1Field)
 
 /-- Outputs from one successful semantic supervisor retirement. -/
-def compileRow? (program : GuestProgram) (s next : ExecutionSnapshot) (before : AccessFrontier)
+@[expose] def compileRow? (program : GuestProgram) (s next : ExecutionSnapshot) (before : AccessFrontier)
     (label : ExecutionEvent) : Option (Row × AccessFrontier) := do
   if let .syscall call := label then
     if call.rawCode = Semantics.Keccak.code then
@@ -122,7 +124,7 @@ structure Tape where
   frontier : AccessFrontier
 
 /-- Compile against actual replayed states, threading the final word writes into the next row. -/
-def compile? (host : HostPolicy) (program : GuestProgram) (s : ExecutionSnapshot) (before : AccessFrontier) :
+@[expose] def compile? (host : HostPolicy) (program : GuestProgram) (s : ExecutionSnapshot) (before : AccessFrontier) :
     List ExecutionEvent → Option Tape
   | [] => some ⟨[], s, before⟩
   | event :: rest => do

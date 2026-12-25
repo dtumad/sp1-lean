@@ -1,8 +1,14 @@
+module
+
 import ToClean.Air.ChannelClosure
-import SP1Clean.Proofs.Chips.WritePacket.Ledger
+public import SP1Clean.Proofs.Chips.WritePacket.Ledger
 import ToClean.Circuit.EmittedInteraction
 
 /-! # The three signed physical receipts of every guarded WRITE packet row -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.WritePacket
 open Circuit Air.Flat
@@ -13,7 +19,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 abbrev Row := ProvablePair Inputs field
 
 /-- These are precisely the three signed occurrences of a physical packet row, including padding. -/
-def rowTraffic (r : Row (ZMod p)) : List (Interaction (ZMod p)) :=
+@[expose] def rowTraffic (r : Row (ZMod p)) : List (Interaction (ZMod p)) :=
   [HostCallChip.channel.pulledIfValue r.2 r.1.call, WriteProbe.readChannel.pulledIfValue r.2 r.1.read,
     channel.pushedIfValue r.2 r.1.header]
 

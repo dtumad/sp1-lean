@@ -1,10 +1,16 @@
-import SP1Clean.FormalModel.Contracts.WriteProbe
+module
+
+public import SP1Clean.FormalModel.Contracts.WriteProbe
 
 /-! # Private receipt for unchanged-word WRITE versions and finalized suffixes
 
 The same receipt retains the Memory bus's 24-bit clock limbs before conversion to the
 16-bit limbs of the probe. It records the held word over a closed interval.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.WriteProbe
 
@@ -26,7 +32,7 @@ deriving ProvableStruct
 provable_struct_eval_lemmas Readback
 
 /-- Mandatory unit receipts originate in the read-back rows. A separate consumer assigns query counts. -/
-def readbackChannel {p : ℕ} : Channel (ZMod p) Readback where
+@[expose] def readbackChannel {p : ℕ} : Channel (ZMod p) Readback where
   name := "sp1.native.write_readback"
   Guarantees _ _ := True
 

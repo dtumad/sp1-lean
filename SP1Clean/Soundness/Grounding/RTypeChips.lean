@@ -1,6 +1,9 @@
-import SP1Clean.Soundness.GroundingAdapter
+module
+
+public import SP1Clean.Soundness.GroundingAdapter
 import SP1Clean.Alignment.Chips.SubwChip.Contracts
-import SP1Clean.Alignment.Chips.DivRemChip.Contracts
+public import SP1Clean.Alignment.Chips.DivRemChip.Contracts
+import SP1Clean.Proofs.Chips.MulChip.Structural
 
 /-! # Canonical R-type grounding instances
 
@@ -10,6 +13,10 @@ Memory shape.  The family constructor (`RTypeChipGroundingData.toContracts`) liv
 this module extends the family without making those central modules normalize
 every concrete chip circuit.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness
 
@@ -56,23 +63,23 @@ variable [Fact (2 ^ 25 < p)]
 
 omit [Fact (2 ^ 25 < p)] in
 /-- The SUBW instruction descriptor in the supported Core registry. -/
-def subwChipDescriptor : SupportedChip p :=
+@[expose] def subwChipDescriptor : SupportedChip p :=
   ⟨.subw, SubwChip.kind, SubwChip.circuit, SubwChip.generation, rfl⟩
 
 omit [Fact (2 ^ 25 < p)] in
 /-- The SUBW semantic row view denoted by a physical circuit environment. -/
-noncomputable def subwViewOf (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
-  SubwChip.rowView (({ circuit := SubwChip.circuit (p := p), Assumptions := (SubwChip.circuit (p := p)).Assumptions, generation := SubwChip.generation } : Component (ZMod p)).rowInput env)
-    (({ circuit := SubwChip.circuit (p := p), Assumptions := (SubwChip.circuit (p := p)).Assumptions, generation := SubwChip.generation } : Component (ZMod p)).rowOutput env)
+@[expose] noncomputable def subwViewOf (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
+  SubwChip.rowView ((SubwChip.component (p := p)).rowInput env)
+    ((SubwChip.component (p := p)).rowOutput env)
 
-theorem subwViewOf_decodeRow (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
+private theorem subwViewOf_decodeRow (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     ((subwChipDescriptor (p := p)).decodeRow data physical).view =
       subwViewOf (Environment.fromArray physical data) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
-theorem subwChipDescriptor_table :
+private theorem subwChipDescriptor_table :
     (subwChipDescriptor (p := p)).table =
-      ({ circuit := SubwChip.circuit (p := p), Assumptions := (SubwChip.circuit (p := p)).Assumptions, generation := SubwChip.generation } : Component (ZMod p)) := rfl
+      (SubwChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
 /-- SUBW's explicit sign-extended output row, kept as a symbolic rewrite boundary. -/
@@ -85,8 +92,8 @@ theorem subwChip_circuit_output_eq (input : Var SubwChip.Inputs (ZMod p)) (offse
 omit [Fact (2 ^ 25 < p)] in
 /-- SUBW's completed output row is the evaluated symbolic output (definitional; the rewrite surface
 the view lemmas below use, kept folded as `circuit.output`). -/
-theorem subwChip_rowOutput_eq (env : Environment (ZMod p)) :
-    ({ circuit := SubwChip.circuit (p := p), Assumptions := (SubwChip.circuit (p := p)).Assumptions, generation := SubwChip.generation } : Component (ZMod p)).rowOutput env =
+private theorem subwChip_rowOutput_eq (env : Environment (ZMod p)) :
+    (SubwChip.component (p := p)).rowOutput env =
       Eval.eval env ((SubwChip.circuit (p := p)).output (varFromOffset SubwChip.Inputs 0)
         (size SubwChip.Inputs)) := rfl
 
@@ -97,7 +104,7 @@ theorem subwViewOf_state (env : Environment (ZMod p)) :
     (subwViewOf env).state =
       (Eval.eval env (varFromOffset (F := ZMod p) SubwChip.Inputs 0)).state := by
   simp only [subwViewOf, SubwChip.rowView, subwChip_rowOutput_eq, subwChip_circuit_output_eq,
-    ProvableStruct.eval_eq_eval, SubwChip.Columns.eval_state, SubwChip.Inputs.eval_state]
+    ProvableStruct.Clean.eval_eq_eval, SubwChip.Columns.eval_state, SubwChip.Inputs.eval_state]
 
 omit [Fact (2 ^ 25 < p)] in
 /-- Scalar adapter projection of the completed SUBW view. -/
@@ -105,7 +112,7 @@ theorem subwViewOf_adapter (env : Environment (ZMod p)) :
     (subwViewOf env).adapter =
       (Eval.eval env (varFromOffset (F := ZMod p) SubwChip.Inputs 0)).adapter.toAdapterView := by
   simp only [subwViewOf, SubwChip.rowView, subwChip_rowOutput_eq, subwChip_circuit_output_eq,
-    ProvableStruct.eval_eq_eval, SubwChip.Columns.eval_adapter, SubwChip.Inputs.eval_adapter]
+    ProvableStruct.Clean.eval_eq_eval, SubwChip.Columns.eval_adapter, SubwChip.Inputs.eval_adapter]
 
 omit [Fact (2 ^ 25 < p)] in
 /-- Scalar selector projection of the completed SUBW view. -/
@@ -125,13 +132,13 @@ theorem subwViewOf_rdWrite (env : Environment (ZMod p)) :
           var { index := size SubwChip.Inputs + 2 } * 65535,
           var { index := size SubwChip.Inputs + 2 } * 65535] : Var Word (ZMod p)) := by
   simp only [subwViewOf, SubwChip.rowView, subwChip_rowOutput_eq, subwChip_circuit_output_eq,
-    ProvableStruct.eval_eq_eval, SubwChip.Columns.eval_subw_operation]
+    ProvableStruct.Clean.eval_eq_eval, SubwChip.Columns.eval_subw_operation]
   simp only [circuit_norm]
 
 omit [Fact (2 ^ 25 < p)] in
 /-- SUBW's public exposed Memory list evaluates to the canonical R-type six-pack. -/
 theorem subwChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
-    ({ circuit := SubwChip.circuit (p := p), Assumptions := (SubwChip.circuit (p := p)).Assumptions, generation := SubwChip.generation } : Component (ZMod p)).operations.interactionValuesWith
+    (SubwChip.component (p := p)).operations.interactionValuesWith
         (memoryChannel (p := p)).toRaw env =
       (rtypeMemoryInteractions (subwViewOf env)).map TypedInteraction.raw := by
   rw [Operations.interactionValuesWith_eq_map, Component.interactionsWith_eq]
@@ -162,7 +169,7 @@ theorem subwChip_rtypeMemoryInteractionShape :
   subwChip_typedMemoryInteractions_eq
 
 /-- The exact R-type reader input retained after SUBW's three local witness cells. -/
-def subwChipRTypeInput (input : Var SubwChip.Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def subwChipRTypeInput (input : Var SubwChip.Inputs (ZMod p)) (offset : ℕ) :
     Var Readers.RTypeReader.Inputs (ZMod p) :=
   let value : Vector (Expression (ZMod p)) 2 :=
     Vector.mapRange 2 fun i => var { index := offset + i }
@@ -215,32 +222,29 @@ section Mul
 
 variable [Fact (2 ^ 25 < p)]
 
-local instance mulFieldBound : Fact (2 ^ 24 < p) :=
-  ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- The five-opcode multiplication descriptor in the supported Core registry. -/
-def mulChipDescriptor : SupportedChip p :=
+@[expose] def mulChipDescriptor : SupportedChip p :=
   ⟨.mul, MulChip.kind, MulChip.circuit, MulChip.generation, rfl⟩
 
-noncomputable def mulViewOf (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
-  MulChip.rowView (({ circuit := MulChip.circuit (p := p), Assumptions := (MulChip.circuit (p := p)).Assumptions, generation := MulChip.generation } : Component (ZMod p)).rowInput env)
-    (({ circuit := MulChip.circuit (p := p), Assumptions := (MulChip.circuit (p := p)).Assumptions, generation := MulChip.generation } : Component (ZMod p)).rowOutput env)
+@[expose] noncomputable def mulViewOf (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
+  MulChip.rowView ((MulChip.component (p := p)).rowInput env)
+    ((MulChip.component (p := p)).rowOutput env)
 
 omit [Fact (2 ^ 17 < p)] in
 /-- MUL's semantic selector is the completed component's input selector.  Naming this projection
 prevents readiness consumers from normalizing the multiplication output just to recover `is_real`. -/
 theorem mulViewOf_isReal (env : Environment (ZMod p)) :
     (mulViewOf env).is_real =
-      (({ circuit := MulChip.circuit (p := p), Assumptions := (MulChip.circuit (p := p)).Assumptions, generation := MulChip.generation } : Component (ZMod p)).rowInput env).is_real := by
+      ((MulChip.component (p := p)).rowInput env).is_real := by
   simp only [mulViewOf, MulChip.rowView]
 
 theorem mulViewOf_decodeRow (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     ((mulChipDescriptor (p := p)).decodeRow data physical).view =
       mulViewOf (Environment.fromArray physical data) := rfl
 
-theorem mulChipDescriptor_table :
+private theorem mulChipDescriptor_table :
     (mulChipDescriptor (p := p)).table =
-      ({ circuit := MulChip.circuit (p := p), Assumptions := (MulChip.circuit (p := p)).Assumptions, generation := MulChip.generation } : Component (ZMod p)) := rfl
+      (MulChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 17 < p)] in
 /-- MUL's explicit output row over its 49 local cells. -/
@@ -253,8 +257,8 @@ theorem mulChip_circuit_output_eq (input : Var MulChip.Inputs (ZMod p)) (offset 
 
 omit [Fact (2 ^ 17 < p)] in
 /-- MUL's completed output row is the evaluated symbolic output (definitional). -/
-theorem mulChip_rowOutput_eq (env : Environment (ZMod p)) :
-    ({ circuit := MulChip.circuit (p := p), Assumptions := (MulChip.circuit (p := p)).Assumptions, generation := MulChip.generation } : Component (ZMod p)).rowOutput env =
+private theorem mulChip_rowOutput_eq (env : Environment (ZMod p)) :
+    (MulChip.component (p := p)).rowOutput env =
       Eval.eval env ((MulChip.circuit (p := p)).output (varFromOffset MulChip.Inputs 0)
         (size MulChip.Inputs)) := rfl
 
@@ -264,7 +268,7 @@ theorem mulViewOf_state (env : Environment (ZMod p)) :
     (mulViewOf env).state =
       (Eval.eval env (varFromOffset (F := ZMod p) MulChip.Inputs 0)).state := by
   simp only [mulViewOf, MulChip.rowView, mulChip_rowOutput_eq, mulChip_circuit_output_eq,
-    ProvableStruct.eval_eq_eval, MulChip.Columns.eval_state, MulChip.Inputs.eval_state]
+    ProvableStruct.Clean.eval_eq_eval, MulChip.Columns.eval_state, MulChip.Inputs.eval_state]
 
 omit [Fact (2 ^ 17 < p)] in
 /-- Scalar adapter projection of the completed MUL view. -/
@@ -272,7 +276,7 @@ theorem mulViewOf_adapter (env : Environment (ZMod p)) :
     (mulViewOf env).adapter =
       (Eval.eval env (varFromOffset (F := ZMod p) MulChip.Inputs 0)).adapter.toAdapterView := by
   simp only [mulViewOf, MulChip.rowView, mulChip_rowOutput_eq, mulChip_circuit_output_eq,
-    ProvableStruct.eval_eq_eval, MulChip.Columns.eval_adapter, MulChip.Inputs.eval_adapter]
+    ProvableStruct.Clean.eval_eq_eval, MulChip.Columns.eval_adapter, MulChip.Inputs.eval_adapter]
 
 omit [Fact (2 ^ 17 < p)] in
 /-- Scalar selector projection of the completed MUL view, in the symbolic evaluator spelling. -/
@@ -289,12 +293,12 @@ theorem mulViewOf_rdWrite (env : Environment (ZMod p)) :
       Eval.eval env
         (Vector.mapRange 4 fun i => (var { index := size MulChip.Inputs + 45 + i } : Expression (ZMod p))) := by
   simp only [mulViewOf, MulChip.rowView, mulChip_rowOutput_eq, mulChip_circuit_output_eq,
-    ProvableStruct.eval_eq_eval, MulChip.Columns.eval_a]
+    ProvableStruct.Clean.eval_eq_eval, MulChip.Columns.eval_a]
 
 omit [Fact (2 ^ 17 < p)] in
 /-- MUL's exposed Memory list evaluates to the canonical R-type six-pack. -/
 theorem mulChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
-    ({ circuit := MulChip.circuit (p := p), Assumptions := (MulChip.circuit (p := p)).Assumptions, generation := MulChip.generation } : Component (ZMod p)).operations.interactionValuesWith
+    (MulChip.component (p := p)).operations.interactionValuesWith
         (memoryChannel (p := p)).toRaw env =
       (rtypeMemoryInteractions (mulViewOf env)).map TypedInteraction.raw := by
   rw [Operations.interactionValuesWith_eq_map, Component.interactionsWith_eq]
@@ -363,32 +367,29 @@ section DivRem
 
 variable [Fact (2 ^ 25 < p)]
 
-local instance divRemFieldBound : Fact (2 ^ 24 < p) :=
-  ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- The eight-opcode divide/remainder descriptor in the supported Core registry. -/
-def divRemChipDescriptor : SupportedChip p :=
+@[expose] def divRemChipDescriptor : SupportedChip p :=
   ⟨.divRem, DivRemChip.kind, DivRemChip.circuit, DivRemChip.generation, rfl⟩
 
-noncomputable def divRemViewOf (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] noncomputable def divRemViewOf (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
   DivRemChip.rowView
-    (({ circuit := DivRemChip.circuit (p := p), Assumptions := (DivRemChip.circuit (p := p)).Assumptions, generation := DivRemChip.generation } : Component (ZMod p)).rowInput env)
-    (({ circuit := DivRemChip.circuit (p := p), Assumptions := (DivRemChip.circuit (p := p)).Assumptions, generation := DivRemChip.generation } : Component (ZMod p)).rowOutput env)
+    ((DivRemChip.component (p := p)).rowInput env)
+    ((DivRemChip.component (p := p)).rowOutput env)
 
 omit [Fact (2 ^ 17 < p)] in
 /-- DivRem's semantic selector is the completed component's input selector. -/
 theorem divRemViewOf_isReal (env : Environment (ZMod p)) :
     (divRemViewOf env).is_real =
-      (({ circuit := DivRemChip.circuit (p := p), Assumptions := (DivRemChip.circuit (p := p)).Assumptions, generation := DivRemChip.generation } : Component (ZMod p)).rowInput env).is_real := by
+      ((DivRemChip.component (p := p)).rowInput env).is_real := by
   simp only [divRemViewOf, DivRemChip.rowView]
 
 theorem divRemViewOf_decodeRow (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     ((divRemChipDescriptor (p := p)).decodeRow data physical).view =
       divRemViewOf (Environment.fromArray physical data) := rfl
 
-theorem divRemChipDescriptor_table :
+private theorem divRemChipDescriptor_table :
     (divRemChipDescriptor (p := p)).table =
-      ({ circuit := DivRemChip.circuit (p := p), Assumptions := (DivRemChip.circuit (p := p)).Assumptions, generation := DivRemChip.generation } : Component (ZMod p)) := rfl
+      (DivRemChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 17 < p)] in
 /-- Scalar state projection of the completed DivRem view.  This theorem, rather than a whole-row
@@ -399,8 +400,7 @@ theorem divRemViewOf_state (env : Environment (ZMod p)) :
   let input : Var DivRemChip.Inputs (ZMod p) := varFromOffset DivRemChip.Inputs 0
   let offset := size DivRemChip.Inputs
   have outputEq : Eval.eval env ((DivRemChip.circuit (p := p)).output input offset) =
-      ({ circuit := DivRemChip.circuit (p := p), Assumptions := (DivRemChip.circuit (p := p)).Assumptions, generation := DivRemChip.generation } : Component (ZMod p)).rowOutput env := by
-    simp only [input, offset, Component.rowOutput, circuit_norm]
+      (DivRemChip.component (p := p)).rowOutput env := rfl
   simp only [divRemViewOf, DivRemChip.rowView]
   rw [← outputEq]
   exact (DivRemChip.eval_output_state input offset env).symm
@@ -413,8 +413,7 @@ theorem divRemViewOf_adapter (env : Environment (ZMod p)) :
   let input : Var DivRemChip.Inputs (ZMod p) := varFromOffset DivRemChip.Inputs 0
   let offset := size DivRemChip.Inputs
   have outputEq : Eval.eval env ((DivRemChip.circuit (p := p)).output input offset) =
-      ({ circuit := DivRemChip.circuit (p := p), Assumptions := (DivRemChip.circuit (p := p)).Assumptions, generation := DivRemChip.generation } : Component (ZMod p)).rowOutput env := by
-    simp only [input, offset, Component.rowOutput, circuit_norm]
+      (DivRemChip.component (p := p)).rowOutput env := rfl
   simp only [divRemViewOf, DivRemChip.rowView]
   rw [← outputEq]
   exact congrArg Circuits.Types.RTypeReader.toAdapterView
@@ -425,10 +424,9 @@ omit [Fact (2 ^ 17 < p)] in
 theorem divRemViewOf_isReal_eval (env : Environment (ZMod p)) :
     (divRemViewOf env).is_real =
       (Eval.eval env (varFromOffset (F := ZMod p) DivRemChip.Inputs 0)).is_real := by
-  have inputEq : Eval.eval env (varFromOffset DivRemChip.Inputs 0) =
-      ({ circuit := DivRemChip.circuit (p := p), Assumptions := (DivRemChip.circuit (p := p)).Assumptions, generation := DivRemChip.generation } : Component (ZMod p)).rowInput env :=
-    eval_varFromOffset_valueFromOffset DivRemChip.Inputs 0 env
-  rw [divRemViewOf_isReal, inputEq]
+  rw [divRemViewOf_isReal]
+  exact congrArg (fun input : DivRemChip.Inputs (ZMod p) => input.is_real)
+    (eval_varFromOffset_valueFromOffset DivRemChip.Inputs 0 env).symm
 
 omit [Fact (2 ^ 17 < p)] in
 /-- Scalar destination-word projection of the completed DivRem view. -/
@@ -440,8 +438,7 @@ theorem divRemViewOf_rdWrite (env : Environment (ZMod p)) :
   let input : Var DivRemChip.Inputs (ZMod p) := varFromOffset DivRemChip.Inputs 0
   let offset := size DivRemChip.Inputs
   have outputEq : Eval.eval env ((DivRemChip.circuit (p := p)).output input offset) =
-      ({ circuit := DivRemChip.circuit (p := p), Assumptions := (DivRemChip.circuit (p := p)).Assumptions, generation := DivRemChip.generation } : Component (ZMod p)).rowOutput env := by
-    simp only [input, offset, Component.rowOutput, circuit_norm]
+      (DivRemChip.component (p := p)).rowOutput env := rfl
   simp only [divRemViewOf, DivRemChip.rowView]
   rw [← outputEq]
   exact DivRemChip.eval_output_a input offset env
@@ -449,7 +446,7 @@ theorem divRemViewOf_rdWrite (env : Environment (ZMod p)) :
 omit [Fact (2 ^ 17 < p)] in
 /-- DivRem's exposed Memory list evaluates to the canonical R-type six-pack. -/
 theorem divRemChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
-    ({ circuit := DivRemChip.circuit (p := p), Assumptions := (DivRemChip.circuit (p := p)).Assumptions, generation := DivRemChip.generation } : Component (ZMod p)).operations.interactionValuesWith
+    (DivRemChip.component (p := p)).operations.interactionValuesWith
         (memoryChannel (p := p)).toRaw env =
       (rtypeMemoryInteractions (divRemViewOf env)).map TypedInteraction.raw := by
   rw [Operations.interactionValuesWith_eq_map, Component.interactionsWith_eq]

@@ -12,7 +12,7 @@ zero-read rows, and proves signed balance against the original list of full requ
 
 @[expose] public section
 
-namespace StaticTable
+namespace Clean.StaticTable
 
 open Circuit Air.Flat
 variable {F : Type} [FiniteField F] {Row : TypeMap} [ProvableType Row]
@@ -46,7 +46,7 @@ private theorem requestSlots_valid (t : StaticTable F Row) (requests : List (Row
 /-- Construct a complete fixed table by counting actual requests at their original eligible rows. -/
 def countedPayload (t : StaticTable F Row) (target : Channel F Row)
     (valid : ∀ r, t.Spec r → ∀ data, target.Guarantees r data) (bounded : t.height < UInt64.size)
-    (requests : List (Row F)) (covered : ∀ r ∈ requests, t.Spec r) (data : ProverData F) : Table F :=
+    (requests : List (Row F)) (covered : ∀ r ∈ requests, t.Spec r) (data : ProverData F) : Air.Flat.Table F :=
   t.buildPayload target valid bounded (fun i => ((ReaderCounts.counts (t.requestSlots requests covered))[i] : F)) data
 
 /-- The concrete counted table funds the exact ordered requests and retains every provider occurrence. -/
@@ -84,4 +84,4 @@ theorem counted_payload (t : StaticTable F Row) (target : Channel F Row)
   ⟨t.requestSlots requests covered,(t.requestSlots_valid requests covered).1,(t.requestSlots_valid requests covered).2,
     t.countedPayload_checked target valid bounded requests covered data⟩
 
-end StaticTable
+end Clean.StaticTable

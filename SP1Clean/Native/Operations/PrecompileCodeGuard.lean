@@ -1,6 +1,8 @@
-import Clean.Gadgets.Boolean
-import SP1Clean.Native.Operations.SyscallCodeGuard
-import SP1Clean.Semantics.Host.Keccak
+module
+
+public import Clean.Gadgets.Boolean
+public import SP1Clean.Native.Operations.SyscallCodeGuard
+public import SP1Clean.Semantics.Host.Keccak
 
 /-! # Full-register ECALL guard for the supervisor precompile profile
 
@@ -8,19 +10,23 @@ The second 16-bit limb selects the Keccak encoding. At an active row it is eithe
 (the existing inline profile) or one (all four limbs must encode KECCAK_PERMUTE).
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Native.PrecompileCodeGuard
 
-open Circuit SP1Clean.Soundness.Target SP1Clean.Semantics
+open Circuit SP1Clean.Semantics
 open SyscallCodeGuard (Inputs)
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Four-limb register representation of KECCAK_PERMUTE. -/
-def encoded : Word (ZMod p) := bitVecToWord Keccak.code
+@[expose] def encoded : Word (ZMod p) := Word.ofBitVec64 Keccak.code
 
 private theorem high_inline {word : Word (ZMod p)}
     (valid : word.isU64 ∧ SyscallKind.Supported word.toBitVec64) : word[1] = 0 := by
   obtain ⟨k, _, rfl⟩ := List.mem_map.mp ((SyscallKind.mem_encoded_iff word).mpr valid)
-  cases k <;> simp [SyscallKind.encode, SyscallKind.code, bitVecToWord]
+  cases k <;> simp [SyscallKind.encode, SyscallKind.code, Word.ofBitVec64_eq_limbs]
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem high_keccak : (encoded (p := p))[1] = 1 := by
@@ -28,12 +34,12 @@ private theorem high_keccak : (encoded (p := p))[1] = 1 := by
   simp
 
 /-- A live row carries a supported inline code or the exact Keccak register value. -/
-def Spec (input : Inputs (ZMod p)) : Prop :=
+@[expose] def Spec (input : Inputs (ZMod p)) : Prop :=
   IsBool input.is_real ∧ (input.is_real = 1 →
     (input.code.isU64 ∧ SyscallKind.Supported input.code.toBitVec64) ∨ input.code = encoded)
 
 /-- Select the inline guard or check all four limbs of the Keccak code. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertBool input.is_real
   let table := input.is_real * input.code[1]
   assertBool table
@@ -76,7 +82,7 @@ private theorem checks_of (word : Word (ZMod p)) (real : ZMod p) (h : Spec ⟨wo
 instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by elaborate_circuit
 
 /-- Verified supervisor syscall code check for a complete register word. -/
-def circuit : FormalAssertion (ZMod p) Inputs where
+@[expose] def circuit : FormalAssertion (ZMod p) Inputs where
   main
   elaborated
   Spec

@@ -1,13 +1,20 @@
-import SP1Clean.Native.Witgen.StateDemand
-import Clean.Air.FlatComponent
+module
+
+public import SP1Clean.Native.Witgen.StateDemand
+public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
-import SP1Clean.Proofs.Chips.BranchChip.Core
-import Clean.Gadgets.Boolean
+public import SP1Clean.Proofs.Chips.BranchChip.Core
+public import Clean.Gadgets.Boolean
+import ToClean.Circuit.InteractionRecovery
 
 /-! # `SP1Clean.BranchChip` — circuit packaging and audited channel exposure
 
 Perf: the former 2M/4M budgets on the two channel-law theorems were ~50–100× over; both floor
 at ≤40000. -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.BranchChip
 
@@ -17,12 +24,12 @@ open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The Program-fetch opcode selected by the six input discriminants. -/
-def exposedOpcode (input : Var Inputs (ZMod p)) : Expression (ZMod p) :=
+@[expose] def exposedOpcode (input : Var Inputs (ZMod p)) : Expression (ZMod p) :=
   input.isBeq * 40 + input.isBne * 41 + input.isBlt * 42 +
     input.isBge * 43 + input.isBltu * 44 + input.isBgeu * 45
 
 /-- Branch's exact Memory-channel list, descended from `ITypeReaderImmutable`. -/
-def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (_offset : ℕ) :
+@[expose] def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (_offset : ℕ) :
     List (ChannelInteraction (memoryChannel (p := p))) :=
   [ memoryChannel.pulledIf input.is_real
       ⟨input.state.clk_high,
@@ -30,7 +37,7 @@ def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (_offset : ℕ) :
         input.adapter.op_a, 0, 0, input.adapter.op_a_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
       ⟨input.state.clk_high,
-        input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+        input.state.clkLow + 4,
         input.adapter.op_a, 0, 0, input.adapter.op_a_memory.prev_value⟩,
     memoryChannel.pulledIf input.is_real
       ⟨input.state.clk_high,
@@ -38,7 +45,7 @@ def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (_offset : ℕ) :
         input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
       ⟨input.state.clk_high,
-        input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 3,
+        input.state.clkLow + 3,
         input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩ ]
 
 omit [Fact (2 ^ 17 < p)] in
@@ -61,14 +68,15 @@ theorem opBPull_mem_exposedMemoryInteractions
       exposedMemoryInteractions input offset := by
   simp [exposedMemoryInteractions]
 
+/-- These three columns supply the successor PC of the State interaction. -/
+@[expose, circuit_norm] def exposedNextPc (offset : ℕ) : Vector (Expression (ZMod p)) 3 :=
+  #v[var ⟨offset + 11⟩, var ⟨offset + 12⟩, var ⟨offset + 13⟩]
+
 /-- State, Memory, and Program interactions exposed by the exact Branch row.
 `next_pc` occupies local cells `offset + 11 .. offset + 13`. -/
-def stateExposure (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def stateExposure (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ExposedChannel (ZMod p)) :=
-  Readers.CPUState.exposedState
-    ⟨input.state,
-      #v[var ⟨offset + 11⟩, var ⟨offset + 12⟩, var ⟨offset + 13⟩],
-      8, input.is_real⟩ ++
+  Readers.CPUState.exposedState ⟨input.state, exposedNextPc offset, 8, input.is_real⟩ ++
   expose memoryChannel (exposedMemoryInteractions input offset) ++
   expose programChannel
     [ programChannel.pulledIf input.is_real
@@ -146,14 +154,14 @@ private theorem main_exposedChannelsLawful
 omit [Fact (2 ^ 17 < p)] in
 private theorem comparison_congr (input : Var Inputs (ZMod p))
     (env env' : ProverEnvironment (ZMod p))
-    (h_input : ProvableStruct.eval env.toEnvironment input =
-      ProvableStruct.eval env'.toEnvironment input) :
-    (Witgen.WitgenIR.ofCompositeFExpr (LtOperationSigned.populateFE #v[input.adapter.op_a_memory.prev_value[0], input.adapter.op_a_memory.prev_value[1],
+    (h_input : ProvableStruct.Clean.eval env.toEnvironment input =
+      ProvableStruct.Clean.eval env'.toEnvironment input) :
+    (Clean.WitgenIR.ofCompositeFExpr (LtOperationSigned.populateFE #v[input.adapter.op_a_memory.prev_value[0], input.adapter.op_a_memory.prev_value[1],
         input.adapter.op_a_memory.prev_value[2], input.adapter.op_a_memory.prev_value[3]]
       #v[input.adapter.op_b_memory.prev_value[0], input.adapter.op_b_memory.prev_value[1],
         input.adapter.op_b_memory.prev_value[2], input.adapter.op_b_memory.prev_value[3]]
       (input.isBlt + input.isBge) input.is_real)).eval env =
-      (Witgen.WitgenIR.ofCompositeFExpr (LtOperationSigned.populateFE #v[input.adapter.op_a_memory.prev_value[0], input.adapter.op_a_memory.prev_value[1],
+      (Clean.WitgenIR.ofCompositeFExpr (LtOperationSigned.populateFE #v[input.adapter.op_a_memory.prev_value[0], input.adapter.op_a_memory.prev_value[1],
         input.adapter.op_a_memory.prev_value[2], input.adapter.op_a_memory.prev_value[3]]
       #v[input.adapter.op_b_memory.prev_value[0], input.adapter.op_b_memory.prev_value[1],
         input.adapter.op_b_memory.prev_value[2], input.adapter.op_b_memory.prev_value[3]]
@@ -164,17 +172,17 @@ private theorem comparison_congr (input : Var Inputs (ZMod p))
     rw [eval_rs1In, eval_rs1In] at hv
     have hi' := congrArg (fun v : Word (ZMod p) => v[i]) hv
     interval_cases i <;> simpa only [Vector.getElem_mk, List.getElem_toArray,
-      List.getElem_cons_zero, List.getElem_cons_succ, ProvableType.getElem_eval_fields] using hi'
+      List.getElem_cons_zero, List.getElem_cons_succ, ProvableType.Clean.getElem_eval_fields] using hi'
   · have hv := congrArg (fun r : Inputs (ZMod p) => r.adapter.op_b_memory.prev_value) h_input
     rw [eval_rs2In, eval_rs2In] at hv
     have hi' := congrArg (fun v : Word (ZMod p) => v[i]) hv
     interval_cases i <;> simpa only [Vector.getElem_mk, List.getElem_toArray,
-      List.getElem_cons_zero, List.getElem_cons_succ, ProvableType.getElem_eval_fields] using hi'
+      List.getElem_cons_zero, List.getElem_cons_succ, ProvableType.Clean.getElem_eval_fields] using hi'
   · simp only [circuit_norm, h_input]
   · simpa only [eval_isReal] using congrArg Inputs.is_real h_input
 
 /-- The exact pinned-SP1 Branch `GeneralFormalCircuit`. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
   { name := "sp1.native.branch", main, elaborated,
     computableWitnesses := by
       preserve_tactic_target
@@ -203,7 +211,7 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
                   exact h_agree.get_eq (by omega)
                 · simpa only [eval_isReal] using congrArg Inputs.is_real h_input
       · intro h h_agrees
-        simp only [CircuitType.eval_var_prover_to_verifier, ProvableStruct.eval_eq_eval] at h
+        simp only [CircuitType.eval_var_prover_to_verifier, ProvableStruct.Clean.eval_eq_eval] at h
         have length_eq : (main input).localLength n = 14 :=
           (elaborated.localLength_eq input n).trans (by rfl)
         rw [length_eq] at h_agrees
@@ -225,7 +233,7 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
       simp only [circuit_norm, seval, main, ← IsBool.iff_mul_sub_one, IsBool]
       tauto,
     exposedChannels := stateExposure,
-    exposedChannels_eq := main_exposedChannelsLawful }
+    exposedChannels_eq := by exact main_exposedChannelsLawful }
 
 @[circuit_norm] theorem circuit_main_eq :
     (circuit (p := p)).main = main := rfl
@@ -261,8 +269,16 @@ theorem lookups_empty :
     Gadgets.Equality.main, circuit_norm]
 
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
-  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state)
+@[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
+  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Clean.FExpr (ZMod p)) => input.state)
     (fun input => input.is_real)
+
+/-- The Branch chip as a flat-AIR component: one circuit, checked independently on each row.
+
+A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
 
 end SP1Clean.BranchChip

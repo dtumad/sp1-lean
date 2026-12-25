@@ -1,4 +1,7 @@
-import SP1Clean.Soundness.LocalCoreProgram
+module
+
+public import SP1Clean.Soundness.LocalCoreProgram
+import SP1Clean.Soundness.TypedProgram
 
 /-! # Physical instruction decoding in the local shard assembly
 
@@ -8,19 +11,21 @@ Active instruction fetches therefore reach the checked image and Sail decoder th
 statement. Table offsets and instruction cases remain inside this adapter.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.LocalCore
 
 open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
-
 /-- The ordinary instruction batch, after the two inventories and the fixed ROM table. -/
-def instructionTables {image : ProgramImage} {source : ExecutionSnapshot} (witness : EnsembleWitness (ensemble (p := p) image source)) :
+@[expose] def instructionTables {image : ProgramImage} {source : ExecutionSnapshot} (witness : EnsembleWitness (ensemble (p := p) image source)) :
     List (Table (ZMod p)) := (witness.tables.drop 7).take 25
 
-theorem instructionTables_components {image : ProgramImage} {source : ExecutionSnapshot}
+private theorem instructionTables_components {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (ensemble (p := p) image source)) :
     (instructionTables witness).map (·.component) = sp1Tables := by
   rw [instructionTables, List.map_take, List.map_drop, witness.tables_map_component]
@@ -38,7 +43,7 @@ theorem instructionTables_aligned {image : ProgramImage} {source : ExecutionSnap
   InstructionTablesAligned.of_components (instructionTables_components witness)
 
 /-- Decode ordinary rows without replacing their physical witness cells. -/
-noncomputable def instructionRows {image : ProgramImage} {source : ExecutionSnapshot}
+@[expose] noncomputable def instructionRows {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (ensemble (p := p) image source)) : List (DecodedInstructionRow p) :=
   decodeInstructionTables supportedChips (instructionTables witness)
 
@@ -96,7 +101,7 @@ theorem instructionRows_program_committed_of_balance {image : ProgramImage} {sou
     (constraints : witness.Constraints) (balanced : witness.BalancedChannel programChannel.toRaw)
     {row : DecodedInstructionRow p} (member : row ∈ instructionRows witness)
     (active : (row.toChipRow witness.data).is_real = 1) :
-    Target.committedInROM (image.toGuestProgram valid)
+    Semantics.committedInROM (image.toGuestProgram valid)
       (programAccess (row.toChipRow witness.data).view).toRow := by
   have chipMem := mem_chip_of_mem_decodeInstructionTables member
   have emitted := supportedChip_programEmissionShape row.chip chipMem witness.data row.physical
@@ -116,7 +121,7 @@ theorem instructionRows_program_committed {image : ProgramImage} {source : Execu
     (constraints : witness.Constraints) (balanced : witness.BalancedChannels)
     {row : DecodedInstructionRow p} (member : row ∈ instructionRows witness)
     (active : (row.toChipRow witness.data).is_real = 1) :
-    Target.committedInROM (image.toGuestProgram valid)
+    Semantics.committedInROM (image.toGuestProgram valid)
       (programAccess (row.toChipRow witness.data).view).toRow :=
   instructionRows_program_committed_of_balance valid witness constraints
     (balanced _ (by simp [ensemble, PublicVerifier.install, baseEnsemble, sp1Ensemble_channels])) member active

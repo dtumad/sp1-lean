@@ -1,11 +1,16 @@
-import SP1Clean.Soundness.CoreRowBalance
-import SP1Clean.Math.SP1Field
+module
+
+public import SP1Clean.Soundness.CoreRowBalance
+public import SP1Clean.Math.SP1Field
+public import SP1Clean.Soundness.SyscallGrounding
 
 /-! # Mixed read-time regression
 
 The Memory transport must accept syscall rows without imposing the ordinary carrier's
 all-reads-at-start restriction. This kernel-checked regression distinguishes those two interfaces.
 -/
+
+public section
 
 namespace SP1Clean.Audit.MixedMemoryRows
 
@@ -40,6 +45,6 @@ theorem syscallPcArmCrossesLimb :
   have low : (65532 : ZMod SP1Prime).val = 65532 :=
     ZMod.val_natCast_of_lt (by norm_num [SP1Prime])
   norm_num [SyscallInstrsChip.PcArm.Assumptions, SyscallInstrsChip.PcArm.Spec,
-    pcBits, low, ZMod.val_one, SP1Prime]
+    pcBits, pcBitsOfVals, low, ZMod.val_one, SP1Prime]
 
 end SP1Clean.Audit.MixedMemoryRows

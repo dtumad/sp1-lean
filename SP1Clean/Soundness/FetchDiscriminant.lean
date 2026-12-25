@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.TypedTimeContracts
+module
+
+public import SP1Clean.Soundness.TypedTimeContracts
 import SP1Clean.Alignment.Chips.BitwiseChip.Contracts
 import SP1Clean.Alignment.Chips.LtChip.Contracts
 import SP1Clean.Alignment.Chips.ShiftLeftChip.Contracts
@@ -10,8 +12,8 @@ import SP1Clean.Alignment.Chips.LoadWordChip.Contracts
 import SP1Clean.Alignment.Chips.LoadX0Chip.Contracts
 import SP1Clean.Alignment.Chips.MulChip.Contracts
 import SP1Clean.Alignment.Chips.DivRemChip.Contracts
-import SP1Clean.Alignment.Chips.UTypeChip.Bridge
-import SP1Clean.Alignment.Chips.AluX0Chip.Bridge
+import SP1Clean.Alignment.Chips.UTypeChip.Contracts
+import SP1Clean.Alignment.Chips.AluX0Chip.Contracts
 
 /-! # The fetch discriminant: no supported instruction row pins the `ECALL` opcode
 
@@ -28,26 +30,22 @@ their selector one-hot/booleanity gates (each chip's `physicalViewOpcode_ne_ecal
 its other row-level constraint extractions), and `AluX0` from its Byte-table dynamic-opcode range
 (`opcode < 29`) — the one case that consumes the Byte-channel guarantee premise. -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness
+
+open SP1Clean.Semantics
 
 open Air.Flat Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-/-- Small distinct naturals stay distinct in a field this large. -/
-private theorem natLit_ne_fifty {k : ℕ} (hk : k < 2 ^ 17) (hne : k ≠ 50) :
-    ((k : ℕ) : ZMod p) ≠ (50 : ZMod p) := by
-  have h17 : 2 ^ 17 < p := by have := Fact.out (p := 2 ^ 25 < p); omega
-  intro h
-  rw [show (50 : ZMod p) = ((50 : ℕ) : ZMod p) from by norm_cast] at h
-  have hval := congrArg ZMod.val h
-  rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_natCast_of_lt (by omega)] at hval
-  exact hne hval
-
 /-- The physical constraints (and Byte guarantees) of a circuit keep the opcode exposed by its row
 view away from the `ECALL` discriminant on every live row.  Stated without `let` bindings so each
 per-chip instance can be a one-line term. -/
-def CircuitFetchDiscriminant {Input Output : TypeMap}
+@[expose] def CircuitFetchDiscriminant {Input Output : TypeMap}
     [ProvableType Input] [ProvableType Output]
     (circuit : GeneralFormalCircuit (ZMod p) Input Output)
     (view : Input (ZMod p) → Output (ZMod p) → Trace.RowView (ZMod p)) : Prop :=
@@ -64,7 +62,7 @@ def CircuitFetchDiscriminant {Input Output : TypeMap}
                 (Environment.fromArray physical data))).opcode ≠ (50 : ZMod p)
 
 /-- The descriptor-level obligation collected by the registry rollout. -/
-def FetchDiscriminantShape (chip : SupportedChip p) : Prop :=
+@[expose] def FetchDiscriminantShape (chip : SupportedChip p) : Prop :=
   ∀ data physical,
     chip.table.operations.ConstraintsHold (Environment.fromArray physical data) →
       chip.table.operations.ChannelGuarantees Channels.byteChannel.toRaw
@@ -93,75 +91,45 @@ theorem fetchDiscriminantShape_of_circuit (kind : ChipKind p)
 private theorem addChip_fetchDiscriminant :
     CircuitFetchDiscriminant (AddChip.circuit (p := p)) AddChip.rowView :=
   fun _ _ _ _ _ _ => by
-    have h := natLit_ne_fifty (p := p) (k := 0) (by omega) (by omega)
+    have h := ProgramAccess.opcode_ne_ecall_of_lt (p := p) 0 (by decide)
     push_cast at h
     exact h
 private theorem addiChip_fetchDiscriminant :
     CircuitFetchDiscriminant (AddiChip.circuit (p := p)) AddiChip.rowView :=
   fun _ _ _ _ _ _ => by
-    have h := natLit_ne_fifty (p := p) (k := 1) (by omega) (by omega)
+    have h := ProgramAccess.opcode_ne_ecall_of_lt (p := p) 1 (by decide)
     push_cast at h
     exact h
 private theorem addwChip_fetchDiscriminant :
     CircuitFetchDiscriminant (AddwChip.circuit (p := p)) AddwChip.rowView :=
-  fun _ _ _ _ _ _ => by
-    have h := natLit_ne_fifty (p := p) (k := 19) (by omega) (by omega)
-    push_cast at h
-    exact h
+  fun _ _ _ _ _ _ => ProgramAccess.opcode_ne_ecall_of_lt (p := p) 19 (by decide)
 private theorem subChip_fetchDiscriminant :
     CircuitFetchDiscriminant (SubChip.circuit (p := p)) SubChip.rowView :=
-  fun _ _ _ _ _ _ => by
-    have h := natLit_ne_fifty (p := p) (k := 2) (by omega) (by omega)
-    push_cast at h
-    exact h
+  fun _ _ _ _ _ _ => ProgramAccess.opcode_ne_ecall_of_lt (p := p) 2 (by decide)
 private theorem subwChip_fetchDiscriminant :
     CircuitFetchDiscriminant (SubwChip.circuit (p := p)) SubwChip.rowView :=
-  fun _ _ _ _ _ _ => by
-    have h := natLit_ne_fifty (p := p) (k := 20) (by omega) (by omega)
-    push_cast at h
-    exact h
+  fun _ _ _ _ _ _ => ProgramAccess.opcode_ne_ecall_of_lt (p := p) 20 (by decide)
 private theorem jalChip_fetchDiscriminant :
     CircuitFetchDiscriminant (JalChip.circuit (p := p)) JalChip.rowView :=
-  fun _ _ _ _ _ _ => by
-    have h := natLit_ne_fifty (p := p) (k := 46) (by omega) (by omega)
-    push_cast at h
-    exact h
+  fun _ _ _ _ _ _ => ProgramAccess.opcode_ne_ecall_of_lt (p := p) 46 (by decide)
 private theorem jalrChip_fetchDiscriminant :
     CircuitFetchDiscriminant (JalrChip.circuit (p := p)) JalrChip.rowView :=
-  fun _ _ _ _ _ _ => by
-    have h := natLit_ne_fifty (p := p) (k := 47) (by omega) (by omega)
-    push_cast at h
-    exact h
+  fun _ _ _ _ _ _ => ProgramAccess.opcode_ne_ecall_of_lt (p := p) 47 (by decide)
 private theorem loadDoubleChip_fetchDiscriminant :
     CircuitFetchDiscriminant (LoadDoubleChip.circuit (p := p)) LoadDoubleChip.rowView :=
-  fun _ _ _ _ _ _ => by
-    have h := natLit_ne_fifty (p := p) (k := 35) (by omega) (by omega)
-    push_cast at h
-    exact h
+  fun _ _ _ _ _ _ => ProgramAccess.opcode_ne_ecall_of_lt (p := p) 35 (by decide)
 private theorem storeByteChip_fetchDiscriminant :
     CircuitFetchDiscriminant (StoreByteChip.circuit (p := p)) StoreByteChip.rowView :=
-  fun _ _ _ _ _ _ => by
-    have h := natLit_ne_fifty (p := p) (k := 36) (by omega) (by omega)
-    push_cast at h
-    exact h
+  fun _ _ _ _ _ _ => ProgramAccess.opcode_ne_ecall_of_lt (p := p) 36 (by decide)
 private theorem storeHalfChip_fetchDiscriminant :
     CircuitFetchDiscriminant (StoreHalfChip.circuit (p := p)) StoreHalfChip.rowView :=
-  fun _ _ _ _ _ _ => by
-    have h := natLit_ne_fifty (p := p) (k := 37) (by omega) (by omega)
-    push_cast at h
-    exact h
+  fun _ _ _ _ _ _ => ProgramAccess.opcode_ne_ecall_of_lt (p := p) 37 (by decide)
 private theorem storeWordChip_fetchDiscriminant :
     CircuitFetchDiscriminant (StoreWordChip.circuit (p := p)) StoreWordChip.rowView :=
-  fun _ _ _ _ _ _ => by
-    have h := natLit_ne_fifty (p := p) (k := 38) (by omega) (by omega)
-    push_cast at h
-    exact h
+  fun _ _ _ _ _ _ => ProgramAccess.opcode_ne_ecall_of_lt (p := p) 38 (by decide)
 private theorem storeDoubleChip_fetchDiscriminant :
     CircuitFetchDiscriminant (StoreDoubleChip.circuit (p := p)) StoreDoubleChip.rowView :=
-  fun _ _ _ _ _ _ => by
-    have h := natLit_ne_fifty (p := p) (k := 39) (by omega) (by omega)
-    push_cast at h
-    exact h
+  fun _ _ _ _ _ _ => ProgramAccess.opcode_ne_ecall_of_lt (p := p) 39 (by decide)
 
 /-! ## The flag chips, from their own selector gates -/
 

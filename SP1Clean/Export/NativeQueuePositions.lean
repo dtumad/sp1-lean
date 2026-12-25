@@ -1,24 +1,28 @@
-import SP1Clean.Export.NativeControlGrounding
+module
+
+public import SP1Clean.Export.NativeControlGrounding
+import SP1Clean.Export.NativeWriteCallCoverage
 
 /-! # Positions of all physical queue operations on the same chronological CPU replay -/
 
+public section
+
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore HostHintReadCPU HostHintReadLocal WriteSourceRegistry WriteEffects WriteAllocation
-private abbrev F := ZMod SP1Prime
+open Clean.Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore HostHintReadCPU HostHintReadLocal WriteSourceRegistry WriteEffects WriteAllocation
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables
 
 /-- The complete payload and natural timestamp at a physical queue transition identify its
 original CPU event. An allocation must also carry that chronological dispatcher's exact ticket. -/
-def QueueAt (c : GroundingCarrier (cpuBoundary w)) (ds : List (Dispatch F))
+@[expose] def QueueAt (c : GroundingCarrier (cpuBoundary w)) (ds : List (Dispatch SP1Field))
     (i : Fin c.ordered.length) (op : QueueOperation) : Prop :=
   c.timeline.start i.val = HostQueueOrder.time (queueEdge op).2 ∧
     match op with
     | .inl q => ∃ row, c.ordered[i.val] = .syscall row ∧ QueueMatches w row q
     | .inr header => ∃ d ∈ ds, DispatchAt c i d ∧ header.ticket = d.ticket d.flags
 
-private theorem hint_at (c : GroundingCarrier (cpuBoundary w)) (ds : List (Dispatch F))
+private theorem hint_at (c : GroundingCarrier (cpuBoundary w)) (ds : List (Dispatch SP1Field))
     (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     (q : HostQueueOrder.Row (p := SP1Prime)) (mq : q ∈ hintHandlerRows (observed w)) : ∃ i, QueueAt c ds i (.inl q) := by
   let host := nativeHost w
@@ -41,12 +45,12 @@ private theorem hint_at (c : GroundingCarrier (cpuBoundary w)) (ds : List (Dispa
   have time := native_carrier_clock c i
   change StateMsg.timeNat (c.ordered[n].edge _).1 = c.timeline.start n at time
   rw [eq] at time
-  have stamp := congrArg (fun m : HostCallChip.Message F => clkNat m.clk_high m.clk_low) same
+  have stamp := congrArg (fun m : HostCallChip.Message SP1Field => clkNat m.clk_high m.clk_low) same
   exact ⟨i,time.symm.trans (stamp.trans (HostQueueCPUOrder.call_time q)),input,eq,mq,same⟩
 
-private theorem open_at (c : GroundingCarrier (cpuBoundary w)) {store : Store} {ds : List (Dispatch F)}
+private theorem open_at (c : GroundingCarrier (cpuBoundary w)) {store : Store} {ds : List (Dispatch SP1Field)}
     (tape : ObservedWriteTape w store ds) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
-    {o : Open F} (mo : o ∈ (allocationInputs (observed w)).1) : ∃ i, QueueAt c ds i (.inr o) := by
+    {o : Open SP1Field} (mo : o ∈ (allocationInputs (observed w)).1) : ∃ i, QueueAt c ds i (.inr o) := by
   have tickets := (native_allocation_tickets w checked fit raw).1
   obtain ⟨d,md,ticket⟩ := List.mem_map.mp (tickets.mem_iff.mpr (List.mem_map_of_mem (f := Open.ticket) mo))
   have seen := tape.exhaustive.mem_iff.mpr (allocating_dispatch_active w checked fit raw d md)
@@ -61,7 +65,7 @@ private theorem open_at (c : GroundingCarrier (cpuBoundary w)) {store : Store} {
 /-- The whole physical queue walk is an ordered subsequence of this CPU trace. Both public
 boundaries are retained, including the empty walk, and each actual handler or allocation
 belongs to exactly one CPU position. -/
-theorem ObservedWriteTape.queue_positions {store : Store} {ds : List (Dispatch F)} (tape : ObservedWriteTape w store ds)
+theorem ObservedWriteTape.queue_positions {store : Store} {ds : List (Dispatch SP1Field)} (tape : ObservedWriteTape w store ds)
     (c : GroundingCarrier (cpuBoundary w)) (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     ∃ (ops : List QueueOperation) (position : Fin ops.length → Fin c.ordered.length),
       ops.Perm (queueOperations (observed w)) ∧

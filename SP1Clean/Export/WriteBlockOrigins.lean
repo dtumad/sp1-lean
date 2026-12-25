@@ -1,13 +1,18 @@
-import SP1Clean.Export.WriteAllocationStoreUnique
+module
+
+public import SP1Clean.Export.WriteAllocationStoreUnique
 import SP1Clean.Proofs.Completeness.WriteBlockLedgers
 
 /-! # Sources of grouped WRITE byte blocks in arbitrary accepted native witnesses -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteAllocation WriteEffects WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 attribute [local irreducible] base withSources preprocessing
 
 private theorem registered : (blockChannel (p := SP1Prime)).toRaw ∈ channels := List.mem_of_getElem? (i := 14) rfl
@@ -25,23 +30,23 @@ theorem allocation_block_ledger (w : EnsembleWitness (preprocessing image source
 
 /-- A concrete public block has one authentic owner, occupied position, extent and eight
 actual byte lanes in the public WRITE streams. -/
-def FixedBlock (s : WriteStreams) (b : StreamBlock F) : Prop :=
+@[expose] def FixedBlock (s : WriteStreams) (b : StreamBlock SP1Field) : Prop :=
   inventoryOK s = true ∧ ∃ k bytes i, k.contents s = some bytes ∧ 8 * i < bytes.length ∧ b = encodeBlock k bytes i
 
 /-- Block suppliers are either verifier-fixed endpoint rows or positive direct publications
 by enabled physical allocation words. -/
-def BlockOrigin (w : EnsembleWitness (preprocessing image source target final)) (b : StreamBlock F) : Prop :=
+@[expose] def BlockOrigin (w : EnsembleWitness (preprocessing image source target final)) (b : StreamBlock SP1Field) : Prop :=
   FixedBlock (.fromEndpoints source.host target.host) b ∨ ∃ r ∈ allocationWords w,
     r.directGate = 1 ∧ r.blockReads ≠ 0 ∧ r.direct = b
 
-private theorem pull_not_push (b : StreamBlock F) {gate : F} (bit : IsBool gate) :
+private theorem pull_not_push (b : StreamBlock SP1Field) {gate : SP1Field} (bit : IsBool gate) :
     ¬(blockChannel.pulledIfValue gate b).Push := by
   intro push
   rcases bit with rfl | rfl
   · exact push.1 rfl
   · exact push.2 rfl rfl
 
-private theorem gates {g : WriteEffects.Group F} (valid : g.Valid) : IsBool g.leftGate ∧ IsBool g.rightGate := by
+private theorem gates {g : WriteEffects.Group SP1Field} (valid : g.Valid) : IsBool g.leftGate ∧ IsBool g.rightGate := by
   obtain ⟨_,_,ignored,left,right,_⟩ := valid
   by_cases zero : g.previous.sink = 0
   · simp [Group.leftGate,Group.rightGate,ignored,zero,IsBool]
@@ -87,7 +92,7 @@ private theorem word_input (w : EnsembleWitness (preprocessing image source targ
   rw [h.table_component w]
   exact Words.wordInput_blocks _ v fact.1
 
-private theorem word_gates {r : Words.Row F} (v : r.Valid) : IsBool r.hookGate ∧ IsBool r.directGate := by
+private theorem word_gates {r : Words.Row SP1Field} (v : r.Valid) : IsBool r.hookGate ∧ IsBool r.directGate := by
   have occupied : IsBool r.payload.mask[0] := (v.2.1 (0 : Fin 8)).2.1
   rcases v.1 with h | h <;> rcases occupied with o | o <;>
     simp [Words.Row.hookGate,Words.Row.directGate,h,o,IsBool]
@@ -121,7 +126,7 @@ private theorem words_source (w : EnsembleWitness (preprocessing image source ta
 /-- Every unit pull on the complete physical block ledger is supplied by an authenticated
 public block or a real occupied direct allocation word under its actual reader multiplicity. -/
 theorem native_block_origin (w : EnsembleWitness (assembly image source target final)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (b : StreamBlock F)
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (b : StreamBlock SP1Field)
     (read : blockChannel.pulledValue b ∈ (observed w).interactionsWith blockChannel.toRaw) : BlockOrigin (observed w) b := by
   let seen := observed w
   let ch := (blockChannel (p := SP1Prime)).toRaw
@@ -143,7 +148,7 @@ theorem native_block_origin (w : EnsembleWitness (assembly image source target f
 /-- Every occupied hook-return word actively consumes its public tag-4 block on the
 original allocation-word row. Disabled rows and the empty padding word produce zero demand. -/
 theorem hook_block_pull (w : EnsembleWitness (preprocessing image source target final)) (ok : w.Constraints)
-    (r : Words.Row F) (member : r ∈ allocationWords w) (hook : r.hookGate = 1) :
+    (r : Words.Row SP1Field) (member : r ∈ allocationWords w) (hook : r.hookGate = 1) :
     blockChannel.pulledValue r.returned ∈ w.interactionsWith blockChannel.toRaw := by
   let t := (slot image source target final 18).table w
   obtain ⟨x,kept,same⟩ := List.mem_map.mp member
@@ -165,7 +170,7 @@ theorem hook_block_pull (w : EnsembleWitness (preprocessing image source target 
   rw [enabled,hook,one_mul]
   rfl
 
-private theorem tag_return {s : WriteStreams} {r : Words.Row F} (auth : FixedBlock s r.returned) :
+private theorem tag_return {s : WriteStreams} {r : Words.Row SP1Field} (auth : FixedBlock s r.returned) :
     ∃ bytes, (StreamKey.returned (Address.toNat r.prior.contents.reply) (Address.toNat r.prior.contents.index)).contents s = some bytes ∧
       8 * Address.toNat r.prior.index < bytes.length ∧ r.payload.used.val = min 8 (bytes.length - 8 * Address.toNat r.prior.index) ∧
       ∀ j : Fin 8, r.payload.bytes[j].val = (bytes[Address.toNat r.prior.index * 8 + j.val]?.getD 0).toNat := by
@@ -173,8 +178,8 @@ private theorem tag_return {s : WriteStreams} {r : Words.Row F} (auth : FixedBlo
   have fields := encodeBlock_fields (p := SP1Prime) s ok owner active
   rw [← same] at fields
   obtain ⟨tag,reply,hint,idx,used,lanes⟩ := fields
-  change (4 : F).val = k.coordinates.1 at tag
-  rw [show (4 : F).val = 4 by decide] at tag
+  change (4 : SP1Field).val = k.coordinates.1 at tag
+  rw [show (4 : SP1Field).val = 4 by decide] at tag
   cases k with
   | stdout | stderr | publicOutput | request _ => simp [StreamKey.coordinates] at tag
   | returned a b =>
@@ -187,7 +192,7 @@ private theorem tag_return {s : WriteStreams} {r : Words.Row F} (auth : FixedBlo
 /-- In an arbitrary accepted witness an occupied hook-return word has the exact public reply,
 returned-hint index, word index, occupied extent and all eight endpoint bytes. -/
 theorem native_returned_bytes (w : EnsembleWitness (assembly image source target final)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (r : Words.Row F)
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (r : Words.Row SP1Field)
     (mem : r ∈ allocationWords (observed w)) (hook : r.hookGate = 1) :
     ∃ bytes, (StreamKey.returned (Address.toNat r.prior.contents.reply) (Address.toNat r.prior.contents.index)).contents
         (.fromEndpoints source.host target.host) = some bytes ∧
@@ -197,17 +202,17 @@ theorem native_returned_bytes (w : EnsembleWitness (assembly image source target
       (hook_block_pull _ ((observed_constraints w).mp checked) _ mem hook) with fixed | privateWord
   · exact tag_return fixed
   · obtain ⟨other,_,_,_,eq⟩ := privateWord
-    have impossible : (14 : F) = 4 := congrArg StreamBlock.stream eq
+    have impossible : (14 : SP1Field) = 4 := congrArg StreamBlock.stream eq
     have bad := congrArg ZMod.val impossible
-    rw [show (14 : F).val = 14 by decide,show (4 : F).val = 4 by decide] at bad
+    rw [show (14 : SP1Field).val = 14 by decide,show (4 : SP1Field).val = 4 by decide] at bad
     contradiction
 
 /-- The enabled physical grouped placements, including empty guest-word windows. -/
-def allocationGroups (w : EnsembleWitness (preprocessing image source target final)) : List (WriteEffects.Group F) :=
+@[expose] def allocationGroups (w : EnsembleWitness (preprocessing image source target final)) : List (WriteEffects.Group SP1Field) :=
   enabledInputs (guardedInputs WriteEffects.Group ((slot image source target final 9).table w))
 
 /-- Each occupied grouped placement side pulls its genuine left or right destination block. -/
-theorem group_block_pull (w : EnsembleWitness (preprocessing image source target final)) (g : WriteEffects.Group F)
+theorem group_block_pull (w : EnsembleWitness (preprocessing image source target final)) (g : WriteEffects.Group SP1Field)
     (mem : g ∈ allocationGroups w) (side : Bool) (gate : (if side then g.rightGate else g.leftGate) = 1) :
     blockChannel.pulledValue (g.block side) ∈ w.interactionsWith blockChannel.toRaw := by
   let h : TableSlot (preprocessing image source target final).tables groupComponent := slot image source target final 9
@@ -240,18 +245,18 @@ theorem group_block_pull (w : EnsembleWitness (preprocessing image source target
     change blockChannel.pulledValue _ = blockChannel.pulledIfValue (stored.2*stored.1.rightGate) _
     rw [enabled,gate,one_mul]; rfl
 
-private theorem fixed_not_direct {s : WriteStreams} {b : StreamBlock F} (fixed : FixedBlock s b) :
+private theorem fixed_not_direct {s : WriteStreams} {b : StreamBlock SP1Field} (fixed : FixedBlock s b) :
     b.stream ≠ 14 := by
   obtain ⟨ok,k,bytes,i,owner,occupied,rfl⟩ := fixed
   have tag := (encodeBlock_fields (p := SP1Prime) s ok owner occupied).1
   intro direct
-  rw [direct,show (14 : F).val = 14 by decide] at tag
+  rw [direct,show (14 : SP1Field).val = 14 by decide] at tag
   cases k <;> simp [StreamKey.coordinates] at tag
 
 /-- A direct grouped guest placement is funded by the real active, occupied allocation
 word with its exact fresh pointer, index, extent and eight byte fields. -/
 theorem native_direct_group (w : EnsembleWitness (assembly image source target final)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (g : WriteEffects.Group F) (mem : g ∈ allocationGroups (observed w))
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (g : WriteEffects.Group SP1Field) (mem : g ∈ allocationGroups (observed w))
     (side : Bool) (gate : (if side then g.rightGate else g.leftGate) = 1) (direct : g.previous.sink = 14) :
     ∃ r ∈ allocationWords (observed w), r.directGate = 1 ∧ r.blockReads ≠ 0 ∧ r.direct = g.block side := by
   rcases native_block_origin w checked fit raw (g.block side) (group_block_pull _ _ mem side gate) with fixed | actual

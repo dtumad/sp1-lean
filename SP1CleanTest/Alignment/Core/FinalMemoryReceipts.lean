@@ -1,9 +1,16 @@
-import SP1Clean.Soundness.FinalMemoryReceipts
+module
+
+meta import SP1Clean.Native.Operations.FinalRamValue
+meta import SP1Clean.Native.Operations.FinalRegisterValue
+meta import SP1Clean.Soundness.FinalMemoryReceipts
+meta import SP1CleanTest.Core.ComponentExport
+meta import SP1CleanTest.Core.StaticMembership
+public import SP1Clean.Soundness.FinalMemoryReceipts
 import SP1CleanTest.Core.StaticMembership
 import SP1CleanTest.Core.ComponentExport
-import SP1Clean.Native.Operations.FinalRegisterValue
-import SP1Clean.Native.Operations.FinalRamValue
-import SP1Clean.Math.SP1Field
+public import SP1Clean.Native.Operations.FinalRegisterValue
+public import SP1Clean.Native.Operations.FinalRamValue
+public import SP1Clean.Math.SP1Field
 
 /-! # Physical finalizer receipt installation
 
@@ -13,26 +20,28 @@ two receipt balances are claimed here; execution Memory balance and target-check
 belong to the enclosing machine.
 -/
 
+public section
+
+open Clean
+
 namespace SP1CleanTest.Alignment.Core.FinalMemoryReceipts
 
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.Soundness
 
-private abbrev Fp := ZMod SP1Prime
-
 private def target : MemorySnapshot := ⟨Vector.replicate 32 0, ⟨[]⟩⟩
 
-private def record (address clock : ℕ) : Channels.MemoryMsg Fp :=
-  let word := Target.bitVecToWord (p := SP1Prime) (BitVec.ofNat 64 address)
-  ⟨0, clock, word[0], word[1], word[2], Target.bitVecToWord 0⟩
+def record (address clock : ℕ) : Channels.MemoryMsg SP1Field :=
+  let word := Word.ofBitVec64 (p := SP1Prime) (BitVec.ofNat 64 address)
+  ⟨0, clock, word[0], word[1], word[2], Word.ofBitVec64 0⟩
 
-private def consumers : List (Component Fp) :=
+def consumers : List (Component SP1Field) :=
   [SP1CleanTest.Core.ComponentExport.component (FinalRegisterValue.circuit target), SP1CleanTest.Core.ComponentExport.component (FinalRamValue.circuit target)]
 
 private theorem names :
     (((FinalMemoryEnsemble.inventory (p := SP1Prime)).views.map (·.component) ++ consumers).map
       (·.circuit.name)).Nodup := by decide
 
-private def channels : List (RawChannel Fp) :=
+def channels : List (RawChannel SP1Field) :=
   [Channels.byteChannel.toRaw, Channels.memoryChannel.toRaw,
     (FinalRegisterValue.membership target).channel.toRaw,
     (InitialMemoryLookup.membership target.memory (2 ^ 48) "sp1.native.target_memory").channel.toRaw,
@@ -78,36 +87,37 @@ private theorem registered :
       rcases used with h | h | ⟨items, ⟨i, rfl⟩, h⟩ | h <;>
         (try simp only [List.mem_cons, List.not_mem_nil, or_false] at *) <;> tauto
 
-private def original (registers ram : List (Channels.MemoryMsg Fp))
-    (checkedRegisters checkedRam : List (Channels.MemoryMsg Fp))
+def original (registers ram : List (Channels.MemoryMsg SP1Field))
+    (checkedRegisters checkedRam : List (Channels.MemoryMsg SP1Field))
     (bounded : registers.length ≤ UInt64.size ∧ ram.length ≤ UInt64.size ∧
       checkedRegisters.length ≤ UInt64.size ∧ checkedRam.length ≤ UInt64.size := by decide) :
-    EnsembleWitness (FinalMemoryEnsemble.ensemble (PublicIO := unit) consumers channels names channelNames registered) :=
+    EnsembleWitness (FinalMemoryEnsemble.ensemble (PublicIO := unit) consumers channels
+      (by exact names) (by exact channelNames) (by exact registered)) :=
   EnsembleWitness.ofTables _
     [SP1CleanTest.StaticMembership.buildTable (FinalMemoryEnsemble.viewFor .registers).component
       (registers.map fun item => OrderedMemoryProvider.populate item 0
-        (Word.toNat (MemoryBoundary.address item))) [] (.empty Fp) (ProverHint.empty Fp) (by exact (List.length_map _).le.trans bounded.1),
+        (Word.toNat (MemoryBoundary.address item))) [] (.empty SP1Field) (ProverHint.empty SP1Field) (by exact (List.length_map _).le.trans bounded.1),
      SP1CleanTest.StaticMembership.buildTable (FinalMemoryEnsemble.viewFor .ram).component
       (ram.map fun item => OrderedMemoryProvider.populate item 2
-        (Word.toNat (MemoryBoundary.address item))) [] (.empty Fp) (ProverHint.empty Fp) (by exact (List.length_map _).le.trans bounded.2.1),
+        (Word.toNat (MemoryBoundary.address item))) [] (.empty SP1Field) (ProverHint.empty SP1Field) (by exact (List.length_map _).le.trans bounded.2.1),
      SP1CleanTest.StaticMembership.buildTable (FinalMemoryEnsemble.viewFor .terminal).component []
-      [] (.empty Fp) (ProverHint.empty Fp) (by decide),
+      [] (.empty SP1Field) (ProverHint.empty SP1Field) (by decide),
      SP1CleanTest.StaticMembership.buildTable (SP1CleanTest.Core.ComponentExport.component (FinalRegisterValue.circuit target)) checkedRegisters
-      [] (.empty Fp) (ProverHint.empty Fp) bounded.2.2.1,
+      [] (.empty SP1Field) (ProverHint.empty SP1Field) bounded.2.2.1,
      SP1CleanTest.StaticMembership.buildTable (SP1CleanTest.Core.ComponentExport.component (FinalRamValue.circuit target))
-      checkedRam [] (.empty Fp) (ProverHint.empty Fp) bounded.2.2.2]
+      checkedRam [] (.empty SP1Field) (ProverHint.empty SP1Field) bounded.2.2.2]
     () (by rfl)
 
-private def ledger {ens : Ensemble Fp unit} (witness : EnsembleWitness ens)
-    (name : String) : List (Array Fp × Fp) :=
+def ledger {ens : Ensemble SP1Field unit} (witness : EnsembleWitness ens)
+    (name : String) : List (Array SP1Field × SP1Field) :=
   (witness.interactions.filter fun interaction => interaction.channel.name == name).map
     fun interaction => (interaction.msg, interaction.signedMult)
 
-private def balanced (interactions : List (Array Fp × Fp)) : Bool :=
+private def balanced (interactions : List (Array SP1Field × SP1Field)) : Bool :=
   interactions.length < SP1Prime && interactions.all fun interaction =>
     ((interactions.filter fun other => other.1 == interaction.1).map Prod.snd).sum == 0
 
-private def receipts (registers ram checkedRegisters checkedRam : List (Channels.MemoryMsg Fp))
+def receipts (registers ram checkedRegisters checkedRam : List (Channels.MemoryMsg SP1Field))
     (bounded : registers.length ≤ UInt64.size ∧ ram.length ≤ UInt64.size ∧
       checkedRegisters.length ≤ UInt64.size ∧ checkedRam.length ≤ UInt64.size := by decide) : Bool :=
   let witness := Soundness.FinalMemoryReceipts.lift (registerReceipt := by simp [channels]) (ramReceipt := by simp [channels]) (original registers ram checkedRegisters checkedRam bounded)

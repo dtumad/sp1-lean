@@ -1,13 +1,19 @@
-import SP1Clean.Native.Witgen.StateDemand
-import Clean.Air.FlatComponent
+module
+
+public import SP1Clean.Native.Witgen.StateDemand
+public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
-import SP1Clean.Proofs.Chips.ShiftRightChip.Defs
+public import SP1Clean.Proofs.Chips.ShiftRightChip.Defs
+public import SP1Clean.Proofs.Chips.ShiftRightChip.Populate.Congr
 import SP1Clean.Proofs.Chips.ShiftRightChip.Soundness.Srl
 import SP1Clean.Proofs.Chips.ShiftRightChip.Soundness.Sra
 import SP1Clean.Proofs.Chips.ShiftRightChip.Soundness.Srlw
 import SP1Clean.Proofs.Chips.ShiftRightChip.Soundness.Sraw
 import SP1Clean.Math.EvalVec
-import Clean.Air.Circuit
+public import Clean.Air.Circuit
+import SP1Clean.Native.Readers.RegisterWrite
+public import SP1Clean.Semantics.Specs.Chips.ShiftRight
+import ToClean.Gadgets.Equality
 
 /-! # `SP1Clean.ShiftRightChip` — contract: soundness / completeness / `circuit`
 
@@ -26,62 +32,17 @@ so the sub-theorems' raw `h_holds`/`h_input`/`h_assumptions` binders match direc
 The witness bounds discharge channel requirements. Both the legacy witness comparison and
 the built-in Rust export tests compare generated rows against SP1. -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.ShiftRightChip
 
 open Circuit
 open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-local instance : NeZero p := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
-
--- `Assumptions` (the soundness operand-`isU64` contract) lives in `Defs` so the per-op
--- `Soundness/<Op>.lean` split files can import it without a cycle through `Formal`.
-
-/-- Prover-side row well-formedness: the register-read `isU64`s, the `is_real` binary selector, the
-four binary selector inputs (their sum is `is_real`), `op_a_0 = 0`, the
-immediate-`c` machinery (verbatim `ALUTypeReader.Spec` conjuncts), the CPUState clock bounds, and the
-three register-access timestamp `Spec`s (op_c gated `is_real - imm_c`). -/
-def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
-    (_hint : ProverHint (ZMod p)) : Prop :=
-  let f := #v[input.isSrl, input.isSra, input.isSrlw, input.isSraw]
-  Word.isU64 input.adapter.op_b_memory.prev_value ∧
-  Word.isU64 input.adapter.op_c_memory.prev_value ∧
-  -- (W11 memory flip) the op_a read-prior `isU64`, surfaced by the now-pure-read `ALUTypeReader` `Spec`.
-  (input.is_real = 1 → Word.isU64 input.adapter.op_a_memory.prev_value) ∧
-  (input.is_real = 0 ∨ input.is_real = 1) ∧
-  (f[0] = 0 ∨ f[0] = 1) ∧ (f[1] = 0 ∨ f[1] = 1) ∧
-  (f[2] = 0 ∨ f[2] = 1) ∧ (f[3] = 0 ∨ f[3] = 1) ∧
-  input.adapter.op_a_0 = 0 ∧
-  (input.is_real - 1) * input.adapter.imm_c = 0 ∧
-  (input.is_real - input.adapter.imm_c = 0 ∨ input.is_real - input.adapter.imm_c = 1) ∧
-  (input.adapter.imm_c * (input.adapter.op_c_memory.prev_value[0] - input.adapter.op_c[0]) = 0 ∧
-    input.adapter.imm_c * (input.adapter.op_c_memory.prev_value[1] - input.adapter.op_c[1]) = 0 ∧
-    input.adapter.imm_c * (input.adapter.op_c_memory.prev_value[2] - input.adapter.op_c[2]) = 0 ∧
-    input.adapter.imm_c * (input.adapter.op_c_memory.prev_value[3] - input.adapter.op_c[3]) = 0) ∧
-  Readers.CPUState.Spec
-    { cols := input.state,
-      next_pc := #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
-      clk_inc := 8, is_real := input.is_real } ∧
-  Readers.RegisterAccessCols.Spec
-    ⟨input.adapter.op_a_memory, input.is_real,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4⟩ ∧
-  Readers.RegisterAccessCols.Spec
-    ⟨input.adapter.op_b_memory, input.is_real,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 3⟩ ∧
-  Readers.RegisterAccessCols.Spec
-    ⟨input.adapter.op_c_memory, input.is_real - input.adapter.imm_c,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 2⟩ ∧
-  (input.is_real = 1 → input.adapter.op_a.val < 32 ∧
-    input.state.pc[0].val < 2 ^ 16 ∧ input.state.pc[1].val < 2 ^ 16 ∧ input.state.pc[2].val < 2 ^ 16) ∧
-  -- G1: completeness of the reader's Memory pulls must exhibit the channel guarantee for each
-  -- pulled prior record. These bounds are trace facts supplied by the honest prover; soundness derives
-  -- them from the balanced Memory channel and never assumes them locally. The op_c pull is absent for
-  -- an immediate, hence its narrower `is_real - imm_c` gate.
-  (input.is_real = 1 →
-    input.adapter.op_a_memory.access_timestamp.prev_low.val < 2 ^ 24 ∧
-    input.adapter.op_b_memory.access_timestamp.prev_low.val < 2 ^ 24) ∧
-  (input.is_real - input.adapter.imm_c = 1 →
-    input.adapter.op_c_memory.access_timestamp.prev_low.val < 2 ^ 24)
+attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 /-- **Soundness.** The flag-gated RV64 `srl`/`sra`/`srlw`/`sraw` identities on the result column `cols.a`.
 **Pieced together** from the four per-conjunct `Soundness/{Srl,Sra,Srlw,Sraw}.lean` files — each its own
@@ -145,19 +106,19 @@ theorem completeness :
     exact hpc
   have ec0 : Expression.eval env.toEnvironment input_var_adapter_op_c_memory_prev_value[0]
       = input_adapter_op_c_memory_prev_value[0] := by
-    rw [ProvableType.getElem_eval_fields, hcpv]
+    rw [ProvableType.Clean.getElem_eval_fields, hcpv]
   have heb : ∀ (k : ℕ) (hk : k < 4),
       Expression.eval env.toEnvironment (input_var_adapter_op_b_memory_prev_value[k]'hk)
         = input_adapter_op_b_memory_prev_value[k]'hk := by
     intro k hk
-    rw [ProvableType.getElem_eval_fields, hbpv]
+    rw [ProvableType.Clean.getElem_eval_fields, hbpv]
   have heb1 := heb 1 (by norm_num); have heb3 := heb 3 (by norm_num)
   have epc0 : Expression.eval env.toEnvironment input_var_state_pc[0] = input_state_pc[0] := by
-    rw [ProvableType.getElem_eval_fields, hpc]
+    rw [ProvableType.Clean.getElem_eval_fields, hpc]
   have epc1 : Expression.eval env.toEnvironment input_var_state_pc[1] = input_state_pc[1] := by
-    rw [ProvableType.getElem_eval_fields, hpc]
+    rw [ProvableType.Clean.getElem_eval_fields, hpc]
   have epc2 : Expression.eval env.toEnvironment input_var_state_pc[2] = input_state_pc[2] := by
-    rw [ProvableType.getElem_eval_fields, hpc]
+    rw [ProvableType.Clean.getElem_eval_fields, hpc]
   simp only [circuit_norm] at h_env_a h_env_bmsb h_env_srwmsb h_env_cb h_env_sram h_env_v
   simp only [circuit_norm] at h_env_lo h_env_hi h_env_lr h_env_s h_env_fl
   set B := input_adapter_op_b_memory_prev_value with hB
@@ -362,8 +323,8 @@ theorem completeness :
       hrac_a, hrac_b, hrac_c, hdec,
       fun hr => ⟨ha_prev hr, hbU, (hprev_ab hr).1, (hprev_ab hr).2⟩,
       fun hc => ⟨hcU, hprev_c hc⟩⟩⟩,
-    -- (W11 Option B) the op_a write `RegisterWrite` block: gate `sum` binary + the witnessed result `a`
-    -- (`populateA`) is `U64` (`populateA_val_lt`, unconditional under the prover assumptions).
+    -- RegisterWrite needs a binary selector sum and a 64-bit result. The prover assumptions give the
+    -- latter through populateA_val_lt.
     ⟨⟨hsum01, fun _ => ?_, by simpa only [hsum] using h_clk.at_four⟩, trivial⟩,
     by rcases hbin with h | h <;> rw [h] <;> simp,
     by
@@ -454,19 +415,16 @@ theorem opCPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (off
 /-- ShiftRight's exposed channels: the State pair through the canonical `CPUState` child interface,
 the Memory-channel closed form above, plus the Program-bus instruction fetch (descended from the
 composed `ALUTypeReader`, gate `is_trusted = is_real`, opcode = the committed flag encoding). -/
-def stateExposure (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def stateExposure (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ExposedChannel (ZMod p)) :=
-  Readers.CPUState.exposedState
-    ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
-      8, input.is_real⟩ ++
+  Readers.CPUState.exposedState (Readers.CPUState.sequential input.state input.is_real) ++
   expose memoryChannel (exposedMemoryInteractions input offset) ++
   expose programChannel (exposedProgramInteractions input)
 
 private theorem main_stateInteractions_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((main input).operations offset).interactionsWith stateChannel.toRaw =
       (Readers.CPUState.stateInteractions
-        ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
-          8, input.is_real⟩).map ChannelInteraction.toRaw := by
+        (Readers.CPUState.sequential input.state input.is_real)).map ChannelInteraction.toRaw := by
   exact interactionsWith_main_state_eq input offset
 
 /-- The ALU-type reader's five Memory interactions and `RegisterWrite`'s write push are the only
@@ -499,7 +457,7 @@ private theorem main_exposedChannelsLawful (input : Var Inputs (ZMod p)) (offset
 omit [Fact (2 ^ 17 < p)] in
 private theorem inputAgreement {input : Var Inputs (ZMod p)}
     {env env' : ProverEnvironment (ZMod p)}
-    (h : ProvableStruct.eval env.toEnvironment input = ProvableStruct.eval env'.toEnvironment input) :
+    (h : ProvableStruct.Clean.eval env.toEnvironment input = ProvableStruct.Clean.eval env'.toEnvironment input) :
     (∀ (i : ℕ) (_ : i < 4),
       Expression.eval env.toEnvironment input.adapter.op_b_memory.prev_value[i] =
         Expression.eval env'.toEnvironment input.adapter.op_b_memory.prev_value[i]) ∧
@@ -513,13 +471,13 @@ private theorem inputAgreement {input : Var Inputs (ZMod p)}
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro i hi
     have hv := congrArg (fun r : Inputs (ZMod p) => r.adapter.op_b_memory.prev_value) h
-    change (ProvableStruct.eval env.toEnvironment input).adapter.op_b_memory.prev_value =
-      (ProvableStruct.eval env'.toEnvironment input).adapter.op_b_memory.prev_value at hv
+    change (ProvableStruct.Clean.eval env.toEnvironment input).adapter.op_b_memory.prev_value =
+      (ProvableStruct.Clean.eval env'.toEnvironment input).adapter.op_b_memory.prev_value at hv
     rw [eval_opBPrev, eval_opBPrev] at hv
     simpa only [Vector.getElem_map] using congrArg (fun v : Word (ZMod p) => v[i]) hv
   · have hv := congrArg (fun r : Inputs (ZMod p) => r.adapter.op_c_memory.prev_value) h
-    change (ProvableStruct.eval env.toEnvironment input).adapter.op_c_memory.prev_value =
-      (ProvableStruct.eval env'.toEnvironment input).adapter.op_c_memory.prev_value at hv
+    change (ProvableStruct.Clean.eval env.toEnvironment input).adapter.op_c_memory.prev_value =
+      (ProvableStruct.Clean.eval env'.toEnvironment input).adapter.op_c_memory.prev_value at hv
     rw [eval_opCPrev, eval_opCPrev] at hv
     simpa only [Vector.getElem_map] using congrArg (fun v : Word (ZMod p) => v[0]) hv
   · intro i hi
@@ -538,7 +496,7 @@ deferred seam is closed).
 
 The former 4M ceiling was ~100× over: every field here is a reference to an already-elaborated theorem,
 so the bundle clears ≤40000 against the plain default. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
   { name := "sp1.native.shift_right", main, elaborated,
     computableWitnesses := by
       preserve_tactic_target
@@ -565,7 +523,7 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
               | exact shiftU16IR_congr env env' _ _ hi.2.1 hi.2.2.1
               | exact wordImmIR_congr env env' _ _ hi.2.2.2 hi.2.2.1
       · intro h h_agrees
-        simp only [CircuitType.eval_var_prover_to_verifier, ProvableStruct.eval_eq_eval] at h
+        simp only [CircuitType.eval_var_prover_to_verifier, ProvableStruct.Clean.eval_eq_eval] at h
         have length_eq : (main input).localLength n = elaborated.localLength input :=
           elaborated.localLength_eq input n
         rw [length_eq, localLength_eq] at h_agrees
@@ -579,18 +537,13 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
     Assumptions := Assumptions, Spec := Spec,
     ProverAssumptions := ProverAssumptions, ProverSpec := fun _ _ _ => True,
     soundness := soundness, completeness := completeness,
-    -- `byteChannel` dropped from `channelsWithRequirements` (W11): the nine `gate`-gated byte pulls'
-    -- off-gate `Requirements` are discharged locally via the shallow `sum` boolean gate
-    -- (`off_gate_vacuous`), so this circuit needs no Byte-channel requirement; the assembled
-    -- provider ledger handles the active multiplicities globally.
+    -- The shallow selector sum discharges the nine disabled byte pulls. Active multiplicities still
+    -- need the assembled provider ledger.
     channelsWithRequirements := [memoryChannel.toRaw],
     requirementsChannelsLawful := fun input_var i₀ =>
       requirementsChannelsLawful_main input_var i₀,
-    -- W11 (A2): the State pair + Memory closed form + Program fetch, via `stateExposure` above;
-    -- lawfulness is the standalone `main_exposedChannelsLawful` (which also backs
-    -- `interactionsWith_memory_eq` below directly).
     exposedChannels := stateExposure,
-    exposedChannels_eq := main_exposedChannelsLawful }
+    exposedChannels_eq := by exact main_exposedChannelsLawful }
 
 /-- Folded circuit projections used by whole-chip row codecs. -/
 @[circuit_norm] theorem circuit_main_eq : (circuit (p := p)).main = main := rfl
@@ -631,8 +584,16 @@ theorem lookups_empty :
     ShiftRightCore.main, Gadgets.Equality.main, circuit_norm]
 
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
-  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state)
+@[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
+  Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Clean.FExpr (ZMod p)) => input.state)
     (fun input => input.is_real)
+
+/-- The ShiftRight chip as a flat-AIR component: one circuit, checked independently on each row.
+
+A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
 
 end SP1Clean.ShiftRightChip

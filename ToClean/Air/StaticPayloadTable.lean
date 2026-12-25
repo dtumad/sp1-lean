@@ -13,7 +13,7 @@ with its assigned multiplicity. It exposes the full ledger of the resulting tabl
 
 @[expose] public section
 
-namespace StaticTable
+namespace Clean.StaticTable
 open Circuit Air.Flat Air.Flat.WitnessGeneration
 
 variable {F : Type} [FiniteField F] {Row : TypeMap} [ProvableType Row]
@@ -53,10 +53,10 @@ theorem payloadInputs_fixed (t : StaticTable F Row) (target : Channel F Row) (va
 
 /-- Fill every physical row using the verifier's typed prefix and the assigned reader count. -/
 def buildPayload (t : StaticTable F Row) (target : Channel F Row) (valid : ∀ row, t.Spec row → ∀ data, target.Guarantees row data) (bounded : t.height < UInt64.size)
-    (counts : Fin t.height → F) (data : ProverData F) : Table F :=
+    (counts : Fin t.height → F) (data : ProverData F) : Air.Flat.Table F :=
   let c := t.payloadComponent target valid bounded
   let inputs := t.payloadInputs counts
-  Table.build c inputs (c.inputData inputs data) (.empty _)
+  Air.Flat.Table.build c inputs (c.inputData inputs data) (.empty _)
     ((t.payloadInputs_length counts).trans_le bounded.le)
     (payloadInputs_fixed t target valid bounded counts _ _) (c.inputData_consistent inputs data)
 
@@ -79,11 +79,8 @@ theorem buildPayload_valid (t : StaticTable F Row) (target : Channel F Row) (val
     obtain ⟨i,rfl⟩ := List.mem_ofFn.mp mem
     exact assigned i
   unfold buildPayload
-  constructor
-  · apply Table.build_constraints
-    exact all
-  · apply Table.build_guarantees
-    exact all
+  apply Air.Flat.Table.build_valid
+  exact all
 
 theorem payload_emits (t : StaticTable F Row) (target : Channel F Row) (valid : ∀ row, t.Spec row → ∀ data, target.Guarantees row data) (bounded : t.height < UInt64.size) (env : Environment F) :
     let c := t.payloadComponent target valid bounded
@@ -105,7 +102,7 @@ theorem payload_emits (t : StaticTable F Row) (target : Channel F Row) (valid : 
   simp only [CircuitType.eval_provablePair_dispatch] at value
   have first := congrArg (fun r : ProvablePair (Entry Row) field F => r.1.payload) value
   have last := congrArg Prod.snd value
-  simp only [ProvableStruct.eval_eq_eval,Entry.eval_payload] at first
+  simp only [ProvableStruct.Clean.eval_eq_eval,Entry.eval_payload] at first
   change [target.pushedIfValue (eval env input.2) (eval env input.1.payload)] =
     [target.emittedValue (valueFromOffset (ProvablePair (Entry Row) field) 0 env).2
       (valueFromOffset (ProvablePair (Entry Row) field) 0 env).1.payload]
@@ -118,7 +115,7 @@ theorem buildPayload_interactions (t : StaticTable F Row) (target : Channel F Ro
     (t.buildPayload target valid bounded counts data).interactionsWith target.toRaw =
       List.ofFn (fun i : Fin t.height => target.emittedValue (counts i) (t.fixedEntry i.val).payload) := by
   unfold buildPayload
-  refine (Table.build_interactions _ _ _ _ _ _ _ target.toRaw).trans ?_
+  refine (Air.Flat.Table.build_interactions _ _ _ _ _ _ _ target.toRaw).trans ?_
   simp only [payload_emits,Component.rowInput_buildRow]
   let emit (r : ProvablePair (Entry Row) field F) := target.emittedValue r.2 r.1.payload
   change (t.payloadInputs counts).flatMap (fun r => [emit r]) = _
@@ -127,4 +124,4 @@ theorem buildPayload_interactions (t : StaticTable F Row) (target : Channel F Ro
   rw [List.map_ofFn]
   rfl
 
-end StaticTable
+end Clean.StaticTable

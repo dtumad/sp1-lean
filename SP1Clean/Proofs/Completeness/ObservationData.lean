@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.ExecutionObservationEndpoint
+module
+
+public import SP1Clean.Proofs.Completeness.ExecutionObservationEndpoint
 import SP1Clean.Soundness.HostFinalMemoryLookups
 
 /-! # Observation witnesses at the complete inventory's canonical data
@@ -9,8 +11,12 @@ weight. Installing the data derived from every component therefore preserves the
 constraints, channel guarantees and literal ledgers.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.TraceGen
-open Circuit Air.Flat Semantics Machine FormalModel.Shard OrdinaryObservation Soundness.Target
+open Circuit Air.Flat Semantics Machine FormalModel.Shard OrdinaryObservation
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 

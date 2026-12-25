@@ -1,6 +1,9 @@
-import SP1Clean.FormalModel.Contracts.StockExecutionChain
-import SP1Clean.Math.SP1Field
-import Lean.Data.Json.FromToJson.Basic
+module
+
+meta import SP1Clean.FormalModel.Contracts.StockExecutionChain
+public import SP1Clean.FormalModel.Contracts.StockExecutionChain
+public import SP1Clean.Math.SP1Field
+public import Lean.Data.Json.FromToJson.Basic
 
 /-! # Released Core commitment streams
 
@@ -9,24 +12,24 @@ non-execution record constructors. The Rust release suite regenerates its three 
 records in both configurations. The middle shard executes COMMIT, COMMIT_DEFERRED and HALT.
 -/
 
+public section
+
 namespace SP1CleanTest.Integration.StockCommitmentChain
 open SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.FormalModel.StockCommitmentChain
 
-private abbrev F := ZMod SP1Prime
-
 /-- The two declarations made by the released guest. -/
-def banks : CommitmentStatement :=
+@[expose] def banks : CommitmentStatement :=
   ⟨(Vector.replicate 8 0).set 3 0x1234abcd, (Vector.replicate 8 0).set 7 0x654321, true, true⟩
 
 /-- Decode one released instruction or syscall observation shared by the Rust fixtures. -/
-def label : Option (List Nat) → Except String ExecutionEvent
+@[expose] def label : Option (List Nat) → Except String ExecutionEvent
   | none => pure .ordinary
   | some [clk,pc,next,code,a,b,result] =>
     pure (.syscall ⟨clk, .ofNat 64 pc, .ofNat 64 next, .ofNat 64 code, .ofNat 64 a, .ofNat 64 b, .ofNat 64 result⟩)
   | _ => throw "expected the seven fields of one released syscall event"
 
 /-- The exact event labels and independently produced physical records of the released guest. -/
-def fixture : Except String (List ExecutionEvent × List (Array F)) := do
+@[expose] def fixture : Except String (List ExecutionEvent × List (Array SP1Field)) := do
   let doc ← Lean.Json.parse (include_str "../../rust/sp1-comparison/tests/fixtures/commitment-chain.json")
   let labels ← doc.getObjValAs? (List (Option (List Nat))) "labels"
   let words ← doc.getObjValAs? (List (Array Nat)) "records"
@@ -55,7 +58,7 @@ exit code after a nonzero HALT changes the Core result. -/
 private def coordinates (layout : SP1PublicValuesLayout) : Bool := Id.run do
   let .ok (events, raw) := fixture | return false
   let [first, active, last] := raw | return false
-  let check := fun (experimental : Bool) (rows : List (Array F)) =>
+  let check := fun (experimental : Bool) (rows : List (Array SP1Field)) =>
     FormalModel.StockExecutionChain.checkProofValues layout #v[0,30720,0] experimental banks [[],events,[]] rows
   let panicked := active.set! 87 9
   let carried := (last.set! 86 9).set! 87 9

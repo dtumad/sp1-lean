@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.MixedMemoryValues
+module
+
+public import SP1Clean.Proofs.Completeness.MixedMemoryValues
 import SP1Clean.Proofs.Completeness.WriteAccessIntervals
 
 /-! # Selecting an original Memory receipt at a semantic CPU cut
@@ -8,9 +10,11 @@ cut. Its own event starts no earlier than the cut, so clipping the receipt to th
 clock preserves coverage. When the sequence is exhausted, the final Memory boundary owns it.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.MixedMemoryHistory
 
-open Semantics Machine FormalModel.Shard Soundness.Target MemoryHistoryAccess
+open Semantics Machine FormalModel.Shard MemoryHistoryAccess
 
 /-- An occupied location at an authentic CPU cut has either a later compiled predecessor or a
 nonempty finalizer interval. Both choices use the value of the genuine Sail state at that cut. -/

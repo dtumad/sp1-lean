@@ -11,7 +11,7 @@ the exact original array, including duplicate and padding entries.
 
 @[expose] public section
 
-namespace StaticTable
+namespace Clean.StaticTable
 open Circuit Air.Flat
 
 variable {F : Type} [FiniteField F] {Row : TypeMap} [ProvableType Row]
@@ -38,7 +38,7 @@ def payloadCounts (Row : TypeMap) [ProvableType Row] (cells : List (Array F)) : 
 def payloadCells (t : StaticTable F Row) (counts : List F) : List (Array F) :=
   counts.mapIdx fun i c => (toElements (M := ProvablePair (Entry Row) field) (t.fixedEntry i,c)).toArray
 
-private theorem cells_counts (t : StaticTable F Row) (physical : Table F)
+private theorem cells_counts (t : StaticTable F Row) (physical : Air.Flat.Table F)
     (fixedEntryAt : ∀ i (hi : i < physical.table.length),
       (fromElements (M := ProvablePair (Entry Row) field)
         (rowPrefix (size (ProvablePair (Entry Row) field)) physical.table[i])).1 = t.fixedEntry i)
@@ -74,7 +74,7 @@ private theorem cells_counts (t : StaticTable F Row) (physical : Table F)
 zero-multiplicity rows. Fixed-column agreement and exact physical widths suffice. -/
 theorem payloadCells_counts (t : StaticTable F Row) (ch : Channel F Row)
     (valid : ∀ r, t.Spec r → ∀ data, ch.Guarantees r data) (bound : t.height < UInt64.size)
-    (physical : Table F) (same : physical.component = t.payloadComponent ch valid bound) :
+    (physical : Air.Flat.Table F) (same : physical.component = t.payloadComponent ch valid bound) :
     t.payloadCells (payloadCounts Row physical.table) = physical.table := by
   apply cells_counts t physical _ (by rw [same]; rfl)
   intro i hi
@@ -87,7 +87,7 @@ theorem payloadCells_counts (t : StaticTable F Row) (ch : Channel F Row)
 /-- The ordinary membership channel includes the eligibility tag in its message. Its
 physical arrays can likewise be restored exactly from the count column alone. -/
 theorem membershipCells_counts (t : StaticTable F Row) (bound : t.height < UInt64.size)
-    (physical : Table F) (same : physical.component = t.component bound) :
+    (physical : Air.Flat.Table F) (same : physical.component = t.component bound) :
     t.payloadCells (payloadCounts Row physical.table) = physical.table := by
   apply cells_counts t physical _ (by rw [same]; rfl)
   intro i hi
@@ -97,4 +97,4 @@ theorem membershipCells_counts (t : StaticTable F Row) (bound : t.height < UInt6
   have atRow := (fixed.2 i hi).input_prefix (row := t.fixedRow .idx) (by rfl)
   exact atRow.trans (t.fixedRow_evalRow bound ⟨i,hi.trans_eq height⟩)
 
-end StaticTable
+end Clean.StaticTable

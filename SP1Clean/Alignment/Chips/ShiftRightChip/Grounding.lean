@@ -1,6 +1,12 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
 
 /-! # ShiftRight instruction grounding -/
+
+public section
+
+open Clean
 
 open LeanRV64D
 
@@ -8,7 +14,6 @@ namespace SP1Clean.Soundness
 
 open Sail LeanRV64D LeanRV64D.Functions
 open Air.Flat Circuit
-open SP1Clean.Soundness.Target
 open SP1Clean.Soundness.TimedGrounding
 open SP1Clean.Semantics
 open SP1Clean.Channels (StateMsg MemoryMsg)
@@ -20,7 +25,6 @@ variable [Fact (2 ^ 25 < p)]
 /-- ShiftRight's residue for the shared immediate-capable ALU constructor. -/
 theorem shiftRightChip_aluTypeGroundingData :
     ALUTypeChipGroundingData (shiftRightChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := shiftRightChip_aluTypeMemoryInteractionShape.constrained
   viewClockBounds := shiftRightChip_viewClockBounds
   timestampBounds := shiftRightChip_activeTimestampBounds
@@ -43,10 +47,10 @@ theorem shiftRightChip_aluTypeGroundingData :
     chip_subst shiftRightChipDescriptor (p := p)
     let env := Environment.fromArray physical proverData
     change Word.isU64
-        (({ circuit := ShiftRightChip.circuit (p := p), Assumptions := (ShiftRightChip.circuit (p := p)).Assumptions, generation := ShiftRightChip.generation } : Component (ZMod p)).rowInput
+        ((ShiftRightChip.component (p := p)).rowInput
           env).adapter.op_b_memory.prev_value ∧
       Word.isU64
-        (({ circuit := ShiftRightChip.circuit (p := p), Assumptions := (ShiftRightChip.circuit (p := p)).Assumptions, generation := ShiftRightChip.generation } : Component (ZMod p)).rowInput
+        ((ShiftRightChip.component (p := p)).rowInput
           env).adapter.op_c_memory.prev_value
     rw [ShiftRightChip.inputOutputAdapter env]
     simpa only [DecodedInstructionRow.toChipRow, shiftRightViewOf_decodeRow, shiftRightViewOf,
@@ -75,6 +79,5 @@ theorem shiftRightChip_aluTypeGroundingData :
 theorem shiftRightChip_groundingContracts :
     ChipGroundingContracts (shiftRightChipDescriptor (p := p)) :=
   shiftRightChip_aluTypeGroundingData.toContracts
-
 
 end SP1Clean.Soundness

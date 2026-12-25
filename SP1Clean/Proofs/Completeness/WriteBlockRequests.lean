@@ -1,5 +1,7 @@
+module
+
 import ToClean.Air.ReaderCounts
-import SP1Clean.Proofs.Completeness.WriteDirectBlocks
+public import SP1Clean.Proofs.Completeness.WriteDirectBlocks
 import SP1Clean.Proofs.Completeness.WriteFixedDataCapacity
 
 /-! # Original occurrences of direct placement and returned-block requests
@@ -8,17 +10,20 @@ Retaining the left and right group sites separately counts repeated requests at 
 The proof assigns every live occurrence to an eligible existing physical source index.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.WriteEffects.Witness
 open Circuit Air.Flat Semantics Machine FormalModel.Shard TraceGen WriteAllocation HintQueue
 open scoped Classical
-private abbrev F := ZMod SP1Prime
 
 /-- Live private block queries for the two physical pull sites of one group. -/
-def directRequests (g : Group F) : List (StreamBlock F) :=
+@[expose] def directRequests (g : Group SP1Field) : List (StreamBlock SP1Field) :=
   (if g.leftGate = 1 then [g.block false] else []) ++ (if g.rightGate = 1 then [g.block true] else [])
 
 /-- A returned buffer requests only its occupied words, in the existing physical order. -/
-def returnedRequests (rows : List (Words.Row F)) : List (StreamBlock F) :=
+@[expose] def returnedRequests (rows : List (Words.Row SP1Field)) : List (StreamBlock SP1Field) :=
   (rows.filter (fun r => r.hookGate = 1)).map Words.Row.returned
 
 /-- Total indices of the occupied words and fixed reply blocks funding the entire chronological
@@ -88,9 +93,9 @@ theorem native_direct_groups_valid {image : ProgramImage} {source target : Execu
     split at group
     next =>
       rw [packet,dispatch] at group
-      change g ∈ packetGroups _ (Soundness.Target.bitVecToWord (p := SP1Prime) call.arg2).toBitVec64.toNat len.toNat
-        14 _ buf 0 (WriteObservations.payload buf (Soundness.Target.bitVecToWord (p := SP1Prime) call.arg2).toBitVec64.toNat len.toNat) at group
-      simp only [Soundness.Target.toBitVec64_bitVecToWord] at group
+      change g ∈ packetGroups _ (Word.ofBitVec64 (p := SP1Prime) call.arg2).toBitVec64.toNat len.toNat
+        14 _ buf 0 (WriteObservations.payload buf (Word.ofBitVec64 (p := SP1Prime) call.arg2).toBitVec64.toNat len.toNat) at group
+      simp only [Word.toBitVec64_ofBitVec64] at group
       apply packetGroups_honest _ _ _ _ _ buf [] [] (by dsimp; omega) lower upper count
       simpa only [List.length_nil,List.nil_append,List.append_nil] using group
     next => contradiction

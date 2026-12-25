@@ -11,6 +11,8 @@ successor. Clock and state address identify the call. Padding retains both zero-
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.Native.Keccak.Permute
 
 open Circuit Specs.Keccak256

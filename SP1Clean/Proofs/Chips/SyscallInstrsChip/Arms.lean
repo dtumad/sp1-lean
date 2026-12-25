@@ -1,4 +1,6 @@
-import SP1Clean.Native.Chips.SyscallInstrsChip.Arms
+module
+
+public import SP1Clean.Native.Chips.SyscallInstrsChip.Arms
 import Clean.Utils.Tactics
 
 /-! # The `SyscallInstrs` arms' soundness and completeness
@@ -7,14 +9,17 @@ One bundled `FormalAssertion` per arm. Each proof sees only the constraints of i
 is the whole point of the decomposition — see the module docstring of
 `Native/Chips/SyscallInstrsChip/Arms.lean`. -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.SyscallInstrsChip
 
 open Circuit
 open SP1Clean.Channels (byteChannel)
 
-variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
+variable {p : ℕ} [Fact p.Prime]
 
-omit [Fact (2 ^ 17 < p)] in
 /-- A gated constraint holds when the gate is boolean and the gated fact holds on a live gate. -/
 private lemma gate_zero {x y : ZMod p}
     (hx : x = 0 ∨ x = 1) (h : x = 1 → y = 0) : x * y = 0 := by
@@ -22,24 +27,19 @@ private lemma gate_zero {x y : ZMod p}
   · rw [h0]; ring
   · rw [h1, one_mul]; exact h h1
 
-omit [Fact (2 ^ 17 < p)] in
 private lemma one_sub_bool {x : ZMod p}
     (hx : x = 0 ∨ x = 1) : (1 : ZMod p) - x = 0 ∨ (1 : ZMod p) - x = 1 := by
   rcases hx with h | h <;> rw [h] <;> simp
 
-omit [Fact (2 ^ 17 < p)] in
-omit [Fact (2 ^ 17 < p)] in
 private lemma gated_of_cases {x y : ZMod p}
     (h : x = 0 ∨ y = 0) : x * y = 0 := by
   rcases h with h | h <;> rw [h] <;> ring
 
-omit [Fact (2 ^ 17 < p)] in
 private lemma eq_zero_of_one_sub {x : ZMod p}
     (h : (1 : ZMod p) - x = 1) : x = 0 := by linear_combination -h
 
 namespace PcArm
 
-omit [Fact (2 ^ 17 < p)] in
 theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := by
   circuit_proof_start
   obtain ⟨h_rbin, h_hbin⟩ := h_assumptions
@@ -51,7 +51,6 @@ theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := 
     simp only [sub_zero, one_mul] at e0 e1 e2
     exact ⟨by linear_combination e0, by linear_combination e1, by linear_combination e2⟩
 
-omit [Fact (2 ^ 17 < p)] in
 theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Spec := by
   circuit_proof_start
   obtain ⟨h_rbin, h_hbin⟩ := h_assumptions
@@ -68,20 +67,17 @@ theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Sp
   · exact gate_zero h_hbin (fun hh => (h_halt hh).2.2)
 
 /-- The program-counter arm as a Clean-native `FormalAssertion`. -/
-def circuit : FormalAssertion (ZMod p) Inputs :=
+@[expose] def circuit : FormalAssertion (ZMod p) Inputs :=
   { main, elaborated,
     Assumptions := Assumptions,
     Spec := Spec,
     soundness := soundness,
     completeness := completeness }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     (circuit (p := p)).localLength x = 0 := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_channelsWithGuarantees :
     ((circuit (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p))) = [] := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_channelsWithRequirements :
     ((circuit (p := p)).channelsWithRequirements : List (RawChannel (ZMod p))) = [] := rfl
 
@@ -89,7 +85,6 @@ end PcArm
 
 namespace CommitArm
 
-omit [Fact (2 ^ 17 < p)] in
 theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := by
   circuit_proof_start
   obtain ⟨h_rbin, h_cbin, h_dbin, h_sumbin⟩ := h_assumptions
@@ -142,7 +137,6 @@ theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := 
     rw [hr, one_mul, hc, one_mul] at hp0 hp1 hp2 hp3
     exact ⟨by linear_combination -hp0, by linear_combination -hp1, hp2, hp3⟩
 
-omit [Fact (2 ^ 17 < p)] in
 theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Spec := by
   circuit_proof_start
   obtain ⟨h_rbin, h_cbin, h_dbin, h_sumbin⟩ := h_assumptions
@@ -187,20 +181,17 @@ theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Sp
   · exact gate_zero h_rbin (fun hr => gate_zero h_cbin (fun hc => (h_pack hr hc).2.2.2))
 
 /-- The commit arms as a Clean-native `FormalAssertion`. -/
-def circuit : FormalAssertion (ZMod p) Inputs :=
+@[expose] def circuit : FormalAssertion (ZMod p) Inputs :=
   { main, elaborated,
     Assumptions := Assumptions,
     Spec := Spec,
     soundness := soundness,
     completeness := completeness }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     (circuit (p := p)).localLength x = 0 := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_channelsWithGuarantees :
     ((circuit (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p))) = [] := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_channelsWithRequirements :
     ((circuit (p := p)).channelsWithRequirements : List (RawChannel (ZMod p))) = [] := rfl
 
@@ -208,7 +199,6 @@ end CommitArm
 
 namespace WriteArm
 
-omit [Fact (2 ^ 17 < p)] in
 theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := by
   circuit_proof_start
   obtain ⟨h_rbin, h_a0bin, h_ebin, h_sumbin⟩ := h_assumptions
@@ -243,7 +233,6 @@ theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := 
   · intro hr he i; exact ae i hr he
   · intro hr hs i; exact au i hr hs
 
-omit [Fact (2 ^ 17 < p)] in
 theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Spec := by
   circuit_proof_start
   obtain ⟨h_rbin, h_a0bin, h_ebin, h_sumbin⟩ := h_assumptions
@@ -272,26 +261,25 @@ theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Sp
       (fun h1 => Or.inl (sub_eq_zero_of_eq h1))))
 
 /-- The `t0` write arms as a Clean-native `FormalAssertion`. -/
-def circuit : FormalAssertion (ZMod p) Inputs :=
+@[expose] def circuit : FormalAssertion (ZMod p) Inputs :=
   { main, elaborated,
     Assumptions := Assumptions,
     Spec := Spec,
     soundness := soundness,
     completeness := completeness }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     (circuit (p := p)).localLength x = 0 := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_channelsWithGuarantees :
     ((circuit (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p))) = [] := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_channelsWithRequirements :
     ((circuit (p := p)).channelsWithRequirements : List (RawChannel (ZMod p))) = [] := rfl
 
 end WriteArm
 
 namespace FieldBoundArm
+
+variable [Fact (2 ^ 17 < p)]
 
 theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := by
   circuit_proof_start
@@ -351,7 +339,7 @@ theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Sp
         · exact h.2))
 
 /-- One valid-field-element check as a Clean-native `FormalAssertion`. -/
-def circuit : FormalAssertion (ZMod p) Inputs :=
+@[expose] def circuit : FormalAssertion (ZMod p) Inputs :=
   { main, elaborated,
     Assumptions := Assumptions,
     Spec := Spec,
@@ -359,13 +347,10 @@ def circuit : FormalAssertion (ZMod p) Inputs :=
     completeness := completeness,
     channelsWithRequirements := [] }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_channelsWithRequirements :
     ((circuit (p := p)).channelsWithRequirements : List (RawChannel (ZMod p))) = [] := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     (circuit (p := p)).localLength x = 0 := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_channelsWithGuarantees :
     ((circuit (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p))) = [byteChannel.toRaw] := rfl
 
@@ -373,7 +358,6 @@ end FieldBoundArm
 
 namespace DispatchArm
 
-omit [Fact (2 ^ 17 < p)] in
 theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := by
   circuit_proof_start
   obtain ⟨hb, hc⟩ := h_holds
@@ -381,27 +365,23 @@ theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := 
   rw [ht, one_mul] at hb hc
   exact ⟨hb, hc⟩
 
-omit [Fact (2 ^ 17 < p)] in
 theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Spec := by
   circuit_proof_start
   exact ⟨gate_zero h_assumptions (fun ht => (h_spec ht).1),
     gate_zero h_assumptions (fun ht => (h_spec ht).2)⟩
 
 /-- The generic-dispatch check as a Clean-native `FormalAssertion`. -/
-def circuit : FormalAssertion (ZMod p) Inputs :=
+@[expose] def circuit : FormalAssertion (ZMod p) Inputs :=
   { main, elaborated,
     Assumptions := Assumptions,
     Spec := Spec,
     soundness := soundness,
     completeness := completeness }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     (circuit (p := p)).localLength x = 0 := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_channelsWithGuarantees :
     ((circuit (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p))) = [] := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_channelsWithRequirements :
     ((circuit (p := p)).channelsWithRequirements : List (RawChannel (ZMod p))) = [] := rfl
 

@@ -1,4 +1,16 @@
-import SP1Clean.Soundness.WriteRegisterPredecessors
+module
+
+public import SP1Clean.Soundness.WriteRegisterPredecessors
+import SP1Clean.Alignment.Chips.LoadByteChip.Grounding
+import SP1Clean.Alignment.Chips.LoadDoubleChip.Grounding
+import SP1Clean.Alignment.Chips.LoadHalfChip.Grounding
+import SP1Clean.Alignment.Chips.LoadWordChip.Grounding
+import SP1Clean.Alignment.Chips.LoadX0Chip.Grounding
+import SP1Clean.Alignment.Chips.StoreByteChip.Grounding
+import SP1Clean.Alignment.Chips.StoreDoubleChip.Grounding
+import SP1Clean.Alignment.Chips.StoreHalfChip.Grounding
+import SP1Clean.Alignment.Chips.StoreWordChip.Grounding
+import SP1Clean.Soundness.Grounding.RTypeChips
 
 /-! # Exact Memory records of every original ordinary chip
 
@@ -7,34 +19,35 @@ the optional immediate operand, and the complete RAM transfer. The A write is ke
 in its physical position at the end on writing rows and first on read-back rows.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.OrdinaryMemory
-open Circuit Air.Flat Channels Semantics Soundness
+open Clean.Air.Flat Channels Semantics Soundness
 open WriteProbe.OrdinarySources
-private abbrev F := ZMod SP1Prime
 
 /-- These physical instruction shapes republish their prior A register as a read. -/
-def readsA : InstructionChipId → Bool
+@[expose] def readsA : InstructionChipId → Bool
   | .branch | .aluX0 | .loadX0 | .storeByte | .storeHalf | .storeWord | .storeDouble => true
   | _ => false
 
 /-- All real register posts in their actual original order. -/
-def registerPosts (id : InstructionChipId) (v : Trace.RowView F) : List (MemoryMsg F) :=
+@[expose] def registerPosts (id : InstructionChipId) (v : Trace.RowView SP1Field) : List (MemoryMsg SP1Field) :=
   let sourceB := if v.adapter.imm_b = 0 then [rtypeReadBackMessage v v.adapter.op_b[0] v.adapter.op_b_memory 3] else []
   let sourceC := if v.adapter.imm_c = 0 then [rtypeReadBackMessage v v.adapter.op_c[0] v.adapter.op_c_memory 2] else []
   if readsA id then rtypeReadBackMessage v v.adapter.op_a v.adapter.op_a_memory 4 :: (sourceB ++ sourceC)
   else sourceB ++ sourceC ++ [rtypeWriteMessage v]
 
 /-- Include the original RAM record only on instruction shapes carrying a RAM access. -/
-noncomputable def opened (row : DecodedInstructionRow SP1Prime) (data : ProverData F) : List (MemoryMsg F) :=
+@[expose] noncomputable def opened (row : DecodedInstructionRow SP1Prime) (data : ProverData SP1Field) : List (MemoryMsg SP1Field) :=
   let chip := row.toChipRow data
   chip.ramAccess.toList.map ramPriorMessage ++ registerPriors chip.view
 
 /-- All original instruction posts. Word replacement is the generated output of the native AIR. -/
-noncomputable def posted (id : InstructionChipId) (row : DecodedInstructionRow SP1Prime) (data : ProverData F) : List (MemoryMsg F) :=
+@[expose] noncomputable def posted (id : InstructionChipId) (row : DecodedInstructionRow SP1Prime) (data : ProverData SP1Field) : List (MemoryMsg SP1Field) :=
   let chip := row.toChipRow data
   chip.ramAccess.toList.map (ramPushMessage chip.view) ++ registerPosts id chip.view
 
-private theorem selected {α : Type} {r i : α} {c : F} {l : α} (binary : c = 0 ∨ c = 1)
+private theorem selected {α : Type} {r i : α} {c : SP1Field} {l : α} (binary : c = 0 ∨ c = 1)
     (reg : c = 0 → l = r) (imm : c = 1 → l = i) :
     l = if c = 0 then r else i := by
   rcases binary with h | h
@@ -42,8 +55,8 @@ private theorem selected {α : Type} {r i : α} {c : F} {l : α} (binary : c = 0
   · simpa only [h, one_ne_zero, ite_false] using imm h
 
 /-- Reuse the active memory shapes for both immediate settings of the ALU adapter. -/
-private theorem dynamic {row : DecodedInstructionRow SP1Prime} {data : ProverData F}
-    (v : Trace.RowView F) (viewEq : (row.toChipRow data).view = v)
+private theorem dynamic {row : DecodedInstructionRow SP1Prime} {data : ProverData SP1Field}
+    (v : Trace.RowView SP1Field) (viewEq : (row.toChipRow data).view = v)
     (binary : v.adapter.imm_c = 0 ∨ v.adapter.imm_c = 1)
     (empty : (row.toChipRow data).ramAccess = none) (b : v.adapter.imm_b = 0)
     (a : Bool) (id : InstructionChipId) (aEq : readsA id = a)
@@ -65,7 +78,6 @@ private theorem dynamic {row : DecodedInstructionRow SP1Prime} {data : ProverDat
   constructor
   · rw [priors]
     simp only [opened, empty, Option.toList_none, List.map_nil, List.nil_append, viewEq, registerPriors]
-    change _ = _ ++ (if v.adapter.imm_b = 0 then _ else _) ++ (if v.adapter.imm_c = 0 then _ else _)
     rcases binary with h | h <;> simp [h, b]
   · rw [posts]
     simp only [posted, empty, Option.toList_none, List.map_nil, List.nil_append, viewEq]
@@ -74,7 +86,7 @@ private theorem dynamic {row : DecodedInstructionRow SP1Prime} {data : ProverDat
 
 /-- Structural equality with the two actual physical typed lists, preserving multiplicities.
 The selector is binary on active generated inputs even for immediate-capable ALU chips. -/
-theorem active (id : InstructionChipId) (row : DecodedInstructionRow SP1Prime) (data : ProverData F)
+theorem active (id : InstructionChipId) (row : DecodedInstructionRow SP1Prime) (data : ProverData SP1Field)
     (registered : row.chip = supportedChipFor id)
     (checked : row.chip.table.operations.ConstraintsHold (row.environment data))
     (real : (row.toChipRow data).view.is_real = 1)

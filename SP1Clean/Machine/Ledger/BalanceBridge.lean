@@ -2,7 +2,7 @@ module
 
 public import SP1Clean.Machine.Ledger.InteractionBus
 public import SP1Clean.Machine.Ledger.InteractionProjection
-public import Clean.Air.Balance
+public import ToClean.Air.Tally
 public import Mathlib.Data.ZMod.Basic
 
 /-! # The field ⇒ ℤ balance bridge
@@ -30,7 +30,47 @@ witness ↔ access-list correspondence itself — is the decode seam
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.LookupAccessList
+
+section Directed
+
+open Air.Flat.WitnessGeneration
+
+variable {Row : Type}
+
+/-- Project weighted rows onto SP1 keys, recording direction as the sign of each weight. -/
+def ofDirectedRows (rows : List Row) (lookup : Row → LookupKey)
+    (direction : Row → Channel.Direction) (weight : Row → ℕ) : LookupAccessList :=
+  rows.map fun r => accessAt (lookup r) (match direction r with
+    | .push => (weight r : ℤ)
+    | .pull => -(weight r : ℤ))
+
+/-- The signed projection counts pushes minus pulls, with unrestricted natural weights. -/
+theorem multiplicitySum_ofDirectedRows (rows : List Row) (lookup : Row → LookupKey)
+    (direction : Row → Channel.Direction) (weight : Row → ℕ) (key : LookupKey) :
+    multiplicitySum (ofDirectedRows rows lookup direction weight) key =
+      (Tally.directionCount rows lookup direction weight key .push : ℤ) -
+        (Tally.directionCount rows lookup direction weight key .pull : ℤ) := by
+  rw [← Tally.signed_sum_eq_directionCounts]
+  unfold ofDirectedRows
+  induction rows with
+  | nil => rfl
+  | cons r rest ih =>
+    rw [List.map_cons, multiplicitySum_cons, keyOf_accessAt, multOf_accessAt, ih,
+      List.map_cons, List.sum_cons]
+    rfl
+
+/-- Directional balance and signed balance agree before any reduction into a field. -/
+theorem isConsistentBalanced_ofDirectedRows_iff (rows : List Row) (lookup : Row → LookupKey)
+    (direction : Row → Channel.Direction) (weight : Row → ℕ) :
+    isConsistentBalanced (ofDirectedRows rows lookup direction weight) ↔ ∀ key,
+      Tally.directionCount rows lookup direction weight key .push =
+        Tally.directionCount rows lookup direction weight key .pull := by
+  simp only [isConsistentBalanced, multiplicitySum_ofDirectedRows, sub_eq_zero, Int.natCast_inj]
+
+end Directed
 
 /-- A list of integers each in `{-1, 0, 1}` has `|sum| ≤ length`. -/
 lemma abs_sum_le_length_of_binary (l : List ℤ) (h : ∀ x ∈ l, x = -1 ∨ x = 0 ∨ x = 1) :
@@ -79,8 +119,8 @@ section CleanTranslation
 
 variable {p : ℕ} [Fact p.Prime]
 
-/-- Match Clean's balance-ledger equality when rewriting filtered interaction lists. -/
-local instance cleanBalanceDecidableEq : DecidableEq (ZMod p) := FiniteField.instDecidableEq
+-- Use Clean’s field equality for the active-message filters.
+attribute [local instance 2000] FiniteField.instDecidableEq
 
 /-- The integer ledger of one raw channel recovers its field-valued balance for any queried
 message, including messages absent from the ledger. -/

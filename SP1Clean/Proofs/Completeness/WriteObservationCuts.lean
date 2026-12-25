@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Completeness.WriteObservationPacket
-import SP1Clean.Soundness.WriteVersionIntervals
-import SP1Clean.Soundness.HostHintReadExecutionPath
+module
+
+public import SP1Clean.Proofs.Completeness.WriteObservationPacket
+public import SP1Clean.Soundness.WriteVersionIntervals
+public import SP1Clean.Soundness.HostHintReadExecutionPath
 
 /-! # The WRITE operand observer on installed physical prefixes
 
@@ -8,6 +10,10 @@ The installed host assembly supplies the ordered active rows, genesis, and all r
 facts. Every cut, including genesis and the final state, admits the same read-only WRITE checks
 on arbitrary supplied operands. The call being queried need not be a member of that assembly.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.TraceGen.WriteObservations
 
@@ -24,11 +30,9 @@ variable [HostFinalMemory.Registration image source extra HostCallReceivers.avai
   {sourceNames : HostFinalMemory.UniqueNames image source extra HostCallReceivers.available
     (HostHintReadLocal.sourceResources source.host.io.hints)}
 
-private local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- Original physical event footprints in the order authenticated by the State channel, including
 guest RAM pushes owned by earlier HINT_READ transfers. -/
-noncomputable def physicalRows {witness : HostHintQueueBoundary.SourceWitness image source final
+@[expose] noncomputable def physicalRows {witness : HostHintQueueBoundary.SourceWitness image source final
     bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness) : List (RowFacts p) :=
   carrier.ordered.map (eventFacts witness.data (TransitionView.readIndexedActiveRows
     HintReadCoverage.variants HintReadCoverage.view (wordTables (HostHintQueueBoundary.projected witness))))
@@ -76,7 +80,7 @@ theorem installed_versions (witness : HostHintQueueBoundary.SourceWitness image 
       ∃ current, carrier.pairedTrajectory valid cut = some current ∧
         ∀ (loc : MemLoc), loc.busAddress < 2 ^ 48 →
           ∃ v, (versionIntervals (physicalRows carrier) loc).filter (·.coversClock (carrier.timeline.start cut)) = [v] ∧
-            let word := v.value (Target.bitVecToWord (source.sail.memorySnapshot.read loc))
+            let word := v.value (Word.ofBitVec64 (source.sail.memorySnapshot.read loc))
             word.isU64 ∧ locContent current.sail loc = some word.toBitVec64 := by
   obtain ⟨valid, carrier, all⟩ := installed_held witness checked balanced
   refine ⟨valid, carrier, fun cut within => ?_⟩

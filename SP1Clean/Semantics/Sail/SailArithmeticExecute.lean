@@ -15,7 +15,7 @@ family, including x0. The instruction bridges and semantic frame laws share thes
 open LeanRV64D
 namespace SP1Clean.Advance
 open SP1Clean Sail Sail.ArchSem LeanRV64D LeanRV64D.Functions
-open SP1Clean.Soundness.Target SP1Clean.TryStepReduction SP1Clean.SailMem
+open SP1Clean.TryStepReduction SP1Clean.SailMem
 
 /-- **The RTYPE execute stage reaches `Retire_Success`.** `execute (.RTYPE …)` on a state whose `rs1`/`rs2`
 register reads are known runs to `Retire_Success` and writes only `rd` (via `wX_bits`, x0-uniform). This is
@@ -195,9 +195,8 @@ theorem execute_ADDIW_reaches (imm : BitVec 12) (rs1_idx rd_idx : BitVec 5)
     run_bind_of_run' s_a _ _ () (run_wX_bits (regidx.Regidx rd_idx) _)]
   rfl
 
-/-- **`execute_UTYPE` pure part** — LUI writes `signExtend (imm ++ 0¹²)` (the immediate `<< 12`); AUIPC writes
-`pc + signExtend (imm ++ 0¹²)` (pc-relative). The only `execute` value in the straight-line family that
-*depends on the pc* — hence the pc-frame in `advance_write_core`'s `hexec`. -/
+/-- LUI writes the sign-extended upper immediate. AUIPC adds the same immediate
+to the current pc, so the execution step must preserve the pc read during fetch. -/
 def execute_UTYPE_pure (op : uop) (pc : BitVec 64) (imm : BitVec 20) : BitVec 64 :=
   match op with
   | .LUI => sign_extend (m := 64) (imm +++ 0#12)
@@ -221,7 +220,6 @@ theorem execute_UTYPE_reaches (imm : BitVec 20) (rd_idx : BitVec 5) (op : uop) (
   · simp only [SailExecute.dispatch_UTYPE, execute_UTYPE, execute_UTYPE_pure]
     rw [run_bind_of_run t _ pc harchpc, pure_bind,
       run_bind_of_run' t _ _ () (run_wX_bits (regidx.Regidx rd_idx) _)]; rfl
-
 
 /-- The DIV/DIVU execute stage reaches `Retire_Success` (write value `SailRV64.div op_c op_b isU`).
 The div-by-zero/overflow special cases are fully inside `SailRV64.div`; `div_eq` reduces

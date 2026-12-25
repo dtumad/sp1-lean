@@ -1,5 +1,8 @@
+module
+
 import SP1Clean.Soundness.SystemMemoryRows
 import SP1Clean.Soundness.TypedTimeContracts
+public import SP1Clean.Soundness.SyscallGrounding
 
 /-! # Component-local syscall inputs
 
@@ -8,6 +11,10 @@ Memory pulls receive their value and clock bounds from the grounding engine's in
 These lemmas apply to any table carrying the syscall component, independently of ensemble layout.
 They do not supply host effects or restrict the complete syscall register to a supported code.
 -/
+
+public section
+
+open Clean hiding Table
 
 open LeanRV64D
 
@@ -19,14 +26,9 @@ open Air.Flat Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance syscallInputs_fact24 : Fact (2 ^ 24 < p) :=
-  ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance syscallInputs_fact17 : Fact (2 ^ 17 < p) :=
-  ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- Rebuild the row's Memory guarantee from its three incoming records. -/
 theorem syscallInstrsRow_memoryGuarantees_of_component
-    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = { circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation })
+    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = SyscallInstrsChip.component)
     (_constraints : table.Constraints)
     {row : Array (ZMod p)} (_rowMem : row ∈ table.table)
     (currency : ∀ mp ∈
@@ -74,8 +76,8 @@ theorem syscallInstrsRow_memoryGuarantees_of_component
   · exact Channel.Direction.noConfusion iPull.1
 
 /-- Read the committed ECALL's local Program guarantee at one active physical row. -/
-theorem syscallInstrsRow_programRowSpec_of_component
-    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = { circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation })
+private theorem syscallInstrsRow_programRowSpec_of_component
+    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = SyscallInstrsChip.component)
     (sameData : table.data = data)
     (program : table.ChannelGuarantees programChannel.toRaw)
     {row : Array (ZMod p)} (rowMem : row ∈ table.table)
@@ -94,7 +96,7 @@ theorem syscallInstrsRow_programRowSpec_of_component
 
 /-- The complete syscall contract and well-formed operand words, derived within incoming currency. -/
 theorem syscallInstrsRow_contract_of_component
-    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = { circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation })
+    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = SyscallInstrsChip.component)
     (sameData : table.data = data)
     (constraints : table.Constraints)
     (byte : table.ChannelGuarantees byteChannel.toRaw)

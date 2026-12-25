@@ -13,6 +13,8 @@ The pure contract is in `Semantics/Specs/IsEqualWord`.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.IsEqualWordOperation
 
 open Circuit
@@ -27,19 +29,19 @@ section FE
 
 /-- The witness-IR twin of `populate`: `IsZeroWordOperation.populateFE` on the limb-wise
 difference (the IR's derived `sub` sugar). -/
-def populateFE (a b : Vector (Witgen.FExpr (ZMod p)) 4) :
-    Circuits.Types.IsEqualWordOperation (Witgen.FExpr (ZMod p)) :=
+def populateFE (a b : Vector (Clean.FExpr (ZMod p)) 4) :
+    Circuits.Types.IsEqualWordOperation (Clean.FExpr (ZMod p)) :=
   ⟨IsZeroWordOperation.populateFE #v[a[0] - b[0], a[1] - b[1], a[2] - b[2], a[3] - b[3]]⟩
 
 /-- Evaluating the twin is `populate` on the evaluated words. -/
 theorem populateFE_eval (env : ProverEnvironment (ZMod p))
-    (a b : Vector (Witgen.FExpr (ZMod p)) 4) (va vb : Word (ZMod p))
-    (hA : ∀ (i : ℕ) (_ : i < 4), Witgen.FExpr.eval { env := env } a[i] = va[i])
-    (hB : ∀ (i : ℕ) (_ : i < 4), Witgen.FExpr.eval { env := env } b[i] = vb[i]) :
+    (a b : Vector (Clean.FExpr (ZMod p)) 4) (va vb : Word (ZMod p))
+    (hA : ∀ (i : ℕ) (_ : i < 4), Witgen.FExprOver.eval { env := env } a[i] = va[i])
+    (hB : ∀ (i : ℕ) (_ : i < 4), Witgen.FExprOver.eval { env := env } b[i] = vb[i]) :
     Witgen.eval { env := env } (populateFE a b) = populate va vb := by
-  have hdiff : ∀ (i : ℕ) (_ : i < 4), Witgen.FExpr.eval { env := env }
+  have hdiff : ∀ (i : ℕ) (_ : i < 4), Witgen.FExprOver.eval { env := env }
       (#v[a[0] - b[0], a[1] - b[1], a[2] - b[2], a[3] - b[3]] :
-        Vector (Witgen.FExpr (ZMod p)) 4)[i]
+        Vector (Clean.FExpr (ZMod p)) 4)[i]
       = (#v[va[0] - vb[0], va[1] - vb[1], va[2] - vb[2], va[3] - vb[3]] : Word (ZMod p))[i] := by
     intro i hi
     interval_cases i <;>
@@ -59,18 +61,18 @@ theorem populateFE_eval (env : ProverEnvironment (ZMod p))
 
 /-- Environment-locality of the twin. -/
 theorem populateFE_congr (env env' : ProverEnvironment (ZMod p))
-    (a b : Vector (Witgen.FExpr (ZMod p)) 4)
+    (a b : Vector (Clean.FExpr (ZMod p)) 4)
     (hA : ∀ (i : ℕ) (_ : i < 4),
-      Witgen.FExpr.eval { env := env } a[i] = Witgen.FExpr.eval { env := env' } a[i])
+      Witgen.FExprOver.eval { env := env } a[i] = Witgen.FExprOver.eval { env := env' } a[i])
     (hB : ∀ (i : ℕ) (_ : i < 4),
-      Witgen.FExpr.eval { env := env } b[i] = Witgen.FExpr.eval { env := env' } b[i]) :
+      Witgen.FExprOver.eval { env := env } b[i] = Witgen.FExprOver.eval { env := env' } b[i]) :
     Witgen.eval { env := env } (populateFE a b) = Witgen.eval { env := env' } (populateFE a b) := by
-  have hdiff : ∀ (i : ℕ) (_ : i < 4), Witgen.FExpr.eval { env := env }
+  have hdiff : ∀ (i : ℕ) (_ : i < 4), Witgen.FExprOver.eval { env := env }
       (#v[a[0] - b[0], a[1] - b[1], a[2] - b[2], a[3] - b[3]] :
-        Vector (Witgen.FExpr (ZMod p)) 4)[i]
-      = Witgen.FExpr.eval { env := env' }
+        Vector (Clean.FExpr (ZMod p)) 4)[i]
+      = Witgen.FExprOver.eval { env := env' }
         (#v[a[0] - b[0], a[1] - b[1], a[2] - b[2], a[3] - b[3]] :
-          Vector (Witgen.FExpr (ZMod p)) 4)[i] := by
+          Vector (Clean.FExpr (ZMod p)) 4)[i] := by
     intro i hi
     interval_cases i <;>
       simp only [circuit_norm, -Witgen.u64Wrap, Vector.getElem_mk, List.getElem_toArray,

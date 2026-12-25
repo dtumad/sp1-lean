@@ -1,4 +1,6 @@
-import SP1Clean.Native.Operations.PrivateHintQueue
+module
+
+public import SP1Clean.Native.Operations.PrivateHintQueue
 import SP1Clean.Math.WordEquality
 
 /-! # Immutable source words from a private queue opening
@@ -8,24 +10,25 @@ buffer determines its complete little-endian value, activity and final marker.
 A mandatory padding word exists even for empty and aligned inputs.
 -/
 
+public section
+
 namespace SP1Clean.HostHintQueue.PrivateSource
-open Circuit Gadgets Semantics Semantics.HintQueue Soundness.Target
-private abbrev Fp := ZMod SP1Prime
+open Gadgets Semantics Semantics.HintQueue
 variable {nodes bytes : Nat}
 
 /-- For index `j > 0`, the preceding word must have eight actual bytes. -/
-def wordActive {R : Type} [Zero R] [One R] (mask : Vector R bytes) : Nat → R
+@[expose] def wordActive {R : Type} [Zero R] [One R] (mask : Vector R bytes) : Nat → R
   | 0 => 1
   | j+1 => ByteBuffer.read mask (8 * j + 7)
 
 /-- The eight zero-extended octets of a potential word. -/
-def lanes {R : Type} [Zero R] (data : Vector R bytes) (j : Nat) : Vector R 8 :=
+@[expose] def lanes {R : Type} [Zero R] (data : Vector R bytes) (j : Nat) : Vector R 8 :=
   Vector.ofFn fun s => ByteBuffer.read data (8 * j + s.val)
 
 /-- Full native word at a public node and word position. Its payload fields and
 final marker are expressions in the private opening. -/
-def record {R : Type} [Zero R] [One R] [OfNat R 256] [Sub R] [Add R] [Mul R]
-    (embed : Fp → R) (pointer j : Nat) (b : ByteBuffer.Input bytes R) : WordRecord R :=
+@[expose] def record {R : Type} [Zero R] [One R] [OfNat R 256] [Sub R] [Add R] [Mul R]
+    (embed : SP1Field → R) (pointer j : Nat) (b : ByteBuffer.Input bytes R) : WordRecord R :=
   ⟨(Address.ofNat (p := SP1Prime) pointer).map embed, (Address.ofNat (p := SP1Prime) j).map embed,
     Word.ofBytes (lanes b.2 j), 1 - wordActive b.1 (j+1)⟩
 
@@ -40,12 +43,12 @@ private theorem wordActive_pack {bs : Bytes} (room : bs.length ≤ bytes) (j : N
 private theorem record_pack {bs : Bytes} (room : bs.length ≤ bytes) (pointer j : Nat) (live : j < wordCount bs) :
     record id pointer j (ByteBuffer.pack (p := SP1Prime) bytes bs) = WordRecord.encode pointer bs j := by
   have octets : lanes (ByteBuffer.pack (p := SP1Prime) bytes bs).2 j =
-      (wordBytes bs j).map (fun b => (b.toNat : Fp)) := by
+      (wordBytes bs j).map (fun b => (b.toNat : SP1Field)) := by
     ext k hk
     simp only [lanes, wordBytes, Vector.getElem_map, Vector.getElem_ofFn, ByteBuffer.read_byte room, Nat.mul_comm]
-  have word : Word.ofBytes ((wordBytes bs j).map (fun b => (b.toNat : Fp))) = bitVecToWord (wordValue bs j) := by
-    apply Word.eq_of_toBitVec64_eq (Word.ofBytes_isU64 _) (isU64_bitVecToWord _)
-    rw [Word.toBitVec64_ofBytes, toBitVec64_bitVecToWord]
+  have word : Word.ofBytes ((wordBytes bs j).map (fun b => (b.toNat : SP1Field))) = Word.ofBitVec64 (wordValue bs j) := by
+    apply Word.eq_of_toBitVec64_eq (Word.ofBytes_isU64 _) (Word.isU64_ofBitVec64 _)
+    rw [Word.toBitVec64_ofBytes, Word.toBitVec64_ofBitVec64]
     rfl
   simp only [record, Vector.map_id_fun, id_eq, WordRecord.encode, octets, word, WordRecord.mk.injEq,
     true_and, wordActive_pack room]
@@ -54,10 +57,10 @@ private theorem record_pack {bs : Bytes} (room : bs.length ≤ bytes) (pointer j
   · simp [last, show j+1 < wordCount bs by omega]
 
 /-- Only an occupied node and live encodable word can answer a query. -/
-def eligible {R : Type} [Zero R] [One R] [Mul R] (q : Input nodes bytes R) (i : Fin nodes) (j : Nat) : R :=
+@[expose] def eligible {R : Type} [Zero R] [One R] [Mul R] (q : Input nodes bytes R) (i : Fin nodes) (j : Nat) : R :=
   if j < 2^48 then q.1[i] * wordActive q.2[i].1 j else 0
 
-private theorem eligible_iff {q : Input nodes bytes Fp} (valid : Valid q) (i : Fin nodes) (j : Nat) :
+private theorem eligible_iff {q : Input nodes bytes SP1Field} (valid : Valid q) (i : Fin nodes) (j : Nat) :
     eligible q i j = 1 ↔ i.val < (hints q).length ∧ j < wordCount (ByteBuffer.opened q.2[i]) ∧ j < 2^48 := by
   obtain ⟨bound, buf⟩ := valid.buffer i
   unfold eligible
@@ -67,14 +70,14 @@ private theorem eligible_iff {q : Input nodes bytes Fp} (valid : Valid q) (i : F
       zero_ne_one, and_true, and_false, eq_self]
 
 /-- The exact native messages the private source can publish. -/
-def Contains (q : Input nodes bytes Fp) (r : WordRecord Fp) : Prop :=
+@[expose] def Contains (q : Input nodes bytes SP1Field) (r : WordRecord SP1Field) : Prop :=
   ∃ (i : Fin nodes) (j : Fin (bytes / 8 + 1)), eligible q i j.val = 1 ∧
     record id (i.val + 1) j.val q.2[i] = r
 
 /-- For any valid field opening, membership is exactly the original source-table
 predicate on its decoded queue, at every index and for all payload values. -/
-theorem contains_table_iff {q : Input nodes bytes Fp} (valid : Valid q) (short : (hints q).length < 2^48)
-    (r : WordRecord Fp) : Contains q r ↔ (sourceWordTable (hints q)).Spec r := by
+theorem contains_table_iff {q : Input nodes bytes SP1Field} (valid : Valid q) (short : (hints q).length < 2^48)
+    (r : WordRecord SP1Field) : Contains q r ↔ (sourceWordTable (hints q)).Spec r := by
   rw [sourceWordTable_spec, and_iff_right short]
   constructor
   · rintro ⟨i,j,eligible',eqn⟩
@@ -100,15 +103,15 @@ theorem contains_table_iff {q : Input nodes bytes Fp} (valid : Valid q) (short :
 
 /-- Use the installed source provider's original overflow rule. Its normal native
 node and byte limits imply the bound on the actual queue, independent of padding. -/
-theorem contains_inventory_iff {q : Input nodes bytes Fp} (valid : Valid q)
-    (fits : (hints q).length + ((hints q).map List.length).sum < 2^48) (r : WordRecord Fp) :
+theorem contains_inventory_iff {q : Input nodes bytes SP1Field} (valid : Valid q)
+    (fits : (hints q).length + ((hints q).map List.length).sum < 2^48) (r : WordRecord SP1Field) :
     Contains q r ↔ (sourceWordInventory (hints q)).Spec r := by
   rw [sourceWordInventory, ite_eq_left fits]
   exact contains_table_iff valid (by omega) r
 
 /-- An accepted private source word binds to the same immutable store that HINT_READ uses. -/
-theorem contains_binds {q : Input nodes bytes Fp} (valid : Valid q) (short : (hints q).length < 2^48)
-    {r : WordRecord Fp} (mem : Contains q r) : r.Valid ∧ r.Binds (ofList (hints q)).1 :=
+theorem contains_binds {q : Input nodes bytes SP1Field} (valid : Valid q) (short : (hints q).length < 2^48)
+    {r : WordRecord SP1Field} (mem : Contains q r) : r.Valid ∧ r.Binds (ofList (hints q)).1 :=
   sourceWordTable_sound _ _ ((contains_table_iff valid short r).mp mem)
 
 end SP1Clean.HostHintQueue.PrivateSource

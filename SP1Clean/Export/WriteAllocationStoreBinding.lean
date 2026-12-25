@@ -1,16 +1,22 @@
-import SP1Clean.Export.WriteAllocationStorage
+module
+
+public import SP1Clean.Export.WriteAllocationStorage
 import SP1Clean.Export.HintSnapshotWalk
+import SP1Clean.Soundness.HintAllocationStore
 
 /-! # Binding dynamic immutable publications to their shared persistent store -/
 
+public section
+
+open Clean hiding Step
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteAllocation
-private abbrev F := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
 /-- The runtime word environments of the installed persistent-word table. Zero reader counts
 are retained at the semantic level whenever their row activity is one. -/
-def allocationWords (w : EnsembleWitness (preprocessing image source target final)) : List (Words.Row F) :=
+@[expose] def allocationWords (w : EnsembleWitness (preprocessing image source target final)) : List (Words.Row SP1Field) :=
   enabledInputs (guardedInputs Words.Row ((slot image source target final 18).table w))
 
 /-- The complete persistent queue conclusion includes the full incoming store, every fresh
@@ -32,7 +38,7 @@ structure PersistentQueue (w : EnsembleWitness (native image source target)) (st
 /-- Byte-level decoding of every physical dynamic word gives one persistent store for the
 entire segment. The allocation layouts, bounds and public ending queue follow from raw acceptance. -/
 theorem persistent_queue_of_decoded_words (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (bytes : Step F → Bytes)
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (bytes : Step SP1Field → Bytes)
     (lengths : ∀ r ∈ (allocationInputs (observed w)).2, (bytes r).length = Address.toNat r.length)
     (content : ∀ word ∈ allocationWords (observed w), ∃ r ∈ (allocationInputs (observed w)).2,
       word.word ∈ nodeWordRows (p := SP1Prime) (Address.toNat r.node.node.pointer) (bytes r)) :

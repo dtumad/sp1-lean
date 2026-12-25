@@ -17,6 +17,8 @@ the binary `is_real` the buses gate by. -/
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean
 
 open SP1Clean.LookupAccessList

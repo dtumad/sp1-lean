@@ -1,11 +1,13 @@
-import SP1Clean.Circuits.Gadgets.Mul
-import SP1Clean.Circuits.Gadgets.DivRem.Assertions
-import SP1Clean.Native.Operations.DivRemOperation.AssertZeros
-import SP1Clean.Circuits.Types.DivRem
-import SP1Clean.Circuits.Channels.Channels
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
+module
+
+public import SP1Clean.Circuits.Gadgets.Mul
+public import SP1Clean.Circuits.Gadgets.DivRem.Assertions
+public import SP1Clean.Native.Operations.DivRemOperation.AssertZeros
+public import SP1Clean.Circuits.Types.DivRem
+public import SP1Clean.Circuits.Channels.Channels
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # `DivRemCore` — the DivRem chip's product/own-assert/byte-range assertion cluster
@@ -32,6 +34,10 @@ field per the chip's cols assembly. The semantic contract is `DivRemCore.CoreSpe
 (`Circuits/Gadgets/DivRem/CoreContract.lean`); the `FormalAssertion` bundle is
 `Proofs/Operations/DivRemOperation/Core.lean`. -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.DivRemCore
 
 open Circuit
@@ -46,7 +52,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 assertZero tail (`ownAsserts`), and the 32 byte-range pulls, each applied to the committed `cols`
 fields. No witnesses — the only fresh state is the composed `MulOperation` assertions' channel
 activity plus the cluster's own byte pulls. -/
-def main (cols : Var DivRemChip.Columns (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (cols : Var DivRemChip.Columns (ZMod p)) : Circuit (ZMod p) Unit := do
   -- (1,2) The two `c_times_quotient` product structs (`divrem/mod.rs:721`): `lower` = low product,
   -- gate + `is_mul` = `is_real`; `upper` = high product, gate = `is_real_not_word`,
   -- `is_mulh = is_div + is_rem`, `is_mulhu = is_divu + is_remu`. Both have `is_mulw = 0`.
@@ -132,12 +138,10 @@ instance elaborated : ElaboratedCircuit (ZMod p) DivRemChip.Columns unit main :=
     channelsWithGuarantees := [byteChannel.toRaw]
   }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     ((elaborated (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p)))
       = [byteChannel.toRaw] := rfl
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma localLength_eq (x : Var DivRemChip.Columns (ZMod p)) :
     (elaborated (p := p)).localLength x = 0 := rfl
 

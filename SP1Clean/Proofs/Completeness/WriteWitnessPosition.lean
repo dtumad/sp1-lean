@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.WriteWitnessTape
+module
+
+public import SP1Clean.Proofs.Completeness.WriteWitnessTape
 
 /-! # Dispatch and queue authority at each emitted WRITE
 
@@ -6,13 +8,14 @@ The positional view connects the three physical projections to the same original
 read and persistent store transition. A hook with no returned buffers still opens its ticket.
 -/
 
+public section
+
 namespace SP1Clean.WriteEffects.Witness
 
 open Semantics Machine FormalModel.Shard TraceGen WriteAllocation HintQueue
-private abbrev F := ZMod SP1Prime
 
 /-- Match the original event position using the actual shard-boundary store and two clocks. -/
-noncomputable def position (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent)
+@[expose] noncomputable def position (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent)
     (readers : Readers) (event : ExecutionEvent) (cut : Nat) : Option Entry :=
   at? image source.host readers source.clock 0 source.realize (ofList source.host.io.hints) events (event,cut)
 

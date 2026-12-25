@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.OrderedMemoryGapCapacity
+module
+
+public import SP1Clean.Proofs.Completeness.OrderedMemoryGapCapacity
 
 /-! # Exact RAM cardinality of the original ordered snapshot inventory
 
@@ -6,9 +8,11 @@ Every distinct touched RAM cell contributes its aligned byte address once. A WRI
 can add x12 to the register side only, regardless of the size of its observed buffer.
 -/
 
+public section
+
 namespace SP1Clean.WriteProbe.SparseBoundary
 
-open Air.Flat Circuit Semantics TraceGen
+open Semantics TraceGen
 
 /-- The physical RAM terminals are in one-to-one correspondence with the distinct
 originally accessed RAM cells, independently of the WRITE length-register request. -/

@@ -1,4 +1,10 @@
-import SP1Clean.Export.BoundaryPayloadRamSoundness
+module
+
+public import SP1Clean.Export.BoundaryPayloadRamSoundness
+import SP1Clean.Export.SpatialExecutionEndpoint
+import SP1Clean.Proofs.Completeness.OrdinaryMemoryMessageShape
+import SP1Clean.Soundness.FetchDiscriminant
+import SP1Clean.Soundness.LocalCoreWordRanges
 
 /-! # Retirement and word provenance of original RAM publishers
 
@@ -6,9 +12,12 @@ The actual CPU State clock owns every emitted ordinary and HINT_READ RAM word, a
 the two complete words are the bounded old and new records of the physical Memory bus.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Channels Semantics Soundness NativeCore HostHintReadCPU WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 
 private theorem currency {v : image.Valid} {d : GroundingCarrier (cpuBoundary w)} {paths final}
@@ -23,11 +32,11 @@ private theorem currency {v : image.Valid} {d : GroundingCarrier (cpuBoundary w)
 private theorem fetch (h : ReplayInputs w) : (cpuCore w).BalancedChannel programChannel.toRaw :=
   Eq.mpr (congrArg BalancedInteractions (WriteSourceRegistry.core_program_ledger (supervisor (observed w)))) h.program
 
-private theorem ordinary_words (row : DecodedInstructionRow SP1Prime) (data : ProverData F)
+private theorem ordinary_words (row : DecodedInstructionRow SP1Prime) (data : ProverData SP1Field)
     (id : InstructionChipId) (registered : row.chip = supportedChipFor id)
     (checked : row.chip.table.operations.ConstraintsHold (row.environment data)) (real : (row.toChipRow data).is_real = 1)
-    {program : Target.GuestProgram} (decoded : Target.decodedInROM program (programAccess (row.toChipRow data).view).toRow)
-    {r : Trace.RamAccessView F} (present : (row.toChipRow data).ramAccess = some r) :
+    {program : Semantics.GuestProgram} (decoded : Semantics.decodedInROM program (programAccess (row.toChipRow data).view).toRow)
+    {r : Trace.RamAccessView SP1Field} (present : (row.toChipRow data).ramAccess = some r) :
     (∃ t, (ramPriorMessage r,t) ∈ (row.ordinaryRowFacts data).memPulls) ∧
     ramPushMessage (row.toChipRow data).view r ∈ (row.ordinaryRowFacts data).memPushes := by
   have actual := TraceGen.OrdinaryMemory.active id row data registered checked real decoded.immediate_flags_binary.2
@@ -39,7 +48,7 @@ private theorem ordinary_words (row : DecodedInstructionRow SP1Prime) (data : Pr
 
 private theorem ordinary_origin (h : ReplayInputs w) {v : image.Valid} {d : GroundingCarrier (cpuBoundary w)} {paths final}
     (run : NativeRealizedExecution w v d paths final) {row : DecodedInstructionRow SP1Prime}
-    (active : row ∈ LocalCore.activeInstructionRows (cpuCore w)) {m : HostRamAccessChip.Message F}
+    (active : row ∈ LocalCore.activeInstructionRows (cpuCore w)) {m : HostRamAccessChip.Message SP1Field}
     (decoded : decodedRam (cpuCore w).data row = some m) :
     let e := ExecutionRow.instruction row
     (m.clk_high,m.clk_low) = cpuClock (cpuCore w).data e ∧ Word.isU64 m.previous ∧ Word.isU64 m.current := by
@@ -91,7 +100,7 @@ private theorem hint_origin (h : ReplayInputs w) {v : image.Valid} {d : Groundin
 theorem ram_origin (ctx : InstalledAssembly.Context) (w : EnsembleWitness (prior ctx))
     (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (paid : w.Balanced .logUp)
     (c : GroundingCarrier (cpuBoundary (hostObserver ctx (HintPeaks.readWitness ctx w))))
-    {m : HostRamAccessChip.Message F} (present : m ∈ ramRecords ctx w) :
+    {m : HostRamAccessChip.Message SP1Field} (present : m ∈ ramRecords ctx w) :
     (∃ i : Fin c.ordered.length, clkNat m.clk_high m.clk_low = c.timeline.start i.val) ∧
       m.clk_high.val < 2^24 ∧ m.clk_low.val < 2^24 ∧ Word.isU64 m.previous ∧ Word.isU64 m.current := by
   let old := HintPeaks.readWitness ctx w
@@ -122,6 +131,6 @@ theorem ram_origin (ctx : InstalledAssembly.Context) (w : EnsembleWitness (prior
   refine ⟨⟨⟨n,hn⟩,?_⟩,upper.symm ▸ high,lower.symm ▸ low,oldWord,newWord⟩
   have actual := native_carrier_clock (w := host) c ⟨n,hn⟩
   rw [atRow, e.edge_setData (cpuBoundary host).data core.data] at actual
-  exact (congrArg (fun t : F × F => clkNat t.1 t.2) clock).trans actual
+  exact (congrArg (fun t : SP1Field × SP1Field => clkNat t.1 t.2) clock).trans actual
 
 end SP1Clean.Export.NativeShard.SpatialReads.Payload

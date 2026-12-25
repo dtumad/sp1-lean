@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Sail.InstructionDecode.Families
+module
+
+public import SP1Clean.Proofs.Sail.InstructionDecode.Families
 
 /-! # Agreement of the executable native decoder with official Sail
 
@@ -7,9 +9,11 @@ configured state. The checked program image therefore requires no caller-provide
 certificate. The hint-extension aliases excluded by the parser have distinct Sail constructors.
 -/
 
+public section
+
 namespace SP1Clean.SailDecode
 
-open SP1Clean.Semantics SP1Clean.Soundness.Target
+open SP1Clean.Semantics
 
 /-- The executable decoder agrees with official Sail throughout its accepted domain. -/
 theorem instructionDecode_agrees : InstructionDecode.AgreesWithSail := by

@@ -1,14 +1,21 @@
-import SP1Clean.Soundness.LocalCoreChannels
-import SP1Clean.Proofs.Chips.ProtectedStore
-import SP1Clean.Native.Operations.WritePermission
+module
+
+public import SP1Clean.Soundness.LocalCoreEnsemble
+public import SP1Clean.Proofs.Chips.ProtectedStore
+public import SP1Clean.Native.Operations.WritePermission
 
 /-! # Local AIR with explicit ROM write protection
 
-Four instruction components acquire byte-permission requests. A permission row checks each address
-against a verifier-fixed interval-membership provider. The complete source verifier and all other tables are retained. This is the native
-assembly intended for the capstone. `ProtectedLocalCoreExecution` derives ordinary ROM preservation
-from its additional ledger; active host effects and complete execution reconstruction remain open.
+The four store components request a permission for every byte written.
+A verifier-fixed provider authenticates the permitted intervals. The
+projection to the original local ensemble retains the committed rows and
+the source verifier. The additional ledger lets the execution proof derive
+preservation of the program bytes.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness.ProtectedLocalCore
 
@@ -17,14 +24,32 @@ open Circuit Air.Flat SP1Clean.Semantics
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- The four store positions in the shared instruction inventory, after the seven boundary rows. -/
-def tables (image : ProgramImage) (source : ExecutionSnapshot) : List (Component (ZMod p)) :=
+@[expose] def tables (image : ProgramImage) (source : ExecutionSnapshot) : List (Component (ZMod p)) :=
   let stores := LocalCore.tables image source
-    |>.set 25 { circuit := ProtectedStore.byte, generation := StoreByteChip.generation, Assumptions := (ProtectedStore.byte).Assumptions }
-    |>.set 26 { circuit := ProtectedStore.half, generation := StoreHalfChip.generation, Assumptions := (ProtectedStore.half).Assumptions }
-    |>.set 27 { circuit := ProtectedStore.word, generation := StoreWordChip.generation, Assumptions := (ProtectedStore.word).Assumptions }
-    |>.set 28 { circuit := ProtectedStore.double, generation := StoreDoubleChip.generation, Assumptions := (ProtectedStore.double).Assumptions }
+    |>.set 25 ProtectedStore.byteComponent
+    |>.set 26 ProtectedStore.halfComponent
+    |>.set 27 ProtectedStore.wordComponent
+    |>.set 28 ProtectedStore.doubleComponent
   stores ++ [WritePermissionProvider.component image,
     WritePermissionProvider.membershipComponent image]
+
+/-- Classify a protected table for proofs about individual circuits. This is a one-way
+membership bound. The four displaced originals need not occur in the new inventory. -/
+theorem component_cases {image : ProgramImage} {source : ExecutionSnapshot}
+    {c : Component (ZMod p)} (member : c ∈ tables image source) :
+    (c ∈ LocalCore.tables image source ∨ c = ProtectedStore.byteComponent ∨
+      c = ProtectedStore.halfComponent ∨ c = ProtectedStore.wordComponent ∨
+      c = ProtectedStore.doubleComponent) ∨
+    c = WritePermissionProvider.component image ∨ c = WritePermissionProvider.membershipComponent image := by
+  rcases List.mem_append.mp member with stores | providers
+  · left
+    simp only [← or_assoc]
+    exact (List.mem_or_eq_of_mem_set stores).imp_left fun h =>
+      (List.mem_or_eq_of_mem_set h).imp_left fun h =>
+        (List.mem_or_eq_of_mem_set h).imp_left fun h =>
+          List.mem_or_eq_of_mem_set h
+  · right
+    simpa only [List.mem_cons, List.not_mem_nil, or_false] using providers
 
 /-- Permission wrappers keep the original stores' canonical data keys. -/
 theorem tables_names (image : ProgramImage) (source : ExecutionSnapshot) :
@@ -96,7 +121,7 @@ theorem component_channels_subset (image : ProgramImage) (source : ExecutionSnap
       channel ∈ WritePermissionProvider.channel.toRaw :: image.writePermissionTable.channel.toRaw ::
         (LocalCore.baseEnsemble image source).channels :=
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (LocalCore.component_channels_subset image source table member used))
+      ((LocalCore.baseEnsemble (p := p) image source).tables_channels table member used))
   have core (member : channel ∈ (sp1Ensemble (p := p)).channels) :
       channel ∈ WritePermissionProvider.channel.toRaw :: image.writePermissionTable.channel.toRaw ::
         (LocalCore.baseEnsemble image source).channels := by
@@ -104,25 +129,19 @@ theorem component_channels_subset (image : ProgramImage) (source : ExecutionSnap
     apply List.mem_cons_of_mem
     exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _
       (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ member)))
-  simp only [tables, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at member
-  rcases member with stores | rfl | rfl
-  · rcases List.mem_or_eq_of_mem_set stores with stores | rfl
-    · rcases List.mem_or_eq_of_mem_set stores with stores | rfl
-      · rcases List.mem_or_eq_of_mem_set stores with stores | rfl
-        · rcases List.mem_or_eq_of_mem_set stores with stores | rfl
-          · exact old stores used
-          · rcases byte_channels channel used with supported | rfl
-            · exact core supported
-            · exact List.mem_cons_self ..
-        · rcases half_channels channel used with supported | rfl
-          · exact core supported
-          · exact List.mem_cons_self ..
-      · rcases word_channels channel used with supported | rfl
-        · exact core supported
-        · exact List.mem_cons_self ..
-    · rcases double_channels channel used with supported | rfl
-      · exact core supported
-      · exact List.mem_cons_self ..
+  have store (supported : channel ∈ (sp1Ensemble (p := p)).channels ∨
+      channel = WritePermissionProvider.channel.toRaw) :
+      channel ∈ WritePermissionProvider.channel.toRaw :: image.writePermissionTable.channel.toRaw ::
+        (LocalCore.baseEnsemble image source).channels := by
+    rcases supported with supported | rfl
+    · exact core supported
+    · exact List.mem_cons_self ..
+  rcases component_cases member with (prior | rfl | rfl | rfl | rfl) | rfl | rfl
+  · exact old prior used
+  · exact store (byte_channels channel used)
+  · exact store (half_channels channel used)
+  · exact store (word_channels channel used)
+  · exact store (double_channels channel used)
   · change channel ∈ [image.writePermissionTable.channel.toRaw] ++
       [WritePermissionProvider.channel.toRaw] at used
     simp only [List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at used
@@ -131,7 +150,7 @@ theorem component_channels_subset (image : ProgramImage) (source : ExecutionSnap
     obtain rfl := List.mem_singleton.mp used
     simp
 
-def ensemble (image : ProgramImage) (source : ExecutionSnapshot) : Ensemble (ZMod p) SP1PublicIO where
+@[expose] def ensemble (image : ProgramImage) (source : ExecutionSnapshot) : Ensemble (ZMod p) SP1PublicIO where
   tables := tables image source
   unique_names := tables_unique_names image source
   channels := WritePermissionProvider.channel.toRaw :: image.writePermissionTable.channel.toRaw ::

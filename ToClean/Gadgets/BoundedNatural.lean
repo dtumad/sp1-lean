@@ -12,6 +12,8 @@ cover exactly the permitted values, including zero and ceilings above the charac
 
 @[expose] public section
 
+open Clean
+
 namespace Gadgets.BoundedNatural
 open Circuit
 

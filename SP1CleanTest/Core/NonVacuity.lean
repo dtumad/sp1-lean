@@ -1,7 +1,36 @@
-import SP1Clean.Math.SP1Field
+module
+
+meta import Clean.Circuit.Theorems
+meta import SP1Clean.Math.SP1Field
+meta import SP1Clean.Proofs.Chips.AddChip.Formal
+meta import SP1Clean.Proofs.Chips.AddiChip.Formal
+meta import SP1Clean.Proofs.Chips.AddwChip.Formal
+meta import SP1Clean.Proofs.Chips.AluX0Chip.Formal
+meta import SP1Clean.Proofs.Chips.BitwiseChip.Formal
+meta import SP1Clean.Proofs.Chips.BranchChip.Formal
+meta import SP1Clean.Proofs.Chips.DivRemChip.Formal
+meta import SP1Clean.Proofs.Chips.JalChip.Formal
+meta import SP1Clean.Proofs.Chips.JalrChip.Formal
+meta import SP1Clean.Proofs.Chips.LoadByteChip.Formal
+meta import SP1Clean.Proofs.Chips.LoadDoubleChip.Formal
+meta import SP1Clean.Proofs.Chips.LoadHalfChip.Formal
+meta import SP1Clean.Proofs.Chips.LoadWordChip.Formal
+meta import SP1Clean.Proofs.Chips.LoadX0Chip.Formal
+meta import SP1Clean.Proofs.Chips.LtChip.Formal
+meta import SP1Clean.Proofs.Chips.MulChip.Formal
+meta import SP1Clean.Proofs.Chips.ShiftLeftChip.Formal
+meta import SP1Clean.Proofs.Chips.ShiftRightChip.Formal
+meta import SP1Clean.Proofs.Chips.StoreByteChip.Formal
+meta import SP1Clean.Proofs.Chips.StoreDoubleChip.Formal
+meta import SP1Clean.Proofs.Chips.StoreHalfChip.Formal
+meta import SP1Clean.Proofs.Chips.StoreWordChip.Formal
+meta import SP1Clean.Proofs.Chips.SubChip.Formal
+meta import SP1Clean.Proofs.Chips.SubwChip.Formal
+meta import SP1Clean.Proofs.Chips.UTypeChip.Formal
+public import SP1Clean.Math.SP1Field
 import SP1Clean.Proofs.Chips.AddChip.Formal
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Theorems
+public import Clean.Circuit.Subcircuit
 import SP1Clean.Proofs.Chips.AddiChip.Formal
 import SP1Clean.Proofs.Chips.AddwChip.Formal
 import SP1Clean.Proofs.Chips.AluX0Chip.Formal
@@ -12,7 +41,7 @@ import SP1Clean.Proofs.Chips.DivRemChip.Populate.Congr
 import SP1Clean.Proofs.Chips.JalChip.Formal
 import SP1Clean.Proofs.Chips.JalrChip.Formal
 import SP1Clean.Proofs.Chips.LoadByteChip.Formal
-import SP1Clean.Native.Operations.AddressOperation
+public import SP1Clean.Native.Operations.AddressOperation
 import SP1Clean.Proofs.Chips.LoadDoubleChip.Formal
 import SP1Clean.Proofs.Chips.LoadHalfChip.Formal
 import SP1Clean.Proofs.Chips.LoadWordChip.Formal
@@ -47,6 +76,8 @@ discharged by a false antecedent. Each anchor `unfold`s the chip's `Assumptions`
 bounds at the concrete prime — confined to this test library per the project rule (never in
 `SP1Clean/`). -/
 
+public section
+
 namespace SP1Clean.NonVacuityTests
 
 open SP1Clean
@@ -58,13 +89,13 @@ instance {n : ℕ} [NeZero n] (w : Word (ZMod n)) : Decidable (Word.isU64 w) :=
 
 /-- The all-zero valuation of a provable input struct at SP1's prime — every cell `0`, so every
 `isU64` operand bound holds limb-wise. -/
-def zeroed (α : TypeMap) [ProvableType α] : α (ZMod SP1Prime) :=
+@[expose] def zeroed (α : TypeMap) [ProvableType α] : α (ZMod SP1Prime) :=
   ProvableType.fromElements (.replicate _ 0)
 
 /-- Empty committed prover data (every chip `Assumptions` ignores it). -/
-def emptyData : ProverData (ZMod SP1Prime) := .empty _
+@[expose] def emptyData : ProverData (ZMod SP1Prime) := .empty _
 
-/-! ## ALU chips (audit-surface `Assumptions`, `Contracts/ChipAssumptions.lean`) -/
+/-! ## ALU verifier assumptions in `Semantics/Specs/Chips` -/
 
 example : AddiChip.Assumptions (p := SP1Prime) (zeroed AddiChip.Inputs) emptyData := by
   unfold AddiChip.Assumptions

@@ -1,8 +1,10 @@
-import SP1Clean.Semantics.Sail.SailMemory
-import SP1Clean.Semantics.Sail.SailWrap
-import SP1Clean.Math.Word
-import SP1Clean.Proofs.Chips.LoadWordChip.Formal
-import SP1Clean.Soundness.ChipRow
+module
+
+public import SP1Clean.Semantics.Sail.SailMemory
+public import SP1Clean.Semantics.Sail.SailWrap
+public import SP1Clean.Math.Word
+public import SP1Clean.Semantics.Specs.Chips.LoadWord
+public import SP1Clean.Soundness.ChipRow
 import SP1Clean.Proofs.Sail.Advance
 
 /-! # Native Sail bridge for LoadWord (LW / LWU)
@@ -17,6 +19,8 @@ the read to the written word. The width-4 analogue of `correct_load_double_nativ
 `lw_chip_reaches_sail` then discharges the `extend_value` equation from the `LoadWordChip` columns: the
 selected 32-bit half `selected_word` and its high bit `msb` extend (sign for `LW`, zero for `LWU`) to the
 written word `#v[selected_word[0], selected_word[1], 65535·msb, 65535·msb]`. -/
+
+public section
 
 open LeanRV64D
 namespace SP1Clean.LoadWordSail
@@ -112,7 +116,7 @@ private lemma signExtend64_ofNat32_concat_of_ge_32768 [NeZero p]
   unfold Word.toBitVec64
   rw [BitVec.toNat_ofNat, Word.toNat_def]
   simp only [Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero, List.getElem_cons_succ]
-  have hp : 131072 < p := by have := Fact.out (p := 2 ^ 17 < p); omega
+  have hp : 131072 < p := Fact.out (p := 2 ^ 17 < p)
   have h65535 : (65535 : ZMod p).val = 65535 := val_65535_zmod_p
   rw [h65535, Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]
   change x.val + y.val * 2 ^ 16 + (2 ^ 64 - 2 ^ (8 + 8 + 8 + 8)) =
@@ -122,13 +126,13 @@ private lemma signExtend64_ofNat32_concat_of_ge_32768 [NeZero p]
 /-! ## The Sail bridge -/
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the width-4 Sail `LOAD`. -/
-noncomputable def spec_lw (imm : BitVec 12) (rs1 rd : BitVec 5) (is_unsigned : Bool) :
+@[expose] noncomputable def spec_lw (imm : BitVec 12) (rs1 rd : BitVec 5) (is_unsigned : Bool) :
     SailM ExecutionResult := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   execute_LOAD imm (.Regidx rs1) (.Regidx rd) is_unsigned (width := 4)
 
 /-- The SP1 chip emulation: write `nextPC = pc + 4` and the extended loaded word into `rd`. -/
-def sp1_lw (rd : BitVec 5) (pc : BitVec 64) (val64 : BitVec 64) : SailM ExecutionResult := do
+@[expose] def sp1_lw (rd : BitVec 5) (pc : BitVec 64) (val64 : BitVec 64) : SailM ExecutionResult := do
   LeanRV64D.writeReg Register.nextPC (pc + 4#64)
   wX_bits (.Regidx rd) val64
   pure RETIRE_SUCCESS
@@ -258,7 +262,7 @@ namespace SP1Clean.LoadWordChip
 open SP1Clean.LoadWordSail
 open Sail Sail.ArchSem LeanRV64D LeanRV64D.Functions
 open SP1Clean.SailMem
-open SP1Clean SP1Clean.Soundness SP1Clean.Soundness.Target SP1Clean.Trace SP1Clean.Advance
+open SP1Clean SP1Clean.Soundness SP1Clean.Semantics SP1Clean.Trace SP1Clean.Advance
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
@@ -296,14 +300,14 @@ lemma loadWord_hval (input : Inputs (ZMod p)) (isU : Bool)
 Straight-line `next_pc = pc+4`, ITypeReader adapter,
 `rdWrite = #v[selected_word[0], selected_word[1], 65535·msb, 65535·msb]`, opcode
 `is_lw·31 + is_lwu·34`, `commit = .regWrite`. -/
-def rowView (inp : Inputs (ZMod p)) (_cols : LoadWordChip.Columns (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] def rowView (inp : Inputs (ZMod p)) (_cols : LoadWordChip.Columns (ZMod p)) : Trace.RowView (ZMod p) :=
   ⟨inp.state, #v[inp.state.pc[0] + 4, inp.state.pc[1], inp.state.pc[2]],
     inp.adapter.toAdapterView, LoadWordChip.isReal inp,
     #v[inp.selected_word[0], inp.selected_word[1], 65535 * inp.msb, 65535 * inp.msb],
     inp.is_lw * 31 + inp.is_lwu * 34, .regWrite⟩
 
 /-- LoadWord's exact aligned RAM-access projection. -/
-def ramAccessView (inp : Inputs (ZMod p)) (cols : LoadWordChip.Columns (ZMod p)) :
+@[expose] def ramAccessView (inp : Inputs (ZMod p)) (cols : LoadWordChip.Columns (ZMod p)) :
     Trace.RamAccessView (ZMod p) :=
   { compareLow := inp.memory_access.access_timestamp.compare_low
     prevHigh := inp.memory_access.access_timestamp.prev_high
@@ -319,7 +323,7 @@ def ramAccessView (inp : Inputs (ZMod p)) (cols : LoadWordChip.Columns (ZMod p))
 /-- **LoadWord's `advanceReady` bundle**: routing (`op_a ≠ 0`), the low-pc-limb bound, the LW/LWU
 one-hot, the two loaded-limb bounds (`selected_word[i] < 2^16`), the **4-byte alignment**, the
 address bounds, and the **four-byte memory-read binding**. -/
-def AdvanceReady (inp : Inputs (ZMod p)) (_cols : LoadWordChip.Columns (ZMod p))
+@[expose] def AdvanceReady (inp : Inputs (ZMod p)) (_cols : LoadWordChip.Columns (ZMod p))
     (_prog : GuestProgram) (s : SailState) : Prop :=
   inp.adapter.op_a ≠ 0 ∧
   (inp.state.pc[0]).val < 2 ^ 16 ∧
@@ -342,22 +346,7 @@ def AdvanceReady (inp : Inputs (ZMod p)) (_cols : LoadWordChip.Columns (ZMod p))
       + Word.toBitVec64 inp.adapter.op_c_imm).toNat + 3]?
       = some (BitVec.ofNat 8 (inp.selected_word[1].val >>> 8))
 
-/-- **The width/sign pin for the width-4 loads** (LW · LWU) — `advance_of_load_width4`'s `hpin`.
-Stated over loose `isU` so both flag branches of `advance` below cite it instead of re-running the
-`loadOpcode` case split against the whole `advance` context (that inline `simp_all` was the file's
-entire elaboration budget). The `Semantics/ISA/Decode.lean` `storeOpcode_pin_one` analogue. -/
-private lemma loadOpcode_pin_four (isU : Bool) (w' : word_width) (u' : Bool)
-    (h : (loadOpcode w' u').toNat = (loadOpcode 4 isU).toNat) : w' = 4 ∧ u' = isU := by
-  simp only [loadOpcode] at h
-  cases isU <;> cases u' <;> split_ifs at h with h1 h2 h4 <;>
-    simp_all [SP1Clean.Soundness.Opcode.toNat, beq_iff_eq]
-
-/-- **`LoadWordChip.advance`** — the per-LoadWord-row `try_step` lift (SC Phase 4). 2-way LW/LWU
-flag dispatch fixing `isU`; each branch derives the opcode (31/34 = LW/LWU) and the
-`rdWrite ≡ extend_value` identity (`loadWord_hval`) from the chip `Spec`, then feeds
-`advance_of_load_width4` with the memory binding / bounds / alignment / routing carried in
-`advanceReady`. The LWU-zero fact is derived from the `Spec`'s `msb·(is_lw−1) = 0` gate at
-`is_lw = 0`. `hreal` unused. -/
+/-- The signedness flag selects LW or LWU. The guarded decoder pins the access width. -/
 theorem advance (inp : Inputs (ZMod p)) (cols : LoadWordChip.Columns (ZMod p))
     (data : ProverData (ZMod p)) (prog : GuestProgram) (s : SailState)
     (_hreal : (rowView inp cols).is_real = 1) (hspec : Spec inp cols data)
@@ -378,7 +367,7 @@ theorem advance (inp : Inputs (ZMod p)) (cols : LoadWordChip.Columns (ZMod p))
     refine advance_of_load_width4 false (BitVec.ofNat 8 inp.selected_word[0].val)
       (BitVec.ofNat 8 (inp.selected_word[0].val >>> 8)) (BitVec.ofNat 8 inp.selected_word[1].val)
       (BitVec.ofNat 8 (inp.selected_word[1].val >>> 8))
-      (loadOpcode_pin_four false) hcfg hrom hpcread hvalb hdecrom
+      hcfg hrom hpcread hvalb hdecrom
       (by show inp.is_lw * 31 + inp.is_lwu * 34 = _
           rw [hlw, hlwu]; simp only [one_mul, zero_mul, add_zero]
           show (31 : ZMod p) = ((loadOpcode 4 false).toNat : ZMod p)
@@ -391,7 +380,7 @@ theorem advance (inp : Inputs (ZMod p)) (cols : LoadWordChip.Columns (ZMod p))
     refine advance_of_load_width4 true (BitVec.ofNat 8 inp.selected_word[0].val)
       (BitVec.ofNat 8 (inp.selected_word[0].val >>> 8)) (BitVec.ofNat 8 inp.selected_word[1].val)
       (BitVec.ofNat 8 (inp.selected_word[1].val >>> 8))
-      (loadOpcode_pin_four true) hcfg hrom hpcread hvalb hdecrom
+      hcfg hrom hpcread hvalb hdecrom
       (by show inp.is_lw * 31 + inp.is_lwu * 34 = _
           rw [hlw, hlwu]; simp only [one_mul, zero_mul, zero_add]
           show (34 : ZMod p) = ((loadOpcode 4 true).toNat : ZMod p)
@@ -401,7 +390,8 @@ theorem advance (inp : Inputs (ZMod p)) (cols : LoadWordChip.Columns (ZMod p))
       (fun h => by rw [h, zero_sub, mul_neg_one, neg_eq_zero] at h_lw_gate; exact h_lw_gate)
       (Or.inr ⟨hlwu, hlw, rfl⟩)
 
-def kind : Soundness.ChipKind p where
+/-- LW and LWU share this Sail step and row interpretation. -/
+@[expose] def kind : Soundness.ChipKind p where
   name := "LoadWord"
   Inputs := LoadWordChip.Inputs
   Cols := LoadWordChip.Columns
@@ -409,6 +399,6 @@ def kind : Soundness.ChipKind p where
   ramAccess := fun inp cols => some (ramAccessView inp cols)
   chipSpec := fun inp cols data => LoadWordChip.Spec inp cols data
   advanceReady := AdvanceReady
-  advance := some (PLift.up advance)
+  advance := advance
 
 end SP1Clean.LoadWordChip

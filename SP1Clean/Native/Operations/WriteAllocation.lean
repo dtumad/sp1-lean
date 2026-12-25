@@ -1,9 +1,11 @@
-import SP1Clean.FormalModel.Contracts.WriteAllocation
-import SP1Clean.Native.Operations.ClockOrder
-import SP1Clean.Native.Operations.ClockParts
-import SP1Clean.Native.Operations.AddressSum
-import SP1Clean.Native.Operations.WriteStreamSource
-import SP1Clean.Proofs.Operations.HintNodeAllocateLedger
+module
+
+public import SP1Clean.FormalModel.Contracts.WriteAllocation
+public import SP1Clean.Native.Operations.ClockOrder
+public import SP1Clean.Native.Operations.ClockParts
+public import SP1Clean.Native.Operations.AddressSum
+public import SP1Clean.Native.Operations.WriteStreamSource
+public import SP1Clean.Proofs.Operations.HintNodeAllocateLedger
 
 /-! # Checked WRITE ticket receiver and fresh-node step
 
@@ -12,17 +14,21 @@ interactions enforce reverse return order. Fresh nodes use the existing checked 
 and require their own word witness even when their length is zero.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.WriteAllocation
 open Circuit WriteEffects
 
 variable {p : Nat} [Fact p.Prime] [Fact (2^17 < p)] [Fact (2^24 < p)] [Fact (2^25 < p)]
 
 /-- A ticket and both clock representations identify the same strictly later queue operation. -/
-def Open.Valid (r : Open (ZMod p)) : Prop :=
+@[expose] def Open.Valid (r : Open (ZMod p)) : Prop :=
   IsBool r.ticket.direct ∧ r.timestamp.Bounded ∧ r.ticket.clock = r.timestamp.address ∧ ClockOrder.Spec r.order
 
 /-- Open and close an allocation batch on the global persistent queue. -/
-def openMain (r : Var Open (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def openMain (r : Var Open (ZMod p)) : Circuit (ZMod p) Unit := do
   assertBool r.ticket.direct
   assertion ClockParts.circuit r.timestamp
   assertion (Gadgets.Equality.circuit (fields 3)) (r.ticket.clock,r.timestamp.address)
@@ -36,7 +42,7 @@ def openMain (r : Var Open (ZMod p)) : Circuit (ZMod p) Unit := do
 instance openElaborated : ElaboratedCircuit (ZMod p) Open unit openMain := by elaborate_circuit
 
 /-- Full circuit contract for chronological direct hints and hook calls, including zero returns. -/
-def openCircuit : GeneralFormalCircuit (ZMod p) Open unit where
+@[expose] def openCircuit : GeneralFormalCircuit (ZMod p) Open unit where
   name := "sp1.native.hint_allocation_call"
   main := openMain
   elaborated := openElaborated
@@ -56,12 +62,12 @@ def openCircuit : GeneralFormalCircuit (ZMod p) Open unit where
     exact ⟨direct,time,eq,order⟩
 
 /-- One fresh persistent identity and an exact decrease in the number of outstanding buffers. -/
-def Step.Valid (r : Step (ZMod p)) : Prop :=
+@[expose] def Step.Valid (r : Step (ZMod p)) : Prop :=
   IsBool r.direct ∧ HintNodeAllocate.Spec r.node ∧ r.node.node.length[3] = 0 ∧
     AddressSum.Spec ⟨r.index,#v[1,0,0],r.remaining⟩
 
 /-- Step the private cursor, publish metadata for the fresh identity and authorize its contents. -/
-def stepMain (r : Var Step (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def stepMain (r : Var Step (ZMod p)) : Circuit (ZMod p) Unit := do
   assertBool r.direct
   let _ ← HintNodeAllocate.circuit r.node
   assertZero r.node.node.length[3]
@@ -75,7 +81,7 @@ def stepMain (r : Var Step (ZMod p)) : Circuit (ZMod p) Unit := do
 instance stepElaborated : ElaboratedCircuit (ZMod p) Step unit stepMain := by elaborate_circuit
 
 /-- A physical node step must implement the certified prepend and the exact remaining count. -/
-def stepCircuit : GeneralFormalCircuit (ZMod p) Step unit where
+@[expose] def stepCircuit : GeneralFormalCircuit (ZMod p) Step unit where
   name := "sp1.native.hint_allocation_node"
   main := stepMain
   elaborated := stepElaborated

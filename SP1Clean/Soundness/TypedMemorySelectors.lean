@@ -1,5 +1,9 @@
+module
+
 import SP1Clean.Soundness.TypedSelectors
-import SP1Clean.Soundness.TypedMemory
+public import SP1Clean.Soundness.TypedMemory
+import ToClean.Gadgets.Equality
+import ToClean.Circuit.SubcircuitProjection
 
 /-! # Memory multiplicities are gated by the physical row selector
 
@@ -12,6 +16,10 @@ This module states that fact at the whole-chip boundary.  Registry cases are pro
 exact `interactionsWith_memory_eq` theorem; no hand-written lookup shadow or semantic execution
 assumption is involved. -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness
 
 open Air.Flat Circuit
@@ -21,7 +29,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- Every actual Memory interaction of a constrained physical circuit row evaluates to
 `0` or `is_real`, where `is_real` is the selector exposed by that same row. -/
-def CircuitMemorySelectorGated {Input Output : TypeMap}
+@[expose] def CircuitMemorySelectorGated {Input Output : TypeMap}
     [ProvableType Input] [ProvableType Output]
     (circuit : GeneralFormalCircuit (ZMod p) Input Output)
     (view : Input (ZMod p) → Output (ZMod p) → Trace.RowView (ZMod p)) : Prop :=
@@ -36,7 +44,7 @@ def CircuitMemorySelectorGated {Input Output : TypeMap}
 
 /-- Proof-sized form of selector gating at the typed `main` boundary.  Concrete chips reason only
 about their named interaction list; the generic theorem below handles the flattened component. -/
-def MainMemorySelectorGated {Input Output : TypeMap}
+@[expose] def MainMemorySelectorGated {Input Output : TypeMap}
     [ProvableType Input] [ProvableType Output]
     (main : Var Input (ZMod p) → Circuit (ZMod p) (Var Output (ZMod p)))
     (selector : Var Input (ZMod p) → ℕ → Expression (ZMod p)) : Prop :=
@@ -104,39 +112,7 @@ local macro "subGateMemoryGating " main:term ", " exposed:term ", " exactEq:term
         subGate, true_or, or_true]
     all_goals simp))
 
-
 /-! ## Immediate-aware ALU reader gate -/
-
-omit [Fact (2 ^ 24 < p)] in
-/-- Project full constraints to the left side of a Clean bind. -/
-private theorem constraintsHold_bind_left {α β}
-    {left : Circuit (ZMod p) α} {right : α → Circuit (ZMod p) β} {offset : ℕ}
-    {env : Environment (ZMod p)}
-    (constraints : ((left >>= right).operations offset).ConstraintsHold env) :
-    (left.operations offset).ConstraintsHold env := by
-  rw [Circuit.bind_operations_eq, operationsConstraintsHold_append] at constraints
-  exact constraints.1
-
-omit [Fact (2 ^ 24 < p)] in
-/-- Project full constraints to the right side of a Clean bind. -/
-private theorem constraintsHold_bind_right {α β}
-    {left : Circuit (ZMod p) α} {right : α → Circuit (ZMod p) β} {offset : ℕ}
-    {env : Environment (ZMod p)}
-    (constraints : ((left >>= right).operations offset).ConstraintsHold env) :
-    ((right (left.output offset)).operations
-      (offset + left.localLength offset)).ConstraintsHold env := by
-  rw [Circuit.bind_operations_eq, operationsConstraintsHold_append] at constraints
-  exact constraints.2
-
-omit [Fact (2 ^ 24 < p)] in
-/-- Evaluation respects the expression-level subtraction encoding.  Clean represents negation as
-multiplication by `-1`, so keeping this tiny rewrite named avoids asking `circuit_norm` to inspect a
-large structured reader input. -/
-private theorem expression_eval_sub (env : Environment (ZMod p))
-    (left right : Expression (ZMod p)) :
-    env (left - right) = env left - env right := by
-  change env (Expression.add left (Expression.mul (Expression.const (-1)) right)) = _
-  simp only [Expression.eval, sub_eq_add_neg, neg_one_mul]
 
 /-- The immediate-padding and source-gate boolean equations extracted from the reader's own AIR. -/
 private theorem aluTypeReader_gateFacts_of_constraints
@@ -149,12 +125,12 @@ private theorem aluTypeReader_gateFacts_of_constraints
   simp only [Readers.ALUTypeReader.main, Circuit.operations, Circuit.bind_def,
     assertion, assertZero, HasAssertEq.assert_eq,
     Expression.assertEquals, Channel.pullIf, Operations.localLength,
-    operationsConstraintsHold_append] at constraints
+    Operations.constraintsHold_append] at constraints
   obtain ⟨_, _, _, _, paddingConstraints, subGateConstraints, _⟩ := constraints
   have paddingEq :=
-    equality_of_singleton_constraintsHold env _ _ _ paddingConstraints
+    Gadgets.Equality.eq_of_constraintsHold env _ _ _ paddingConstraints
   have subGateEq :=
-    equality_of_singleton_constraintsHold env _ _ _ subGateConstraints
+    Gadgets.Equality.eq_of_constraintsHold env _ _ _ subGateConstraints
   simpa only [Expression.eval] using And.intro paddingEq subGateEq
 
 /-- The immutable ALU reader carries the same immediate-padding and source-gate equations. -/
@@ -168,12 +144,12 @@ private theorem aluTypeReaderImmutable_gateFacts_of_constraints
   simp only [Readers.ALUTypeReaderImmutable.main, Circuit.operations, Circuit.bind_def,
     assertion, assertZero, HasAssertEq.assert_eq,
     Expression.assertEquals, Channel.pullIf, Operations.localLength,
-    operationsConstraintsHold_append] at constraints
+    Operations.constraintsHold_append] at constraints
   obtain ⟨_, _, _, _, paddingConstraints, subGateConstraints, _⟩ := constraints
   have paddingEq :=
-    equality_of_singleton_constraintsHold env _ _ _ paddingConstraints
+    Gadgets.Equality.eq_of_constraintsHold env _ _ _ paddingConstraints
   have subGateEq :=
-    equality_of_singleton_constraintsHold env _ _ _ subGateConstraints
+    Gadgets.Equality.eq_of_constraintsHold env _ _ _ subGateConstraints
   simpa only [Expression.eval] using And.intro paddingEq subGateEq
 
 omit [Fact (2 ^ 24 < p)] in
@@ -198,91 +174,6 @@ private theorem generalSubcircuit_constraints_of_mem {Input Output : TypeMap}
     GeneralFormalCircuit.WithHint.toSubcircuit, Operations.toNested_toFlat,
     Circuit.constraintsHold_toFlat_iff] at nestedConstraints
   exact nestedConstraints
-
-omit [Fact (2 ^ 24 < p)] in
-/-- Full parent constraints restrict to any named formal-assertion subcircuit. -/
-private theorem assertionSubcircuit_constraints_of_mem {Input : TypeMap}
-    [ProvableType Input] (circuit : FormalAssertion (ZMod p) Input)
-    (input : Var Input (ZMod p)) (offset : ℕ) (env : Environment (ZMod p))
-    (ops : Operations (ZMod p))
-    (subcircuitMem : ⟨offset, circuit.toSubcircuit offset input⟩ ∈ ops.subcircuits)
-    (constraints : ops.ConstraintsHold env) :
-    ((circuit.main input).operations offset).ConstraintsHold env := by
-  rw [Operations.ConstraintsHold, Operations.forall_constraints_iff,
-    Operations.forall_lookups_iff] at constraints
-  have nestedConstraints : ConstraintsHoldFlat env
-      (circuit.toSubcircuit offset input).ops.toFlat := by
-    rw [FlatOperation.constraintsHoldFlat_iff_forall_mem]
-    exact ⟨constraints.1.2 _ subcircuitMem, constraints.2.2 _ subcircuitMem⟩
-  rw [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
-    Circuit.constraintsHold_toFlat_iff] at nestedConstraints
-  exact nestedConstraints
-
-omit [Fact (2 ^ 24 < p)] in
-/-- Constraint satisfaction of one composed general assertion is exactly satisfaction of its
-underlying `main` at the same offset. -/
-private theorem constraintsHold_generalAssertion {Input Output : TypeMap}
-    [ProvableType Input] [ProvableType Output]
-    (circuit : GeneralFormalCircuit (ZMod p) Input Output)
-    (input : Var Input (ZMod p)) (offset : ℕ) (env : Environment (ZMod p))
-    (constraints : ((subcircuitWithAssertion circuit input).operations offset).ConstraintsHold env) :
-    ((circuit.main input).operations offset).ConstraintsHold env := by
-  apply generalSubcircuit_constraints_of_mem circuit input offset env
-    ((subcircuitWithAssertion circuit input).operations offset) _ constraints
-  simp only [subcircuitWithAssertion, Circuit.operations,
-    Operations.subcircuits_subcircuit, Operations.subcircuits_nil,
-    List.mem_singleton]
-
-omit [Fact (2 ^ 24 < p)] in
-/-- Constraint satisfaction of one composed formal assertion is exactly satisfaction of its
-underlying `main` at the same offset. -/
-private theorem constraintsHold_assertion {Input : TypeMap} [ProvableType Input]
-    (circuit : FormalAssertion (ZMod p) Input) (input : Var Input (ZMod p))
-    (offset : ℕ) (env : Environment (ZMod p))
-    (constraints : ((assertion circuit input).operations offset).ConstraintsHold env) :
-    ((circuit.main input).operations offset).ConstraintsHold env := by
-  apply assertionSubcircuit_constraints_of_mem circuit input offset env
-    ((assertion circuit input).operations offset) _ constraints
-  simp only [assertion, Circuit.operations, Operations.subcircuits_subcircuit,
-    Operations.subcircuits_nil, List.mem_singleton]
-
-omit [Fact (2 ^ 24 < p)] in
-/-- The nested constraints of Clean's equality assertion recover its field equality. -/
-private theorem equality_of_constraints (env : Environment (ZMod p))
-    (left right : Expression (ZMod p)) (offset : ℕ)
-    (constraints : (((@Gadgets.Equality.main (ZMod p) inferInstance field
-      instProvableTypeField (left, right))).operations offset).ConstraintsHold env) :
-    env left = env right := by
-  have difference : env (toElements (M := field) left)[0] -
-      env (toElements (M := field) right)[0] = 0 := by
-    simpa [Operations.ConstraintsHold, Gadgets.Equality.main, Gadgets.allZero,
-      Circuit.forEach.operations_eq, FlatOperation.constraints, FlatOperation.lookups,
-      eval_sub, circuit_norm] using constraints
-  have leftEq : env (toElements (M := field) left)[0] = env left := rfl
-  have rightEq : env (toElements (M := field) right)[0] = env right := rfl
-  rw [leftEq, rightEq] at difference
-  exact sub_eq_zero.mp difference
-
-omit [Fact (2 ^ 24 < p)] in
-/-- A subcircuit in the left side of a Clean bind remains a subcircuit of the composite. -/
-private theorem subcircuit_mem_bind_left {F α β} [FiniteField F]
-    {subOffset : ℕ} {sub : Subcircuit F subOffset}
-    (left : Circuit F α) (right : α → Circuit F β) (offset : ℕ)
-    (mem : ⟨subOffset, sub⟩ ∈ (left.operations offset).subcircuits) :
-    ⟨subOffset, sub⟩ ∈ ((left >>= right).operations offset).subcircuits := by
-  rw [Circuit.bind_operations_eq, Operations.subcircuits_append, List.mem_append]
-  exact Or.inl mem
-
-omit [Fact (2 ^ 24 < p)] in
-/-- A subcircuit in the right side of a Clean bind remains a subcircuit of the composite. -/
-private theorem subcircuit_mem_bind_right {F α β} [FiniteField F]
-    {subOffset : ℕ} {sub : Subcircuit F subOffset}
-    (left : Circuit F α) (right : α → Circuit F β) (offset : ℕ)
-    (mem : ⟨subOffset, sub⟩ ∈
-      ((right (left.output offset)).operations (offset + left.localLength offset)).subcircuits) :
-    ⟨subOffset, sub⟩ ∈ ((left >>= right).operations offset).subcircuits := by
-  rw [Circuit.bind_operations_eq, Operations.subcircuits_append, List.mem_append]
-  exact Or.inr mem
 
 omit [Fact (2 ^ 24 < p)] in
 /-- Field-level payoff of the two immediate gates.  On padding the register-source gate is zero;
@@ -310,17 +201,17 @@ private theorem aluTypeReader_subGate_eq_zero_or_isReal
   obtain ⟨paddingGate, subGatePolynomial⟩ :=
     aluTypeReader_gateFacts_of_constraints input offset env constraints
   have paddingGate' : (env input.is_real - 1) * env input.cols.imm_c = 0 := by
-    simpa only [eval_mul, expression_eval_sub, Expression.eval] using paddingGate
+    simpa only [eval_mul, eval_sub, Expression.eval] using paddingGate
   have subGatePolynomial' :
       (env input.is_real - env input.cols.imm_c) *
         (env input.is_real - env input.cols.imm_c - 1) = 0 := by
-    simpa only [eval_mul, expression_eval_sub, Expression.eval] using subGatePolynomial
+    simpa only [eval_mul, eval_sub, Expression.eval] using subGatePolynomial
   have subGateBinary : env input.is_real - env input.cols.imm_c = 0 ∨
       env input.is_real - env input.cols.imm_c = 1 := by
     exact bool_of_mul_pred subGatePolynomial'
   have subGateField :=
     subGate_eq_zero_or_selector selectorBinary paddingGate' subGateBinary
-  simpa only [expression_eval_sub] using subGateField
+  simpa only [eval_sub] using subGateField
 
 omit [Fact (2 ^ 24 < p)] in
 /-- Transport a small `main`-local gating proof to the exact flattened circuit.  This is the sole
@@ -361,7 +252,7 @@ theorem circuitMemorySelectorGated_of_main {Input Output : TypeMap}
   exact gated
 
 /-- Descriptor-level form of `CircuitMemorySelectorGated`. -/
-def MemorySelectorConstraintShape (chip : SupportedChip p) : Prop :=
+@[expose] def MemorySelectorConstraintShape (chip : SupportedChip p) : Prop :=
   ∀ data physical,
     let env := Environment.fromArray physical data
     chip.table.operations.ConstraintsHold env →
@@ -638,7 +529,7 @@ private theorem AddwChip.aluReaderConstraints
       Operations.subcircuits_subcircuit, Operations.subcircuits_witness,
       AddwChip.aluReaderInput, Nat.add_zero, add_zero, List.append_nil,
       List.cons_append, List.nil_append, List.mem_cons,
-      ProvableType.varFromOffset_fields,
+      ProvableType.Clean.varFromOffset_fields,
       Vector.getElem_mapRange, Nat.add_one, eq_self, true_or]
     simp only [or_true]
   exact generalSubcircuit_constraints_of_mem
@@ -668,8 +559,8 @@ private theorem AddwChip.readerGateFacts
       (offset + 3) env readerConstraints
   dsimp only [AddwChip.aluReaderInput] at paddingGate subGatePolynomial
   constructor
-  · simpa only [eval_mul, expression_eval_sub, Expression.eval] using paddingGate
-  · simpa only [eval_mul, expression_eval_sub, Expression.eval] using subGatePolynomial
+  · simpa only [eval_mul, eval_sub, Expression.eval] using paddingGate
+  · simpa only [eval_mul, eval_sub, Expression.eval] using subGatePolynomial
 
 /-- Addw's ALU reader forces the immediate-aware source-C gate to be either zero or the physical
 row selector. -/
@@ -686,7 +577,7 @@ private theorem AddwChip.subGate_eq_zero_or_isReal
     exact subGatePolynomial
   have subGateField :=
     subGate_eq_zero_or_selector selectorBinary paddingGate subGateBinary
-  simpa only [expression_eval_sub] using subGateField
+  simpa only [eval_sub] using subGateField
 
 theorem AddwChip.mainMemorySelectorGated :
     MainMemorySelectorGated (p := p) AddwChip.main (fun input _ => input.is_real) := by
@@ -903,18 +794,18 @@ private theorem ShiftRightChip.subGate_eq_zero_or_isReal
     ShiftRightChip.aluReaderGateFacts input offset env constraints
   have paddingGate' :
       (env input.is_real - 1) * env input.adapter.imm_c = 0 := by
-    simpa only [ShiftRightChip.aluReaderInput, eval_mul, expression_eval_sub,
+    simpa only [ShiftRightChip.aluReaderInput, eval_mul, eval_sub,
       Expression.eval] using paddingGate
   have subGatePolynomial' :
       (env input.is_real - env input.adapter.imm_c) *
         (env input.is_real - env input.adapter.imm_c - 1) = 0 := by
-    simpa only [ShiftRightChip.aluReaderInput, eval_mul, expression_eval_sub,
+    simpa only [ShiftRightChip.aluReaderInput, eval_mul, eval_sub,
       Expression.eval] using subGatePolynomial
   have subGateBinary : env input.is_real - env input.adapter.imm_c = 0 ∨
       env input.is_real - env input.adapter.imm_c = 1 :=
     bool_of_mul_pred subGatePolynomial'
   have subGate := subGate_eq_zero_or_selector selectorBinary' paddingGate' subGateBinary
-  simpa only [expression_eval_sub] using subGate
+  simpa only [eval_sub] using subGate
 
 theorem ShiftRightChip.mainMemorySelectorGated :
     MainMemorySelectorGated (p := p) ShiftRightChip.main (fun input _ => input.is_real) := by
@@ -972,18 +863,18 @@ private theorem AluX0Chip.subGate_eq_zero_or_isReal
     aluTypeReaderImmutable_gateFacts_of_constraints
       (AluX0Chip.aluReaderInput input) offset env readerConstraints
   have paddingGate' : (env input.is_real - 1) * env input.adapter.imm_c = 0 := by
-    simpa only [AluX0Chip.aluReaderInput, eval_mul, expression_eval_sub,
+    simpa only [AluX0Chip.aluReaderInput, eval_mul, eval_sub,
       Expression.eval] using paddingGate
   have subGatePolynomial' :
       (env input.is_real - env input.adapter.imm_c) *
         (env input.is_real - env input.adapter.imm_c - 1) = 0 := by
-    simpa only [AluX0Chip.aluReaderInput, eval_mul, expression_eval_sub,
+    simpa only [AluX0Chip.aluReaderInput, eval_mul, eval_sub,
       Expression.eval] using subGatePolynomial
   have subGateBinary : env input.is_real - env input.adapter.imm_c = 0 ∨
       env input.is_real - env input.adapter.imm_c = 1 :=
     bool_of_mul_pred subGatePolynomial'
   have subGate := subGate_eq_zero_or_selector selectorBinary' paddingGate' subGateBinary
-  simpa only [expression_eval_sub] using subGate
+  simpa only [eval_sub] using subGate
 
 theorem AluX0Chip.mainMemorySelectorGated :
     MainMemorySelectorGated (p := p) AluX0Chip.main (fun input _ => input.is_real) := by
@@ -1099,8 +990,8 @@ theorem DecodedInstructionRow.memoryInteractions_binary
   · rw [selector]
     exact decoded.selectorBinary_of_constraints data tables decodedMem constraints
 
-/-- Use the field instance consistently when filtering physical interaction counts. -/
-local instance memorySelectorDecidableEq : DecidableEq (ZMod p) := FiniteField.instDecidableEq
+-- Use Clean’s field equality for the active-message filters.
+attribute [local instance 2000] FiniteField.instDecidableEq
 
 /-- A constrained padding instruction row emits no active Memory message on either side. -/
 theorem DecodedInstructionRow.paddingMemoryMessages_eq_nil

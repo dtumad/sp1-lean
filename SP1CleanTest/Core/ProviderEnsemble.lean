@@ -1,7 +1,9 @@
-import SP1Clean.Proofs.Chips.ProgramProviderChip
-import SP1Clean.Proofs.Chips.MemoryProviderChip
-import SP1Clean.Proofs.Chips.MemoryFinalizeChip
-import Clean.Air.OrderedChannel
+module
+
+public import SP1Clean.Proofs.Chips.ProgramProviderChip
+public import SP1Clean.Proofs.Chips.MemoryProviderChip
+public import SP1Clean.Proofs.Chips.MemoryFinalizeChip
+public import Clean.Air.OrderedChannel
 
 /-! # Provider composition through Clean's ordered channels
 
@@ -11,36 +13,41 @@ can consume the finished Memory channel. These small constructions exercise the 
 proved by the library's complete ensemble; these examples supply no additional execution premise.
 -/
 
+public section
+
+open Clean
+
 namespace SP1CleanTest.ProviderEnsemble
 open Circuit Air.Flat SP1Clean SP1Clean.Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-private def program (PublicIO : TypeMap) [ProvableType PublicIO] :
+def program (PublicIO : TypeMap) [ProvableType PublicIO] :
     SoundEnsemble (ZMod p) PublicIO Balance.logUp :=
   SoundEnsemble.empty (ZMod p) PublicIO Balance.logUp
     |>.addChannel programChannel.toRaw
-    |>.addTable { circuit := ProgramProviderChip.circuit, Assumptions := (ProgramProviderChip.circuit).Assumptions, generation := ProgramProviderChip.generation }
-        (by simp [circuit_norm, ProgramProviderChip.circuit])
-        (by simp [circuit_norm, ProgramProviderChip.circuit]) (by simp [circuit_norm])
+    |>.addTable ProgramProviderChip.component
+        (by simp [circuit_norm, ProgramProviderChip.component, ProgramProviderChip.circuit])
+        (by simp [circuit_norm, ProgramProviderChip.component, ProgramProviderChip.circuit]) (by simp [circuit_norm])
     |>.markFinished programChannel.toRaw
 
 private def memory (PublicIO : TypeMap) [ProvableType PublicIO] :
     SoundEnsemble (ZMod p) PublicIO Balance.logUp :=
   SoundEnsemble.empty (ZMod p) PublicIO Balance.logUp
     |>.addChannel memoryChannel.toRaw
-    |>.addTable { circuit := MemoryProviderChip.circuit, Assumptions := (MemoryProviderChip.circuit).Assumptions, generation := MemoryProviderChip.generation }
-        (by simp [circuit_norm, MemoryProviderChip.circuit])
-        (by simp [circuit_norm, MemoryProviderChip.circuit]) (by simp [circuit_norm])
+    |>.addTable MemoryProviderChip.component
+        (by simp [circuit_norm, MemoryProviderChip.component, MemoryProviderChip.circuit])
+        (by simp [circuit_norm, MemoryProviderChip.component, MemoryProviderChip.circuit]) (by simp [circuit_norm])
     |>.markFinished memoryChannel.toRaw
 
-private def boundary (PublicIO : TypeMap) [ProvableType PublicIO] :
+def boundary (PublicIO : TypeMap) [ProvableType PublicIO] :
     SoundEnsemble (ZMod p) PublicIO Balance.logUp :=
   memory (p := p) PublicIO
-    |>.addTable { circuit := MemoryFinalizeChip.circuit, Assumptions := (MemoryFinalizeChip.circuit).Assumptions, generation := MemoryFinalizeChip.generation }
-        (by simp [circuit_norm, MemoryFinalizeChip.circuit, memory])
-        (by simp [circuit_norm, MemoryFinalizeChip.circuit, memory])
-        (by simp [circuit_norm, MemoryFinalizeChip.circuit, MemoryProviderChip.circuit, memory])
+    |>.addTable MemoryFinalizeChip.component
+        (by exact List.Subset.refl _)
+        (by simp [circuit_norm, MemoryFinalizeChip.component, MemoryFinalizeChip.circuit, memory])
+        (by simp [circuit_norm, MemoryFinalizeChip.component, MemoryFinalizeChip.circuit,
+          MemoryProviderChip.component, MemoryProviderChip.circuit, memory])
 
 theorem programFinished (PublicIO : TypeMap) [ProvableType PublicIO] :
     (programChannel (p := p)).toRaw ∈ (program (p := p) PublicIO).finished := by
@@ -52,10 +59,10 @@ theorem memoryFinished (PublicIO : TypeMap) [ProvableType PublicIO] :
 
 theorem boundaryComponents (PublicIO : TypeMap) [ProvableType PublicIO] :
     (boundary (p := p) PublicIO).tables =
-      [{ circuit := MemoryFinalizeChip.circuit, Assumptions := (MemoryFinalizeChip.circuit).Assumptions, generation := MemoryFinalizeChip.generation }, { circuit := MemoryProviderChip.circuit, Assumptions := (MemoryProviderChip.circuit).Assumptions, generation := MemoryProviderChip.generation }] := rfl
+      [MemoryFinalizeChip.component, MemoryProviderChip.component] := by rfl
 
 theorem boundaryNames (PublicIO : TypeMap) [ProvableType PublicIO] :
     ((boundary (p := p) PublicIO).tables.map (·.circuit.name)) =
-      ["sp1.native.memory_finalize", "sp1.native.memory_init"] := rfl
+      ["sp1.native.memory_finalize", "sp1.native.memory_init"] := by rfl
 
 end SP1CleanTest.ProviderEnsemble

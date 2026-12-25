@@ -1,5 +1,9 @@
-import SP1Clean.Soundness.HostHintReadCoverage
-import SP1Clean.Soundness.HintReadWriteLedger
+module
+
+public import SP1Clean.Soundness.HostHintReadCoverage
+public import SP1Clean.Soundness.HintReadWriteLedger
+public import SP1Clean.Proofs.Chips.HostHintReadChip.Bridge
+import SP1Clean.Proofs.Operations.HintReadSpanNode
 
 /-! # Complete HINT_READ execution and physical write agreement
 
@@ -11,13 +15,15 @@ The Memory ledger projection and readback theorem identify the actual transfers;
 grounding must still authenticate their predecessors and prove the complete outgoing state.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.HostHintReadWrites
 
 open Circuit Air.Flat Semantics Semantics.HintQueue HostHintReadCoverage
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 /-- The handler's authenticated node fixes its complete padded write inventory before the
 execution walk identifies that node with the current host queue. -/

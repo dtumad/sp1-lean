@@ -1,5 +1,7 @@
+module
+
 import SP1Clean.Soundness.CoreRowBalance
-import SP1Clean.Soundness.CoreRowTransport
+public import SP1Clean.Soundness.CoreRowTransport
 
 /-! # Locations absent from a complete Memory frontier
 
@@ -8,6 +10,8 @@ record, neither can the source. Strict access/refresh clocks then exclude a clos
 interior records. Thus every actual push belongs to the final frontier's support, independently
 of values or successful execution. This uses the original ledger, before refresh elimination.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.NativeCore
 
@@ -98,7 +102,6 @@ private theorem preserve_along_walk {α V : Type} (edge : α → V × V) (P : V 
         (preserves row List.mem_cons_self (same ▸ start))
 
 variable [Fact p.Prime] [Fact (2 ^ 25 < p)]
-local instance memoryFrameLt17 : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 /-- Transport a source value across the same carrier when its original event inventory never
 pushes this location. No new trajectory, replay or access-order representation is introduced. -/
@@ -107,7 +110,7 @@ theorem ExecutionCarrier.frame_of_no_push
     {incoming outgoing : StateMsg (ZMod p)}
     {initialFrontier physicalFinal : MemLoc → Option (MemoryMsg (ZMod p))}
     (carrier : ExecutionCarrier facts events incoming outgoing initialFrontier physicalFinal)
-    {program : Target.GuestProgram} {trajectory : Trajectory} {initial : SailState}
+    {program : Semantics.GuestProgram} {trajectory : Trajectory} {initial : SailState}
     (current : ∀ event ∈ events,
       LocalStateTruth program trajectory carrier.timeline (facts event).statePull ∧
       ∀ pull ∈ (facts event).memPulls, MemoryMsg.isU64 pull.1 ∧ MemoryMsg.ClkBound pull.1 ∧

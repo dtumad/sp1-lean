@@ -1,5 +1,7 @@
-import SP1Clean.Export.CumulativeInstallation
-import SP1Clean.Export.NativeEventSoundness
+module
+
+public import SP1Clean.Export.CumulativeInstallation
+public import SP1Clean.Export.NativeEventSoundness
 import SP1Clean.Export.NativeReadCapacity
 
 /-! # The resource-accounted native shard
@@ -9,9 +11,10 @@ addition table and verifier-owned terminal registry are installed after its 119 
 The first registry key encodes the independently advertised read-byte ceiling.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard
-open Circuit Air.Flat Semantics Soundness WriteEffects WriteObservationAssembly CumulativeBudget
-private abbrev F := ZMod SP1Prime
+open Clean.Air.Flat Semantics Soundness WriteEffects WriteObservationAssembly CumulativeBudget
 local instance : Fact (2 < SP1Prime) := ⟨by decide⟩
 
 variable (ctx : InstalledAssembly.Context)
@@ -20,30 +23,16 @@ attribute [local irreducible] WriteObservationAssembly.preprocessing WriteObserv
   HostLocalCore.tables LocalCore.tables
 
 /-- The genuine WRITE dispatcher in the original observation and declaration inventory. -/
-theorem dispatcher_at : (assembly ctx).tables[106]? = some dispatchComponent := by
-  let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
-  let prior := WriteSourceRegistry.withSources ctx.image ctx.source ctx.target final
-  have size : prior.tables.length = 98 := by
-    rw [show prior.tables = _ from WriteSourceRegistry.tables_eq ..,List.length_mapIdx,WriteSourceRegistry.base_length]
-  rw [tables_eq,observer_tables]
-  change ((prior.tables ++ WriteObservationAssembly.tables ctx.source ctx.target) ++ [_])[106]? = _
-  rw [List.getElem?_append_left (by rw [List.length_append,size]; change 106 < 98 + 19; decide)]
-  rw [List.getElem?_append_right (by omega : prior.tables.length ≤ 106),size]
-  rfl
-
-private theorem dispatch_119 : (withEventCounter ctx).tables[106]? = some dispatchComponent := by
-  have original := dispatcher_at ctx
-  have enough := (List.getElem?_eq_some_iff.mp original).1
-  change (((assembly ctx).tables.set 6 _ ++ [_])[106]?) = _
-  rw [List.getElem?_append_left (by rwa [List.length_set]),List.getElem?_set_ne (by decide)]
-  exact original
+theorem dispatcher_at : (assembly ctx).tables[106]? = some dispatchComponent :=
+  (observer_component ctx 8 (by decide)).trans rfl
 
 /-- The original guarded dispatcher after installing the Program event count. -/
-def eventDispatchSlot : TableSlot (withEventCounter ctx).tables dispatchComponent :=
-  TableSlot.ofGetElem? (dispatch_119 ctx)
+@[expose] def eventDispatchSlot : TableSlot (withEventCounter ctx).tables dispatchComponent :=
+  ProgramCounterInstallation.retainedSlot (assembly ctx) ctx.image (programSlot ctx) ctx.limits.events
+    (TableSlot.ofGetElem? (dispatcher_at ctx)) (by change (6 : ℕ) ≠ 106; decide)
 
 /-- The shared resource accounting installation hosting the authenticated WRITE charge. -/
-def withCumulativeResources : Ensemble F SP1PublicIO :=
+@[expose] def withCumulativeResources : Ensemble SP1Field SP1PublicIO :=
   CumulativeInstallation.assembly (withEventCounter ctx) (eventDispatchSlot ctx) #v[ctx.limits.readBytes] (by decide)
 
 /-- Addition and terminal rows are shared across the supported cumulative resources. -/

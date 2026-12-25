@@ -8,14 +8,14 @@ independent released Rust sources; do not add another extraction IR or interpret
 
 ## Current work and scope
 
-The post-talk consolidation takes priority over finishing the mixed-execution capstone.
-Complete migrations may change APIs: there are no downstream users requiring compatibility
-wrappers. Migrate all in-repository consumers and delete superseded implementations.
+Preserve the native execution contract while moving verifier setup to public inputs.
+Migrate all in-repository consumers and delete superseded implementations. Keep distinct
+results and checked counterexamples.
 
 - [Architecture campaign #16](https://github.com/dtumad/sp1-lean/issues/16) owns module boundaries
   and model consolidation; [#33](https://github.com/dtumad/sp1-lean/issues/33) owns module mode.
-- [Capstone #12](https://github.com/dtumad/sp1-lean/issues/12) owns remaining semantic obligations.
-  Cleanup does not close them. Its complete Sail/host/clock contract stays explicit.
+- Preserve the complete Sail, host and clock contract of the [native capstone](docs/semantics.md).
+  Released Core chain and SDK correspondence are tracked in #29.
 - [Export #28](https://github.com/dtumad/sp1-lean/issues/28) and
   [Rust comparison #29](https://github.com/dtumad/sp1-lean/issues/29) own integration.
 - [#6](https://github.com/dtumad/sp1-lean/issues/6) owns the generated Sail workaround;
@@ -52,8 +52,9 @@ preserve repeated keys, zero-multiplicity occurrences and count bounds.
 - All released proofs must be kernel checked: no sorry, project axioms, proof deferrals or
   kernel-check bypass. Do not raise elaboration budgets to hide structural problems.
 - Production code never uses native_decide. Executable checks using it belong only in
-  SP1CleanTest. Existing Sail extern and bitvector trust exceptions are explicitly scoped in
-  [the trust policy](docs/assurance.md); never widen them as a cleanup shortcut.
+  SP1CleanTest. The compiled trust audit rejects native certificates in production,
+  including those produced by bv_decide. The [trust policy](docs/assurance.md) names
+  the generated Sail externs. Never widen these exceptions as a cleanup shortcut.
 - Specs state semantic meaning, not copies of constraints. Compose bundled Clean subcircuits
   through their circuit interfaces. A reusable proof boundary is a FormalCircuit,
   GeneralFormalCircuit or FormalAssertion; an unbundled Circuit is not a substitute.
@@ -82,7 +83,7 @@ Read the pinned Clean documentation before nontrivial proof work:
 ```sh
 python3 scripts/prepare_sail.py
 lake env git -C .lake/packages/VCVio submodule update --init --depth 1
-python3 scripts/run_bounded.py build SP1Core ToClean SP1ToMathlib SP1CoreTest SP1Clean BootTables BootR1CS SP1CleanTest sp1Checks
+python3 scripts/run_bounded.py build SP1Core ToClean SP1ToMathlib SP1CoreTest SP1Clean BootTables BootR1CS CleanArkLib.CommittedCounter CleanArkLib.CommittedSlots CleanArkLib.Memory SP1CleanTest sp1Checks bootFixtures
 python3 scripts/run_bounded.py run lake lint -- --no-build
 python3 scripts/run_bounded.py run scripts/run_audit.sh
 python3 scripts/run_bounded.py run python3 scripts/check_examples.py --no-build
@@ -94,7 +95,7 @@ The defaults `lake build` and `lake test` need only the pinned Lean dependencies
 indices. Keep external fixture readers under `SP1CleanTest/Integration`. SP1Core and the full
 SP1Clean proof tree also require the fingerprinted Sail model. New modules
 must be indexed by SP1Clean.lean and, if core, SP1Clean/Core.lean. Root coverage and import
-boundaries are checked by scripts/check_root_index.sh and scripts/check_layering.sh.
+boundaries are checked by python3 scripts/check_modules.py.
 Use the same package options locally and in CI. Passing means no errors, warnings or stray info
 messages. Do not add linter debt; documented site-specific exceptions must have a concrete reason.
 The existing scripts/nolints.json and package opt-outs are a burn-down list, not a precedent.

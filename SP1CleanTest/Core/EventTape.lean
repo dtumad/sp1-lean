@@ -1,13 +1,18 @@
-import SP1Clean.Semantics.Execution.CheckEventTape
+module
+
+meta import SP1Clean.Semantics.Execution.CheckEventTape
+public import SP1Clean.Semantics.Execution.CheckEventTape
 
 /-! # Mixed-tape checks on unordered host observations -/
+
+public section
 
 namespace SP1CleanTest.Core.EventTape
 open SP1Clean.Machine SP1Clean.Semantics.EventTape
 
 private def early : CoreSyscallEvent := ⟨9, 65540, 65544, 2, 12, 21, 0⟩
 private def late : CoreSyscallEvent := ⟨281, 65548, 65552, 2, 12, 21, 0⟩
-private def tape : List ExecutionEvent := [.ordinary, .syscall early, .ordinary, .syscall late, .ordinary]
+def tape : List ExecutionEvent := [.ordinary, .syscall early, .ordinary, .syscall late, .ordinary]
 
 /-- Interleaved ordinary steps have unique positions despite the physical table order. -/
 example : check 1 553 [late, early] tape = true := by native_decide

@@ -1,4 +1,8 @@
-import SP1Clean.Alignment.Chips.LoadX0Chip.Bridge
+module
+
+import ToClean.Gadgets.Equality
+public import SP1Clean.Alignment.Chips.LoadX0Chip.Bridge
+public import SP1Clean.Proofs.Chips.LoadX0Chip.Formal
 import SP1Clean.Soundness.TypedMemory
 
 /-! # LoadX0 — physical routing contract
@@ -8,6 +12,10 @@ native assertion system: every active row is routed to `x0`. The proof projects 
 `is_real * (op_a_0 - 1) === 0` assertion from the folded `main`; it does not obtain routing from
 the semantic `Spec` or a trace-generator convention.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness
 
@@ -43,10 +51,6 @@ private theorem evalSelectorSum (env : Environment (ZMod p))
             Expression.eval env input.is_ld := by
   simp only [expression_eval_add]
 
-private theorem equalityConstraint_mem (x y : Expression (ZMod p)) (offset : ℕ) :
-    x - y ∈ ((Gadgets.Equality.main (M := field) (x, y)).operations offset).constraints := by
-  simp [Gadgets.Equality.main, Circuit.forEach.operations_eq, circuit_norm]
-
 section RouteProjection
 variable [Fact (2 ^ 17 < p)]
 
@@ -61,7 +65,7 @@ private theorem loadX0RouteConstraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    equalityConstraint_mem
+    Gadgets.Equality.sub_mem_constraints
       ((input.is_lb + input.is_lbu + input.is_lh + input.is_lhu +
         input.is_lw + input.is_lwu + input.is_ld) *
           (input.adapter.op_a_0 - 1)) 0 _
@@ -103,15 +107,15 @@ section PhysicalOpcode
 variable [Fact (2 ^ 17 < p)]
 
 /-- The completed LoadX0 columns at one physical component row. -/
-noncomputable def LoadX0Chip.physicalCols (env : Environment (ZMod p)) :
+@[expose] noncomputable def LoadX0Chip.physicalCols (env : Environment (ZMod p)) :
     LoadX0Chip.Columns (ZMod p) :=
-  ({ circuit := LoadX0Chip.circuit (p := p), Assumptions := (LoadX0Chip.circuit (p := p)).Assumptions, generation := LoadX0Chip.generation } : Component (ZMod p)).rowOutput env
+  (LoadX0Chip.component (p := p)).rowOutput env
 
 /-- The completed LoadX0 row view at one physical component row. -/
-noncomputable def LoadX0Chip.physicalView (env : Environment (ZMod p)) :
+@[expose] noncomputable def LoadX0Chip.physicalView (env : Environment (ZMod p)) :
     Trace.RowView (ZMod p) :=
   LoadX0Chip.rowView
-    (({ circuit := LoadX0Chip.circuit (p := p), Assumptions := (LoadX0Chip.circuit (p := p)).Assumptions, generation := LoadX0Chip.generation } : Component (ZMod p)).rowInput env)
+    ((LoadX0Chip.component (p := p)).rowInput env)
     (LoadX0Chip.physicalCols env)
 
 private theorem LoadX0Chip.isLbBinaryConstraint_mem
@@ -123,7 +127,7 @@ private theorem LoadX0Chip.isLbBinaryConstraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    equalityConstraint_mem (input.is_lb * (input.is_lb - 1)) 0 _
+    Gadgets.Equality.sub_mem_constraints (input.is_lb * (input.is_lb - 1)) 0 _
 
 private theorem LoadX0Chip.isLbuBinaryConstraint_mem
     (input : Var LoadX0Chip.Inputs (ZMod p)) (offset : ℕ) :
@@ -134,7 +138,7 @@ private theorem LoadX0Chip.isLbuBinaryConstraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    equalityConstraint_mem (input.is_lbu * (input.is_lbu - 1)) 0 _
+    Gadgets.Equality.sub_mem_constraints (input.is_lbu * (input.is_lbu - 1)) 0 _
 
 private theorem LoadX0Chip.isLhBinaryConstraint_mem
     (input : Var LoadX0Chip.Inputs (ZMod p)) (offset : ℕ) :
@@ -145,7 +149,7 @@ private theorem LoadX0Chip.isLhBinaryConstraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    equalityConstraint_mem (input.is_lh * (input.is_lh - 1)) 0 _
+    Gadgets.Equality.sub_mem_constraints (input.is_lh * (input.is_lh - 1)) 0 _
 
 private theorem LoadX0Chip.isLhuBinaryConstraint_mem
     (input : Var LoadX0Chip.Inputs (ZMod p)) (offset : ℕ) :
@@ -156,7 +160,7 @@ private theorem LoadX0Chip.isLhuBinaryConstraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    equalityConstraint_mem (input.is_lhu * (input.is_lhu - 1)) 0 _
+    Gadgets.Equality.sub_mem_constraints (input.is_lhu * (input.is_lhu - 1)) 0 _
 
 private theorem LoadX0Chip.isLwBinaryConstraint_mem
     (input : Var LoadX0Chip.Inputs (ZMod p)) (offset : ℕ) :
@@ -167,7 +171,7 @@ private theorem LoadX0Chip.isLwBinaryConstraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    equalityConstraint_mem (input.is_lw * (input.is_lw - 1)) 0 _
+    Gadgets.Equality.sub_mem_constraints (input.is_lw * (input.is_lw - 1)) 0 _
 
 private theorem LoadX0Chip.isLwuBinaryConstraint_mem
     (input : Var LoadX0Chip.Inputs (ZMod p)) (offset : ℕ) :
@@ -178,7 +182,7 @@ private theorem LoadX0Chip.isLwuBinaryConstraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    equalityConstraint_mem (input.is_lwu * (input.is_lwu - 1)) 0 _
+    Gadgets.Equality.sub_mem_constraints (input.is_lwu * (input.is_lwu - 1)) 0 _
 
 private theorem LoadX0Chip.isLdBinaryConstraint_mem
     (input : Var LoadX0Chip.Inputs (ZMod p)) (offset : ℕ) :
@@ -189,20 +193,13 @@ private theorem LoadX0Chip.isLdBinaryConstraint_mem
   left
   simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-    equalityConstraint_mem (input.is_ld * (input.is_ld - 1)) 0 _
-
-/-- `Nat.cast` into `ZMod p` is injective below `2 ^ 17 < p`. -/
-private theorem natCastSmall_inj {a b : ℕ} (ha : a < 2 ^ 17) (hb : b < 2 ^ 17)
-    (h : (a : ZMod p) = (b : ZMod p)) : a = b := by
-  have hp : (2 : ℕ) ^ 17 < p := Fact.out
-  have hv := congrArg ZMod.val h
-  rwa [ZMod.val_natCast_of_lt (by omega), ZMod.val_natCast_of_lt (by omega)] at hv
+    Gadgets.Equality.sub_mem_constraints (input.is_ld * (input.is_ld - 1)) 0 _
 
 /-- A real physical LoadX0 row's Program-bus opcode is never the `ECALL` discriminant `50`
 (the committed-fragment re-base's per-chip strengthening fact). -/
 theorem LoadX0Chip.physicalViewOpcode_ne_ecall (env : Environment (ZMod p))
     (constraints :
-      ({ circuit := LoadX0Chip.circuit (p := p), Assumptions := (LoadX0Chip.circuit (p := p)).Assumptions, generation := LoadX0Chip.generation } : Component (ZMod p)).operations.ConstraintsHold env)
+      (LoadX0Chip.component (p := p)).operations.ConstraintsHold env)
     (real : (LoadX0Chip.physicalView env).is_real = 1) :
     (LoadX0Chip.physicalView env).opcode ≠ (50 : ZMod p) := by
   let input : Var LoadX0Chip.Inputs (ZMod p) := varFromOffset LoadX0Chip.Inputs 0
@@ -225,7 +222,7 @@ theorem LoadX0Chip.physicalViewOpcode_ne_ecall (env : Environment (ZMod p))
   obtain ⟨f, hf, hef⟩ := flagNatValue (bool_of_mul_pred gLwu)
   obtain ⟨g, hg, heg⟩ := flagNatValue (bool_of_mul_pred gLd)
   have inputEq : Eval.eval env input =
-      ({ circuit := LoadX0Chip.circuit (p := p), Assumptions := (LoadX0Chip.circuit (p := p)).Assumptions, generation := LoadX0Chip.generation } : Component (ZMod p)).rowInput env :=
+      (LoadX0Chip.component (p := p)).rowInput env :=
     eval_varFromOffset_valueFromOffset LoadX0Chip.Inputs 0 env
   have projLb : (Eval.eval env input).is_lb = Expression.eval env input.is_lb := by
     simpa only [CircuitType.eval_expr] using
@@ -281,11 +278,11 @@ theorem LoadX0Chip.physicalViewOpcode_ne_ecall (env : Environment (ZMod p))
     exact h
   rw [hea, heb, hec, hed, hee, hef, heg] at realSum
   have habSum : a + b + c + d + e + f + g = 1 :=
-    natCastSmall_inj (by omega) (by omega) (by exact_mod_cast realSum)
+    natCast_inj_of_limb_bound (p := p) (by omega) (by omega) (by exact_mod_cast realSum)
   intro hEq
   rw [opcodeEq, hea, heb, hec, hed, hee, hef, heg] at hEq
   have hcontra : 29 * a + 32 * b + 30 * c + 33 * d + 31 * e + 34 * f + 35 * g = 50 :=
-    natCastSmall_inj (by omega) (by omega) (by exact_mod_cast hEq)
+    natCast_inj_of_limb_bound (p := p) (by omega) (by omega) (by exact_mod_cast hEq)
   omega
 
 end PhysicalOpcode

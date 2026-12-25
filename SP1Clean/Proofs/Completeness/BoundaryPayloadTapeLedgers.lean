@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.BoundaryPayloadTape
+module
+
+public import SP1Clean.Proofs.Completeness.BoundaryPayloadTape
 
 /-! # Funding all grouping messages across the ordered retirement tape
 
@@ -7,13 +9,12 @@ chains begin exactly once for each nonempty retirement and each terminal summary
 is paid by that group's last occurrence.
 -/
 
+public section
+
 namespace SP1Clean.BoundaryPayload
-open Circuit
-private abbrev F := ZMod SP1Prime
 
 private theorem opening (g : RetirementGroup) (rank : ℕ) : (g.retirement rank).start = Prefix.encode (Address.ofNat g.clock) 0 0 0 := by
-  have z : Address.ofNat (p := SP1Prime) 0 = 0 := by decide
-  simp only [RetirementGroup.retirement,Retirement.encode,Retirement.start,Prefix.encode,z]
+  simp only [RetirementGroup.retirement,Retirement.encode,Retirement.start,Prefix.encode,Address.ofNat_zero]
 
 private theorem closing (g : RetirementGroup) (rank : ℕ) : assembled (Address.ofNat g.clock) 0 0 0 g.receipts = (g.retirement rank).summary := by
   simp only [RetirementGroup.retirement,Retirement.encode_summary,assembled,Nat.zero_add,RetirementGroup.consumed,RetirementGroup.produced]
@@ -33,7 +34,7 @@ theorem tape_receipts (groups : List RetirementGroup) : (groups.flatMap Retireme
   | cons g gs ih => simp only [List.flatMap_cons,List.map_append,RetirementGroup.parts,compileParts_receipts,ih]
 
 /-- Every constructed part is live even when it processes a zero-change receipt. -/
-theorem compileParts_active (n spent made : ℕ) (cs : List (Contribution F)) : ∀ p ∈ compileParts n spent made cs, p.active = 1 := by
+theorem compileParts_active (n spent made : ℕ) (cs : List (Contribution SP1Field)) : ∀ p ∈ compileParts n spent made cs, p.active = 1 := by
   induction cs generalizing n spent made with
   | nil => simp [compileParts]
   | cons c cs ih =>

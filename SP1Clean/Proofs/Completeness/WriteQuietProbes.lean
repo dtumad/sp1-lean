@@ -1,7 +1,9 @@
+module
+
 import SP1Clean.Math.WordEquality
-import SP1Clean.Proofs.Completeness.WriteQuietLedgers
-import SP1Clean.Proofs.Completeness.WriteProbeTable
-import SP1Clean.Semantics.Memory.MemorySpan
+public import SP1Clean.Proofs.Completeness.WriteQuietLedgers
+public import SP1Clean.Proofs.Completeness.WriteProbeTable
+public import SP1Clean.Semantics.Memory.MemorySpan
 import ToClean.Air.GuardedLedger
 
 /-! # Serving the actual word reads of a quiet WRITE opening
@@ -10,6 +12,10 @@ A packet supplies the incoming clock and an untouched span inside its aligned wo
 footprint. The opening table publishes one version at the span's exact natural width.
 The ordinary probe table consumes that version once for each cell at the packet clock.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.WriteProbe.QuietOpening
 
@@ -29,11 +35,11 @@ namespace PacketOpening
 variable {p : ℕ} [Fact p.Prime]
 
 /-- The physical row carries the multiplicity of this particular packet's reads. -/
-def supply (o : PacketOpening (ZMod p)) : Inputs (ZMod p) :=
+@[expose] def supply (o : PacketOpening (ZMod p)) : Inputs (ZMod p) :=
   (o.range, (o.span.pastLastCell - o.span.address / 8 : ℕ))
 
 /-- Each active probe uses the original packet clock and the shared full-width version. -/
-def probes (o : PacketOpening (ZMod p)) : List (WriteProbe.Inputs (ZMod p)) :=
+@[expose] def probes (o : PacketOpening (ZMod p)) : List (WriteProbe.Inputs (ZMod p)) :=
   o.span.cells.map fun cell => populate o.range.version (Address.ofNat (8 * cell)) o.clock
 
 /-- Every read of a clipped span meets the ordinary probe circuit's prover assumptions. -/
@@ -70,7 +76,7 @@ theorem probe_receipts [Fact (2^17 < p)] (o : PacketOpening (ZMod p)) (memory : 
     (first : Address.toNat o.range.firstKey = 8 * (o.span.address / 8))
     (last : Address.toNat o.range.lastKey = (o.span.pastLastCell - 1) * 8) :
     o.probes.map WriteProbe.Inputs.read = o.span.cells.map (fun i =>
-      WriteProbe.Read.mk (Address.ofNat (8 * i)) o.clock (Soundness.Target.bitVecToWord (memory.readWord (8 * i)))) := by
+      WriteProbe.Read.mk (Address.ofNat (8 * i)) o.clock (Word.ofBitVec64 (memory.readWord (8 * i)))) := by
   rw [probes,List.map_map]
   apply List.map_congr_left
   intro i inside
@@ -83,8 +89,8 @@ theorem probe_receipts [Fact (2^17 < p)] (o : PacketOpening (ZMod p)) (memory : 
   have stop := ((o.span.mem_cells_iff_range i).mp inside).2
   change Word.toBitVec64 o.range.source.value = memory.readWord (Address.toNat (Address.ofNat (p := p) (8 * i))) at sampled
   rw [Address.toNat_ofNat _ (by omega)] at sampled
-  have same := Word.eq_of_toBitVec64_eq word (Soundness.Target.isU64_bitVecToWord _)
-    (sampled.trans (Soundness.Target.toBitVec64_bitVecToWord _).symm)
+  have same := Word.eq_of_toBitVec64_eq word (Word.isU64_ofBitVec64 _)
+    (sampled.trans (Word.toBitVec64_ofBitVec64 _).symm)
   exact congrArg (WriteProbe.Read.mk (Address.ofNat (8 * i)) o.clock) same
 
 private theorem pull_cells (o : PacketOpening (ZMod p)) (msg : Array (ZMod p)) :

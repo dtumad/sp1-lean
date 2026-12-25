@@ -1,7 +1,15 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
 import SP1Clean.Alignment.Chips.MulChip.Contracts
+public import SP1Clean.Soundness.Grounding.RTypeChips
+import SP1Clean.Soundness.TypedSelectors
 
 /-! # Mul instruction grounding -/
+
+public section
+
+open Clean
 
 open LeanRV64D
 
@@ -9,7 +17,6 @@ namespace SP1Clean.Soundness
 
 open Sail LeanRV64D LeanRV64D.Functions
 open Air.Flat Circuit
-open SP1Clean.Soundness.Target
 open SP1Clean.Soundness.TimedGrounding
 open SP1Clean.Semantics
 open SP1Clean.Channels (StateMsg MemoryMsg)
@@ -18,14 +25,10 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 variable [Fact (2 ^ 25 < p)]
 
-local instance mulContractFieldBound : Fact (2 ^ 24 < p) :=
-  ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- MUL's chip-specific residue for the common R-type grounding constructor.  Its additional
 five-way readiness fact is derived from the seven chip-owned physical control assertions. -/
 theorem mulChip_rtypeGroundingData :
     RTypeChipGroundingData (mulChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := mulChip_rtypeMemoryInteractionShape
   viewClockBounds := mulChip_viewClockBounds
   timestampBounds := mulChip_activeTimestampBounds
@@ -46,12 +49,11 @@ theorem mulChip_rtypeGroundingData :
       (MulChip.circuit (p := p)) env rowConstraints
     have inputFlag := MulChip.eval_opA0_eq_zero_of_shallowConstraints input offset env shallow
     have outputEq : Eval.eval env ((MulChip.circuit (p := p)).output input offset) =
-        ({ circuit := MulChip.circuit (p := p), Assumptions := (MulChip.circuit (p := p)).Assumptions, generation := MulChip.generation } : Component (ZMod p)).rowOutput env := by
-      simp only [input, offset, Component.rowOutput, circuit_norm]
+        (MulChip.component (p := p)).rowOutput env := rfl
     have flagZero : (MulChip.rowView
-        (({ circuit := MulChip.circuit (p := p), Assumptions := (MulChip.circuit (p := p)).Assumptions, generation := MulChip.generation } : Component (ZMod p)).rowInput env)
-        (({ circuit := MulChip.circuit (p := p), Assumptions := (MulChip.circuit (p := p)).Assumptions, generation := MulChip.generation } : Component (ZMod p)).rowOutput env)).adapter.op_a_0 = 0 := by
-      change (({ circuit := MulChip.circuit (p := p), Assumptions := (MulChip.circuit (p := p)).Assumptions, generation := MulChip.generation } : Component (ZMod p)).rowOutput env).adapter.op_a_0 = 0
+        ((MulChip.component (p := p)).rowInput env)
+        ((MulChip.component (p := p)).rowOutput env)).adapter.op_a_0 = 0 := by
+      change ((MulChip.component (p := p)).rowOutput env).adapter.op_a_0 = 0
       rw [← outputEq, ← MulChip.eval_output_adapter input offset env]
       rw [MulChip.eval_inputs, Readers.RTypeReader.eval_opA0]
       exact inputFlag
@@ -68,17 +70,16 @@ theorem mulChip_rtypeGroundingData :
     have shallow := shallowConstraints_of_componentConstraints
       (MulChip.circuit (p := p)) env rowConstraints
     have inputEq : Eval.eval env input =
-        ({ circuit := MulChip.circuit (p := p), Assumptions := (MulChip.circuit (p := p)).Assumptions, generation := MulChip.generation } : Component (ZMod p)).rowInput env :=
+        (MulChip.component (p := p)).rowInput env :=
       eval_varFromOffset_valueFromOffset MulChip.Inputs 0 env
     have outputEq : Eval.eval env ((MulChip.circuit (p := p)).output input offset) =
-        ({ circuit := MulChip.circuit (p := p), Assumptions := (MulChip.circuit (p := p)).Assumptions, generation := MulChip.generation } : Component (ZMod p)).rowOutput env := by
-      simp only [input, offset, Component.rowOutput, circuit_norm]
+        (MulChip.component (p := p)).rowOutput env := rfl
     have adapter := MulChip.eval_output_adapter input offset env
     rw [inputEq, outputEq] at adapter
     have realInput : Expression.eval env input.is_real = 1 := by
       change ((mulChipDescriptor (p := p)).decodeRow proverData physical).view.is_real = 1 at realView
       rw [mulViewOf_decodeRow, mulViewOf_isReal, ← inputEq,
-        ProvableStruct.eval_eq_eval, MulChip.eval_isReal] at realView
+        ProvableStruct.Clean.eval_eq_eval, MulChip.eval_isReal] at realView
       exact realView
     have oneHot := MulChip.selectorOneHot_of_shallowConstraints input offset env shallow realInput
     rw [MulChip.eval_selectors, outputEq] at oneHot
@@ -88,6 +89,5 @@ theorem mulChip_rtypeGroundingData :
 theorem mulChip_groundingContracts :
     ChipGroundingContracts (mulChipDescriptor (p := p)) :=
   mulChip_rtypeGroundingData.toContracts
-
 
 end SP1Clean.Soundness

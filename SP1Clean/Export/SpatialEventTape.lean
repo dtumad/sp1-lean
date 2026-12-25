@@ -1,6 +1,10 @@
-import SP1Clean.Export.SpatialAllocationSoundness
-import SP1Clean.Semantics.Execution.CheckEventTape
+module
+
+public import SP1Clean.Export.SpatialAllocationSoundness
+public import SP1Clean.Semantics.Execution.CheckEventTape
 import SP1Clean.Semantics.Execution.ClockDeterminacy
+import SP1Clean.Export.SpatialHintWordCharges
+import SP1Clean.Soundness.HostHintReadTerminalProjection
 
 /-! # Checking the supplied mixed tape on the allocation-bounded native verifier
 
@@ -10,17 +14,20 @@ two complete boundary clocks therefore determine where each ordinary retirement 
 calls. A candidate can be checked directly against one physical table of any accepted witness.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine NativeCore WriteObservationAssembly WriteSourceRegistry HostHintReadCPU
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
 
 /-- Read active host-call observations from the original ECALL columns, including the HALT arm. -/
-def callsOfRows (rows : List (Array F)) : List CoreSyscallEvent :=
-  let inputs := rows.map fun cells => HostCallLedger.input (Environment.fromArray cells (ProverData.empty F))
+@[expose] def callsOfRows (rows : List (Array SP1Field)) : List CoreSyscallEvent :=
+  let inputs := rows.map fun cells => HostCallLedger.input (Environment.fromArray cells (ProverData.empty SP1Field))
   (inputs.filter fun row => decide (row.is_real = 1)).map syscallEventOfRow
 
-private theorem callsOfRows_eq (table : Table F) (data : ProverData F) :
+private theorem callsOfRows_eq (table : Table SP1Field) (data : ProverData SP1Field) :
     callsOfRows table.table = (HostCallLedger.activeRows table data).map (fun env => syscallEventOfRow (HostCallLedger.input env)) := by
   simp only [callsOfRows, HostCallLedger.activeRows, List.filter_map, List.map_map, Function.comp_def]
   rfl
@@ -33,16 +40,16 @@ attribute [local irreducible] HostResources.assembly SpatialReads.assembly Nativ
 private theorem carrier_calls (w : EnsembleWitness (withCumulativeResources ctx))
     (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
     (c : GroundingCarrier (cpuBoundary (hostObserver ctx w))) :
-    (callsOfRows (originalTable ctx w 58).table).Perm (c.events.filterMap ExecutionEvent.syscall?) := by
+    (callsOfRows (originalTable ctx w (publisherIndex (.host .ecall))).table).Perm (c.events.filterMap ExecutionEvent.syscall?) := by
   let old := supervisor (observed (hostObserver ctx w))
   let hw := hostWitness old
   have h := replay_inputs ctx w checked fit raw
   have legacy := HostHintReadTerminal.legacy_rows_nil (cpuBoundary (hostObserver ctx w))
     (HostFinalMemory.baseWitness_constraints _ (HostObserved.baseWitness_constraints _ h.checked))
-  have rows := (ecall_rows old).trans (supervisor_cells ctx w 58 (by decide))
+  have rows := (ecall_rows old).trans (supervisor_cells ctx w (publisherIndex (.host .ecall)) (by decide))
   have inventory := (c.exhaustive.map ExecutionRow.event).filterMap ExecutionEvent.syscall?
   refine List.Perm.trans (List.Perm.of_eq ?_) inventory.symm
-  change callsOfRows (originalTable ctx w 58).table =
+  change callsOfRows (originalTable ctx w (publisherIndex (.host .ecall))).table =
     ((LocalCore.executionRows (HostLocalCore.localWitness hw)).map ExecutionRow.event).filterMap ExecutionEvent.syscall?
   rw [LocalCore.executionRows, legacy, ← HostLocalCore.hostCallTable_projection hw, ← rows]
   have ordinary : ((LocalCore.activeInstructionRows (HostLocalCore.localWitness hw)).filterMap
@@ -54,33 +61,18 @@ private theorem carrier_calls (w : EnsembleWitness (withCumulativeResources ctx)
 
 namespace HostResources
 
-/-- Match the proposed labels to the physical ECALL cells of the supplied allocation-bounded witness. -/
-def checkTape (w : EnsembleWitness (withAllocationLimit ctx)) (candidate : List ExecutionEvent) : Bool :=
-  let table := w.tables[58]'(by rw [← w.same_length, allocation_table_count]; decide)
-  EventTape.check ctx.source.clock ctx.target.clock (callsOfRows table.table) candidate
+/-- The allocation-bounded registry retains the WRITE publisher for the original ECALL table. -/
+theorem ecall_at :
+    (withAllocationLimit ctx).tables[(publisherIndex (.host .ecall)).val]? =
+      some (WriteSourceRegistry.publisher (.host .ecall)) := by
+  rw [allocation_retains ctx (by decide), retains_spatial ctx (by decide) (by decide) (by decide) (by decide),
+    spatial_component_at ctx (publisherIndex (.host .ecall)) (by decide)]
+  exact WriteSourceRegistry.publisher_at ctx.image ctx.source ctx.target ctx.rebasedHintQueue (.host .ecall)
 
-private theorem allocation_cells (w : EnsembleWitness (withAllocationLimit ctx)) :
-    (originalTable ctx (readObserver ctx (allocationObserver ctx w)) 58).table =
-      (w.tables[58]'(by rw [← w.same_length, allocation_table_count]; decide)).table := by
-  let prior := allocationObserver ctx w
-  let read := readObserver ctx prior
-  have first := readObserver_rows ctx prior ⟨58,by rw [withEventCounter_count]; decide⟩
-  have a : 58 < read.tables.length := by rw [← read.same_length,withCumulativeResources_count]; decide
-  have b : 58 < prior.tables.length := by rw [← prior.same_length,table_count]; decide
-  change (read.tables.map Table.table)[58]? = (prior.tables.map Table.table)[58]? at first
-  simp only [List.getElem?_map, List.getElem?_eq_getElem a, List.getElem?_eq_getElem b, Option.map_some,
-    Option.some.injEq] at first
-  apply first.trans
-  let pos : Fin (assembly ctx).tables.length := ⟨58,by rw [table_count]; decide⟩
-  have width : (assembly ctx).tables[pos.val].width =
-      ((withAllocationLimit ctx).tables[pos.val]'(by rw [allocation_table_count]; change 58 < 123; decide)).width := by
-    change _ = (((assembly ctx).tables.set (sealSlot ctx).index.val (allocationSeal ctx))[pos.val]'(by
-      rw [List.length_set]; exact pos.isLt)).width
-    rw [List.getElem_set_ne (show (sealSlot ctx).index.val ≠ pos.val from by change 109 ≠ 58; decide)]
-  have strong := HostHintSnapshot.Seal.Allocations.strengthening (p := SP1Prime) ctx.target.host.io.hints (allocationLimit ctx)
-  have all := (sealSlot ctx).strengthens (after := allocationSeal ctx) rfl (seal_channels ctx) (host_lookupFree ctx) strong
-  exact w.projectPrefix_getElem_rows_of_width_eq (by rw [table_count, allocation_table_count])
-    (fun i => (all i).width) (fun i => (all i).fixed) pos width
+/-- Match the proposed labels to the physical ECALL cells of the supplied allocation-bounded witness. -/
+@[expose] def checkTape (w : EnsembleWitness (withAllocationLimit ctx)) (candidate : List ExecutionEvent) : Bool :=
+  let table := (TableSlot.ofGetElem? (ecall_at ctx)).table w
+  EventTape.check ctx.source.clock ctx.target.clock (callsOfRows table.table) candidate
 
 /-- For a raw accepting witness the Boolean check recognizes exactly execution of the supplied tape
 between the two complete endpoints. The checker uses no candidate ordinary successor or host reply. -/
@@ -95,7 +87,11 @@ theorem checkTape_iff (w : EnsembleWitness (withAllocationLimit ctx)) (checked :
   obtain ⟨c,facts,_⟩ := execution_facts ctx read okRead roomRead paidRead
   have path := facts.executes.2
   have calls := carrier_calls ctx read okRead roomRead paidRead c
-  rw [allocation_cells ctx w] at calls
+  have cells : (originalTable ctx read (publisherIndex (.host .ecall))).table =
+      ((TableSlot.ofGetElem? (ecall_at ctx)).table w).table :=
+    allocation_read_rows ctx w ⟨(publisherIndex (.host .ecall)).val,by decide⟩
+      (by change (109 : ℕ) ≠ (publisherIndex (.host .ecall)).val; decide)
+  rw [cells] at calls
   have matchTape := EventTape.check_iff path calls candidate
   exact matchTape.trans ⟨fun same => same ▸ path, fun other => (other.deterministic_of_final_clock path rfl).1⟩
 

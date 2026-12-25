@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.OrdinaryRegisterLedger
-import SP1Clean.Proofs.Completeness.InstructionEvent
+module
+
+public import SP1Clean.Proofs.Completeness.OrdinaryRegisterLedger
+public import SP1Clean.Proofs.Completeness.InstructionEvent
 
 /-! # The RAM/C/B/A schedule of generated ordinary memory ports
 
@@ -8,13 +10,14 @@ both groups separately. The reversed register adapter's A/B/C index then yields 
 the physical micro-time of each original stamped role.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.OrdinaryMemory
 
-open Circuit Channels Semantics Soundness.Target Machine LeanRV64D
-private abbrev F := ZMod SP1Prime
+open Channels Semantics Machine LeanRV64D
 
 /-- Select the single RAM role or the chronological register roles of the instruction. -/
-def atPort (ram : Bool) (ts : List StampedTouch) : List StampedTouch :=
+@[expose] def atPort (ram : Bool) (ts : List StampedTouch) : List StampedTouch :=
   ts.filter fun t => decide (t.touch.slot = .ram) == ram
 
 private theorem event_ram_large (id : InstructionChipId) (e : id.Event) (valid : id.Valid e)

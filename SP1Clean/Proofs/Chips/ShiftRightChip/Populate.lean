@@ -1,6 +1,10 @@
-import ToClean.Circuit.ComputableWitnesses
+module
+
+import Mathlib.Data.List.GetD
 import ToClean.Circuit.WitgenEval
-import SP1Clean.Proofs.Chips.ShiftLeftChip.Populate
+public import SP1Clean.Proofs.Chips.ShiftLeftChip.Populate
+import SP1Clean.Math.ShiftBounds
+import SP1ToMathlib.General
 
 /-! # `ShiftRightChip` — native witness generation (`populate`)
 
@@ -18,6 +22,10 @@ All-zero inputs reproduce SP1's `padded_row_template`: `v_01 = 16`, `v_012 = 256
 `v_0123 = 65536`, with every other witness zero. Both the legacy row comparison and the
 built-in Rust export tests check this padding against SP1. -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.ShiftRightChip
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
@@ -25,21 +33,21 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 /-- The inverted power encodings, in the **witnessed order** `v[0] = v_0123, v[1] = v_012,
 v[2] = v_01` (`Defs.lean` binds `let v_0123 := v[0]` …): `2^(16-(c&15)), 2^(8-(c&7)), 2^(4-(c&3))`.
 Ungated — on `c0 = 0` they give SP1's padding template `65536, 256, 16`. -/
-def vPowersInv (c0 : ZMod p) : Vector (ZMod p) 3 :=
+@[expose] def vPowersInv (c0 : ZMod p) : Vector (ZMod p) 3 :=
   #v[((2 ^ (16 - c0.val % 16) : ℕ) : ZMod p), ((2 ^ (8 - c0.val % 8) : ℕ) : ZMod p),
      ((2 ^ (4 - c0.val % 4) : ℕ) : ZMod p)]
 
 /-- Per-limb bit-split, low part: `lower_limb[i] = bᵉᶠᶠ[i] mod 2^bitShift`, where the top two
 effective limbs carry the `e14 = is_srl + is_sra` factor (the word variants' split constraints are
 `e14`-gated, so their honest witness is the split of `e14 · b[i]` — zero on word rows and padding). -/
-def lowerLimb (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : Vector (ZMod p) 4 :=
+@[expose] def lowerLimb (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : Vector (ZMod p) 4 :=
   let s := c0.val % 16
   #v[((b[0].val % 2 ^ s : ℕ) : ZMod p), ((b[1].val % 2 ^ s : ℕ) : ZMod p),
      ((((f[0] + f[1]) * b[2]).val % 2 ^ s : ℕ) : ZMod p),
      ((((f[0] + f[1]) * b[3]).val % 2 ^ s : ℕ) : ZMod p)]
 
 /-- Per-limb bit-split, high part: `higher_limb[i] = bᵉᶠᶠ[i] / 2^bitShift`. -/
-def higherLimb (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : Vector (ZMod p) 4 :=
+@[expose] def higherLimb (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : Vector (ZMod p) 4 :=
   let s := c0.val % 16
   #v[((b[0].val / 2 ^ s : ℕ) : ZMod p), ((b[1].val / 2 ^ s : ℕ) : ZMod p),
      ((((f[0] + f[1]) * b[2]).val / 2 ^ s : ℕ) : ZMod p),
@@ -47,7 +55,7 @@ def higherLimb (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : Vecto
 
 /-- The `limb_result` reassembly in ℕ: `lr[i] = higher[i] + lower[i+1]·2^(16-s)`
 (`lr[3] = higher[3]`) — each entry `< 2^16`. -/
-def limbResultNat (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : Vector ℕ 4 :=
+@[expose] def limbResultNat (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : Vector ℕ 4 :=
   let s := c0.val % 16
   #v[b[0].val / 2 ^ s + b[1].val % 2 ^ s * 2 ^ (16 - s),
      b[1].val / 2 ^ s + ((f[0] + f[1]) * b[2]).val % 2 ^ s * 2 ^ (16 - s),
@@ -55,25 +63,25 @@ def limbResultNat (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : Ve
      ((f[0] + f[1]) * b[3]).val / 2 ^ s]
 
 /-- The `limb_result` reassembly as committed field values. -/
-def limbResult (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : Vector (ZMod p) 4 :=
+@[expose] def limbResult (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : Vector (ZMod p) 4 :=
   (limbResultNat b c0 f).map (fun n : ℕ => (n : ZMod p))
 
 /-- The arithmetic sign bit: `is_sra · msb(b[3]) + is_sraw · msb(b[1])` (zero on the logical
 variants and padding — the `(is_srl + is_srlw) · b_msb = 0` gate). -/
-def bMsb (b : Word (ZMod p)) (f : Vector (ZMod p) 4) : ZMod p :=
+@[expose] def bMsb (b : Word (ZMod p)) (f : Vector (ZMod p) 4) : ZMod p :=
   f[1] * U16MSBOperation.populate_msb b[3] + f[3] * U16MSBOperation.populate_msb b[1]
 
 /-- The committed `sra_msb_v0123 = b_msb · v_0123` product column. -/
-def sraMsbV0123 (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : ZMod p :=
+@[expose] def sraMsbV0123 (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : ZMod p :=
   bMsb b f * (vPowersInv c0)[0]
 
 /-- The byte-level shift amount `(c≫4)&1 + 2·((c≫5)&1)·not_word` (bit 5 only participates for the
 64-bit `SRL`/`SRA`). -/
-def byteShiftNat (c0 : ZMod p) (f : Vector (ZMod p) 4) : ℕ :=
+@[expose] def byteShiftNat (c0 : ZMod p) (f : Vector (ZMod p) 4) : ℕ :=
   (c0.val >>> 4) % 2 + 2 * ((c0.val >>> 5) % 2) * (if f[0] + f[1] = 1 then 1 else 0)
 
 /-- The `shift_u16` byte-shift selector: one-hot at `byteShiftNat`, gated by the four-flag sum. -/
-def shiftU16 (c0 : ZMod p) (f : Vector (ZMod p) 4) : Vector (ZMod p) 4 :=
+@[expose] def shiftU16 (c0 : ZMod p) (f : Vector (ZMod p) 4) : Vector (ZMod p) 4 :=
   let g := f[0] + f[1] + f[2] + f[3]
   let k := byteShiftNat c0 f
   #v[if k = 0 then g else 0, if k = 1 then g else 0, if k = 2 then g else 0, if k = 3 then g else 0]
@@ -82,7 +90,7 @@ def shiftU16 (c0 : ZMod p) (f : Vector (ZMod p) 4) : Vector (ZMod p) 4 :=
 sign-fills (`sraFill = b_msb·(65536 - v_0123)` on the top surviving limb, `b_msb·65535` above it
 for the 64-bit variants; `srw_msb·65535` upper halves for the word variants), flag-gated to zero
 on padding. The Rust comparison checks agreement with SP1's `event.a`. -/
-def populateA (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : Word (ZMod p) :=
+@[expose] def populateA (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : Word (ZMod p) :=
   let lr := limbResult b c0 f
   let m := bMsb b f
   let sraFill := m * 65536 - m * (vPowersInv c0)[0]
@@ -101,14 +109,14 @@ def populateA (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : Word (
   else #v[0, 0, 0, 0]
 
 /-- The word-variant sign bit: the MSB of the placed `a[1]` limb, gated to `is_srlw + is_sraw`. -/
-def srwMsb (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : ZMod p :=
+@[expose] def srwMsb (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4) : ZMod p :=
   if f[2] + f[3] = 1 then U16MSBOperation.populate_msb (populateA b c0 f)[1] else 0
 
 /-! ## Value-level constraint lemmas (the `Formal.lean` completeness bundles) -/
 
 section ValueLemmas
 
-local instance : NeZero p := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
+attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 /-- The small field numerals `2`/`3`/`4` are neither `0` nor `1` (`p > 2^17`) — the one-hot
 contradiction kernel for the four-flag case bashes. -/
@@ -140,14 +148,6 @@ theorem one_hot_resolve (f : Vector (ZMod p) 4)
       | (simp; done)
       | (exfalso; norm_num at hsum01; rcases hsum01 with h | h <;>
           first | exact a2 h | exact b2 h | exact a3 h | exact b3 h | exact a4 h | exact b4 h)
-
-omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
-/-- ℕ core of the inverted `v_01` encoding. -/
-private lemma two_pow_inv_four (x : ℕ) :
-    2 ^ (4 - x % 4) = (1 - x % 2 + 1) * 2 * ((1 - x / 2 % 2) * 3 + 1) := by
-  rcases Nat.mod_two_eq_zero_or_one x with h0 | h0 <;>
-    rcases Nat.mod_two_eq_zero_or_one (x / 2) with h1 | h1 <;>
-    · rw [show x % 4 = x % 2 + 2 * (x / 2 % 2) from by omega, h0, h1]; norm_num
 
 omit [Fact (2 ^ 17 < p)] in
 /-- The three inverted `v_*` power-encoding asserts, in goal form (witnessed order
@@ -277,7 +277,9 @@ theorem msb_asserts (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4)
     · rw [h]; ring
     · rw [srwMsb, ite_eq_right h, mul_zero]
 
-set_option linter.unusedSectionVars false in
+section
+omit [Fact (2 ^ 17 < p)]
+
 /-- `byteShiftNat < 4` (each contributing bit is ≤ 1). -/
 theorem byteShiftNat_lt (c0 : ZMod p) (f : Vector (ZMod p) 4) : byteShiftNat c0 f < 4 := by
   have h4 := Nat.mod_lt (c0.val >>> 4) (show 0 < 2 by norm_num)
@@ -285,13 +287,14 @@ theorem byteShiftNat_lt (c0 : ZMod p) (f : Vector (ZMod p) 4) : byteShiftNat c0 
   unfold byteShiftNat
   split <;> omega
 
-set_option linter.unusedSectionVars false in
 /-- The four `byteShiftNat` cases, as the case bashes consume them. -/
 private lemma byteShift_cases (c0 : ZMod p) (f : Vector (ZMod p) 4) :
     byteShiftNat c0 f = 0 ∨ byteShiftNat c0 f = 1 ∨ byteShiftNat c0 f = 2
       ∨ byteShiftNat c0 f = 3 := by
   have := byteShiftNat_lt c0 f
   omega
+
+end
 
 /-- The 22 result-placement asserts (16 `e14`-gated SRL/SRA + 6 `e13`-gated SRLW/SRAW), in goal
 form: at the populate values every placement product vanishes (for one-hot flags). -/
@@ -430,7 +433,6 @@ theorem higherLimb_val_lt (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p)
   · rw [ZMod.val_natCast_of_lt (hsmall _ he2)]; exact key _ he2
   · rw [ZMod.val_natCast_of_lt (hsmall _ he3)]; exact key _ he3
 
-set_option linter.unusedSectionVars false in
 /-- Each `limb_result` ℕ entry is `< 2^16`. -/
 theorem limbResultNat_lt (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4)
     (hb : Word.isU64 b) (he14 : f[0] + f[1] = 0 ∨ f[0] + f[1] = 1)
@@ -477,7 +479,9 @@ theorem bMsb_bool (b : Word (ZMod p)) (f : Vector (ZMod p) 4) (hb : Word.isU64 b
   · rw [h1, hone h1, zero_mul, add_zero, one_mul]
     exact U16MSBOperation.populate_msb_bool hb3
 
-omit [Fact (2 ^ 17 < p)] in
+section
+omit [Fact (2 ^ 17 < p)]
+
 /-- The committed byte-shift expression equals the cast of `byteShiftNat` (for binary `e14`). -/
 theorem byteShift_expr_eq (c0 : ZMod p) (f : Vector (ZMod p) 4)
     (he14 : f[0] + f[1] = 0 ∨ f[0] + f[1] = 1) :
@@ -518,6 +522,8 @@ theorem shiftU16_asserts (c0 : ZMod p) (f : Vector (ZMod p) 4)
         rcases hsum01 with h | h
         · exact Or.inl h
         · exact Or.inr (by rw [h]; ring)
+
+end
 
 /-- The sign-fill bound: a `limb_result` entry below `2^(16-s)` plus the `sraFill` stays a u16. -/
 private lemma fill_bound (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4)
@@ -685,147 +691,147 @@ subtraction-free u64 form `m · ((65535 / v) · v)` for `v = 2^(16−s)`. Delibe
 
 section WitnessIR
 
-attribute [local circuit_norm ↓] Witgen.BExpr.eval_feq_iff
+attribute [local circuit_norm ↓] Clean.BExpr.eval_feq_iff
 
 /-- The three inverted power encodings, as IR (`2^n >>> s = 2^(n−s)`). -/
-def vPowersInvIR (c0e : Expression (ZMod p)) : Witgen.WitgenIR (ZMod p) 3 :=
-  .ofCompositeFExpr (value := fields _) #v[((65536 : Witgen.U64Expr (ZMod p)) >>> (c0e.val % 16)).toField,
-               ((256 : Witgen.U64Expr (ZMod p)) >>> (c0e.val % 8)).toField,
-               ((16 : Witgen.U64Expr (ZMod p)) >>> (c0e.val % 4)).toField]
+@[expose] def vPowersInvIR (c0e : Expression (ZMod p)) : Clean.WitgenIR (ZMod p) 3 :=
+  .ofCompositeFExpr (value := fields _) #v[((65536 : Clean.U64Expr (ZMod p)) >>> (c0e.val % 16)).toField,
+               ((256 : Clean.U64Expr (ZMod p)) >>> (c0e.val % 8)).toField,
+               ((16 : Clean.U64Expr (ZMod p)) >>> (c0e.val % 4)).toField]
 
 /-- The bit-split modulus `2^bitShift`, u64-sorted. -/
-def bitModU (c0e : Expression (ZMod p)) : Witgen.U64Expr (ZMod p) :=
-  (1 : Witgen.U64Expr (ZMod p)) <<< (c0e.val % 16)
+@[expose] def bitModU (c0e : Expression (ZMod p)) : Clean.U64Expr (ZMod p) :=
+  (1 : Clean.U64Expr (ZMod p)) <<< (c0e.val % 16)
 
 /-- The effective limb `i` (`i ∈ {2,3}` carries the `is_srl + is_sra` factor), u64-sorted. -/
-def effU (f : Vector (Expression (ZMod p)) 4)
-    (b : Word (Expression (ZMod p))) (i : ℕ) : Witgen.U64Expr (ZMod p) :=
-  [Witgen.U64Expr.val (.expr b[0]), Witgen.U64Expr.val (.expr b[1]),
-   .val (((.expr f[0] : Witgen.FExpr (ZMod p)) + (Witgen.FExpr.expr f[1])) * .expr b[2]),
-   .val (((.expr f[0] : Witgen.FExpr (ZMod p)) + (Witgen.FExpr.expr f[1])) * .expr b[3])].getD i 0
+@[expose] def effU (f : Vector (Expression (ZMod p)) 4)
+    (b : Word (Expression (ZMod p))) (i : ℕ) : Clean.U64Expr (ZMod p) :=
+  [Clean.U64Expr.val (.expr b[0]), Clean.U64Expr.val (.expr b[1]),
+   .val (((.expr f[0] : Clean.FExpr (ZMod p)) + (Clean.FExpr.expr f[1])) * .expr b[2]),
+   .val (((.expr f[0] : Clean.FExpr (ZMod p)) + (Clean.FExpr.expr f[1])) * .expr b[3])].getD i 0
 
 /-- The per-limb low bit-split, as IR. -/
-def lowerLimbIR (f : Vector (Expression (ZMod p)) 4)
+@[expose] def lowerLimbIR (f : Vector (Expression (ZMod p)) 4)
     (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p)) :
-    Witgen.WitgenIR (ZMod p) 4 :=
+    Clean.WitgenIR (ZMod p) 4 :=
   .ofCompositeFExpr (value := fields _) #v[(effU f b 0 % bitModU c0e).toField, (effU f b 1 % bitModU c0e).toField,
                (effU f b 2 % bitModU c0e).toField, (effU f b 3 % bitModU c0e).toField]
 
 /-- The per-limb high bit-split, as IR. -/
-def higherLimbIR (f : Vector (Expression (ZMod p)) 4)
+@[expose] def higherLimbIR (f : Vector (Expression (ZMod p)) 4)
     (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p)) :
-    Witgen.WitgenIR (ZMod p) 4 :=
+    Clean.WitgenIR (ZMod p) 4 :=
   .ofCompositeFExpr (value := fields _) #v[(effU f b 0 / bitModU c0e).toField, (effU f b 1 / bitModU c0e).toField,
                (effU f b 2 / bitModU c0e).toField, (effU f b 3 / bitModU c0e).toField]
 
 /-- The `limb_result` cell `i` as a bare `FExpr` (`higher[i] + lower[i+1] · 2^(16−s)`). -/
-def lrF (f : Vector (Expression (ZMod p)) 4)
+@[expose] def lrF (f : Vector (Expression (ZMod p)) 4)
     (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p)) (i : ℕ) :
-    Witgen.FExpr (ZMod p) :=
+    Clean.FExpr (ZMod p) :=
   [(effU f b 0 / bitModU c0e
-     + effU f b 1 % bitModU c0e * ((65536 : Witgen.U64Expr (ZMod p)) >>> (c0e.val % 16))).toField,
+     + effU f b 1 % bitModU c0e * ((65536 : Clean.U64Expr (ZMod p)) >>> (c0e.val % 16))).toField,
    (effU f b 1 / bitModU c0e
-     + effU f b 2 % bitModU c0e * ((65536 : Witgen.U64Expr (ZMod p)) >>> (c0e.val % 16))).toField,
+     + effU f b 2 % bitModU c0e * ((65536 : Clean.U64Expr (ZMod p)) >>> (c0e.val % 16))).toField,
    (effU f b 2 / bitModU c0e
-     + effU f b 3 % bitModU c0e * ((65536 : Witgen.U64Expr (ZMod p)) >>> (c0e.val % 16))).toField,
+     + effU f b 3 % bitModU c0e * ((65536 : Clean.U64Expr (ZMod p)) >>> (c0e.val % 16))).toField,
    (effU f b 3 / bitModU c0e).toField].getD i 0
 
 /-- The `limb_result` reassembly, as IR. -/
-def limbResultIR (f : Vector (Expression (ZMod p)) 4)
+@[expose] def limbResultIR (f : Vector (Expression (ZMod p)) 4)
     (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p)) :
-    Witgen.WitgenIR (ZMod p) 4 :=
+    Clean.WitgenIR (ZMod p) 4 :=
   .ofCompositeFExpr (value := fields _) #v[lrF f b c0e 0, lrF f b c0e 1, lrF f b c0e 2, lrF f b c0e 3]
 
 /-- The arithmetic sign bit, as a bare `FExpr`. -/
-def bMsbF (f : Vector (Expression (ZMod p)) 4) (b : Word (Expression (ZMod p))) : Witgen.FExpr (ZMod p) :=
-  (Witgen.FExpr.expr f[1]) * U16MSBOperation.populate_msbF (.expr b[3])
-    + (Witgen.FExpr.expr f[3]) * U16MSBOperation.populate_msbF (.expr b[1])
+@[expose] def bMsbF (f : Vector (Expression (ZMod p)) 4) (b : Word (Expression (ZMod p))) : Clean.FExpr (ZMod p) :=
+  (Clean.FExpr.expr f[1]) * U16MSBOperation.populate_msbF (.expr b[3])
+    + (Clean.FExpr.expr f[3]) * U16MSBOperation.populate_msbF (.expr b[1])
 
 /-- The sign bit as a one-cell payload. -/
-def bMsbIR (f : Vector (Expression (ZMod p)) 4)
-    (b : Word (Expression (ZMod p))) : Witgen.WitgenIR (ZMod p) 1 :=
+@[expose] def bMsbIR (f : Vector (Expression (ZMod p)) 4)
+    (b : Word (Expression (ZMod p))) : Clean.WitgenIR (ZMod p) 1 :=
   .ofCompositeFExpr (value := fields _) #v[bMsbF f b]
 
 /-- The committed `b_msb · v_0123` product, as a one-cell payload. -/
-def sraMsbV0123IR (f : Vector (Expression (ZMod p)) 4)
+@[expose] def sraMsbV0123IR (f : Vector (Expression (ZMod p)) 4)
     (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p)) :
-    Witgen.WitgenIR (ZMod p) 1 :=
-  .ofCompositeFExpr (value := fields _) #v[bMsbF f b * ((65536 : Witgen.U64Expr (ZMod p)) >>> (c0e.val % 16)).toField]
+    Clean.WitgenIR (ZMod p) 1 :=
+  .ofCompositeFExpr (value := fields _) #v[bMsbF f b * ((65536 : Clean.U64Expr (ZMod p)) >>> (c0e.val % 16)).toField]
 
 /-- The arithmetic sign fill `m·(65536 − 2^(16−s))`, subtraction-free
 (`65536 − v = (65535 / v) · v` for the power-of-two `v = 2^(16−s)`). -/
-def sraFillF (f : Vector (Expression (ZMod p)) 4)
+@[expose] def sraFillF (f : Vector (Expression (ZMod p)) 4)
     (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p)) :
-    Witgen.FExpr (ZMod p) :=
-  bMsbF f b * (((65535 : Witgen.U64Expr (ZMod p))
-      / ((65536 : Witgen.U64Expr (ZMod p)) >>> (c0e.val % 16)))
-    * ((65536 : Witgen.U64Expr (ZMod p)) >>> (c0e.val % 16))).toField
+    Clean.FExpr (ZMod p) :=
+  bMsbF f b * (((65535 : Clean.U64Expr (ZMod p))
+      / ((65536 : Clean.U64Expr (ZMod p)) >>> (c0e.val % 16)))
+    * ((65536 : Clean.U64Expr (ZMod p)) >>> (c0e.val % 16))).toField
 
 /-- The 64-bit sign fill `m · 65535`. -/
-def mFillF (f : Vector (Expression (ZMod p)) 4) (b : Word (Expression (ZMod p))) : Witgen.FExpr (ZMod p) :=
+@[expose] def mFillF (f : Vector (Expression (ZMod p)) 4) (b : Word (Expression (ZMod p))) : Clean.FExpr (ZMod p) :=
   bMsbF f b * (65535 : ZMod p)
 
 /-- The byte-level shift amount, u64-sorted (bit 5 gated by the 64-bit flag sum). -/
-def byteShiftU (f : Vector (Expression (ZMod p)) 4) (c0e : Expression (ZMod p)) : Witgen.U64Expr (ZMod p) :=
+@[expose] def byteShiftU (f : Vector (Expression (ZMod p)) 4) (c0e : Expression (ZMod p)) : Clean.U64Expr (ZMod p) :=
   (c0e.val >>> 4) % 2 + 2 * ((c0e.val >>> 5) % 2)
-    * (.ite (((.expr f[0] : Witgen.FExpr (ZMod p)) + (Witgen.FExpr.expr f[1])) =? (1 : ZMod p)) 1 0)
+    * (.ite (((.expr f[0] : Clean.FExpr (ZMod p)) + (Clean.FExpr.expr f[1])) =? (1 : ZMod p)) 1 0)
 
 /-- The flag-gated one-hot byte-shift selector, as IR. -/
-def shiftU16IR (f : Vector (Expression (ZMod p)) 4) (c0e : Expression (ZMod p)) :
-    Witgen.WitgenIR (ZMod p) 4 :=
-  let gate : Witgen.FExpr (ZMod p) := .expr f[0] + .expr f[1] + .expr f[2] + .expr f[3]
+@[expose] def shiftU16IR (f : Vector (Expression (ZMod p)) 4) (c0e : Expression (ZMod p)) :
+    Clean.WitgenIR (ZMod p) 4 :=
+  let gate : Clean.FExpr (ZMod p) := .expr f[0] + .expr f[1] + .expr f[2] + .expr f[3]
   .ofCompositeFExpr (value := fields _) #v[.ite (byteShiftU f c0e =? (0 : ℕ)) gate 0,
                .ite (byteShiftU f c0e =? (1 : ℕ)) gate 0,
                .ite (byteShiftU f c0e =? (2 : ℕ)) gate 0,
                .ite (byteShiftU f c0e =? (3 : ℕ)) gate 0]
 
 /-- The placed `a[1]` limb of the word branch (`lo[1]`). -/
-def loF1 (f : Vector (Expression (ZMod p)) 4)
-    (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p)) : Witgen.FExpr (ZMod p) :=
+@[expose] def loF1 (f : Vector (Expression (ZMod p)) 4)
+    (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p)) : Clean.FExpr (ZMod p) :=
   .ite (byteShiftU f c0e =? (0 : ℕ)) (lrF f b c0e 1 + sraFillF f b c0e) (mFillF f b)
 
 /-- Result-word cell `j`, mirroring `populateA`'s dispatch: the 64-bit branch places
 `limb_result` diagonally by the byte shift with the sign fill on the top surviving limb and
 `m·65535` above; the word branch places the low pair and sign-fills with the placed-limb MSB. -/
-def aF (f : Vector (Expression (ZMod p)) 4)
-    (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p)) : ℕ → Witgen.FExpr (ZMod p)
-  | 0 => .ite (((.expr f[0] : Witgen.FExpr (ZMod p)) + (Witgen.FExpr.expr f[1])) =? (1 : ZMod p))
+@[expose] def aF (f : Vector (Expression (ZMod p)) 4)
+    (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p)) : ℕ → Clean.FExpr (ZMod p)
+  | 0 => .ite (((.expr f[0] : Clean.FExpr (ZMod p)) + (Clean.FExpr.expr f[1])) =? (1 : ZMod p))
       (.listGet [lrF f b c0e 0, lrF f b c0e 1, lrF f b c0e 2, lrF f b c0e 3 + sraFillF f b c0e]
         (byteShiftU f c0e))
-      (.ite (((.expr f[2] : Witgen.FExpr (ZMod p)) + (Witgen.FExpr.expr f[3])) =? (1 : ZMod p))
+      (.ite (((.expr f[2] : Clean.FExpr (ZMod p)) + (Clean.FExpr.expr f[3])) =? (1 : ZMod p))
         (.ite (byteShiftU f c0e =? (0 : ℕ)) (lrF f b c0e 0) (lrF f b c0e 1 + sraFillF f b c0e)) 0)
-  | 1 => .ite (((.expr f[0] : Witgen.FExpr (ZMod p)) + (Witgen.FExpr.expr f[1])) =? (1 : ZMod p))
+  | 1 => .ite (((.expr f[0] : Clean.FExpr (ZMod p)) + (Clean.FExpr.expr f[1])) =? (1 : ZMod p))
       (.listGet [lrF f b c0e 1, lrF f b c0e 2, lrF f b c0e 3 + sraFillF f b c0e, mFillF f b]
         (byteShiftU f c0e))
-      (.ite (((.expr f[2] : Witgen.FExpr (ZMod p)) + (Witgen.FExpr.expr f[3])) =? (1 : ZMod p)) (loF1 f b c0e) 0)
-  | 2 => .ite (((.expr f[0] : Witgen.FExpr (ZMod p)) + (Witgen.FExpr.expr f[1])) =? (1 : ZMod p))
+      (.ite (((.expr f[2] : Clean.FExpr (ZMod p)) + (Clean.FExpr.expr f[3])) =? (1 : ZMod p)) (loF1 f b c0e) 0)
+  | 2 => .ite (((.expr f[0] : Clean.FExpr (ZMod p)) + (Clean.FExpr.expr f[1])) =? (1 : ZMod p))
       (.listGet [lrF f b c0e 2, lrF f b c0e 3 + sraFillF f b c0e, mFillF f b, mFillF f b]
         (byteShiftU f c0e))
-      (.ite (((.expr f[2] : Witgen.FExpr (ZMod p)) + (Witgen.FExpr.expr f[3])) =? (1 : ZMod p))
+      (.ite (((.expr f[2] : Clean.FExpr (ZMod p)) + (Clean.FExpr.expr f[3])) =? (1 : ZMod p))
         (U16MSBOperation.populate_msbF (loF1 f b c0e) * (65535 : ZMod p)) 0)
-  | 3 => .ite (((.expr f[0] : Witgen.FExpr (ZMod p)) + (Witgen.FExpr.expr f[1])) =? (1 : ZMod p))
+  | 3 => .ite (((.expr f[0] : Clean.FExpr (ZMod p)) + (Clean.FExpr.expr f[1])) =? (1 : ZMod p))
       (.listGet [lrF f b c0e 3 + sraFillF f b c0e, mFillF f b, mFillF f b, mFillF f b]
         (byteShiftU f c0e))
-      (.ite (((.expr f[2] : Witgen.FExpr (ZMod p)) + (Witgen.FExpr.expr f[3])) =? (1 : ZMod p))
+      (.ite (((.expr f[2] : Clean.FExpr (ZMod p)) + (Clean.FExpr.expr f[3])) =? (1 : ZMod p))
         (U16MSBOperation.populate_msbF (loF1 f b c0e) * (65535 : ZMod p)) 0)
   | _ => 0
 
 /-- The result word `a`, as IR. -/
-def populateAIR (f : Vector (Expression (ZMod p)) 4)
+@[expose] def populateAIR (f : Vector (Expression (ZMod p)) 4)
     (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p)) :
-    Witgen.WitgenIR (ZMod p) 4 :=
+    Clean.WitgenIR (ZMod p) 4 :=
   .ofCompositeFExpr (value := fields _) #v[aF f b c0e 0, aF f b c0e 1, aF f b c0e 2, aF f b c0e 3]
 
 /-- The word-variant sign bit, as a one-cell payload. -/
-def srwMsbIR (f : Vector (Expression (ZMod p)) 4)
+@[expose] def srwMsbIR (f : Vector (Expression (ZMod p)) 4)
     (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p)) :
-    Witgen.WitgenIR (ZMod p) 1 :=
-  .ofCompositeFExpr (value := fields _) #v[.ite (((.expr f[2] : Witgen.FExpr (ZMod p)) + (Witgen.FExpr.expr f[3])) =? (1 : ZMod p))
+    Clean.WitgenIR (ZMod p) 1 :=
+  .ofCompositeFExpr (value := fields _) #v[.ite (((.expr f[2] : Clean.FExpr (ZMod p)) + (Clean.FExpr.expr f[3])) =? (1 : ZMod p))
     (U16MSBOperation.populate_msbF (aF f b c0e 1)) 0]
 
 /-- The product of the word-shift and immediate selectors, as IR. -/
-def wordImmIR (f : Vector (Expression (ZMod p)) 4) (imm_c : Expression (ZMod p)) : Witgen.WitgenIR (ZMod p) 1 :=
-  .ofCompositeFExpr (value := fields _) #v[(Witgen.FExpr.expr f[2] + .expr f[3]) * .expr imm_c]
+@[expose] def wordImmIR (f : Vector (Expression (ZMod p)) 4) (imm_c : Expression (ZMod p)) : Clean.WitgenIR (ZMod p) 1 :=
+  .ofCompositeFExpr (value := fields _) #v[(Clean.FExpr.expr f[2] + .expr f[3]) * .expr imm_c]
 
 /-! ### Eval lemmas (the boundary: IR evaluation = the value-level witness functions) -/
 
@@ -840,7 +846,7 @@ theorem vPowersInvIR_eval (env : ProverEnvironment (ZMod p)) (c0e : Expression (
   apply Vector.ext
   intro i hi
   simp only [vPowersInvIR]
-  rw [Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields]
+  rw [Clean.WitgenIR.getElem_eval_ofCompositeFExpr_fields]
   interval_cases i
   · simp only [vPowersInv, circuit_norm, hc0]
     rw [show (65536 : ℕ) = 2 ^ 16 by norm_num, Nat.two_pow_shiftRight (by omega)]
@@ -883,7 +889,7 @@ theorem lowerLimbIR_eval (f : Vector (Expression (ZMod p)) 4) (env : ProverEnvir
   apply Vector.ext
   intro i hi
   simp only [lowerLimbIR]
-  rw [Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields]
+  rw [Clean.WitgenIR.getElem_eval_ofCompositeFExpr_fields]
   interval_cases i
   · simp only [effU, bitModU, lowerLimb, List.getD, List.getElem?_cons_zero,
       Option.getD_some, Vector.getElem_mk, List.getElem_toArray,
@@ -926,7 +932,7 @@ theorem higherLimbIR_eval (f : Vector (Expression (ZMod p)) 4) (env : ProverEnvi
   apply Vector.ext
   intro i hi
   simp only [higherLimbIR]
-  rw [Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields]
+  rw [Clean.WitgenIR.getElem_eval_ofCompositeFExpr_fields]
   interval_cases i
   · simp only [effU, bitModU, higherLimb, List.getD, List.getElem?_cons_zero,
       Option.getD_some, Vector.getElem_mk, List.getElem_toArray,
@@ -957,7 +963,7 @@ theorem lrF_eval (f : Vector (Expression (ZMod p)) 4) (env : ProverEnvironment (
     (he14 : (Eval.eval env.toEnvironment f)[0] + (Eval.eval env.toEnvironment f)[1] = 0
       ∨ (Eval.eval env.toEnvironment f)[0] + (Eval.eval env.toEnvironment f)[1] = 1)
     (i : ℕ) (hi : i < 4) :
-    Witgen.FExpr.eval { env := env } (lrF f b c0e i)
+    Witgen.FExprOver.eval { env := env } (lrF f b c0e i)
       = (limbResult vb c0 (Eval.eval env.toEnvironment f))[i] := by
   have h0 := hW 0 (by omega); have h1 := hW 1 (by omega)
   have h2 := hW 2 (by omega); have h3 := hW 3 (by omega)
@@ -1030,7 +1036,7 @@ theorem limbResultIR_eval (f : Vector (Expression (ZMod p)) 4) (env : ProverEnvi
   apply Vector.ext
   intro i hi
   simp only [limbResultIR]
-  rw [Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields]
+  rw [Clean.WitgenIR.getElem_eval_ofCompositeFExpr_fields]
   interval_cases i <;>
     simpa using lrF_eval f env b c0e vb c0 hW hc0 hbU hb he14 _ (by omega)
 
@@ -1040,16 +1046,16 @@ theorem bMsbF_eval (f : Vector (Expression (ZMod p)) 4) (env : ProverEnvironment
     (b : Word (Expression (ZMod p))) (vb : Word (ZMod p))
     (hW : ∀ (i : ℕ) (_ : i < 4), Expression.eval env.toEnvironment b[i] = vb[i])
     (hbU : vb.isU64) :
-    Witgen.FExpr.eval { env := env } (bMsbF f b) = bMsb vb (Eval.eval env.toEnvironment f) := by
+    Witgen.FExprOver.eval { env := env } (bMsbF f b) = bMsb vb (Eval.eval env.toEnvironment f) := by
   obtain ⟨u0, u1, u2, u3⟩ := Word.lt_cases_of_isU64 hbU
-  have hexpr1 : Witgen.FExpr.eval { env := env } (Witgen.FExpr.expr b[1]) = vb[1] := by
+  have hexpr1 : Witgen.FExprOver.eval { env := env } (Clean.FExpr.expr b[1]) = vb[1] := by
     simp only [circuit_norm, hW 1 (by omega)]
-  have hexpr3 : Witgen.FExpr.eval { env := env } (Witgen.FExpr.expr b[3]) = vb[3] := by
+  have hexpr3 : Witgen.FExprOver.eval { env := env } (Clean.FExpr.expr b[3]) = vb[3] := by
     simp only [circuit_norm, hW 3 (by omega)]
-  have hm3 : Witgen.FExpr.eval { env := env } (U16MSBOperation.populate_msbF (.expr b[3]))
+  have hm3 : Witgen.FExprOver.eval { env := env } (U16MSBOperation.populate_msbF (.expr b[3]))
       = U16MSBOperation.populate_msb vb[3] := by
     rw [U16MSBOperation.populate_msbF_eval { env := env } _ (by rw [hexpr3]; exact u3), hexpr3]
-  have hm1 : Witgen.FExpr.eval { env := env } (U16MSBOperation.populate_msbF (.expr b[1]))
+  have hm1 : Witgen.FExprOver.eval { env := env } (U16MSBOperation.populate_msbF (.expr b[1]))
       = U16MSBOperation.populate_msb vb[1] := by
     rw [U16MSBOperation.populate_msbF_eval { env := env } _ (by rw [hexpr1]; exact u1), hexpr1]
   simp only [bMsbF, bMsb, circuit_norm, hm3, hm1]
@@ -1064,7 +1070,7 @@ theorem bMsbIR_eval (f : Vector (Expression (ZMod p)) 4) (env : ProverEnvironmen
   apply Vector.ext
   intro i hi
   simp only [bMsbIR]
-  rw [Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields]
+  rw [Clean.WitgenIR.getElem_eval_ofCompositeFExpr_fields]
   interval_cases i
   simpa using bMsbF_eval f env b vb hW hbU
 
@@ -1082,7 +1088,7 @@ theorem sraMsbV0123IR_eval (f : Vector (Expression (ZMod p)) 4) (env : ProverEnv
   apply Vector.ext
   intro i hi
   simp only [sraMsbV0123IR]
-  rw [Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields]
+  rw [Clean.WitgenIR.getElem_eval_ofCompositeFExpr_fields]
   interval_cases i
   simp only [sraMsbV0123, vPowersInv, Vector.getElem_mk, List.getElem_toArray,
     List.getElem_cons_zero, circuit_norm, hbm, hc0]
@@ -1096,7 +1102,7 @@ theorem sraFillF_eval (f : Vector (Expression (ZMod p)) 4) (env : ProverEnvironm
     (hW : ∀ (i : ℕ) (_ : i < 4), Expression.eval env.toEnvironment b[i] = vb[i])
     (hc0 : Expression.eval env.toEnvironment c0e = c0)
     (hbU : vb.isU64) (hb : c0.val < 2 ^ 16) :
-    Witgen.FExpr.eval { env := env } (sraFillF f b c0e)
+    Witgen.FExprOver.eval { env := env } (sraFillF f b c0e)
       = bMsb vb (Eval.eval env.toEnvironment f) * 65536
         - bMsb vb (Eval.eval env.toEnvironment f) * ((2 ^ (16 - c0.val % 16) : ℕ) : ZMod p) := by
   have hbm := bMsbF_eval f env b vb hW hbU
@@ -1136,7 +1142,7 @@ theorem shiftU16IR_eval (f : Vector (Expression (ZMod p)) 4)
   apply Vector.ext
   intro i hi
   simp only [shiftU16IR]
-  rw [Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields]
+  rw [Clean.WitgenIR.getElem_eval_ofCompositeFExpr_fields]
   interval_cases i <;> simp only [shiftU16, circuit_norm, hbs]
 
 /-- Evaluating a result-word cell is `populateA`'s cell (the variant dispatch resolves branch by
@@ -1161,14 +1167,14 @@ theorem aF_eval (f : Vector (Expression (ZMod p)) 4) (env : ProverEnvironment (Z
         + (Eval.eval env.toEnvironment f)[2]
         + (Eval.eval env.toEnvironment f)[3] = 1)
     (j : ℕ) (hj : j < 4) :
-    Witgen.FExpr.eval { env := env } (aF f b c0e j)
+    Witgen.FExprOver.eval { env := env } (aF f b c0e j)
       = (populateA vb c0 (Eval.eval env.toEnvironment f))[j] := by
   have hp17 : (2 : ℕ) ^ 17 < p := Fact.out
   have hbs := byteShiftU_toNat f env c0e c0 hc0 hb
   have hlr := lrF_eval f env b c0e vb c0 hW hc0 hbU hb he14
   have hbm := bMsbF_eval f env b vb hW hbU
   have hfillE := sraFillF_eval f env b c0e vb c0 hW hc0 hbU hb
-  have hmfE : Witgen.FExpr.eval { env := env } (mFillF f b)
+  have hmfE : Witgen.FExprOver.eval { env := env } (mFillF f b)
       = bMsb vb (Eval.eval env.toEnvironment f) * 65535 := by
     simp only [mFillF, circuit_norm, hbm]
   have hmb := bMsb_bool vb (Eval.eval env.toEnvironment f) hbU (by simpa only [Vector.getElem_map] using hf1)
@@ -1184,7 +1190,7 @@ theorem aF_eval (f : Vector (Expression (ZMod p)) 4) (env : ProverEnvironment (Z
   interval_cases j <;> by_cases h64 : (Eval.eval env.toEnvironment f)[0] + (Eval.eval env.toEnvironment f)[1] = 1
   · interval_cases k <;>
       (simp only [aF, populateA, circuit_norm, h64, hbs,
-        Witgen.FExpr.evalList, hlr 0 (by omega), hlr 1 (by omega), hlr 2 (by omega),
+        Witgen.FExprOver.evalList, hlr 0 (by omega), hlr 1 (by omega), hlr 2 (by omega),
         hlr 3 (by omega), hfillE, hvinv]
        norm_num [← hkeq])
   · by_cases hw : (Eval.eval env.toEnvironment f)[2] + (Eval.eval env.toEnvironment f)[3] = 1
@@ -1195,7 +1201,7 @@ theorem aF_eval (f : Vector (Expression (ZMod p)) 4) (env : ProverEnvironment (Z
     · simp only [aF, populateA, circuit_norm, h64, hw]
   · interval_cases k <;>
       (simp only [aF, populateA, circuit_norm, h64, hbs,
-        Witgen.FExpr.evalList, hlr 1 (by omega), hlr 2 (by omega),
+        Witgen.FExprOver.evalList, hlr 1 (by omega), hlr 2 (by omega),
         hlr 3 (by omega), hfillE, hmfE, hvinv]
        norm_num [← hkeq])
   · by_cases hw : (Eval.eval env.toEnvironment f)[2] + (Eval.eval env.toEnvironment f)[3] = 1
@@ -1205,7 +1211,7 @@ theorem aF_eval (f : Vector (Expression (ZMod p)) 4) (env : ProverEnvironment (Z
     · simp only [aF, populateA, circuit_norm, h64, hw]
   · interval_cases k <;>
       (simp only [aF, populateA, circuit_norm, h64, hbs,
-        Witgen.FExpr.evalList, hlr 2 (by omega),
+        Witgen.FExprOver.evalList, hlr 2 (by omega),
         hlr 3 (by omega), hfillE, hmfE, hvinv]
        norm_num [← hkeq])
   · by_cases hw : (Eval.eval env.toEnvironment f)[2] + (Eval.eval env.toEnvironment f)[3] = 1
@@ -1225,13 +1231,13 @@ theorem aF_eval (f : Vector (Expression (ZMod p)) 4) (env : ProverEnvironment (Z
           Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
           List.getElem_cons_succ]
         split_ifs <;> rfl
-      have hloE : Witgen.FExpr.eval { env := env } (loF1 f b c0e)
+      have hloE : Witgen.FExprOver.eval { env := env } (loF1 f b c0e)
           = if k = 0 then (limbResult vb c0 (Eval.eval env.toEnvironment f))[1]
               + (bMsb vb (Eval.eval env.toEnvironment f) * 65536
                 - bMsb vb (Eval.eval env.toEnvironment f) * ((2 ^ (16 - c0.val % 16) : ℕ) : ZMod p))
             else bMsb vb (Eval.eval env.toEnvironment f) * 65535 := by
         simp only [loF1, circuit_norm, hbs, hlr 1 (by omega), hfillE, hmfE]
-      have hmsbE : Witgen.FExpr.eval { env := env }
+      have hmsbE : Witgen.FExprOver.eval { env := env }
           (U16MSBOperation.populate_msbF (loF1 f b c0e))
           = U16MSBOperation.populate_msb
               (if k = 0 then (limbResult vb c0 (Eval.eval env.toEnvironment f))[1]
@@ -1246,7 +1252,7 @@ theorem aF_eval (f : Vector (Expression (ZMod p)) 4) (env : ProverEnvironment (Z
     · simp only [aF, populateA, circuit_norm, h64, hw]
   · interval_cases k <;>
       (simp only [aF, populateA, circuit_norm, h64, hbs,
-        Witgen.FExpr.evalList,
+        Witgen.FExprOver.evalList,
         hlr 3 (by omega), hfillE, hmfE, hvinv]
        norm_num [← hkeq])
   · by_cases hw : (Eval.eval env.toEnvironment f)[2] + (Eval.eval env.toEnvironment f)[3] = 1
@@ -1266,13 +1272,13 @@ theorem aF_eval (f : Vector (Expression (ZMod p)) 4) (env : ProverEnvironment (Z
           Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
           List.getElem_cons_succ]
         split_ifs <;> rfl
-      have hloE : Witgen.FExpr.eval { env := env } (loF1 f b c0e)
+      have hloE : Witgen.FExprOver.eval { env := env } (loF1 f b c0e)
           = if k = 0 then (limbResult vb c0 (Eval.eval env.toEnvironment f))[1]
               + (bMsb vb (Eval.eval env.toEnvironment f) * 65536
                 - bMsb vb (Eval.eval env.toEnvironment f) * ((2 ^ (16 - c0.val % 16) : ℕ) : ZMod p))
             else bMsb vb (Eval.eval env.toEnvironment f) * 65535 := by
         simp only [loF1, circuit_norm, hbs, hlr 1 (by omega), hfillE, hmfE]
-      have hmsbE : Witgen.FExpr.eval { env := env }
+      have hmsbE : Witgen.FExprOver.eval { env := env }
           (U16MSBOperation.populate_msbF (loF1 f b c0e))
           = U16MSBOperation.populate_msb
               (if k = 0 then (limbResult vb c0 (Eval.eval env.toEnvironment f))[1]
@@ -1310,7 +1316,7 @@ theorem populateAIR_eval (f : Vector (Expression (ZMod p)) 4) (env : ProverEnvir
   apply Vector.ext
   intro i hi
   simp only [populateAIR]
-  rw [Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields]
+  rw [Clean.WitgenIR.getElem_eval_ofCompositeFExpr_fields]
   interval_cases i <;>
     simpa using aF_eval f env b c0e vb c0 hW hc0 hbU hb hf0 hf1 hf2 hf3 he14 hone hsum01
       _ (by omega)
@@ -1345,14 +1351,14 @@ theorem srwMsbIR_eval (f : Vector (Expression (ZMod p)) 4) (env : ProverEnvironm
         (by simpa only [Vector.getElem_map] using hf3)
         (by simpa only [Vector.getElem_map] using hsum01)
     1 (by omega)
-  have hmsbA : Witgen.FExpr.eval { env := env }
+  have hmsbA : Witgen.FExprOver.eval { env := env }
       (U16MSBOperation.populate_msbF (aF f b c0e 1))
       = U16MSBOperation.populate_msb (populateA vb c0 (Eval.eval env.toEnvironment f))[1] := by
     rw [U16MSBOperation.populate_msbF_eval _ _ (by rw [ha1]; exact ha1v), ha1]
   apply Vector.ext
   intro i hi
   simp only [srwMsbIR]
-  rw [Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields]
+  rw [Clean.WitgenIR.getElem_eval_ofCompositeFExpr_fields]
   interval_cases i
   simp only [srwMsb, circuit_norm, hmsbA]
 
@@ -1366,296 +1372,9 @@ theorem wordImmIR_eval (f : Vector (Expression (ZMod p)) 4)
   apply Vector.ext
   intro i hi
   simp only [wordImmIR]
-  rw [Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields]
+  rw [Clean.WitgenIR.getElem_eval_ofCompositeFExpr_fields]
   interval_cases i
   simp only [circuit_norm]
-
-/-! ### Congruence lemmas (environment-locality — the `ComputableWitnesses` counterparts; no
-bounds, `-Witgen.u64Wrap` per the fold rule) -/
-
-section Congr
-
-omit [Fact (2 ^ 17 < p)]
-
-variable (env env' : ProverEnvironment (ZMod p))
-
-/-- Congruence for the inverted power encodings. -/
-@[computable_witnesses_law] theorem vPowersInvIR_congr (c0e : Expression (ZMod p))
-    (hc : Expression.eval env.toEnvironment c0e = Expression.eval env'.toEnvironment c0e) :
-    (vPowersInvIR c0e).eval env = (vPowersInvIR c0e).eval env' := by
-  apply Vector.ext
-  intro i hi
-  simp only [vPowersInvIR]
-  rw [Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields, Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields]
-  interval_cases i <;> simp only [circuit_norm, -Witgen.u64Wrap, hc]
-
-/-- Congruence for the low bit-split. -/
-@[computable_witnesses_law] theorem lowerLimbIR_congr (f : Vector (Expression (ZMod p)) 4)
-    (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p))
-    (hB : ∀ (i : ℕ) (_ : i < 4),
-      Expression.eval env.toEnvironment b[i] = Expression.eval env'.toEnvironment b[i])
-    (hc : Expression.eval env.toEnvironment c0e = Expression.eval env'.toEnvironment c0e)
-    (hf : ∀ (i : ℕ) (_ : i < 4),
-      Expression.eval env.toEnvironment f[i] = Expression.eval env'.toEnvironment f[i]) :
-    (lowerLimbIR f b c0e).eval env = (lowerLimbIR f b c0e).eval env' := by
-  apply Vector.ext
-  intro i hi
-  simp only [lowerLimbIR]
-  rw [Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields, Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields]
-  interval_cases i <;>
-    simp only [effU, bitModU, List.getD, List.getElem?_cons_zero,
-      List.getElem?_cons_succ, Option.getD_some, circuit_norm, -Witgen.u64Wrap,
-      hB 0 (by omega), hB 1 (by omega), hB 2 (by omega), hB 3 (by omega), hc, hf 0 (by omega), hf 1 (by omega)]
-
-/-- Congruence for the high bit-split. -/
-@[computable_witnesses_law] theorem higherLimbIR_congr (f : Vector (Expression (ZMod p)) 4)
-    (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p))
-    (hB : ∀ (i : ℕ) (_ : i < 4),
-      Expression.eval env.toEnvironment b[i] = Expression.eval env'.toEnvironment b[i])
-    (hc : Expression.eval env.toEnvironment c0e = Expression.eval env'.toEnvironment c0e)
-    (hf : ∀ (i : ℕ) (_ : i < 4),
-      Expression.eval env.toEnvironment f[i] = Expression.eval env'.toEnvironment f[i]) :
-    (higherLimbIR f b c0e).eval env = (higherLimbIR f b c0e).eval env' := by
-  apply Vector.ext
-  intro i hi
-  simp only [higherLimbIR]
-  rw [Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields, Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields]
-  interval_cases i <;>
-    simp only [effU, bitModU, List.getD, List.getElem?_cons_zero,
-      List.getElem?_cons_succ, Option.getD_some, circuit_norm, -Witgen.u64Wrap,
-      hB 0 (by omega), hB 1 (by omega), hB 2 (by omega), hB 3 (by omega), hc, hf 0 (by omega), hf 1 (by omega)]
-
-/-- Congruence for a `limb_result` cell. -/
-theorem lrF_congr (f : Vector (Expression (ZMod p)) 4)
-    (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p))
-    (hB : ∀ (i : ℕ) (_ : i < 4),
-      Expression.eval env.toEnvironment b[i] = Expression.eval env'.toEnvironment b[i])
-    (hc : Expression.eval env.toEnvironment c0e = Expression.eval env'.toEnvironment c0e)
-    (hf : ∀ (i : ℕ) (_ : i < 4),
-      Expression.eval env.toEnvironment f[i] = Expression.eval env'.toEnvironment f[i]) (i : ℕ) :
-    Witgen.FExpr.eval { env := env } (lrF f b c0e i)
-      = Witgen.FExpr.eval { env := env' } (lrF f b c0e i) := by
-  rcases Nat.lt_or_ge i 4 with hlt | hge
-  · interval_cases i <;>
-      simp only [lrF, effU, bitModU, List.getD, List.getElem?_cons_zero,
-        List.getElem?_cons_succ, Option.getD_some, circuit_norm, -Witgen.u64Wrap,
-        hB 0 (by omega), hB 1 (by omega), hB 2 (by omega), hB 3 (by omega), hc, hf 0 (by omega), hf 1 (by omega)]
-  · have hz : lrF f b c0e i = 0 := by
-      simp only [lrF]
-      rw [List.getD_eq_default]
-      simp
-      omega
-    rw [hz]
-    rfl
-
-/-- Congruence for the `limb_result` reassembly. -/
-@[computable_witnesses_law] theorem limbResultIR_congr (f : Vector (Expression (ZMod p)) 4)
-    (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p))
-    (hB : ∀ (i : ℕ) (_ : i < 4),
-      Expression.eval env.toEnvironment b[i] = Expression.eval env'.toEnvironment b[i])
-    (hc : Expression.eval env.toEnvironment c0e = Expression.eval env'.toEnvironment c0e)
-    (hf : ∀ (i : ℕ) (_ : i < 4),
-      Expression.eval env.toEnvironment f[i] = Expression.eval env'.toEnvironment f[i]) :
-    (limbResultIR f b c0e).eval env = (limbResultIR f b c0e).eval env' := by
-  apply Vector.ext
-  intro i hi
-  simp only [limbResultIR]
-  rw [Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields, Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields]
-  interval_cases i
-  · exact lrF_congr env env' f b c0e hB hc hf 0
-  · exact lrF_congr env env' f b c0e hB hc hf 1
-  · exact lrF_congr env env' f b c0e hB hc hf 2
-  · exact lrF_congr env env' f b c0e hB hc hf 3
-
-/-- Congruence for the arithmetic sign bit. -/
-theorem bMsbF_congr (f : Vector (Expression (ZMod p)) 4) (b : Word (Expression (ZMod p)))
-    (hB : ∀ (i : ℕ) (_ : i < 4),
-      Expression.eval env.toEnvironment b[i] = Expression.eval env'.toEnvironment b[i])
-    (hf : ∀ (i : ℕ) (_ : i < 4),
-      Expression.eval env.toEnvironment f[i] = Expression.eval env'.toEnvironment f[i]) :
-    Witgen.FExpr.eval { env := env } (bMsbF f b)
-      = Witgen.FExpr.eval { env := env' } (bMsbF f b) := by
-  have hm3 := U16MSBOperation.populate_msbF_congr { env := env } { env := env' }
-    (.expr b[3]) (by simpa [circuit_norm] using hB 3 (by omega))
-  have hm1 := U16MSBOperation.populate_msbF_congr { env := env } { env := env' }
-    (.expr b[1]) (by simpa [circuit_norm] using hB 1 (by omega))
-  simp only [bMsbF, circuit_norm, -Witgen.u64Wrap, hm3, hm1, hf 1 (by omega), hf 3 (by omega)]
-
-/-- Congruence for the one-cell sign-bit payload. -/
-@[computable_witnesses_law] theorem bMsbIR_congr (f : Vector (Expression (ZMod p)) 4) (b : Word (Expression (ZMod p)))
-    (hB : ∀ (i : ℕ) (_ : i < 4),
-      Expression.eval env.toEnvironment b[i] = Expression.eval env'.toEnvironment b[i])
-    (hf : ∀ (i : ℕ) (_ : i < 4),
-      Expression.eval env.toEnvironment f[i] = Expression.eval env'.toEnvironment f[i]) :
-    (bMsbIR f b).eval env = (bMsbIR f b).eval env' := by
-  apply Vector.ext
-  intro i hi
-  simp only [bMsbIR]
-  rw [Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields, Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields]
-  interval_cases i
-  simpa using bMsbF_congr env env' f b hB hf
-
-/-- Congruence for the `b_msb · v_0123` product. -/
-@[computable_witnesses_law] theorem sraMsbV0123IR_congr (f : Vector (Expression (ZMod p)) 4)
-    (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p))
-    (hB : ∀ (i : ℕ) (_ : i < 4),
-      Expression.eval env.toEnvironment b[i] = Expression.eval env'.toEnvironment b[i])
-    (hc : Expression.eval env.toEnvironment c0e = Expression.eval env'.toEnvironment c0e)
-    (hf : ∀ (i : ℕ) (_ : i < 4),
-      Expression.eval env.toEnvironment f[i] = Expression.eval env'.toEnvironment f[i]) :
-    (sraMsbV0123IR f b c0e).eval env = (sraMsbV0123IR f b c0e).eval env' := by
-  have hbm := bMsbF_congr env env' f b hB hf
-  apply Vector.ext
-  intro i hi
-  simp only [sraMsbV0123IR]
-  rw [Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields, Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields]
-  interval_cases i
-  simp only [circuit_norm, -Witgen.u64Wrap, hbm, hc]
-
-/-- Congruence for the arithmetic sign fill. -/
-theorem sraFillF_congr (f : Vector (Expression (ZMod p)) 4)
-    (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p))
-    (hB : ∀ (i : ℕ) (_ : i < 4),
-      Expression.eval env.toEnvironment b[i] = Expression.eval env'.toEnvironment b[i])
-    (hc : Expression.eval env.toEnvironment c0e = Expression.eval env'.toEnvironment c0e)
-    (hf : ∀ (i : ℕ) (_ : i < 4),
-      Expression.eval env.toEnvironment f[i] = Expression.eval env'.toEnvironment f[i]) :
-    Witgen.FExpr.eval { env := env } (sraFillF f b c0e)
-      = Witgen.FExpr.eval { env := env' } (sraFillF f b c0e) := by
-  have hbm := bMsbF_congr env env' f b hB hf
-  simp only [sraFillF, circuit_norm, -Witgen.u64Wrap, hbm, hc]
-
-/-- Congruence for the 64-bit sign fill. -/
-theorem mFillF_congr (f : Vector (Expression (ZMod p)) 4) (b : Word (Expression (ZMod p)))
-    (hB : ∀ (i : ℕ) (_ : i < 4),
-      Expression.eval env.toEnvironment b[i] = Expression.eval env'.toEnvironment b[i])
-    (hf : ∀ (i : ℕ) (_ : i < 4),
-      Expression.eval env.toEnvironment f[i] = Expression.eval env'.toEnvironment f[i]) :
-    Witgen.FExpr.eval { env := env } (mFillF f b)
-      = Witgen.FExpr.eval { env := env' } (mFillF f b) := by
-  have hbm := bMsbF_congr env env' f b hB hf
-  simp only [mFillF, circuit_norm, -Witgen.u64Wrap, hbm]
-
-/-- Congruence for the byte-shift selector. -/
-@[computable_witnesses_law] theorem shiftU16IR_congr (f : Vector (Expression (ZMod p)) 4) (c0e : Expression (ZMod p))
-    (hc : Expression.eval env.toEnvironment c0e = Expression.eval env'.toEnvironment c0e)
-    (hf : ∀ (i : ℕ) (_ : i < 4),
-      Expression.eval env.toEnvironment f[i] = Expression.eval env'.toEnvironment f[i]) :
-    (shiftU16IR f c0e).eval env = (shiftU16IR f c0e).eval env' := by
-  apply Vector.ext
-  intro i hi
-  simp only [shiftU16IR]
-  rw [Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields, Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields]
-  interval_cases i <;>
-    simp only [byteShiftU, circuit_norm, -Witgen.u64Wrap, hc, hf 0 (by omega), hf 1 (by omega), hf 2 (by omega), hf 3 (by omega)]
-
-/-- Congruence for a result-word cell. -/
-theorem aF_congr (f : Vector (Expression (ZMod p)) 4)
-    (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p))
-    (hB : ∀ (i : ℕ) (_ : i < 4),
-      Expression.eval env.toEnvironment b[i] = Expression.eval env'.toEnvironment b[i])
-    (hc : Expression.eval env.toEnvironment c0e = Expression.eval env'.toEnvironment c0e)
-    (hf : ∀ (i : ℕ) (_ : i < 4),
-      Expression.eval env.toEnvironment f[i] = Expression.eval env'.toEnvironment f[i]) (j : ℕ) :
-    Witgen.FExpr.eval { env := env } (aF f b c0e j)
-      = Witgen.FExpr.eval { env := env' } (aF f b c0e j) := by
-  have hlr0 := lrF_congr env env' f b c0e hB hc hf 0
-  have hlr1 := lrF_congr env env' f b c0e hB hc hf 1
-  have hlr2 := lrF_congr env env' f b c0e hB hc hf 2
-  have hlr3 := lrF_congr env env' f b c0e hB hc hf 3
-  have hfl := sraFillF_congr env env' f b c0e hB hc hf
-  have hmf := mFillF_congr env env' f b hB hf
-  have hEL : ∀ (n : ℕ) (l : List (Witgen.FExpr (ZMod p))),
-      (∀ x ∈ l, Witgen.FExpr.eval { env := env } x = Witgen.FExpr.eval { env := env' } x) →
-      Witgen.FExpr.evalList { env := env } n l = Witgen.FExpr.evalList { env := env' } n l := by
-    intro n l
-    induction l generalizing n with
-    | nil => intro _; rfl
-    | cons a t ih =>
-      intro h
-      cases n with
-      | zero => exact h a (List.mem_cons_self ..)
-      | succ m => exact ih m fun x hx => h x (List.mem_cons_of_mem _ hx)
-  have hsum : ∀ i : ℕ, Witgen.FExpr.eval { env := env } (lrF f b c0e i + sraFillF f b c0e)
-      = Witgen.FExpr.eval { env := env' } (lrF f b c0e i + sraFillF f b c0e) := fun i => by
-    simp only [circuit_norm, -Witgen.u64Wrap, lrF_congr env env' f b c0e hB hc hf i, hfl]
-  have hloC : Witgen.FExpr.eval { env := env } (loF1 f b c0e)
-      = Witgen.FExpr.eval { env := env' } (loF1 f b c0e) := by
-    simp only [loF1, byteShiftU, circuit_norm, -Witgen.u64Wrap, hc, hf 0 (by omega), hf 1 (by omega), hlr1, hfl, hmf]
-  have hmsbC := U16MSBOperation.populate_msbF_congr { env := env } { env := env' }
-    (loF1 f b c0e) hloC
-  rcases Nat.lt_or_ge j 4 with hlt | hge
-  · interval_cases j <;>
-      (simp only [aF, byteShiftU, circuit_norm, -Witgen.u64Wrap, hc, hf 0 (by omega), hf 1 (by omega), hf 2 (by omega), hf 3 (by omega), hmsbC, hloC,
-        hlr0, hlr1, hfl]
-       rw [hEL _ _ (by
-        intro x hx
-        simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-        rcases hx with rfl | rfl | rfl | rfl <;>
-          first
-            | exact hlr0
-            | exact hlr1
-            | exact hlr2
-            | exact hsum 3
-            | exact hmf)])
-  · have hz : aF f b c0e j = 0 := by
-      unfold aF
-      split <;> first | rfl | omega
-    rw [hz]
-    rfl
-
-/-- Congruence for the result word. -/
-@[computable_witnesses_law] theorem populateAIR_congr (f : Vector (Expression (ZMod p)) 4)
-    (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p))
-    (hB : ∀ (i : ℕ) (_ : i < 4),
-      Expression.eval env.toEnvironment b[i] = Expression.eval env'.toEnvironment b[i])
-    (hc : Expression.eval env.toEnvironment c0e = Expression.eval env'.toEnvironment c0e)
-    (hf : ∀ (i : ℕ) (_ : i < 4),
-      Expression.eval env.toEnvironment f[i] = Expression.eval env'.toEnvironment f[i]) :
-    (populateAIR f b c0e).eval env = (populateAIR f b c0e).eval env' := by
-  apply Vector.ext
-  intro i hi
-  simp only [populateAIR]
-  rw [Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields, Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields]
-  interval_cases i
-  · exact aF_congr env env' f b c0e hB hc hf 0
-  · exact aF_congr env env' f b c0e hB hc hf 1
-  · exact aF_congr env env' f b c0e hB hc hf 2
-  · exact aF_congr env env' f b c0e hB hc hf 3
-
-/-- Congruence for the word-variant sign bit. -/
-@[computable_witnesses_law] theorem srwMsbIR_congr (f : Vector (Expression (ZMod p)) 4)
-    (b : Word (Expression (ZMod p))) (c0e : Expression (ZMod p))
-    (hB : ∀ (i : ℕ) (_ : i < 4),
-      Expression.eval env.toEnvironment b[i] = Expression.eval env'.toEnvironment b[i])
-    (hc : Expression.eval env.toEnvironment c0e = Expression.eval env'.toEnvironment c0e)
-    (hf : ∀ (i : ℕ) (_ : i < 4),
-      Expression.eval env.toEnvironment f[i] = Expression.eval env'.toEnvironment f[i]) :
-    (srwMsbIR f b c0e).eval env = (srwMsbIR f b c0e).eval env' := by
-  have ha1 := aF_congr env env' f b c0e hB hc hf 1
-  have hmsbC := U16MSBOperation.populate_msbF_congr { env := env } { env := env' }
-    (aF f b c0e 1) ha1
-  apply Vector.ext
-  intro i hi
-  simp only [srwMsbIR]
-  rw [Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields, Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields]
-  interval_cases i
-  simp only [circuit_norm, -Witgen.u64Wrap, hmsbC, hf 2 (by omega), hf 3 (by omega)]
-
-/-- Congruence for the word-immediate product. -/
-@[computable_witnesses_law] theorem wordImmIR_congr (f : Vector (Expression (ZMod p)) 4) (imm_c : Expression (ZMod p))
-    (himm : Expression.eval env.toEnvironment imm_c = Expression.eval env'.toEnvironment imm_c)
-    (hf : ∀ (i : ℕ) (_ : i < 4),
-      Expression.eval env.toEnvironment f[i] = Expression.eval env'.toEnvironment f[i]) :
-    (wordImmIR f imm_c).eval env = (wordImmIR f imm_c).eval env' := by
-  apply Vector.ext
-  intro i hi
-  simp only [wordImmIR]
-  rw [Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields, Witgen.WitgenIR.getElem_eval_ofCompositeFExpr_fields]
-  interval_cases i
-  simp only [circuit_norm, -Witgen.u64Wrap, himm, hf 2 (by omega), hf 3 (by omega)]
-
-end Congr
 
 end WitnessIR
 

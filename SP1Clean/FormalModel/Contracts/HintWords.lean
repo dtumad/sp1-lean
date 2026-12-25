@@ -1,4 +1,6 @@
-import SP1Clean.Semantics.Host.HintQueueWordRecords
+module
+
+public import SP1Clean.Semantics.Host.HintQueueWordRecords
 
 /-! # Immutable hint-word coordination
 
@@ -7,11 +9,15 @@ local representation validity. Source and authorized-allocation providers must e
 byte binding; complete consumers must request every required word, including final padding.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.HostHintQueue
 
 open Circuit Semantics.HintQueue
 
-def wordChannel {p : ℕ} [Fact p.Prime] : Channel (ZMod p) WordRecord where
+@[expose] def wordChannel {p : ℕ} [Fact p.Prime] : Channel (ZMod p) WordRecord where
   name := "sp1.native.hint_word"
   Guarantees record _ := record.Valid
 

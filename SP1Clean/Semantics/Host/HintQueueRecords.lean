@@ -1,7 +1,7 @@
 module
 
 public import SP1Clean.Semantics.Host.HintQueue
-public import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Math.WordEncoding
 public import SP1Clean.Math.Address
 public import ToClean.Circuit.StaticTable
 public import Clean.Utils.Tactics.ProvableStructDeriving
@@ -17,9 +17,11 @@ node inventories. New allocations require a separate authenticated provider.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.Semantics.HintQueue
 
-open SP1Clean.Soundness.Target
+open SP1Clean.Semantics
 
 structure NodeRecord (F : Type) where
   pointer : fields 3 F
@@ -40,20 +42,20 @@ def NodeRecord.Binds (store : Store) (record : NodeRecord (ZMod p)) : Prop :=
     Word.toBitVec64 record.length = BitVec.ofNat 64 node.bytes.length
 
 def NodeRecord.encode (pointer : ℕ) (node : Node) : NodeRecord (ZMod p) :=
-  ⟨Address.ofNat pointer, Address.ofNat node.tail, bitVecToWord (BitVec.ofNat 64 node.bytes.length)⟩
+  ⟨Address.ofNat pointer, Address.ofNat node.tail, Word.ofBitVec64 (BitVec.ofNat 64 node.bytes.length)⟩
 
 variable [Fact (2 ^ 17 < p)]
 
 theorem NodeRecord.encode_valid (pointer : ℕ) (node : Node) (bound : pointer < 2 ^ 48)
     (descending : node.tail < pointer) : (encode (p := p) pointer node).Valid := by
-  refine ⟨Address.bounded_ofNat _, Address.bounded_ofNat _, ?_, isU64_bitVecToWord _⟩
+  refine ⟨Address.bounded_ofNat _, Address.bounded_ofNat _, ?_, Word.isU64_ofBitVec64 _⟩
   change Address.toNat (Address.ofNat (p := p) node.tail) < Address.toNat (Address.ofNat (p := p) pointer)
   rwa [Address.toNat_ofNat _ (by omega), Address.toNat_ofNat _ bound]
 
 theorem NodeRecord.encode_binds {store : Store} {pointer : ℕ} {node : Node}
     (read : node? store pointer = some node) (bound : pointer < 2 ^ 48)
     (descending : node.tail < pointer) : (encode (p := p) pointer node).Binds store := by
-  refine ⟨node, ?_, Address.toNat_ofNat _ (by omega), toBitVec64_bitVecToWord _⟩
+  refine ⟨node, ?_, Address.toNat_ofNat _ (by omega), Word.toBitVec64_ofBitVec64 _⟩
   change node? store (Address.toNat (Address.ofNat (p := p) pointer)) = some node
   rwa [Address.toNat_ofNat _ bound]
 
@@ -91,7 +93,7 @@ def sourceRows (hints : List Bytes) : List (NodeRecord (ZMod p)) :=
 @[irreducible] def sourceTable (hints : List Bytes) : StaticTable (ZMod p) NodeRecord :=
   StaticTable.ofRows "sp1.native.hint_source_nodes" (sourceRows hints)
 
-omit [Fact (2 ^ 17 < p)] in
+omit [Fact (2 ^ 17 < p)] [Fact p.Prime] in
 theorem sourceTable_spec (hints : List Bytes) (record : NodeRecord (ZMod p)) :
     (sourceTable hints).Spec record ↔ hints.length < 2 ^ 48 ∧
       ∃ index : Fin (ofList hints).1.size,
@@ -111,7 +113,7 @@ theorem sourceTable_sound (hints : List Bytes) (record : NodeRecord (ZMod p))
     omega
   exact ⟨NodeRecord.encode_valid _ _ bound descending, NodeRecord.encode_binds read bound descending⟩
 
-omit [Fact (2 ^ 17 < p)] in
+omit [Fact (2 ^ 17 < p)] [Fact p.Prime] in
 /-- Every source node has its canonical provider row whenever the explicit identity bound holds. -/
 theorem sourceTable_complete (hints : List Bytes) (fits : hints.length < 2 ^ 48)
     (index : Fin (ofList hints).1.size) :

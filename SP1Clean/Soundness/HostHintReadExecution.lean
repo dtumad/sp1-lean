@@ -1,6 +1,10 @@
+module
+
 import SP1Clean.Soundness.HostHintReadInstructionExecution
-import SP1Clean.Soundness.HostHintReadSyscallExecution
+public import SP1Clean.Soundness.HostHintReadSyscallExecution
 import SP1Clean.Soundness.LocalCoreHaltExecution
+import SP1Clean.Soundness.CoreHaltExecution
+import SP1Clean.Soundness.HaltGrounding
 
 /-! # Closed grounding for the installed instruction, control, and hint assembly
 
@@ -12,15 +16,16 @@ soundness. Complete outgoing snapshot authentication, the full eight-call compil
 local-execution equivalence remain separate capstone obligations.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.HostHintReadCPU
 
 open Circuit Air.Flat Channels Semantics NativeCore HostHintReadLocal TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))} [GroundingResources extra]
-
-local instance executionLt24 : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance executionLt17 : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 variable {image : ProgramImage} {source : ExecutionSnapshot}
   {final : HostHintQueue.State (ZMod p)} {bankFinal : HostState} {channels : List (RawChannel (ZMod p))}
@@ -36,7 +41,7 @@ structure HaltGroundingInputs (valid : image.Valid) (row : HaltChip.Inputs (ZMod
   code : Word.toBitVec64 row.x5_memory.prev_value = 0
   high : row.x10_memory.prev_value[1] = 0 ∧ row.x10_memory.prev_value[2] = 0 ∧ row.x10_memory.prev_value[3] = 0
   clock : ((row.state.clk_0_16 - 1) * (8 : ZMod p)⁻¹).val < 2 ^ 13 ∧ row.state.clk_16_24.val < 2 ^ 8
-  fetch : (image.toGuestProgram valid).fetchWord (StateMsg.pcBits (HaltChip.statePulledMessage row)) = some Target.ECALL_ENC
+  fetch : (image.toGuestProgram valid).fetchWord (StateMsg.pcBits (HaltChip.statePulledMessage row)) = some Semantics.ECALL_ENC
 
 /-- Legacy HALT obtains its complete local evidence from its own active row and committed Program lookup. -/
 theorem halt_grounding_inputs (valid : image.Valid) (core : EnsembleWitness (LocalCore.ensemble (p := p) image source))
@@ -64,7 +69,7 @@ theorem source_halt_inputs (valid : image.Valid)
 omit [GroundingResources extra] in
 /-- On its actual incoming paired state the legacy HALT changes the host exit code, parks
 the Sail PC, and reaches the same successor as replay of the physically decoded event. -/
-theorem GroundingCarrier.halt_step (valid : image.Valid)
+private theorem GroundingCarrier.halt_step (valid : image.Valid)
     {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness)
     (runningSource : source.host.exitCode = none) (timeline : carrier.timeline = eventTimeline carrier.events source.clock)
     {row : HaltChip.Inputs (ZMod p)}

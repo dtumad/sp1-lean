@@ -1,8 +1,12 @@
-import SP1Clean.Soundness.SP1Ensemble
-import SP1Clean.Soundness.BumpDecode
-import SP1ToMathlib.RankedGrounding
+module
+
+public import ToClean.Air.PairedInteractions
+public import SP1Clean.Soundness.SP1Ensemble
+public import SP1Clean.Soundness.SystemDecode
+public import SP1ToMathlib.RankedGrounding
+public import ToClean.Circuit.Receipt
 import SP1Clean.Soundness.TypedSelectors
-import SP1Clean.Semantics.Transition.MicroTime
+public import SP1Clean.Semantics.Transition.MicroTime
 
 /-! # Typed State transitions emitted by instruction rows
 
@@ -11,6 +15,10 @@ semantic projection consumed by the existing Sail bridge; the lemmas in this mod
 projection with the emitted messages.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness
 
 open Air.Flat Circuit
@@ -18,67 +26,51 @@ open SP1Clean.Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-/-- The State pull payload determined by a chip's shared CPU-state block. -/
-def cpuStatePullMessage {R : Type} [Add R] [Mul R] [OfNat R 65536]
-    (state : Circuits.Types.CPUState R) : StateMsg R :=
-  ⟨state.clk_high, state.clk_0_16 + state.clk_16_24 * 65536,
-    state.pc[0], state.pc[1], state.pc[2]⟩
-
-/-- A State push payload with an explicit successor PC and clock increment. -/
-def cpuStateNextMessage {R : Type} [Add R] [Mul R] [OfNat R 65536]
-    (state : Circuits.Types.CPUState R) (nextPc : Vector R 3) (clkInc : R) : StateMsg R :=
-  ⟨state.clk_high, state.clk_0_16 + state.clk_16_24 * 65536 + clkInc,
-    nextPc[0], nextPc[1], nextPc[2]⟩
-
-/-- The ordinary `pc + 4`, `clk + 8` specialization used by every non-control-flow core chip. -/
-def cpuStatePushMessage {R : Type} [Add R] [Mul R] [OfNat R 65536]
-    [OfNat R 8] [OfNat R 4] (state : Circuits.Types.CPUState R) : StateMsg R :=
-  ⟨state.clk_high, state.clk_0_16 + state.clk_16_24 * 65536 + 8,
-    state.pc[0] + 4, state.pc[1], state.pc[2]⟩
+open Readers.CPUState (stateMsgOf nextStateMsgOf)
 
 /-- Current-state message denoted by a semantic row view. -/
-def statePullOfView (view : Trace.RowView (ZMod p)) : StateMsg (ZMod p) :=
+@[expose] def statePullOfView (view : Trace.RowView (ZMod p)) : StateMsg (ZMod p) :=
   let access := stateAccess view
   ⟨access.clk_high, access.clk_low, access.pc[0], access.pc[1], access.pc[2]⟩
 
 /-- Successor-state message denoted by a semantic row view. -/
-def statePushOfView (view : Trace.RowView (ZMod p)) : StateMsg (ZMod p) :=
+@[expose] def statePushOfView (view : Trace.RowView (ZMod p)) : StateMsg (ZMod p) :=
   let access := stateAccess view
   ⟨access.clk_high, access.clk_low + access.clk_inc,
     access.next_pc[0], access.next_pc[1], access.next_pc[2]⟩
 
 /-- Current-state message denoted by the existing semantic row view. -/
-def statePullMessage (row : ChipRow p) : StateMsg (ZMod p) := statePullOfView row.view
+@[expose] def statePullMessage (row : ChipRow p) : StateMsg (ZMod p) := statePullOfView row.view
 
 /-- Successor-state message denoted by the existing semantic row view. -/
-def statePushMessage (row : ChipRow p) : StateMsg (ZMod p) := statePushOfView row.view
+@[expose] def statePushMessage (row : ChipRow p) : StateMsg (ZMod p) := statePushOfView row.view
 
 /-- Public initial State message emitted by the boundary verifier. -/
-def initialBoundaryStateMessage (publicInput : SP1PublicIO (ZMod p)) : StateMsg (ZMod p) :=
+@[expose] def initialBoundaryStateMessage (publicInput : SP1PublicIO (ZMod p)) : StateMsg (ZMod p) :=
   ⟨publicInput.init_clk_high, publicInput.init_clk_low, publicInput.init_pc0,
     publicInput.init_pc1, publicInput.init_pc2⟩
 
 /-- Public final State message consumed by the boundary verifier. -/
-def finalBoundaryStateMessage (publicInput : SP1PublicIO (ZMod p)) : StateMsg (ZMod p) :=
+@[expose] def finalBoundaryStateMessage (publicInput : SP1PublicIO (ZMod p)) : StateMsg (ZMod p) :=
   ⟨publicInput.final_clk_high, publicInput.final_clk_low, publicInput.final_pc0,
     publicInput.final_pc1, publicInput.final_pc2⟩
 
 @[simp] theorem statePullMessage_pcBits (row : ChipRow p) :
     Semantics.StateMsg.pcBits (statePullMessage row) =
-      Target.rcvPcOf (stateAccess row.view) := by
+      Soundness.rcvPcOf (stateAccess row.view) := by
   simp only [Semantics.StateMsg.pcBits, Semantics.pcBits, statePullMessage, statePullOfView,
-    Target.rcvPcOf, Target.pcBitsOfVals, stateAccess]
+    Soundness.rcvPcOf, Semantics.pcBitsOfVals, stateAccess]
 
 @[simp] theorem statePushMessage_pcBits (row : ChipRow p) :
     Semantics.StateMsg.pcBits (statePushMessage row) =
-      Target.sndPcOf (stateAccess row.view) := by
+      Soundness.sndPcOf (stateAccess row.view) := by
   simp [Semantics.StateMsg.pcBits, Semantics.pcBits, statePushMessage, statePushOfView,
-    Target.sndPcOf, Target.pcBitsOfVals, stateAccess]
+    Soundness.sndPcOf, Semantics.pcBitsOfVals, stateAccess]
 
 /-- Exact State emissions for a typed circuit and its semantic row view.  This circuit-level form is
 the chip-local audit surface: it avoids dependent projections through `SupportedChip`, while the
 descriptor-level `StateEmissionShape` below remains the statement consumed by witness decoding. -/
-def CircuitStateEmissionShape {Input Output : TypeMap}
+@[expose] def CircuitStateEmissionShape {Input Output : TypeMap}
     [ProvableType Input] [ProvableType Output]
     (circuit : GeneralFormalCircuit (ZMod p) Input Output)
     (view : Input (ZMod p) → Output (ZMod p) → Trace.RowView (ZMod p)) : Prop :=
@@ -91,7 +83,7 @@ def CircuitStateEmissionShape {Input Output : TypeMap}
        stateChannel.pushedIfValue rowView.is_real (statePushOfView rowView)]
 
 /-- The raw State emission shape expected of one supported instruction row. -/
-def StateEmissionShape (chip : SupportedChip p) : Prop :=
+@[expose] def StateEmissionShape (chip : SupportedChip p) : Prop :=
   ∀ data physical,
     let row := chip.decodeRow data physical
     chip.table.operations.interactionValuesWith stateChannel.toRaw
@@ -99,32 +91,81 @@ def StateEmissionShape (chip : SupportedChip p) : Prop :=
       [stateChannel.pulledIfValue row.is_real (statePullMessage row),
        stateChannel.pushedIfValue row.is_real (statePushMessage row)]
 
-/-- The small circuit-local interface needed to identify actual Clean State interactions with the
-semantic row view.  Keeping `Input`, `Output`, `circuit`, and `view` explicit prevents Lean from
-unfolding an entire dependent `SupportedChip` descriptor for each field equation. -/
-def CircuitStateExposureContract {Input Output : TypeMap}
+/-- The current message and gated successor of one symbolic instruction row.
+The current state uses the input columns alone. A jump or branch can read its
+successor from witness columns relative to the circuit offset. -/
+structure StateWiring (F : Type) (Input : TypeMap) where
+  /-- The starting message is read directly from the chip input. -/
+  incoming : Input (Expression F) → StateMsg (Expression F)
+  /-- The gate and next message can also use cells at the circuit offset. -/
+  successor : Receipt.Projection F Input StateMsg
+
+/-- Straight-line instructions advance the PC by four and the clock by eight. -/
+@[expose] def StateWiring.ordinary {Input : TypeMap}
+    (state : Input (Expression (ZMod p)) → Circuits.Types.CPUState (Expression (ZMod p)))
+    (active : Input (Expression (ZMod p)) → Expression (ZMod p)) :
+    StateWiring (ZMod p) Input :=
+  ⟨fun x => stateMsgOf (state x),
+   ⟨fun x _ => active x, fun x _ => Readers.CPUState.nextMsg (Readers.CPUState.sequential (state x) (active x))⟩⟩
+
+/-- Symbolic State wiring for the same instruction registry used by the decoder. -/
+@[expose] def stateWiring : (id : InstructionChipId) →
+    StateWiring (ZMod p) (supportedChipFor (p := p) id).kind.Inputs
+  | .add => .ordinary (·.state) (·.is_real)
+  | .addi => .ordinary (·.state) (·.is_real)
+  | .addw => .ordinary (·.state) (·.is_real)
+  | .sub => .ordinary (·.state) (·.is_real)
+  | .subw => .ordinary (·.state) (·.is_real)
+  | .bitwise => .ordinary (·.state) (·.is_real)
+  | .lt => .ordinary (·.state) (·.is_real)
+  | .shiftLeft => .ordinary (·.state) (·.is_real)
+  | .shiftRight => .ordinary (·.state) (·.is_real)
+  | .jal => ⟨fun x => stateMsgOf x.state, ⟨fun x _ => x.is_real,
+      fun x offset => nextStateMsgOf x.state (JalChip.exposedNextPc offset) 8⟩⟩
+  | .jalr => ⟨fun x => stateMsgOf x.state, ⟨fun x _ => x.is_real,
+      fun x offset => nextStateMsgOf x.state (JalrChip.exposedNextPc offset) 8⟩⟩
+  | .branch => ⟨fun x => stateMsgOf x.state, ⟨fun x _ => x.is_real,
+      fun x offset => nextStateMsgOf x.state (BranchChip.exposedNextPc offset) 8⟩⟩
+  | .uType => .ordinary (·.state) (·.is_real)
+  | .loadByte => .ordinary (·.state) LoadByteChip.isReal
+  | .loadHalf => .ordinary (·.state) LoadHalfChip.isReal
+  | .loadWord => .ordinary (·.state) LoadWordChip.isReal
+  | .loadDouble => .ordinary (·.state) (·.is_real)
+  | .loadX0 => .ordinary (·.state) LoadX0Chip.isReal
+  | .storeByte => .ordinary (·.state) (·.is_real)
+  | .storeHalf => .ordinary (·.state) (·.is_real)
+  | .storeWord => .ordinary (·.state) (·.is_real)
+  | .storeDouble => .ordinary (·.state) (·.is_real)
+  | .mul => .ordinary (·.state) (·.is_real)
+  | .divRem => .ordinary (·.state) (·.is_real)
+  | .aluX0 => .ordinary (·.state) (·.is_real)
+
+/-- The exact symbolic State pair exposed by the original circuit, with its
+meaning at every input and offset. This also covers the successor receipt
+when the instruction is embedded inside another circuit. -/
+structure CircuitStateExposureContract {Input Output : TypeMap}
     [ProvableType Input] [ProvableType Output]
     (circuit : GeneralFormalCircuit (ZMod p) Input Output)
-    (view : Input (ZMod p) → Output (ZMod p) → Trace.RowView (ZMod p)) : Prop :=
-  let inputVar : Var Input (ZMod p) := varFromOffset Input 0
-  let offset := size Input
-  ∃ (gate : Var Input (ZMod p) → ℕ → Expression (ZMod p))
-      (pullMessage pushMessage :
-        Var Input (ZMod p) → ℕ → StateMsg (Expression (ZMod p))),
-    (∀ input offset,
-      ⟨stateChannel.toRaw,
-        [stateChannel.pulledIf (gate input offset) (pullMessage input offset),
-         stateChannel.pushedIf (gate input offset) (pushMessage input offset)].map
-          ChannelInteraction.toRaw⟩ ∈ circuit.exposedChannels input offset) ∧
-    (∀ env : Environment (ZMod p), Eval.eval env (gate inputVar offset) =
-      (view (Eval.eval env inputVar)
-        (Eval.eval env (circuit.output inputVar offset))).is_real) ∧
-    (∀ env : Environment (ZMod p), Eval.eval env (pullMessage inputVar offset) =
-      statePullOfView (view (Eval.eval env inputVar)
-        (Eval.eval env (circuit.output inputVar offset)))) ∧
-    (∀ env : Environment (ZMod p), Eval.eval env (pushMessage inputVar offset) =
-      statePushOfView (view (Eval.eval env inputVar)
-        (Eval.eval env (circuit.output inputVar offset))))
+    (view : Input (ZMod p) → Output (ZMod p) → Trace.RowView (ZMod p))
+    (wires : StateWiring (ZMod p) Input) : Prop where
+  /-- The circuit exposes both messages, in order, with the same gate. -/
+  exposed : ∀ input offset,
+    ⟨stateChannel.toRaw,
+      [stateChannel.pulledIf (wires.successor.gate input offset) (wires.incoming input),
+       stateChannel.pushedIf (wires.successor.gate input offset) (wires.successor.message input offset)].map
+        ChannelInteraction.toRaw⟩ ∈ circuit.exposedChannels input offset
+  /-- The gate selects exactly the rows marked real by the decoder. -/
+  gate : ∀ input offset (env : Environment (ZMod p)),
+    Eval.eval env (wires.successor.gate input offset) =
+      (view (Eval.eval env input) (Eval.eval env (circuit.output input offset))).is_real
+  /-- The incoming message agrees with the decoded row before execution. -/
+  pull : ∀ input offset (env : Environment (ZMod p)),
+    Eval.eval env (wires.incoming input) =
+      statePullOfView (view (Eval.eval env input) (Eval.eval env (circuit.output input offset)))
+  /-- The successor agrees with the decoded row after execution. -/
+  push : ∀ input offset (env : Environment (ZMod p)),
+    Eval.eval env (wires.successor.message input offset) =
+      statePushOfView (view (Eval.eval env input) (Eval.eval env (circuit.output input offset)))
 
 /-- Transport a circuit-local emission theorem to the corresponding supported-chip descriptor without
 unfolding that descriptor.  This matters for large chips: definitional `change` through a dependent
@@ -150,9 +191,8 @@ theorem circuitStateEmissionShape_of_exposure {Input Output : TypeMap}
     [ProvableType Input] [ProvableType Output]
     (circuit : GeneralFormalCircuit (ZMod p) Input Output)
     (view : Input (ZMod p) → Output (ZMod p) → Trace.RowView (ZMod p))
-    (contract : CircuitStateExposureContract circuit view) :
+    {wires : StateWiring (ZMod p) Input} (contract : CircuitStateExposureContract circuit view wires) :
     CircuitStateEmissionShape circuit view := by
-  obtain ⟨gate, pullMessage, pushMessage, exposure, gate_eval, pull_eval, push_eval⟩ := contract
   intro generation data physical
   let component : Component (ZMod p) := { circuit := circuit, Assumptions := (circuit).Assumptions, generation }
   let env := Environment.fromArray physical data
@@ -166,51 +206,15 @@ theorem circuitStateEmissionShape_of_exposure {Input Output : TypeMap}
   change List.map (AbstractInteraction.eval env)
       (((circuit.main inputVar).operations offset).interactionsWith stateChannel.toRaw) = _
   rw [circuit.interactionsWith_eq_of_mem_exposedChannels inputVar offset _
-    (exposure inputVar offset)]
+    (contract.exposed inputVar offset)]
   simp only [List.map_cons, List.map_nil, Channel.eval_pulledIf, Channel.eval_pushedIf]
-  rw [gate_eval env, pull_eval env, push_eval env]
+  rw [contract.gate inputVar offset env, contract.pull inputVar offset env, contract.push inputVar offset env]
   have inputEq : Eval.eval env inputVar = component.rowInput env := by
     exact eval_varFromOffset_valueFromOffset Input 0 env
   have outputEq : Eval.eval env (circuit.output inputVar offset) = component.rowOutput env := by
     simp only [component, Component.rowOutput, circuit_norm]
     rfl
   rw [inputEq, outputEq]
-
-/-- One-step descriptor transport for chip-local exposure proofs.  All dependent typeclass evidence
-is taken from `kind` explicitly, so applying this theorem never asks typeclass search to reduce a
-concrete `ChipKind` record. -/
-theorem stateEmissionShape_of_circuitExposure (kind : ChipKind p)
-    (circuit : @GeneralFormalCircuit (ZMod p) kind.Inputs kind.Cols inferInstance
-      kind.provableInputs kind.provableCols)
-    (generation : @WitnessGeneration.Generation (ZMod p) inferInstance kind.Inputs kind.provableInputs)
-    (spec_eq : @GeneralFormalCircuit.Spec (ZMod p) kind.Inputs kind.Cols inferInstance
-      kind.provableInputs kind.provableCols circuit = kind.chipSpec)
-    (id : InstructionChipId)
-    (contract : @CircuitStateExposureContract p _ kind.Inputs kind.Cols kind.provableInputs
-      kind.provableCols circuit kind.view) :
-    StateEmissionShape ⟨id, kind, circuit, generation, spec_eq⟩ := by
-  apply stateEmissionShape_of_circuit
-  exact @circuitStateEmissionShape_of_exposure p _ kind.Inputs kind.Cols
-    kind.provableInputs kind.provableCols circuit kind.view contract
-
-
-/-- Registry boilerplate: reduce a descriptor's State-emission goal to the four exposure-contract
-field goals for one chip circuit. -/
-local macro "stateExposureStart " circuit:term ", " rowView:term : tactic =>
-  `(tactic| (
-    apply stateEmissionShape_of_circuitExposure
-    change CircuitStateExposureContract $circuit:term $rowView:term
-    unfold CircuitStateExposureContract
-    dsimp only))
-
-/-- As `stateExposureStart`, additionally supplying the standard `is_real`-gated CPUState
-pull/push witnesses shared by every chip that neither jumps nor derives its gate from width flags. -/
-local macro "stateExposureStandard " circuit:term ", " rowView:term : tactic =>
-  `(tactic| (
-    stateExposureStart $circuit:term, $rowView:term
-    refine ⟨fun input _ => input.is_real, fun input _ => cpuStatePullMessage input.state,
-      fun input _ => cpuStatePushMessage input.state, ?_, ?_, ?_, ?_⟩))
-
 
 /-- Lift a chip's raw emission contract to the proof-carrying typed decoder. -/
 theorem DecodedInstructionRow.stateInteractions_eq
@@ -227,97 +231,23 @@ theorem DecodedInstructionRow.stateInteractions_eq
     TypedInteraction.pushedIfValue_raw, DecodedInstructionRow.environment,
     DecodedInstructionRow.toChipRow] using contract data decoded.physical
 
-omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
-/-- One active State pair contributes exactly its successor to the produced-message list. -/
-theorem producedMessages_statePair_one [Fact p.Prime]
-    (source target : StateMsg (ZMod p)) :
-    producedMessages
-      [TypedInteraction.pulledIfValue stateChannel 1 source,
-       TypedInteraction.pushedIfValue stateChannel 1 target] = [target] := by
-  simp [producedMessages, Channel.pulledIfValue, Channel.pushedIfValue]
+/-- One State transition, including its exact physical selector. -/
+@[expose] def statePairInteractions (gate : ZMod p) (edge : StateMsg (ZMod p) × StateMsg (ZMod p)) :
+    List (TypedInteraction (stateChannel (p := p))) :=
+  [TypedInteraction.pulledIfValue stateChannel gate edge.1,
+   TypedInteraction.pushedIfValue stateChannel gate edge.2]
 
-omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
-/-- One active State pair contributes exactly its current state to the consumed-message list. -/
-theorem consumedMessages_statePair_one [Fact p.Prime]
-    (source target : StateMsg (ZMod p)) :
-    consumedMessages
-      [TypedInteraction.pulledIfValue stateChannel 1 source,
-       TypedInteraction.pushedIfValue stateChannel 1 target] = [source] := by
-  simp [consumedMessages, Channel.pulledIfValue, Channel.pushedIfValue]
-
-omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
-/-- A disabled State pair contributes no produced message. -/
-theorem producedMessages_statePair_zero [Fact p.Prime]
-    (source target : StateMsg (ZMod p)) :
-    producedMessages
-      [TypedInteraction.pulledIfValue stateChannel 0 source,
-       TypedInteraction.pushedIfValue stateChannel 0 target] = [] := by
-  simp [producedMessages, Channel.pulledIfValue, Channel.pushedIfValue]
-
-omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
-/-- A disabled State pair contributes no consumed message. -/
-theorem consumedMessages_statePair_zero [Fact p.Prime]
-    (source target : StateMsg (ZMod p)) :
-    consumedMessages
-      [TypedInteraction.pulledIfValue stateChannel 0 source,
-       TypedInteraction.pushedIfValue stateChannel 0 target] = [] := by
-  simp [consumedMessages, Channel.pulledIfValue, Channel.pushedIfValue]
-
-/-- Produced messages of flattened decoded State pairs are precisely the successor messages of the
-active rows. -/
-theorem producedMessages_decodedStatePairs
-    (data : ProverData (ZMod p)) (rows : List (DecodedInstructionRow p))
-    (binary : ∀ decoded ∈ rows, (decoded.toChipRow data).is_real = 0 ∨
-      (decoded.toChipRow data).is_real = 1) :
-    producedMessages (rows.flatMap fun decoded =>
-      [TypedInteraction.pulledIfValue stateChannel (decoded.toChipRow data).is_real
-        (statePullMessage (decoded.toChipRow data)),
-       TypedInteraction.pushedIfValue stateChannel (decoded.toChipRow data).is_real
-        (statePushMessage (decoded.toChipRow data))]) =
-      (rows.filter fun decoded => (decoded.toChipRow data).is_real = 1).map
-        fun decoded => statePushMessage (decoded.toChipRow data) := by
-  induction rows with
-  | nil => rfl
-  | cons decoded rows ih =>
-      have headBinary := binary decoded List.mem_cons_self
-      have tailBinary : ∀ row ∈ rows, (row.toChipRow data).is_real = 0 ∨
-          (row.toChipRow data).is_real = 1 :=
-        fun row rowMem => binary row (List.mem_cons_of_mem decoded rowMem)
-      simp only [List.flatMap_cons, producedMessages_append]
-      rw [ih tailBinary]
-      rcases headBinary with zero | one
-      · rw [zero, producedMessages_statePair_zero]
-        simp [zero]
-      · rw [one, producedMessages_statePair_one]
-        simp [one]
-
-/-- Consumed messages of flattened decoded State pairs are precisely the current messages of the
-active rows. -/
-theorem consumedMessages_decodedStatePairs
-    (data : ProverData (ZMod p)) (rows : List (DecodedInstructionRow p))
-    (binary : ∀ decoded ∈ rows, (decoded.toChipRow data).is_real = 0 ∨
-      (decoded.toChipRow data).is_real = 1) :
-    consumedMessages (rows.flatMap fun decoded =>
-      [TypedInteraction.pulledIfValue stateChannel (decoded.toChipRow data).is_real
-        (statePullMessage (decoded.toChipRow data)),
-       TypedInteraction.pushedIfValue stateChannel (decoded.toChipRow data).is_real
-        (statePushMessage (decoded.toChipRow data))]) =
-      (rows.filter fun decoded => (decoded.toChipRow data).is_real = 1).map
-        fun decoded => statePullMessage (decoded.toChipRow data) := by
-  induction rows with
-  | nil => rfl
-  | cons decoded rows ih =>
-      have headBinary := binary decoded List.mem_cons_self
-      have tailBinary : ∀ row ∈ rows, (row.toChipRow data).is_real = 0 ∨
-          (row.toChipRow data).is_real = 1 :=
-        fun row rowMem => binary row (List.mem_cons_of_mem decoded rowMem)
-      simp only [List.flatMap_cons, consumedMessages_append]
-      rw [ih tailBinary]
-      rcases headBinary with zero | one
-      · rw [zero, consumedMessages_statePair_zero]
-        simp [zero]
-      · rw [one, consumedMessages_statePair_one]
-        simp [one]
+omit [Fact (2 ^ 24 < p)] in
+/-- Removing disabled State pairs preserves the produced and consumed lists with multiplicity. -/
+theorem statePairs_projection {α : Type*} (rows : List α) (gate : α → ZMod p)
+    (edge : α → StateMsg (ZMod p) × StateMsg (ZMod p))
+    (binary : ∀ row ∈ rows, gate row = 0 ∨ gate row = 1) :
+    PairProjection (rows.flatMap fun row => statePairInteractions (gate row) (edge row))
+      ((rows.filter fun row => gate row = 1).map edge) := by
+  rw [List.map_eq_flatMap]
+  apply PairProjection.rows rows gate
+  intro row member
+  exact PairProjection.gated stateChannel _ (binary row member) (edge row).1 (edge row).2
 
 /-- An active decoded row contributes exactly its semantic successor State message. -/
 theorem DecodedInstructionRow.producedStateMessages_of_real
@@ -327,7 +257,7 @@ theorem DecodedInstructionRow.producedStateMessages_of_real
     producedMessages (decoded.interactionsWith data stateChannel) =
       [statePushMessage (decoded.toChipRow data)] := by
   rw [decoded.stateInteractions_eq data contract, real]
-  exact producedMessages_statePair_one _ _
+  exact (PairProjection.one stateChannel _ _).produced
 
 /-- An active decoded row consumes exactly its semantic current State message. -/
 theorem DecodedInstructionRow.consumedStateMessages_of_real
@@ -337,19 +267,7 @@ theorem DecodedInstructionRow.consumedStateMessages_of_real
     consumedMessages (decoded.interactionsWith data stateChannel) =
       [statePullMessage (decoded.toChipRow data)] := by
   rw [decoded.stateInteractions_eq data contract, real]
-  exact consumedMessages_statePair_one _ _
-
-omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
-/-- A gated pull/push State pair has the exact integer multiplicity range needed by typed balance. -/
-theorem statePair_binary [Fact p.Prime]
-    (gate : ZMod p) (binary : gate = 0 ∨ gate = 1) (source target : StateMsg (ZMod p)) :
-    ∀ interaction ∈
-      [TypedInteraction.pulledIfValue stateChannel gate source,
-       TypedInteraction.pushedIfValue stateChannel gate target],
-      IsBool interaction.mult := by
-  intro interaction member
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at member
-  rcases member with rfl | rfl <;> exact binary
+  exact (PairProjection.one stateChannel _ _).consumed
 
 /-- The typed State interactions of a decoded row inherit binary multiplicities from its selector. -/
 theorem DecodedInstructionRow.stateInteractions_binary
@@ -360,313 +278,297 @@ theorem DecodedInstructionRow.stateInteractions_binary
     ∀ interaction ∈ decoded.interactionsWith data stateChannel,
       IsBool interaction.mult := by
   rw [decoded.stateInteractions_eq data contract]
-  exact statePair_binary _ binary _ _
+  exact (PairProjection.gated stateChannel _ binary _ _).binary
 
-/- Add is the first concrete check of the shared State-emission contract. -/
-theorem addChip_stateEmissionShape : StateEmissionShape
-    (⟨.add, AddChip.kind, AddChip.circuit, AddChip.generation, rfl⟩ : SupportedChip p) := by
-  stateExposureStandard (AddChip.circuit (p := p)), AddChip.rowView
+private theorem addChip_stateExposure :
+    CircuitStateExposureContract (AddChip.circuit (p := p)) AddChip.rowView (stateWiring .add) := by
+  constructor <;> dsimp only [stateWiring, StateWiring.ordinary]
   all_goals
     intros
     simp only [AddChip.circuit, statePullOfView, statePushOfView, stateAccess,
-      cpuStatePullMessage, cpuStatePushMessage, AddChip.rowView, circuit_norm]
+      stateMsgOf, nextStateMsgOf, AddChip.rowView, circuit_norm]
 
-theorem addiChip_stateEmissionShape : StateEmissionShape
-    (⟨.addi, AddiChip.kind, AddiChip.circuit, AddiChip.generation, rfl⟩ : SupportedChip p) := by
-  stateExposureStandard (AddiChip.circuit (p := p)), AddiChip.rowView
+private theorem addiChip_stateExposure :
+    CircuitStateExposureContract (AddiChip.circuit (p := p)) AddiChip.rowView (stateWiring .addi) := by
+  constructor <;> dsimp only [stateWiring, StateWiring.ordinary]
   all_goals
     intros
     simp only [AddiChip.circuit, statePullOfView, statePushOfView, stateAccess,
-      cpuStatePullMessage, cpuStatePushMessage, AddiChip.rowView, circuit_norm]
+      stateMsgOf, nextStateMsgOf, AddiChip.rowView, circuit_norm]
 
-theorem addwChip_stateEmissionShape : StateEmissionShape
-    (⟨.addw, AddwChip.kind, AddwChip.circuit, AddwChip.generation, rfl⟩ : SupportedChip p) := by
-  stateExposureStandard (AddwChip.circuit (p := p)), AddwChip.rowView
+private theorem addwChip_stateExposure :
+    CircuitStateExposureContract (AddwChip.circuit (p := p)) AddwChip.rowView (stateWiring .addw) := by
+  constructor <;> dsimp only [stateWiring, StateWiring.ordinary]
   all_goals
     intros
     simp only [AddwChip.circuit, statePullOfView, statePushOfView, stateAccess,
-      cpuStatePullMessage, cpuStatePushMessage, AddwChip.rowView, circuit_norm]
+      stateMsgOf, nextStateMsgOf, AddwChip.rowView, circuit_norm]
 
-theorem subChip_stateEmissionShape : StateEmissionShape
-    (⟨.sub, SubChip.kind, SubChip.circuit, SubChip.generation, rfl⟩ : SupportedChip p) := by
-  stateExposureStandard (SubChip.circuit (p := p)), SubChip.rowView
+private theorem subChip_stateExposure :
+    CircuitStateExposureContract (SubChip.circuit (p := p)) SubChip.rowView (stateWiring .sub) := by
+  constructor <;> dsimp only [stateWiring, StateWiring.ordinary]
   all_goals
     intros
     simp only [SubChip.circuit, statePullOfView, statePushOfView, stateAccess,
-      cpuStatePullMessage, cpuStatePushMessage, SubChip.rowView, circuit_norm]
+      stateMsgOf, nextStateMsgOf, SubChip.rowView, circuit_norm]
 
-theorem subwChip_stateEmissionShape : StateEmissionShape
-    (⟨.subw, SubwChip.kind, SubwChip.circuit, SubwChip.generation, rfl⟩ : SupportedChip p) := by
-  stateExposureStandard (SubwChip.circuit (p := p)), SubwChip.rowView
+private theorem subwChip_stateExposure :
+    CircuitStateExposureContract (SubwChip.circuit (p := p)) SubwChip.rowView (stateWiring .subw) := by
+  constructor <;> dsimp only [stateWiring, StateWiring.ordinary]
   all_goals
     intros
     simp only [SubwChip.circuit, statePullOfView, statePushOfView, stateAccess,
-      cpuStatePullMessage, cpuStatePushMessage, SubwChip.rowView, circuit_norm]
+      stateMsgOf, nextStateMsgOf, SubwChip.rowView, circuit_norm]
 
-theorem bitwiseChip_stateEmissionShape : StateEmissionShape
-    (⟨.bitwise, BitwiseChip.kind, BitwiseChip.circuit, BitwiseChip.generation, rfl⟩ :
-      SupportedChip p) := by
-  stateExposureStandard (BitwiseChip.circuit (p := p)), BitwiseChip.rowView
+private theorem bitwiseChip_stateExposure :
+    CircuitStateExposureContract (BitwiseChip.circuit (p := p)) BitwiseChip.rowView (stateWiring .bitwise) := by
+  constructor <;> dsimp only [stateWiring, StateWiring.ordinary]
   · intros
     simp [BitwiseChip.circuit, expose, BitwiseChip.exposedStateInteractions,
-      cpuStatePullMessage, cpuStatePushMessage]
+      Readers.CPUState.stateInteractions, Readers.CPUState.currentMsg, Readers.CPUState.sequential]
   all_goals
     intros
     simp only [BitwiseChip.circuit, statePullOfView, statePushOfView,
       stateAccess,
-      cpuStatePullMessage, cpuStatePushMessage, BitwiseChip.rowView, circuit_norm]
+      stateMsgOf, nextStateMsgOf, BitwiseChip.rowView, circuit_norm]
 
-theorem ltChip_stateEmissionShape : StateEmissionShape
-    (⟨.lt, LtChip.kind, LtChip.circuit, LtChip.generation, rfl⟩ : SupportedChip p) := by
-  stateExposureStandard (LtChip.circuit (p := p)), LtChip.rowView
+private theorem ltChip_stateExposure :
+    CircuitStateExposureContract (LtChip.circuit (p := p)) LtChip.rowView (stateWiring .lt) := by
+  constructor <;> dsimp only [stateWiring, StateWiring.ordinary]
   · intros
     simp [LtChip.circuit, expose, LtChip.exposedStateInteractions,
-      cpuStatePullMessage, cpuStatePushMessage]
+      Readers.CPUState.stateInteractions, Readers.CPUState.currentMsg, Readers.CPUState.sequential]
   all_goals
     intros
     simp only [LtChip.circuit, statePullOfView, statePushOfView, stateAccess,
-      cpuStatePullMessage, cpuStatePushMessage, LtChip.rowView, circuit_norm]
+      stateMsgOf, nextStateMsgOf, LtChip.rowView, circuit_norm]
 
-theorem shiftLeftChip_stateEmissionShape : StateEmissionShape
-    (⟨.shiftLeft, ShiftLeftChip.kind, ShiftLeftChip.circuit, ShiftLeftChip.generation, rfl⟩ :
-      SupportedChip p) := by
-  stateExposureStandard (ShiftLeftChip.circuit (p := p)), ShiftLeftChip.rowView
+private theorem shiftLeftChip_stateExposure :
+    CircuitStateExposureContract (ShiftLeftChip.circuit (p := p)) ShiftLeftChip.rowView (stateWiring .shiftLeft) := by
+  constructor <;> dsimp only [stateWiring, StateWiring.ordinary]
   all_goals
     intros
     simp [ShiftLeftChip.circuit, ShiftLeftChip.stateExposure, Readers.CPUState.exposedState,
       Readers.CPUState.stateInteractions, Readers.CPUState.currentMsg, Readers.CPUState.nextMsg,
-      statePullOfView, statePushOfView, stateAccess, cpuStatePullMessage, cpuStatePushMessage,
+      statePullOfView, statePushOfView, stateAccess, stateMsgOf, nextStateMsgOf,
       ShiftLeftChip.rowView, circuit_norm]
 
-theorem shiftRightChip_stateEmissionShape : StateEmissionShape
-    (⟨.shiftRight, ShiftRightChip.kind, ShiftRightChip.circuit, ShiftRightChip.generation, rfl⟩ :
-      SupportedChip p) := by
-  stateExposureStandard (ShiftRightChip.circuit (p := p)), ShiftRightChip.rowView
+private theorem shiftRightChip_stateExposure :
+    CircuitStateExposureContract (ShiftRightChip.circuit (p := p)) ShiftRightChip.rowView
+      (stateWiring .shiftRight) := by
+  constructor <;> dsimp only [stateWiring, StateWiring.ordinary]
   all_goals
     intros
     simp [ShiftRightChip.circuit, ShiftRightChip.stateExposure, Readers.CPUState.exposedState,
       Readers.CPUState.stateInteractions, Readers.CPUState.currentMsg, Readers.CPUState.nextMsg,
-      statePullOfView, statePushOfView, stateAccess, cpuStatePullMessage, cpuStatePushMessage,
+      statePullOfView, statePushOfView, stateAccess, stateMsgOf, nextStateMsgOf,
       ShiftRightChip.rowView, circuit_norm]
 
-theorem jalChip_stateEmissionShape : StateEmissionShape
-    (⟨.jal, JalChip.kind, JalChip.circuit, JalChip.generation, rfl⟩ : SupportedChip p) := by
-  stateExposureStart (JalChip.circuit (p := p)), JalChip.rowView
-  refine ⟨fun input _ => input.is_real, fun input _ => cpuStatePullMessage input.state,
-    fun input offset => cpuStateNextMessage input.state
-      #v[var ⟨offset⟩, var ⟨offset + 1⟩, var ⟨offset + 2⟩] 8, ?_, ?_, ?_, ?_⟩
+private theorem jalChip_stateExposure :
+    CircuitStateExposureContract (JalChip.circuit (p := p)) JalChip.rowView (stateWiring .jal) := by
+  constructor <;> dsimp only [stateWiring, StateWiring.ordinary]
   · intros
     simp [JalChip.circuit, expose, JalChip.exposedStateInteractions,
-      cpuStatePullMessage, cpuStateNextMessage]
+      Readers.CPUState.stateInteractions, Readers.CPUState.currentMsg, Readers.CPUState.nextMsg]
   all_goals
     intros
     simp [JalChip.circuit, statePullOfView,
-      statePushOfView, stateAccess, cpuStatePullMessage, cpuStateNextMessage,
+      statePushOfView, stateAccess, stateMsgOf, nextStateMsgOf,
       JalChip.rowView, circuit_norm]
 
-theorem jalrChip_stateEmissionShape : StateEmissionShape
-    (⟨.jalr, JalrChip.kind, JalrChip.circuit, JalrChip.generation, rfl⟩ : SupportedChip p) := by
-  stateExposureStart (JalrChip.circuit (p := p)), JalrChip.rowView
-  refine ⟨fun input _ => input.is_real, fun input _ => cpuStatePullMessage input.state,
-    fun input offset => cpuStateNextMessage input.state
-      #v[var ⟨offset⟩ - var ⟨offset + 8⟩, var ⟨offset + 1⟩, var ⟨offset + 2⟩] 8,
-    ?_, ?_, ?_, ?_⟩
+private theorem jalrChip_stateExposure :
+    CircuitStateExposureContract (JalrChip.circuit (p := p)) JalrChip.rowView (stateWiring .jalr) := by
+  constructor <;> dsimp only [stateWiring, StateWiring.ordinary]
   · intros
     simp [JalrChip.circuit, expose, JalrChip.exposedStateInteractions,
-      cpuStatePullMessage, cpuStateNextMessage]
+      Readers.CPUState.stateInteractions, Readers.CPUState.currentMsg, Readers.CPUState.nextMsg]
   all_goals
     intros
     simp [JalrChip.circuit, statePullOfView,
-      statePushOfView, stateAccess, cpuStatePullMessage, cpuStateNextMessage,
+      statePushOfView, stateAccess, stateMsgOf, nextStateMsgOf,
       JalrChip.rowView, circuit_norm]
 
-theorem branchChip_stateEmissionShape : StateEmissionShape
-    (⟨.branch, BranchChip.kind, BranchChip.circuit, BranchChip.generation, rfl⟩ : SupportedChip p) := by
-  stateExposureStart (BranchChip.circuit (p := p)), BranchChip.rowView
-  refine ⟨fun input _ => input.is_real, fun input _ => cpuStatePullMessage input.state,
-    fun input offset => cpuStateNextMessage input.state
-      #v[var ⟨offset + 11⟩, var ⟨offset + 12⟩,
-        var ⟨offset + 13⟩] 8, ?_, ?_, ?_, ?_⟩
+private theorem branchChip_stateExposure :
+    CircuitStateExposureContract (BranchChip.circuit (p := p)) BranchChip.rowView (stateWiring .branch) := by
+  constructor <;> dsimp only [stateWiring, StateWiring.ordinary]
   all_goals
     intros
     simp [BranchChip.circuit,
       BranchChip.stateExposure, Readers.CPUState.exposedState,
       Readers.CPUState.stateInteractions, Readers.CPUState.currentMsg,
       Readers.CPUState.nextMsg, statePullOfView, statePushOfView, stateAccess,
-      cpuStatePullMessage, cpuStateNextMessage, BranchChip.rowView,
+      stateMsgOf, nextStateMsgOf, BranchChip.rowView,
       circuit_norm]
 
-theorem uTypeChip_stateEmissionShape : StateEmissionShape
-    (⟨.uType, UTypeChip.kind, UTypeChip.circuit, UTypeChip.generation, rfl⟩ : SupportedChip p) := by
-  stateExposureStandard (UTypeChip.circuit (p := p)), UTypeChip.rowView
+private theorem uTypeChip_stateExposure :
+    CircuitStateExposureContract (UTypeChip.circuit (p := p)) UTypeChip.rowView (stateWiring .uType) := by
+  constructor <;> dsimp only [stateWiring, StateWiring.ordinary]
   · intros
     simp [UTypeChip.circuit, expose, UTypeChip.exposedStateInteractions,
-      cpuStatePullMessage, cpuStatePushMessage]
+      Readers.CPUState.stateInteractions, Readers.CPUState.currentMsg, Readers.CPUState.sequential]
   all_goals
     intros
     simp [UTypeChip.circuit, statePullOfView, statePushOfView, stateAccess,
-      cpuStatePullMessage, cpuStatePushMessage, UTypeChip.rowView, circuit_norm]
+      stateMsgOf, nextStateMsgOf, UTypeChip.rowView, circuit_norm]
 
-theorem loadDoubleChip_stateEmissionShape : StateEmissionShape
-    (⟨.loadDouble, LoadDoubleChip.kind, LoadDoubleChip.circuit, LoadDoubleChip.generation, rfl⟩ : SupportedChip p) := by
-  stateExposureStandard (LoadDoubleChip.circuit (p := p)), LoadDoubleChip.rowView
+private theorem loadDoubleChip_stateExposure :
+    CircuitStateExposureContract (LoadDoubleChip.circuit (p := p)) LoadDoubleChip.rowView
+      (stateWiring .loadDouble) := by
+  constructor <;> dsimp only [stateWiring, StateWiring.ordinary]
   all_goals
     intros
     simp only [LoadDoubleChip.circuit, statePullOfView, statePushOfView, stateAccess,
-      cpuStatePullMessage, cpuStatePushMessage, LoadDoubleChip.rowView, circuit_norm]
+      stateMsgOf, nextStateMsgOf, LoadDoubleChip.rowView, circuit_norm]
 
-theorem loadByteChip_stateEmissionShape : StateEmissionShape
-    (⟨.loadByte, LoadByteChip.kind, LoadByteChip.circuit, LoadByteChip.generation, rfl⟩ :
-      SupportedChip p) := by
-  stateExposureStart (LoadByteChip.circuit (p := p)), LoadByteChip.rowView
-  refine ⟨fun input _ => input.is_lb + input.is_lbu,
-    fun input _ => cpuStatePullMessage input.state,
-    fun input _ => cpuStatePushMessage input.state, ?_, ?_, ?_, ?_⟩
+private theorem loadByteChip_stateExposure :
+    CircuitStateExposureContract (LoadByteChip.circuit (p := p)) LoadByteChip.rowView (stateWiring .loadByte) := by
+  constructor <;> dsimp only [stateWiring, StateWiring.ordinary]
   all_goals
     intros
     simp only [LoadByteChip.circuit, statePullOfView, statePushOfView, stateAccess,
-      cpuStatePullMessage, cpuStatePushMessage, LoadByteChip.rowView, LoadByteChip.isReal,
+      stateMsgOf, nextStateMsgOf, LoadByteChip.rowView, LoadByteChip.isReal,
       circuit_norm]
 
-theorem loadHalfChip_stateEmissionShape : StateEmissionShape
-    (⟨.loadHalf, LoadHalfChip.kind, LoadHalfChip.circuit, LoadHalfChip.generation, rfl⟩ :
-      SupportedChip p) := by
-  stateExposureStart (LoadHalfChip.circuit (p := p)), LoadHalfChip.rowView
-  refine ⟨fun input _ => input.is_lh + input.is_lhu,
-    fun input _ => cpuStatePullMessage input.state,
-    fun input _ => cpuStatePushMessage input.state, ?_, ?_, ?_, ?_⟩
+private theorem loadHalfChip_stateExposure :
+    CircuitStateExposureContract (LoadHalfChip.circuit (p := p)) LoadHalfChip.rowView (stateWiring .loadHalf) := by
+  constructor <;> dsimp only [stateWiring, StateWiring.ordinary]
   all_goals
     intros
     simp only [LoadHalfChip.circuit, statePullOfView, statePushOfView, stateAccess,
-      cpuStatePullMessage, cpuStatePushMessage, LoadHalfChip.rowView, LoadHalfChip.isReal,
+      stateMsgOf, nextStateMsgOf, LoadHalfChip.rowView, LoadHalfChip.isReal,
       circuit_norm]
 
-theorem loadWordChip_stateEmissionShape : StateEmissionShape
-    (⟨.loadWord, LoadWordChip.kind, LoadWordChip.circuit, LoadWordChip.generation, rfl⟩ :
-      SupportedChip p) := by
-  stateExposureStart (LoadWordChip.circuit (p := p)), LoadWordChip.rowView
-  refine ⟨fun input _ => input.is_lw + input.is_lwu,
-    fun input _ => cpuStatePullMessage input.state,
-    fun input _ => cpuStatePushMessage input.state, ?_, ?_, ?_, ?_⟩
+private theorem loadWordChip_stateExposure :
+    CircuitStateExposureContract (LoadWordChip.circuit (p := p)) LoadWordChip.rowView (stateWiring .loadWord) := by
+  constructor <;> dsimp only [stateWiring, StateWiring.ordinary]
   all_goals
     intros
     simp only [LoadWordChip.circuit, statePullOfView, statePushOfView, stateAccess,
-      cpuStatePullMessage, cpuStatePushMessage, LoadWordChip.rowView, LoadWordChip.isReal,
+      stateMsgOf, nextStateMsgOf, LoadWordChip.rowView, LoadWordChip.isReal,
       circuit_norm]
 
-theorem loadX0Chip_stateEmissionShape : StateEmissionShape
-    (⟨.loadX0, LoadX0Chip.kind, LoadX0Chip.circuit, LoadX0Chip.generation, rfl⟩ : SupportedChip p) := by
-  stateExposureStart (LoadX0Chip.circuit (p := p)), LoadX0Chip.rowView
-  refine ⟨fun input _ => input.is_lb + input.is_lbu + input.is_lh + input.is_lhu
-      + input.is_lw + input.is_lwu + input.is_ld,
-    fun input _ => cpuStatePullMessage input.state,
-    fun input _ => cpuStatePushMessage input.state, ?_, ?_, ?_, ?_⟩
+private theorem loadX0Chip_stateExposure :
+    CircuitStateExposureContract (LoadX0Chip.circuit (p := p)) LoadX0Chip.rowView (stateWiring .loadX0) := by
+  constructor <;> dsimp only [stateWiring, StateWiring.ordinary]
   all_goals
     intros
     simp only [LoadX0Chip.circuit, statePullOfView, statePushOfView,
       stateAccess,
-      cpuStatePullMessage, cpuStatePushMessage, LoadX0Chip.rowView, LoadX0Chip.isReal,
+      stateMsgOf, nextStateMsgOf, LoadX0Chip.rowView, LoadX0Chip.isReal,
       circuit_norm]
 
-theorem storeByteChip_stateEmissionShape : StateEmissionShape
-    (⟨.storeByte, StoreByteChip.kind, StoreByteChip.circuit, StoreByteChip.generation, rfl⟩ : SupportedChip p) := by
-  stateExposureStandard (StoreByteChip.circuit (p := p)), StoreByteChip.rowView
+private theorem storeByteChip_stateExposure :
+    CircuitStateExposureContract (StoreByteChip.circuit (p := p)) StoreByteChip.rowView (stateWiring .storeByte) := by
+  constructor <;> dsimp only [stateWiring, StateWiring.ordinary]
   all_goals
     intros
     simp only [StoreByteChip.circuit, statePullOfView,
       statePushOfView, stateAccess,
-      cpuStatePullMessage, cpuStatePushMessage, StoreByteChip.rowView, circuit_norm]
+      stateMsgOf, nextStateMsgOf, StoreByteChip.rowView, circuit_norm]
 
-theorem storeHalfChip_stateEmissionShape : StateEmissionShape
-    (⟨.storeHalf, StoreHalfChip.kind, StoreHalfChip.circuit, StoreHalfChip.generation, rfl⟩ : SupportedChip p) := by
-  stateExposureStandard (StoreHalfChip.circuit (p := p)), StoreHalfChip.rowView
+private theorem storeHalfChip_stateExposure :
+    CircuitStateExposureContract (StoreHalfChip.circuit (p := p)) StoreHalfChip.rowView (stateWiring .storeHalf) := by
+  constructor <;> dsimp only [stateWiring, StateWiring.ordinary]
   all_goals
     intros
     simp only [StoreHalfChip.circuit, statePullOfView, statePushOfView, stateAccess,
-      cpuStatePullMessage, cpuStatePushMessage, StoreHalfChip.rowView, circuit_norm]
+      stateMsgOf, nextStateMsgOf, StoreHalfChip.rowView, circuit_norm]
 
-theorem storeWordChip_stateEmissionShape : StateEmissionShape
-    (⟨.storeWord, StoreWordChip.kind, StoreWordChip.circuit, StoreWordChip.generation, rfl⟩ : SupportedChip p) := by
-  stateExposureStandard (StoreWordChip.circuit (p := p)), StoreWordChip.rowView
+private theorem storeWordChip_stateExposure :
+    CircuitStateExposureContract (StoreWordChip.circuit (p := p)) StoreWordChip.rowView (stateWiring .storeWord) := by
+  constructor <;> dsimp only [stateWiring, StateWiring.ordinary]
   all_goals
     intros
     simp only [StoreWordChip.circuit, statePullOfView, statePushOfView, stateAccess,
-      cpuStatePullMessage, cpuStatePushMessage, StoreWordChip.rowView, circuit_norm]
+      stateMsgOf, nextStateMsgOf, StoreWordChip.rowView, circuit_norm]
 
-theorem storeDoubleChip_stateEmissionShape : StateEmissionShape
-    (⟨.storeDouble, StoreDoubleChip.kind, StoreDoubleChip.circuit, StoreDoubleChip.generation, rfl⟩ : SupportedChip p) := by
-  stateExposureStandard (StoreDoubleChip.circuit (p := p)), StoreDoubleChip.rowView
+private theorem storeDoubleChip_stateExposure :
+    CircuitStateExposureContract (StoreDoubleChip.circuit (p := p)) StoreDoubleChip.rowView
+      (stateWiring .storeDouble) := by
+  constructor <;> dsimp only [stateWiring, StateWiring.ordinary]
   all_goals
     intros
     simp only [StoreDoubleChip.circuit, statePullOfView, statePushOfView, stateAccess,
-      cpuStatePullMessage, cpuStatePushMessage, StoreDoubleChip.rowView, circuit_norm]
+      stateMsgOf, nextStateMsgOf, StoreDoubleChip.rowView, circuit_norm]
 
-theorem mulChip_stateEmissionShape : StateEmissionShape
-    (⟨.mul, MulChip.kind, MulChip.circuit, MulChip.generation, rfl⟩ :
-      SupportedChip p) := by
-  stateExposureStandard (MulChip.circuit (p := p)), MulChip.rowView
+private theorem mulChip_stateExposure :
+    CircuitStateExposureContract (MulChip.circuit (p := p)) MulChip.rowView (stateWiring .mul) := by
+  constructor <;> dsimp only [stateWiring, StateWiring.ordinary]
   all_goals
     intros
     simp [MulChip.circuit, MulChip.exposedStateInteractions,
       MulChip.exposedMemoryInteractions, MulChip.exposedProgramInteractions,
       expose, statePullOfView, statePushOfView, stateAccess,
-      cpuStatePullMessage, cpuStatePushMessage, MulChip.rowView, circuit_norm]
+      stateMsgOf, nextStateMsgOf, MulChip.rowView, circuit_norm]
 
-theorem divRemChip_stateEmissionShape : StateEmissionShape
-    (⟨.divRem, DivRemChip.kind, DivRemChip.circuit, DivRemChip.generation, rfl⟩ :
-      SupportedChip p) := by
-  stateExposureStandard (DivRemChip.circuit (p := p)), DivRemChip.rowView
+private theorem divRemChip_stateExposure :
+    CircuitStateExposureContract (DivRemChip.circuit (p := p)) DivRemChip.rowView (stateWiring .divRem) := by
+  constructor <;> dsimp only [stateWiring, StateWiring.ordinary]
   all_goals
     intros
     simp [DivRemChip.circuit, DivRemChip.exposedChannels, DivRemChip.stateExposure,
       Readers.CPUState.exposedState,
       Readers.CPUState.stateInteractions, Readers.CPUState.currentMsg, Readers.CPUState.nextMsg,
-      statePullOfView, statePushOfView, stateAccess, cpuStatePullMessage, cpuStatePushMessage,
+      statePullOfView, statePushOfView, stateAccess, stateMsgOf, nextStateMsgOf,
       DivRemChip.rowView, circuit_norm]
-    all_goals simp only [DivRemChip.Columns.eval_state, circuit_norm]
+    all_goals simp only [DivRemChip.Columns.eval_state, DivRemChip.populatedRowAt_state_eq, circuit_norm]
 
-theorem aluX0Chip_stateEmissionShape : StateEmissionShape
-    (⟨.aluX0, AluX0Chip.kind, AluX0Chip.circuit, AluX0Chip.generation, rfl⟩ :
-      SupportedChip p) := by
-  stateExposureStandard (AluX0Chip.circuit (p := p)), AluX0Chip.rowView
+private theorem aluX0Chip_stateExposure :
+    CircuitStateExposureContract (AluX0Chip.circuit (p := p)) AluX0Chip.rowView (stateWiring .aluX0) := by
+  constructor <;> dsimp only [stateWiring, StateWiring.ordinary]
   all_goals
     intros
     simp only [AluX0Chip.circuit, statePullOfView, statePushOfView, stateAccess,
-      cpuStatePullMessage, cpuStatePushMessage, AluX0Chip.rowView,
+      stateMsgOf, nextStateMsgOf, AluX0Chip.rowView,
       AluX0Chip.exposedStateInteractions, expose, List.mem_singleton,
       true_or, circuit_norm]
+
+/-- Every instruction uses the same gate and messages in its exposed State
+interactions, the decoder and the receipt layer. -/
+theorem registeredStateExposure (id : InstructionChipId) :
+    let chip := supportedChipFor (p := p) id
+    letI := chip.kind.provableInputs
+    letI := chip.kind.provableCols
+    CircuitStateExposureContract chip.circuit chip.kind.view (stateWiring id) := by
+  cases id with
+  | add => exact addChip_stateExposure
+  | addi => exact addiChip_stateExposure
+  | addw => exact addwChip_stateExposure
+  | sub => exact subChip_stateExposure
+  | subw => exact subwChip_stateExposure
+  | bitwise => exact bitwiseChip_stateExposure
+  | lt => exact ltChip_stateExposure
+  | shiftLeft => exact shiftLeftChip_stateExposure
+  | shiftRight => exact shiftRightChip_stateExposure
+  | jal => exact jalChip_stateExposure
+  | jalr => exact jalrChip_stateExposure
+  | branch => exact branchChip_stateExposure
+  | uType => exact uTypeChip_stateExposure
+  | loadByte => exact loadByteChip_stateExposure
+  | loadHalf => exact loadHalfChip_stateExposure
+  | loadWord => exact loadWordChip_stateExposure
+  | loadDouble => exact loadDoubleChip_stateExposure
+  | loadX0 => exact loadX0Chip_stateExposure
+  | storeByte => exact storeByteChip_stateExposure
+  | storeHalf => exact storeHalfChip_stateExposure
+  | storeWord => exact storeWordChip_stateExposure
+  | storeDouble => exact storeDoubleChip_stateExposure
+  | mul => exact mulChip_stateExposure
+  | divRem => exact divRemChip_stateExposure
+  | aluX0 => exact aluX0Chip_stateExposure
 
 /-- Every descriptor in the single supported-machine registry emits exactly one gated State pull and
 one gated State push, with payloads equal to its semantic `RowView`.  This is the registry-level
 contract consumed by deterministic witness decoding. -/
 theorem supportedChip_stateEmissionShape (chip : SupportedChip p)
     (chipMem : chip ∈ supportedChips (p := p)) : StateEmissionShape chip := by
-  fin_cases chipMem
-  · exact addChip_stateEmissionShape
-  · exact addiChip_stateEmissionShape
-  · exact addwChip_stateEmissionShape
-  · exact subChip_stateEmissionShape
-  · exact subwChip_stateEmissionShape
-  · exact bitwiseChip_stateEmissionShape
-  · exact ltChip_stateEmissionShape
-  · exact shiftLeftChip_stateEmissionShape
-  · exact shiftRightChip_stateEmissionShape
-  · exact jalChip_stateEmissionShape
-  · exact jalrChip_stateEmissionShape
-  · exact branchChip_stateEmissionShape
-  · exact uTypeChip_stateEmissionShape
-  · exact loadByteChip_stateEmissionShape
-  · exact loadHalfChip_stateEmissionShape
-  · exact loadWordChip_stateEmissionShape
-  · exact loadDoubleChip_stateEmissionShape
-  · exact loadX0Chip_stateEmissionShape
-  · exact storeByteChip_stateEmissionShape
-  · exact storeHalfChip_stateEmissionShape
-  · exact storeWordChip_stateEmissionShape
-  · exact storeDoubleChip_stateEmissionShape
-  · exact mulChip_stateEmissionShape
-  · exact divRemChip_stateEmissionShape
-  · exact aluX0Chip_stateEmissionShape
+  rw [supportedChips_eq_map] at chipMem
+  obtain ⟨id, _, rfl⟩ := List.mem_map.mp chipMem
+  let chip := supportedChipFor (p := p) id
+  let := chip.kind.provableInputs
+  let := chip.kind.provableCols
+  exact stateEmissionShape_of_circuit chip.kind chip.circuit chip.generation chip.spec_eq chip.id
+    (circuitStateEmissionShape_of_exposure chip.circuit chip.kind.view (registeredStateExposure id))
 
 /-- Every row produced by the canonical typed decoder inherits the exact State-emission contract from
 its retained supported-chip descriptor. -/
@@ -690,28 +592,9 @@ theorem DecodedInstructionRow.stateInteractions_eq_of_mem
         (statePushMessage (decoded.toChipRow data))] :=
   decoded.stateInteractions_eq data (decoded.stateEmissionShape_of_mem tables decodedMem)
 
-/-- The 27 state-silent provider/boundary tables — the 26 non-bump providers plus the
-MemoryBump table at position 51 — contribute no State interactions.  This follows from their
-declared circuit channels, so it is independent of their physical row contents. The StateBump,
-Halt and syscall tables at positions 52–54 are excluded: their per-row
-pull/push pairs join the typed State decomposition explicitly. -/
-theorem witness_providerStateInteractions_eq_nil
-    (witness : EnsembleWitness (sp1Ensemble (p := p))) :
-    ((witness.tables.drop instructionTableCount).take stateSilentProviderTableCount).flatMap
-        (typedTableInteractionsWith · stateChannel) = [] := by
-  rw [List.flatMap_eq_nil_iff]
-  intro table tableMem
-  apply List.map_eq_nil_iff.mp
-  rw [typedTableInteractionsWith_raw]
-  apply Table.interactionsWith_nil_of_channel_not_mem
-  refine sp1ProviderTables_stateChannel_not_mem table.component ?_
-  have h := List.mem_map_of_mem (f := (·.component)) tableMem
-  rw [List.map_take, List.map_drop, witness.tables_map_component] at h
-  exact h
-
 omit [Fact (2 ^ 24 < p)] in
 /-- Evaluation commutes with the final-boundary State projection. -/
-theorem eval_finalBoundaryStateMessage (env : Environment (ZMod p))
+private theorem eval_finalBoundaryStateMessage (env : Environment (ZMod p))
     (input : Var SP1PublicIO (ZMod p)) :
     Eval.eval env
       (⟨input.final_clk_high, input.final_clk_low, input.final_pc0, input.final_pc1,
@@ -723,7 +606,7 @@ theorem eval_finalBoundaryStateMessage (env : Environment (ZMod p))
 
 omit [Fact (2 ^ 24 < p)] in
 /-- Evaluation commutes with the initial-boundary State projection. -/
-theorem eval_initialBoundaryStateMessage (env : Environment (ZMod p))
+private theorem eval_initialBoundaryStateMessage (env : Environment (ZMod p))
     (input : Var SP1PublicIO (ZMod p)) :
     Eval.eval env
       (⟨input.init_clk_high, input.init_clk_low, input.init_pc0, input.init_pc1,
@@ -748,7 +631,7 @@ theorem stateVerifier_stateInteractions
           input.init_pc2⟩] := by
   have inputEval : Eval.eval (Environment.fromInput input data)
       (varFromOffset SP1PublicIO 0 : Var SP1PublicIO (ZMod p)) = input :=
-    ProvableType.eval_fromInput_varFromOffset_zero input data
+    ProvableType.Clean.eval_fromInput_varFromOffset_zero input data
   have finalEval : Eval.eval (Environment.fromInput input data)
       (⟨(varFromOffset SP1PublicIO 0 : Var SP1PublicIO (ZMod p)).final_clk_high,
         (varFromOffset SP1PublicIO 0 : Var SP1PublicIO (ZMod p)).final_clk_low,
@@ -846,113 +729,11 @@ theorem typedEnsembleStateInteractions_eq
     witness.data.publicEnvironment = _ at verifier
   rw [typedEnsembleInteractionsWith_partition, verifier,
     decodedWitnessStateInteractions_eq]
-  rw [show witness.tables.drop 25 =
-      (witness.tables.drop 25).take 27 ++ witness.tables.drop 52 from by
-    simpa [instructionTableCount, stateSilentProviderTableCount, stateBumpIndex] using
-      tables_drop25_split witness]
-  have providerNil : ((witness.tables.drop 25).take 27).flatMap
-      (typedTableInteractionsWith · stateChannel) = [] := by
-    simpa [instructionTableCount, stateSilentProviderTableCount] using
-      witness_providerStateInteractions_eq_nil witness
-  have stateTail : witness.tables.drop 52 =
-      [stateBumpTable witness, haltTable witness, syscallInstrsTable witness] := by
-    simpa [stateBumpIndex, instructionTableCount, stateSilentProviderTableCount] using
-      tables_drop_stateBumpIndex witness
-  rw [List.flatMap_append, providerNil, List.nil_append, stateTail, List.flatMap_cons,
+  rw [providerInteractions_eq_suffix witness stateChannel _ sp1ProviderTables_stateChannel_not_mem,
+    ← show stateBumpIndex = instructionTableCount + stateSilentProviderTableCount from rfl,
+    tables_drop_stateBumpIndex, List.flatMap_cons,
     List.flatMap_cons, List.flatMap_cons, List.flatMap_nil, List.append_nil,
     stateBumpTable_typedState, haltTable_typedState, syscallInstrsTable_typedState]
-
-/-- Produced messages of flattened StateBump pairs are precisely the canonically re-limbed pushed
-messages of the active rows. -/
-theorem producedMessages_stateBumpTablePairs
-    (data : ProverData (ZMod p)) (rows : List (Array (ZMod p)))
-    (binary : ∀ row ∈ rows, (stateBumpRow data row).is_real = 0 ∨
-      (stateBumpRow data row).is_real = 1) :
-    producedMessages (rows.flatMap fun row =>
-      [TypedInteraction.pulledIfValue stateChannel (stateBumpRow data row).is_real
-        (StateBumpChip.pulledMessage (stateBumpRow data row)),
-       TypedInteraction.pushedIfValue stateChannel (stateBumpRow data row).is_real
-        (StateBumpChip.pushedMessage (stateBumpRow data row))]) =
-      (rows.filter fun row => (stateBumpRow data row).is_real = 1).map
-        fun row => StateBumpChip.pushedMessage (stateBumpRow data row) := by
-  induction rows with
-  | nil => rfl
-  | cons row rows ih =>
-      have headBinary := binary row List.mem_cons_self
-      have tailBinary : ∀ r ∈ rows, (stateBumpRow data r).is_real = 0 ∨
-          (stateBumpRow data r).is_real = 1 :=
-        fun r rMem => binary r (List.mem_cons_of_mem row rMem)
-      simp only [List.flatMap_cons, producedMessages_append]
-      rw [ih tailBinary]
-      rcases headBinary with zero | one
-      · rw [zero, producedMessages_statePair_zero]
-        simp [zero]
-      · rw [one, producedMessages_statePair_one]
-        simp [one]
-
-/-- Consumed messages of flattened StateBump pairs are precisely the possibly-non-canonical pulled
-messages of the active rows. -/
-theorem consumedMessages_stateBumpTablePairs
-    (data : ProverData (ZMod p)) (rows : List (Array (ZMod p)))
-    (binary : ∀ row ∈ rows, (stateBumpRow data row).is_real = 0 ∨
-      (stateBumpRow data row).is_real = 1) :
-    consumedMessages (rows.flatMap fun row =>
-      [TypedInteraction.pulledIfValue stateChannel (stateBumpRow data row).is_real
-        (StateBumpChip.pulledMessage (stateBumpRow data row)),
-       TypedInteraction.pushedIfValue stateChannel (stateBumpRow data row).is_real
-        (StateBumpChip.pushedMessage (stateBumpRow data row))]) =
-      (rows.filter fun row => (stateBumpRow data row).is_real = 1).map
-        fun row => StateBumpChip.pulledMessage (stateBumpRow data row) := by
-  induction rows with
-  | nil => rfl
-  | cons row rows ih =>
-      have headBinary := binary row List.mem_cons_self
-      have tailBinary : ∀ r ∈ rows, (stateBumpRow data r).is_real = 0 ∨
-          (stateBumpRow data r).is_real = 1 :=
-        fun r rMem => binary r (List.mem_cons_of_mem row rMem)
-      simp only [List.flatMap_cons, consumedMessages_append]
-      rw [ih tailBinary]
-      rcases headBinary with zero | one
-      · rw [zero, consumedMessages_statePair_zero]
-        simp [zero]
-      · rw [one, consumedMessages_statePair_one]
-        simp [one]
-
-/-- The StateBump block's produced State messages, in the witness-level form the ensemble
-decomposition rewrites against. -/
-theorem producedMessages_stateBumpPairs
-    (witness : EnsembleWitness (sp1Ensemble (p := p)))
-    (bumpBinary : ∀ row ∈ (stateBumpTable witness).table,
-      (stateBumpRow witness.data row).is_real = 0 ∨
-        (stateBumpRow witness.data row).is_real = 1) :
-    producedMessages ((stateBumpTable witness).table.flatMap fun row =>
-      [TypedInteraction.pulledIfValue stateChannel
-        (stateBumpRow witness.data row).is_real
-        (StateBumpChip.pulledMessage (stateBumpRow witness.data row)),
-       TypedInteraction.pushedIfValue stateChannel
-        (stateBumpRow witness.data row).is_real
-        (StateBumpChip.pushedMessage (stateBumpRow witness.data row))]) =
-      (realStateBumpRows witness).map
-        fun row => StateBumpChip.pushedMessage (stateBumpRow witness.data row) :=
-  producedMessages_stateBumpTablePairs _ _ bumpBinary
-
-/-- The StateBump block's consumed State messages, in the witness-level form the ensemble
-decomposition rewrites against. -/
-theorem consumedMessages_stateBumpPairs
-    (witness : EnsembleWitness (sp1Ensemble (p := p)))
-    (bumpBinary : ∀ row ∈ (stateBumpTable witness).table,
-      (stateBumpRow witness.data row).is_real = 0 ∨
-        (stateBumpRow witness.data row).is_real = 1) :
-    consumedMessages ((stateBumpTable witness).table.flatMap fun row =>
-      [TypedInteraction.pulledIfValue stateChannel
-        (stateBumpRow witness.data row).is_real
-        (StateBumpChip.pulledMessage (stateBumpRow witness.data row)),
-       TypedInteraction.pushedIfValue stateChannel
-        (stateBumpRow witness.data row).is_real
-        (StateBumpChip.pushedMessage (stateBumpRow witness.data row))]) =
-      (realStateBumpRows witness).map
-        fun row => StateBumpChip.pulledMessage (stateBumpRow witness.data row) :=
-  consumedMessages_stateBumpTablePairs _ _ bumpBinary
 
 /-- Halt rows' selector booleanity from witness constraints alone (the shallow inline gate; the
 full `haltTable_spec` would need memory grounding, which the State layer must not assume). -/
@@ -962,9 +743,8 @@ theorem witness_haltRows_selectorBinary
     ∀ row ∈ (haltTable witness).table,
       (haltRow witness.data row).is_real = 0 ∨
         (haltRow witness.data row).is_real = 1 := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   have tableMem : haltTable witness ∈ witness.tables :=
-    List.getElem_mem (haltIndex_lt_tablesLength witness)
+    haltTableSlot.table_mem witness
   have tableConstraints : (haltTable witness).Constraints :=
     constraints _ tableMem
   intro row rowMem
@@ -989,9 +769,8 @@ theorem witness_syscallInstrsRows_selectorBinary
     ∀ row ∈ (syscallInstrsTable witness).table,
       (syscallInstrsRow witness.data row).is_real = 0 ∨
         (syscallInstrsRow witness.data row).is_real = 1 := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   have tableMem : syscallInstrsTable witness ∈ witness.tables :=
-    List.getElem_mem (syscallInstrsIndex_lt_tablesLength witness)
+    syscallInstrsTableSlot.table_mem witness
   have tableConstraints : (syscallInstrsTable witness).Constraints :=
     constraints _ tableMem
   intro row rowMem
@@ -1017,9 +796,8 @@ theorem witness_syscallInstrsRows_haltSelectorBinary
     ∀ row ∈ (syscallInstrsTable witness).table,
       (syscallInstrsRow witness.data row).is_halt = 0 ∨
         (syscallInstrsRow witness.data row).is_halt = 1 := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   have tableMem : syscallInstrsTable witness ∈ witness.tables :=
-    List.getElem_mem (syscallInstrsIndex_lt_tablesLength witness)
+    syscallInstrsTableSlot.table_mem witness
   have tableConstraints : (syscallInstrsTable witness).Constraints :=
     constraints _ tableMem
   intro row rowMem
@@ -1038,115 +816,14 @@ theorem witness_syscallInstrsRows_haltSelectorBinary
   rw [crossing]
   exact binary
 
-/-- Produced messages of flattened Halt pairs are the halted pushes of the active rows. -/
-theorem producedMessages_haltTablePairs
-    (data : ProverData (ZMod p)) (rows : List (Array (ZMod p)))
-    (binary : ∀ row ∈ rows, (haltRow data row).is_real = 0 ∨ (haltRow data row).is_real = 1) :
-    producedMessages (rows.flatMap fun row =>
-      [TypedInteraction.pulledIfValue stateChannel (haltRow data row).is_real
-        (HaltChip.statePulledMessage (haltRow data row)),
-       TypedInteraction.pushedIfValue stateChannel (haltRow data row).is_real
-        (HaltChip.statePushedMessage (haltRow data row))]) =
-      (rows.filter fun row => (haltRow data row).is_real = 1).map
-        fun row => HaltChip.statePushedMessage (haltRow data row) := by
-  induction rows with
-  | nil => rfl
-  | cons row rows ih =>
-      have headBinary := binary row List.mem_cons_self
-      have tailBinary : ∀ r ∈ rows, (haltRow data r).is_real = 0 ∨ (haltRow data r).is_real = 1 :=
-        fun r rMem => binary r (List.mem_cons_of_mem row rMem)
-      simp only [List.flatMap_cons, producedMessages_append]
-      rw [ih tailBinary]
-      rcases headBinary with zero | one
-      · rw [zero, producedMessages_statePair_zero]
-        simp [zero]
-      · rw [one, producedMessages_statePair_one]
-        simp [one]
+/-- The semantic State edge carried by one deterministically decoded instruction row. -/
+@[expose] noncomputable def decodedStateEdge (data : ProverData (ZMod p))
+    (decoded : DecodedInstructionRow p) : StateMsg (ZMod p) × StateMsg (ZMod p) :=
+  (statePullMessage (decoded.toChipRow data), statePushMessage (decoded.toChipRow data))
 
-/-- Produced messages of flattened syscall pairs are the `(clk + 264, next_pc)` pushes of the
-active rows. Same induction as the Halt table's; the two differ only in the pushed pc. -/
-theorem producedMessages_syscallInstrsTablePairs
-    (data : ProverData (ZMod p)) (rows : List (Array (ZMod p)))
-    (binary : ∀ row ∈ rows, (syscallInstrsRow data row).is_real = 0 ∨
-      (syscallInstrsRow data row).is_real = 1) :
-    producedMessages (rows.flatMap fun row =>
-      [TypedInteraction.pulledIfValue stateChannel (syscallInstrsRow data row).is_real
-        (SyscallInstrsChip.statePulledMessage (syscallInstrsRow data row)),
-       TypedInteraction.pushedIfValue stateChannel (syscallInstrsRow data row).is_real
-        (SyscallInstrsChip.statePushedMessage (syscallInstrsRow data row))]) =
-      (rows.filter fun row => (syscallInstrsRow data row).is_real = 1).map
-        fun row => SyscallInstrsChip.statePushedMessage (syscallInstrsRow data row) := by
-  induction rows with
-  | nil => rfl
-  | cons row rows ih =>
-      have headBinary := binary row List.mem_cons_self
-      have tailBinary : ∀ r ∈ rows, (syscallInstrsRow data r).is_real = 0 ∨
-          (syscallInstrsRow data r).is_real = 1 :=
-        fun r rMem => binary r (List.mem_cons_of_mem row rMem)
-      simp only [List.flatMap_cons, producedMessages_append]
-      rw [ih tailBinary]
-      rcases headBinary with zero | one
-      · rw [zero, producedMessages_statePair_zero]
-        simp [zero]
-      · rw [one, producedMessages_statePair_one]
-        simp [one]
-
-/-- Consumed messages of flattened syscall pairs are the pre-syscall pulls of the active rows. -/
-theorem consumedMessages_syscallInstrsTablePairs
-    (data : ProverData (ZMod p)) (rows : List (Array (ZMod p)))
-    (binary : ∀ row ∈ rows, (syscallInstrsRow data row).is_real = 0 ∨
-      (syscallInstrsRow data row).is_real = 1) :
-    consumedMessages (rows.flatMap fun row =>
-      [TypedInteraction.pulledIfValue stateChannel (syscallInstrsRow data row).is_real
-        (SyscallInstrsChip.statePulledMessage (syscallInstrsRow data row)),
-       TypedInteraction.pushedIfValue stateChannel (syscallInstrsRow data row).is_real
-        (SyscallInstrsChip.statePushedMessage (syscallInstrsRow data row))]) =
-      (rows.filter fun row => (syscallInstrsRow data row).is_real = 1).map
-        fun row => SyscallInstrsChip.statePulledMessage (syscallInstrsRow data row) := by
-  induction rows with
-  | nil => rfl
-  | cons row rows ih =>
-      have headBinary := binary row List.mem_cons_self
-      have tailBinary : ∀ r ∈ rows, (syscallInstrsRow data r).is_real = 0 ∨
-          (syscallInstrsRow data r).is_real = 1 :=
-        fun r rMem => binary r (List.mem_cons_of_mem row rMem)
-      simp only [List.flatMap_cons, consumedMessages_append]
-      rw [ih tailBinary]
-      rcases headBinary with zero | one
-      · rw [zero, consumedMessages_statePair_zero]
-        simp [zero]
-      · rw [one, consumedMessages_statePair_one]
-        simp [one]
-
-/-- Consumed messages of flattened Halt pairs are the pre-syscall pulls of the active rows. -/
-theorem consumedMessages_haltTablePairs
-    (data : ProverData (ZMod p)) (rows : List (Array (ZMod p)))
-    (binary : ∀ row ∈ rows, (haltRow data row).is_real = 0 ∨ (haltRow data row).is_real = 1) :
-    consumedMessages (rows.flatMap fun row =>
-      [TypedInteraction.pulledIfValue stateChannel (haltRow data row).is_real
-        (HaltChip.statePulledMessage (haltRow data row)),
-       TypedInteraction.pushedIfValue stateChannel (haltRow data row).is_real
-        (HaltChip.statePushedMessage (haltRow data row))]) =
-      (rows.filter fun row => (haltRow data row).is_real = 1).map
-        fun row => HaltChip.statePulledMessage (haltRow data row) := by
-  induction rows with
-  | nil => rfl
-  | cons row rows ih =>
-      have headBinary := binary row List.mem_cons_self
-      have tailBinary : ∀ r ∈ rows, (haltRow data r).is_real = 0 ∨ (haltRow data r).is_real = 1 :=
-        fun r rMem => binary r (List.mem_cons_of_mem row rMem)
-      simp only [List.flatMap_cons, consumedMessages_append]
-      rw [ih tailBinary]
-      rcases headBinary with zero | one
-      · rw [zero, consumedMessages_statePair_zero]
-        simp [zero]
-      · rw [one, consumedMessages_statePair_one]
-        simp [one]
-
-/-- Produced State messages of the whole witness: the public initial boundary, every active decoded
-instruction row's successor, every active StateBump row's canonical re-limbed push, then the
-active halt row's halted push. -/
-theorem producedMessages_typedEnsembleState_eq
+/-- The full witness projects to its public boundary and all four families of active edges.
+The projection includes the multiplicity bound for the entire physical ledger. -/
+theorem typedEnsembleState_projection
     (witness : EnsembleWitness (sp1Ensemble (p := p)))
     (binary : ∀ decoded ∈ decodedInstructionRows (p := p) witness.tables,
       (decoded.toChipRow witness.data).is_real = 0 ∨
@@ -1160,99 +837,41 @@ theorem producedMessages_typedEnsembleState_eq
     (syscallBinary : ∀ row ∈ (syscallInstrsTable witness).table,
       (syscallInstrsRow witness.data row).is_real = 0 ∨
         (syscallInstrsRow witness.data row).is_real = 1) :
-    producedMessages (typedEnsembleInteractionsWith witness stateChannel) =
-      initialBoundaryStateMessage witness.publicInput ::
-        ((realDecodedInstructionRows witness.data witness.tables).map
-          (fun decoded => statePushMessage (decoded.toChipRow witness.data)) ++
-         ((realStateBumpRows witness).map
-          (fun row => StateBumpChip.pushedMessage (stateBumpRow witness.data row)) ++
-          ((realHaltRows witness).map
-          (fun row => HaltChip.statePushedMessage (haltRow witness.data row)) ++
+    PairProjection (typedEnsembleInteractionsWith witness stateChannel)
+      ((finalBoundaryStateMessage witness.publicInput, initialBoundaryStateMessage witness.publicInput) ::
+      ((realDecodedInstructionRows witness.data witness.tables).map
+          (decodedStateEdge witness.data) ++
+        ((realStateBumpRows witness).map
+          (fun row =>
+            (StateBumpChip.pulledMessage (stateBumpRow witness.data row),
+             StateBumpChip.pushedMessage (stateBumpRow witness.data row))) ++
+         ((realHaltRows witness).map
+          (fun row =>
+            (HaltChip.statePulledMessage (haltRow witness.data row),
+             HaltChip.statePushedMessage (haltRow witness.data row))) ++
           (realSyscallInstrsRows witness).map
-          (fun row => SyscallInstrsChip.statePushedMessage
-            (syscallInstrsRow witness.data row))))) := by
-  rw [typedEnsembleStateInteractions_eq, producedMessages_append, producedMessages_append,
-    producedMessages_append, producedMessages_append, producedMessages_statePair_one,
-    producedMessages_decodedStatePairs witness.data _ binary,
-    producedMessages_stateBumpPairs witness bumpBinary,
-    producedMessages_haltTablePairs _ _ haltBinary,
-    producedMessages_syscallInstrsTablePairs _ _ syscallBinary]
-  rfl
-
-/-- Consumed State messages of the whole witness: the public final boundary, every active decoded
-instruction row's current state, every active StateBump row's possibly-non-canonical pull, then
-the active halt row's pre-syscall pull. -/
-theorem consumedMessages_typedEnsembleState_eq
-    (witness : EnsembleWitness (sp1Ensemble (p := p)))
-    (binary : ∀ decoded ∈ decodedInstructionRows (p := p) witness.tables,
-      (decoded.toChipRow witness.data).is_real = 0 ∨
-        (decoded.toChipRow witness.data).is_real = 1)
-    (bumpBinary : ∀ row ∈ (stateBumpTable witness).table,
-      (stateBumpRow witness.data row).is_real = 0 ∨
-        (stateBumpRow witness.data row).is_real = 1)
-    (haltBinary : ∀ row ∈ (haltTable witness).table,
-      (haltRow witness.data row).is_real = 0 ∨
-        (haltRow witness.data row).is_real = 1)
-    (syscallBinary : ∀ row ∈ (syscallInstrsTable witness).table,
-      (syscallInstrsRow witness.data row).is_real = 0 ∨
-        (syscallInstrsRow witness.data row).is_real = 1) :
-    consumedMessages (typedEnsembleInteractionsWith witness stateChannel) =
-      finalBoundaryStateMessage witness.publicInput ::
-        ((realDecodedInstructionRows witness.data witness.tables).map
-          (fun decoded => statePullMessage (decoded.toChipRow witness.data)) ++
-         ((realStateBumpRows witness).map
-          (fun row => StateBumpChip.pulledMessage (stateBumpRow witness.data row)) ++
-          ((realHaltRows witness).map
-          (fun row => HaltChip.statePulledMessage (haltRow witness.data row)) ++
-          (realSyscallInstrsRows witness).map
-          (fun row => SyscallInstrsChip.statePulledMessage
-            (syscallInstrsRow witness.data row))))) := by
-  rw [typedEnsembleStateInteractions_eq, consumedMessages_append, consumedMessages_append,
-    consumedMessages_append, consumedMessages_append, consumedMessages_statePair_one,
-    consumedMessages_decodedStatePairs witness.data _ binary,
-    consumedMessages_stateBumpPairs witness bumpBinary,
-    consumedMessages_haltTablePairs _ _ haltBinary,
-    consumedMessages_syscallInstrsTablePairs _ _ syscallBinary]
-  rfl
-
-/-- Binary decoded and StateBump selectors imply `{0,1}` multiplicities with explicit directions for the whole
-State channel; the verifier boundary is the constant active pair and the state-silent providers
-contribute nothing. -/
-theorem typedEnsembleStateInteractions_binary
-    (witness : EnsembleWitness (sp1Ensemble (p := p)))
-    (binary : ∀ decoded ∈ decodedInstructionRows (p := p) witness.tables,
-      (decoded.toChipRow witness.data).is_real = 0 ∨
-        (decoded.toChipRow witness.data).is_real = 1)
-    (bumpBinary : ∀ row ∈ (stateBumpTable witness).table,
-      (stateBumpRow witness.data row).is_real = 0 ∨
-        (stateBumpRow witness.data row).is_real = 1)
-    (haltBinary : ∀ row ∈ (haltTable witness).table,
-      (haltRow witness.data row).is_real = 0 ∨
-        (haltRow witness.data row).is_real = 1)
-    (syscallBinary : ∀ row ∈ (syscallInstrsTable witness).table,
-      (syscallInstrsRow witness.data row).is_real = 0 ∨
-        (syscallInstrsRow witness.data row).is_real = 1) :
-    ∀ interaction ∈ typedEnsembleInteractionsWith witness stateChannel,
-      IsBool interaction.mult := by
+          (fun row =>
+            (SyscallInstrsChip.statePulledMessage
+              (syscallInstrsRow witness.data row),
+             SyscallInstrsChip.statePushedMessage
+              (syscallInstrsRow witness.data row))))))) := by
   rw [typedEnsembleStateInteractions_eq]
-  intro interaction interactionMem
-  rcases List.mem_append.mp interactionMem with instrMem | tailMem
-  · rcases List.mem_append.mp instrMem with boundaryMem | rowMem
-    · exact statePair_binary 1 (Or.inr rfl) _ _ interaction boundaryMem
-    · obtain ⟨decoded, decodedMem, interactionMem⟩ := List.mem_flatMap.mp rowMem
-      exact statePair_binary _ (binary decoded decodedMem) _ _ interaction interactionMem
-  · rcases List.mem_append.mp tailMem with bumpMem | tailMem
-    · obtain ⟨row, rowMem, interactionMem⟩ := List.mem_flatMap.mp bumpMem
-      exact statePair_binary _ (bumpBinary row rowMem) _ _ interaction interactionMem
-    · rcases List.mem_append.mp tailMem with haltMem | syscallMem
-      · obtain ⟨row, rowMem, interactionMem⟩ := List.mem_flatMap.mp haltMem
-        exact statePair_binary _ (haltBinary row rowMem) _ _ interaction interactionMem
-      · obtain ⟨row, rowMem, interactionMem⟩ := List.mem_flatMap.mp syscallMem
-        exact statePair_binary _ (syscallBinary row rowMem) _ _ interaction interactionMem
+  have boundary := PairProjection.one stateChannel (finalBoundaryStateMessage witness.publicInput)
+    (initialBoundaryStateMessage witness.publicInput)
+  have ordinary := statePairs_projection _ _ (decodedStateEdge witness.data) binary
+  have bump := statePairs_projection _ _ (fun physical =>
+    let row := stateBumpRow witness.data physical
+    (StateBumpChip.pulledMessage row, StateBumpChip.pushedMessage row)) bumpBinary
+  have halt := statePairs_projection _ _ (fun physical =>
+    let row := haltRow witness.data physical
+    (HaltChip.statePulledMessage row, HaltChip.statePushedMessage row)) haltBinary
+  have syscall := statePairs_projection _ _ (fun physical =>
+    let row := syscallInstrsRow witness.data physical
+    (SyscallInstrsChip.statePulledMessage row, SyscallInstrsChip.statePushedMessage row)) syscallBinary
+  exact (boundary.append ordinary).append (bump.append (halt.append syscall))
 
-/-- Clean State balance is an exact typed endpoint permutation over the active deterministically
-decoded instruction rows together with the active StateBump canonicalization rows.  No
-`LookupAccess` shadow or existential row list appears in the statement. -/
+/-- Clean State balance permutes the endpoints of the decoded instruction, StateBump,
+HALT and syscall edges together with the public boundary. -/
 theorem realDecodedStateMessages_perm
     (witness : EnsembleWitness (sp1Ensemble (p := p)))
     (balanced : witness.BalancedChannels)
@@ -1291,19 +910,9 @@ theorem realDecodedStateMessages_perm
   classical
   have channelBalanced := typedInteractions_balanced witness balanced stateChannel
     (by simp [sp1Ensemble_channels])
-  have messagePerm := producedMessages_perm_consumedMessages
-    (typedEnsembleInteractionsWith witness stateChannel) channelBalanced
-      (typedEnsembleStateInteractions_binary witness binary bumpBinary haltBinary
-        syscallBinary)
-  rw [producedMessages_typedEnsembleState_eq witness binary bumpBinary haltBinary syscallBinary,
-    consumedMessages_typedEnsembleState_eq witness binary bumpBinary haltBinary
-      syscallBinary] at messagePerm
-  exact messagePerm
-
-/-- The semantic State edge carried by one deterministically decoded instruction row. -/
-noncomputable def decodedStateEdge (data : ProverData (ZMod p))
-    (decoded : DecodedInstructionRow p) : StateMsg (ZMod p) × StateMsg (ZMod p) :=
-  (statePullMessage (decoded.toChipRow data), statePushMessage (decoded.toChipRow data))
+  have projected := typedEnsembleState_projection witness binary bumpBinary haltBinary syscallBinary
+  simpa only [List.map_append, List.map_map, List.map_cons, Function.comp_def, decodedStateEdge]
+    using projected.balanced_iff.mp channelBalanced
 
 /-- The exact typed State-channel permutation in the endpoint pair-multiset form the goodness
 filter consumes: the edge multiset is the active instruction rows' semantic edges together with the
@@ -1345,47 +954,10 @@ theorem realState_endpointBalanced_withBump
       (fun e => e)
       (initialBoundaryStateMessage witness.publicInput)
       (finalBoundaryStateMessage witness.publicInput) := by
-  change
-    (↑(initialBoundaryStateMessage witness.publicInput ::
-      ((realDecodedInstructionRows witness.data witness.tables).map
-          (decodedStateEdge witness.data) ++
-        ((realStateBumpRows witness).map
-          (fun row =>
-            (StateBumpChip.pulledMessage (stateBumpRow witness.data row),
-             StateBumpChip.pushedMessage (stateBumpRow witness.data row))) ++
-         ((realHaltRows witness).map
-          (fun row =>
-            (HaltChip.statePulledMessage (haltRow witness.data row),
-             HaltChip.statePushedMessage (haltRow witness.data row))) ++
-          (realSyscallInstrsRows witness).map
-          (fun row =>
-            (SyscallInstrsChip.statePulledMessage
-              (syscallInstrsRow witness.data row),
-             SyscallInstrsChip.statePushedMessage
-              (syscallInstrsRow witness.data row)))))).map
-        (fun edge => edge.2)) : Multiset (StateMsg (ZMod p))) =
-    ↑(finalBoundaryStateMessage witness.publicInput ::
-      ((realDecodedInstructionRows witness.data witness.tables).map
-          (decodedStateEdge witness.data) ++
-        ((realStateBumpRows witness).map
-          (fun row =>
-            (StateBumpChip.pulledMessage (stateBumpRow witness.data row),
-             StateBumpChip.pushedMessage (stateBumpRow witness.data row))) ++
-         ((realHaltRows witness).map
-          (fun row =>
-            (HaltChip.statePulledMessage (haltRow witness.data row),
-             HaltChip.statePushedMessage (haltRow witness.data row))) ++
-          (realSyscallInstrsRows witness).map
-          (fun row =>
-            (SyscallInstrsChip.statePulledMessage
-              (syscallInstrsRow witness.data row),
-             SyscallInstrsChip.statePushedMessage
-              (syscallInstrsRow witness.data row)))))).map
-        (fun edge => edge.1))
-  refine Multiset.coe_eq_coe.mpr ?_
-  simp only [List.map_append, List.map_map]
-  exact realDecodedStateMessages_perm witness balanced binary bumpBinary haltBinary
-    syscallBinary
+  have channelBalanced := typedInteractions_balanced witness balanced stateChannel
+    (by simp [sp1Ensemble_channels])
+  exact (typedEnsembleState_projection witness binary bumpBinary haltBinary syscallBinary).endpointBalanced
+    channelBalanced
 
 /-- Physical witness constraints and Clean balance discharge both selector premises of the
 with-bump State endpoint balance.  This is the capstone-facing form: instruction and StateBump

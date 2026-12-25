@@ -1,24 +1,27 @@
-import SP1Clean.Export.NativeQueueGaps
+module
+
+public import SP1Clean.Export.NativeQueueGaps
 import SP1ToMathlib.MultisetWalk.Synchronization
 
 /-! # The actual pending hint queue at every matched CPU cut and the terminal seal -/
 
+public section
+
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding HostHintReadCPU HostHintReadLocal WriteSourceRegistry HostHintQueue WriteEffects WriteAllocation
-private abbrev F := ZMod SP1Prime
+open Clean.Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding HostHintReadCPU HostHintReadLocal WriteSourceRegistry HostHintQueue WriteEffects WriteAllocation
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables
 
 /-- Synchronizing the complete queue walk with the reached CPU prefix authenticates its
 current head at every physical HINT and its outgoing list when the whole segment is reached. -/
-theorem SailWrites.queue_at_cuts {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
+theorem SailWrites.queue_at_cuts {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch SP1Field)}
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} (writes : SailWrites w valid c ds paths position)
     (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) {store : Store}
     (stored : PersistentQueue w store) (tape : ObservedWriteTape w store ds)
     (readInputs : ∀ d ∈ ds, RealizedWriteInput paths image source target store d)
     (limit : ℕ) (within : limit ≤ c.ordered.length) (previous : PrefixSteps c valid limit) :
-    (∀ (i : Fin c.ordered.length), i.val ≤ limit → ∀ (row : SyscallInstrsChip.Inputs F), c.ordered[i.val] = .syscall row →
+    (∀ (i : Fin c.ordered.length), i.val ≤ limit → ∀ (row : SyscallInstrsChip.Inputs SP1Field), c.ordered[i.val] = .syscall row →
       ∀ q, QueueMatches w row q → QueueStateAt store c valid i.val (HostQueueOrder.edge q).1) ∧
       (limit = c.ordered.length → QueueStateAt store c valid limit (finalQueue (observed w))) ∧
       ∀ cut ≤ limit, ∃ state, QueueStateAt store c valid cut state := by
@@ -85,7 +88,7 @@ theorem SailWrites.queue_at_cuts {valid : image.Valid} {c : GroundingCarrier (cp
 /-- All mixed physical CPU rows, including all eight host calls, ground on the actual
 paired Sail/host replay. The same final State/Memory frontier and the full outgoing
 queue are derived from raw native acceptance, including on empty local segments. -/
-theorem SailWrites.grounded {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
+theorem SailWrites.grounded {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch SP1Field)}
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} (writes : SailWrites w valid c ds paths position)
     (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) {store : Store}
     (stored : PersistentQueue w store) (tape : ObservedWriteTape w store ds)

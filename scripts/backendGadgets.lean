@@ -1,10 +1,11 @@
+module
+
 import ToClean.Air.FiniteMembership
 import ToClean.Circuit.StaticTable
 import ToClean.Air.BalanceScan
 import SP1Clean.Circuits.Gadgets.IsZero
 import SP1Clean.Circuits.Gadgets.IsZeroWord
 import SP1Clean.Native.Operations.WordRangeCheck
-import Clean.Backends.Circom.Compile
 import Clean.Backends.Circom.R1CS
 import CompPoly.Fields.BN254.Basic
 import Lean.Data.Json
@@ -18,7 +19,7 @@ public circuits directly. The harness exports all constraints for independent wi
 
 namespace BackendGadgets
 
-open Circuit SP1Clean Backends.Circom Lean
+open Clean Circuit SP1Clean Backends.Circom Lean
 
 abbrev prime := BN254.scalarFieldSize
 abbrev F := ZMod prime
@@ -33,7 +34,7 @@ def zeroProgram : Circuit F Unit := do
 
 def wordZeroProgram : Circuit F Unit := do
   let a : Var Word F := varFromOffset Word 0
-  let cols : Var Circuits.Types.IsZeroWordOperation F ← witness (IsZeroWordOperation.populateFE (a.map Witgen.FExpr.expr))
+  let cols : Var Circuits.Types.IsZeroWordOperation F ← witness (IsZeroWordOperation.populateFE (a.map FExpr.expr))
   assertion IsZeroWordOperation.circuit ⟨a, cols, 1⟩
 
 def rangeProgram : Circuit F Unit :=
@@ -173,28 +174,22 @@ def gadgets : List Gadget := [
            ⟨s!"wrong-limb-{i}-bit", 4 + 16 * i, 1, false⟩]
       else [] }, logUpLedger, channelScan, finiteLookup]
 
-/-- Eligibility is checked on every flattened operation, before either artifact is written. -/
-def eligible (numInputs : Nat) (ops : List (Operation F)) : Except String Unit := do
-  for op in Operations.toFlat ops do
-    match op with
-    | .lookup _ => throw "standalone R1CS rejects lookup"
-    | .interact _ => throw "standalone R1CS rejects interaction"
-    | .witness _ (.native _) => throw "standalone R1CS rejects native witness"
-    | _ => pure ()
-  let _ ← processFlatOps (Operations.toFlat ops) (VarMap.init numInputs 4 prime) numInputs {}
+/-- Both artifacts and the cell map use one validated layout. The R1CS compiler checks
+assertions, lookups and interactions. The WASM compiler checks executable witness IR. -/
+private def compileArtifacts (names : List String) (outputs : List Nat) (flat : List (FlatOperation F)) :
+    Except String (CircuitPlan F × CompiledConstraints F × ByteArray) := do
+  let plan ← prepareCircuitPlanFromFlat "backendGadgets" prime names.length names outputs flat 4
+  let cc ← compileConstraintsFromPlan plan
+  let wasm ← compileModuleFromPlan names plan cc.wireToLabel
+  return (plan, cc, wasm)
 
 def require (condition : Bool) (message : String) : IO Unit :=
   unless condition do throw (IO.userError message)
 
-def liftResult {α : Type} (result : Except String α) : IO α :=
-  match result with
-  | .ok value => pure value
-  | .error message => throw (IO.userError message)
-
 def jsonNat (value : Nat) : Json := toJson (toString value)
 
 def assertionsHold (flat : List (FlatOperation F)) (cells : List F) : Bool :=
-  let env := Environment.fromArray cells.toArray (.empty _)
+  let env := Clean.Environment.fromArray cells.toArray (.empty _)
   flat.all fun op => match op with
     | .assert expression => env expression == 0
     | .witness .. => true
@@ -209,21 +204,16 @@ def exportGadget (directory : System.FilePath) (gadget : Gadget) : IO Json := do
   let flat := ops.toFlat
   let count := inputs + FlatOperation.localLength flat
   require (count == gadget.cellNames.length) s!"{gadget.name}: changed original-cell layout"
-  liftResult (eligible inputs ops)
-  let wasm ← liftResult (compileModule prime inputs gadget.inputNames gadget.outputs ops 4)
-  let r1cs ← liftResult (compileR1CSBin prime inputs gadget.inputNames gadget.outputs ops 4)
-  let r1csText ← liftResult (compileR1CS prime inputs gadget.inputNames gadget.outputs ops 4)
-  let r1csJson ← liftResult (Json.parse r1csText)
-  let vm := { (VarMap.init inputs 4 prime) with
-    numOutputs := gadget.outputs.length, outputVars := gadget.outputs }
-  let cellMap := (List.range count).map fun cell => Json.mkObj [
-    ("cell", toJson cell), ("name", toJson (gadget.cellNames[cell]?.getD "")),
-    ("signal", toJson (signalOfVar vm cell))]
+  let (plan, cc, wasm) ← IO.ofExcept (compileArtifacts gadget.inputNames gadget.outputs flat)
+  let r1cs := cc.toBin
+  let cellMap ← gadget.cellNames.zipIdx.mapM fun (name, cell) => do
+    let signal ← IO.ofExcept (signalOfVar plan.vm cell)
+    return Json.mkObj [("cell", toJson cell), ("name", toJson name), ("signal", toJson signal)]
   let path := directory / gadget.name
   IO.FS.createDirAll (path / "inputs")
   IO.FS.writeBinFile (path / "circuit.wasm") wasm
   IO.FS.writeBinFile (path / "circuit.r1cs") r1cs
-  IO.FS.writeFile (path / "circuit.r1cs.json") (r1csText ++ "\n")
+  IO.FS.writeFile (path / "circuit.r1cs.json") (cc.toJson ++ "\n")
   writeJson (path / "layout.json") (Json.mkObj [
     ("constantSignal", toJson (0 : Nat)), ("originalCells", toJson cellMap),
     ("outputCells", toJson gadget.outputs), ("inputNames", toJson gadget.inputNames),
@@ -253,55 +243,55 @@ def exportGadget (directory : System.FilePath) (gadget : Gadget) : IO Json := do
       ("leanCells", toJson (cells.map (fun value => toString value.val))),
       ("mutations", toJson mutations)]]
   writeJson (path / "cases.json") (toJson cases)
-  let getNat (key : String) : IO Nat := liftResult (r1csJson.getObjValAs? Nat key)
   pure (Json.mkObj [
     ("name", toJson gadget.name), ("inputCells", toJson inputs),
     ("witnessCells", toJson (count - inputs)),
     ("leanAssertions", toJson (flat.countP fun op => match op with | .assert _ => true | _ => false)),
-    ("r1csConstraints", toJson (← getNat "nConstraints")),
-    ("signals", toJson (← getNat "nVars")),
+    ("r1csConstraints", toJson cc.constraints.length),
+    ("signals", toJson cc.nVars),
     ("wasmBytes", toJson wasm.size), ("r1csBytes", toJson r1cs.size),
     ("cases", toJson gadget.samples.length)])
+
+/-- Check rejection of the pair and each responsible compiler. Standalone R1CS
+compilation can succeed without an executable witness generator. -/
+private def rejected (name : String) (ops : Operations F) (r1cs := false) (wasm := false) : IO Json := do
+  let .error _ := compileArtifacts [] [] ops.toFlat
+    | throw (IO.userError s!"unsupported {name} unexpectedly exported")
+  let mut fields := [("id", toJson name)]
+  if r1cs then
+    let .error reason := compileR1CSBin prime 0 [] [] ops 4
+      | throw (IO.userError s!"unsupported {name} unexpectedly compiled to R1CS")
+    fields := ("r1csError", toJson reason) :: fields
+  if wasm then
+    let .error reason := compileModule prime 0 [] [] ops 4
+      | throw (IO.userError s!"unsupported {name} unexpectedly compiled to WASM")
+    fields := ("wasmError", toJson reason) :: fields
+  return Json.mkObj fields
 
 def rejectionTests : IO Json := do
   let table : Table F field := { name := "reject.lookup", Contains := fun _ _ => True }
   let channel : Channel F field := { name := "reject.interaction", Guarantees := fun _ _ => True }
-  let tests : List (String × List (Operation F)) := [
-    ("lookup", [Operation.lookup ⟨table.toRaw, #v[0]⟩]),
-    ("interaction", (channel.push (0 : Expression F)).operations 0),
-    ("native", [.witness 1 (.native fun _ => #v[0])]),
-    ("dataGet", [.witness 1 (.ir [] (.lit #v[.dataGet "external" 1 (.const 0) ⟨0, by decide⟩]))]),
-    ("hintGet", [.witness 1 (.ir [] (.lit #v[.hintGet "external" 1 (.const 0) ⟨0, by decide⟩]))]),
-    ("unbound-index", [.witness 1 (.ir [] (.lit #v[.ofU64 .idx]))])]
-  let mut results : List Json := []
-  for (name, ops) in tests do
-    let compiled := compileR1CSBin prime 0 [] [] ops 4
-    match compiled with
-    | .ok _ => throw (IO.userError s!"unsupported {name} unexpectedly compiled to R1CS")
-    | .error error =>
-      match eligible 0 ops with
-      | .ok _ => throw (IO.userError s!"eligibility accepted {name}")
-      | .error _ => pure ()
-      if name != "lookup" && name != "interaction" then
-        match compileModule prime 0 [] [] ops 4 with
-        | .ok _ => throw (IO.userError s!"unsupported {name} unexpectedly compiled to WASM")
-        | .error _ => pure ()
-      results := results ++ [Json.mkObj [("id", toJson name), ("r1csError", toJson error)]]
-  pure (toJson results)
+  return toJson [
+    ← rejected "lookup" [.lookup ⟨table.toRaw, #v[0]⟩] (r1cs := true),
+    ← rejected "interaction" ((channel.push (0 : Expression F)).operations 0) (r1cs := true),
+    ← rejected "native" [.witness 1 (.native fun _ => #v[0])] (r1cs := true) (wasm := true),
+    ← rejected "dataGet" [.witness 1 (.ir [] (.lit #v[.dataGet "external" 1 (.const 0) ⟨0, by decide⟩]))] (wasm := true),
+    ← rejected "hintGet" [.witness 1 (.ir [] (.lit #v[.hintGet "external" 1 (.const 0) ⟨0, by decide⟩]))] (wasm := true),
+    ← rejected "unbound-index" [.witness 1 (.ir [] (.lit #v[.ofU64 .idx]))] (wasm := true)]
 
 end BackendGadgets
 
 /-- Record the resolved build input without maintaining another dependency pin in this driver. -/
 private def cleanRevision : IO String := do
-  let manifest ← BackendGadgets.liftResult (Lean.Json.parse (← IO.FS.readFile "lake-manifest.json"))
-  let packages ← BackendGadgets.liftResult (manifest.getObjValAs? (Array Lean.Json) "packages")
+  let manifest ← IO.ofExcept (Lean.Json.parse (← IO.FS.readFile "lake-manifest.json"))
+  let packages ← IO.ofExcept (manifest.getObjValAs? (Array Lean.Json) "packages")
   for package in packages do
-    let name ← BackendGadgets.liftResult (package.getObjValAs? String "name")
+    let name ← IO.ofExcept (package.getObjValAs? String "name")
     if name == "Clean" then
-      return ← BackendGadgets.liftResult (package.getObjValAs? String "rev")
+      return ← IO.ofExcept (package.getObjValAs? String "rev")
   throw (IO.userError "lake-manifest.json has no resolved Clean dependency")
 
-def main (args : List String) : IO UInt32 := do
+public def main (args : List String) : IO UInt32 := do
   match args with
   | [output] =>
     let revision ← cleanRevision

@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Chips.HostRamReadChip.Formal
-import SP1Clean.Proofs.Chips.HostRamAccessChip.Populate
-import SP1Clean.Semantics.Memory.MemorySpan
+module
+
+public import SP1Clean.Proofs.Chips.HostRamReadChip.Formal
+public import SP1Clean.Proofs.Chips.HostRamAccessChip.Populate
+public import SP1Clean.Semantics.Memory.MemorySpan
 
 /-! # Constructing host RAM reads
 
@@ -9,22 +11,24 @@ read. Its supplied Memory history provides a prior record at each cell. Released
 untraced word observations.
 -/
 
+public section
+
 namespace SP1Clean.HostRamReadChip
 
-open Circuit Channels Semantics
+open Channels Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-def populate (prior : MemoryMsg (ZMod p)) (clkHigh clk0 clk1 : ZMod p) : Inputs (ZMod p) :=
+@[expose] def populate (prior : MemoryMsg (ZMod p)) (clkHigh clk0 clk1 : ZMod p) : Inputs (ZMod p) :=
   ⟨HostRamAccessChip.populate prior clkHigh clk0 clk1 prior.value⟩
 
-theorem populate_assumptions (prior : MemoryMsg (ZMod p)) (clkHigh clk0 clk1 : ZMod p)
+private theorem populate_assumptions (prior : MemoryMsg (ZMod p)) (clkHigh clk0 clk1 : ZMod p)
     (valid : HostRamAccessChip.Domain prior clkHigh clk0 clk1 prior.value) :
     ProverAssumptions (populate prior clkHigh clk0 clk1) :=
   ⟨HostRamAccessChip.populate_assumptions _ _ _ _ _ valid, rfl⟩
 
 /-- Construct one timestamp-advancing read per physical cell of a traced span. -/
-def populateSpan (span : MemorySpan) (prior : ℕ → MemoryMsg (ZMod p))
+@[expose] def populateSpan (span : MemorySpan) (prior : ℕ → MemoryMsg (ZMod p))
     (clkHigh clk0 clk1 : ZMod p) : List (Inputs (ZMod p)) :=
   span.cells.map fun cell => populate (prior cell) clkHigh clk0 clk1
 
@@ -41,7 +45,7 @@ theorem populateSpan_assumptions (span : MemorySpan) (prior : ℕ → MemoryMsg 
 
 omit [Fact (2 ^ 25 < p)] in
 /-- Correctly indexed history produces exactly the span's minimal physical address list. -/
-theorem populateSpan_addresses (span : MemorySpan) (prior : ℕ → MemoryMsg (ZMod p))
+private theorem populateSpan_addresses (span : MemorySpan) (prior : ℕ → MemoryMsg (ZMod p))
     (clkHigh clk0 clk1 : ZMod p)
     (keys : ∀ cell ∈ span.cells, Word.toNat (MemoryBoundary.address (prior cell)) = cell * 8) :
     (populateSpan span prior clkHigh clk0 clk1).map

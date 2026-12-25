@@ -1,5 +1,7 @@
-import SP1Clean.Native.Operations.PrivateHintQueue
-import ToClean.Air.PrefixEndLookup
+module
+
+public import SP1Clean.Native.Operations.PrivateHintQueue
+public import ToClean.Air.PrefixEndLookup
 
 /-! # The public input prefix of the private hint FIFO
 
@@ -8,26 +10,30 @@ occupied node locate the claim's public buffers without disclosing the length of
 unread suffix. A buffer comparison includes both its byte values and its byte mask.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.HostHintQueue.PrivateSource.PublicPrefix
 open Circuit Gadgets Air.Flat Semantics
-private abbrev Fp := ZMod SP1Prime
 variable {n b : Nat}
 
-private def atDistance (n b d : Nat) (xs : Bytes) : FormalAssertion Fp (Input n b) :=
-  (PrefixMask.fromEnd Fp (ByteBuffer.Input b) n d).lookup.contramap
-    (fun q => (q,ProvableType.const (M := ByteBuffer.Input b) (ByteBuffer.pack b xs)))
+/-- Check a single public buffer at its distance from the FIFO head. -/
+@[expose] def atDistance (n b d : Nat) (xs : Bytes) : FormalAssertion SP1Field (Input n b) :=
+  (PrefixMask.fromEnd SP1Field (ByteBuffer.Input b) n d).lookup.contramap
+    (fun q => (q,Clean.const (M := ByteBuffer.Input b) (ByteBuffer.pack b xs)))
     (fun q => (q,ByteBuffer.pack b xs)) (fun env q => by
-      rw [← ProvableType.eval_const (env := env) (x := ByteBuffer.pack (p := SP1Prime) b xs)]
+      rw [← ProvableType.Clean.eval_const (env := env) (x := ByteBuffer.pack (p := SP1Prime) b xs)]
       simp only [circuit_norm])
 
-private theorem readAt {q : Input n b Fp} (i : Fin n) {d : Nat} (index : i.val + d + 1 = (hints q).length) :
+private theorem readAt {q : Input n b SP1Field} (i : Fin n) {d : Nat} (index : i.val + d + 1 = (hints q).length) :
     (hints q)[d]'(by omega) = ByteBuffer.opened q.2[i.val] := by
   have live : i.val < (hints q).reverse.length := by rw [List.length_reverse]; omega
   have raw : (hints q).reverse[i.val] = ByteBuffer.opened q.2[i.val] := by simp [hints]
   rw [List.getElem_reverse live] at raw
   simpa only [show (hints q).length - 1 - i.val = d by omega] using raw
 
-private theorem atDistance_spec (q : Input n b Fp) (valid : Valid q) (d : Nat) (xs : Bytes) (room : xs.length ≤ b) :
+private theorem atDistance_spec (q : Input n b SP1Field) (valid : Valid q) (d : Nat) (xs : Bytes) (room : xs.length ≤ b) :
     (atDistance n b d xs).Spec q ↔ (hints q)[d]? = some xs := by
   rw [atDistance,FormalAssertion.contramap,(PrefixMask.fromEnd ..).lookup_spec]
   rw [PrefixMask.fromEnd_contains q d _ (flags valid).1 (flags valid).2,List.getElem?_eq_some_iff]
@@ -44,11 +50,11 @@ private theorem atDistance_spec (q : Input n b Fp) (valid : Valid q) (d : Nat) (
     rwa [← readAt i index,same] at packed
 
 /-- Wire the claim's FIFO prefix in program order, with its first buffer at the private top. -/
-private def lookups (n b : Nat) (publicHints : List Bytes) : FormalAssertion Fp (Input n b) :=
+@[expose] def lookups (n b : Nat) (publicHints : List Bytes) : FormalAssertion SP1Field (Input n b) :=
   FormalAssertion.all (List.ofFn fun i : Fin publicHints.length => atDistance n b i.val publicHints[i.val])
 
 /-- Exactly the original public list is present, with an arbitrary unread private suffix. -/
-private theorem lookups_spec (q : Input n b Fp) (valid : Valid q) (publicHints : List Bytes)
+private theorem lookups_spec (q : Input n b SP1Field) (valid : Valid q) (publicHints : List Bytes)
     (room : ∀ xs ∈ publicHints, xs.length ≤ b) :
     (lookups n b publicHints).Spec q ↔ publicHints <+: hints q := by
   simp only [lookups,FormalAssertion.all_spec,List.forall_mem_ofFn_iff,List.prefix_iff_getElem?]
@@ -58,7 +64,7 @@ private theorem lookups_spec (q : Input n b Fp) (valid : Valid q) (publicHints :
   · intro pref i
     exact (atDistance_spec q valid i.val _ (room _ (List.getElem_mem i.isLt))).mpr (pref i.val i.isLt)
 
-private theorem fits_decoded (q : Input n b Fp) (valid : Valid q) : Fits n b (hints q) := by
+private theorem fits_decoded (q : Input n b SP1Field) (valid : Valid q) : Fits n b (hints q) := by
   refine ⟨(flags valid).1,?_⟩
   intro xs member
   obtain ⟨i,hi,eqn⟩ := List.mem_iff_getElem.mp (List.mem_reverse.mpr member)
@@ -70,12 +76,12 @@ private theorem fits_decoded (q : Input n b Fp) (valid : Valid q) : Fits n b (hi
 
 /-- Reject public inputs that exceed the allocation. Otherwise read each claimed buffer at
 its public distance from the private FIFO head. -/
-def circuit (n b : Nat) (publicHints : List Bytes) : FormalAssertion Fp (Input n b) :=
+@[expose] def circuit (n b : Nat) (publicHints : List Bytes) : FormalAssertion SP1Field (Input n b) :=
   if publicHints.length ≤ n && publicHints.all (fun xs => xs.length ≤ b) then lookups n b publicHints
   else FormalAssertion.reject
 
 /-- At every capacity the arithmetic check is equivalent to the semantic FIFO prefix. -/
-theorem circuit_spec (q : Input n b Fp) (valid : Valid q) (publicHints : List Bytes) :
+theorem circuit_spec (q : Input n b SP1Field) (valid : Valid q) (publicHints : List Bytes) :
     (circuit n b publicHints).Spec q ↔ publicHints <+: hints q := by
   unfold circuit
   split
@@ -89,15 +95,16 @@ theorem circuit_spec (q : Input n b Fp) (valid : Valid q) (publicHints : List By
     simp only [Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true]
     exact ⟨prefixOk.length_le.trans room.1,fun xs mem => room.2 xs (prefixOk.sublist.subset mem)⟩
 
-private instance atDistanceDecidable (q : Input n b Fp) (d : Nat) (xs : Bytes) :
+/-- Decide whether the prefix contains the packed bytes at this distance from its end. -/
+scoped instance atDistanceDecidable (q : Input n b SP1Field) (d : Nat) (xs : Bytes) :
     Decidable ((atDistance n b d xs).Spec q) := by
-  let rows := PrefixMask.fromEnd Fp (ByteBuffer.Input b) n d
+  let rows := PrefixMask.fromEnd SP1Field (ByteBuffer.Input b) n d
   let wanted := ByteBuffer.pack (p := SP1Prime) b xs
   letI : Decidable (rows.Contains q wanted) := by unfold FiniteLookup.TaggedRows.Contains; infer_instance
   exact decidable_of_iff _ (rows.lookup_spec (q,wanted)).symm
 
 /-- The native decoder evaluates the same publicly indexed queries as the exported circuit. -/
-instance circuitDecidable (q : Input n b Fp) (ps : List Bytes) : Decidable ((circuit n b ps).Spec q) := by
+instance circuitDecidable (q : Input n b SP1Field) (ps : List Bytes) : Decidable ((circuit n b ps).Spec q) := by
   unfold circuit
   split
   · exact decidable_of_iff (∀ i : Fin ps.length, (atDistance n b i.val ps[i.val]).Spec q)
@@ -105,7 +112,7 @@ instance circuitDecidable (q : Input n b Fp) (ps : List Bytes) : Decidable ((cir
   · exact isFalse id
 
 /-- Prefix lookup needs no additional assumptions on the raw input fields. -/
-theorem circuit_assumptions (q : Input n b Fp) (ps : List Bytes) : (circuit n b ps).Assumptions q := by
+theorem circuit_assumptions (q : Input n b SP1Field) (ps : List Bytes) : (circuit n b ps).Assumptions q := by
   unfold circuit
   split
   · apply (FormalAssertion.all_assumptions ..).mpr

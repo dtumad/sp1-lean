@@ -7,21 +7,20 @@ public import ToClean.Air.CompleteEnsemble
 
 ## Gap against upstream
 
-Clean's `Air.Flat.FormalEnsemble` bundles an ensemble with its soundness proof and nothing else,
-and Clean has no notion of the machine an ensemble is meant to realize. `Realizes m ens boundary
-admissible` says that raw acceptance of the ensemble `ens` at a public input is exactly the
-existence of an admissible trace of the PolyFun `Labeled` machine `m` between the boundary states
-read from that public input: soundness in Clean's own `Ensemble.Soundness` shape and a
-proof-independent compiler in the `EnsembleCompiler` shape (`CompleteEnsemble.lean`). Neither
-direction may mention rows, provers, or compiler success in its domain; `admissible` is the
-semantic resource profile. The single statement is `Realizes.statement_iff`; reachability of the
-boundary is its corollary. The machine side is PolyFun's own vocabulary (`Labeled`, `Prefix`,
-`ReachableIn`, `Labeled.Trace`), which Clean plans to import; this file only ties it to Clean.
+Clean's `Air.Flat.FormalEnsemble` records soundness for a public specification.
+`Realizes m ens balance boundary admissible` relates raw acceptance to an admissible
+trace of a PolyFun labeled machine. Each public input names the two boundary states.
+The admissibility predicate states the semantic resource profile independently of
+any rows or compiler outcome.
+
+`Realizes.statement_iff` characterizes acceptance. Its constructive direction
+uses a proof-independent `EnsembleCompiler` on the same event tape. Clients that
+need only the existential claim can use `Realizes.toCompleteEnsemble`.
 -/
 
-@[expose] public section
+public section
 
-namespace Air.Flat
+namespace Clean.Air.Flat
 
 open Air.Flat PFunctor PFunctor.DynSystem
 
@@ -32,7 +31,7 @@ variable {PublicIO : TypeMap} [ProvableType PublicIO]
 variable {p : PFunctor.{uA, uB}}
 
 /-- The semantic reading of a public input: an admissible trace between its boundary states. -/
-def Interpretation (m : Labeled.{0, uA, uB, 0} p) (boundary : PublicIO F → m.State × m.State)
+@[expose] def Interpretation (m : Labeled.{0, uA, uB, 0} p) (boundary : PublicIO F → m.State × m.State)
     (admissible : PublicIO F → List m.Event → Prop) (publicInput : PublicIO F)
     (events : List m.Event) : Prop :=
   m.Trace (boundary publicInput).1 events (boundary publicInput).2 ∧ admissible publicInput events
@@ -42,8 +41,10 @@ structure Realizes (m : Labeled.{0, uA, uB, 0} p) (ens : Ensemble F PublicIO)
     (balance : Balance F)
     (boundary : PublicIO F → m.State × m.State)
     (admissible : PublicIO F → List m.Event → Prop) where
+  /-- Every raw accepting witness yields an admissible trace. -/
   sound : ens.Soundness balance (fun _ _ => True)
     (fun publicInput => ∃ events, Interpretation m boundary admissible publicInput events)
+  /-- Compile every admissible trace at the same public input. -/
   compiler : EnsembleCompiler ens balance (List m.Event) (Interpretation m boundary admissible)
 
 namespace Realizes
@@ -51,14 +52,18 @@ namespace Realizes
 variable {m : Labeled.{0, uA, uB, 0} p} {ens : Ensemble F PublicIO} {balance : Balance F}
   {boundary : PublicIO F → m.State × m.State} {admissible : PublicIO F → List m.Event → Prop}
 
-/-- The single statement: raw acceptance is exactly an admissible trace between the boundary
-states. -/
+/-- Forget the compiler while retaining both directions of the public specification. -/
+@[expose] def toCompleteEnsemble (r : Realizes m ens balance boundary admissible) :
+    CompleteEnsemble F PublicIO balance :=
+  r.compiler.toCompleteEnsemble r.sound
+
+/-- Raw acceptance is equivalent to an admissible trace between the boundary states. -/
 theorem statement_iff (r : Realizes m ens balance boundary admissible) (publicInput : PublicIO F) :
     (∃ heights, ens.Statement balance publicInput heights) ↔
       ∃ events, m.Trace (boundary publicInput).1 events (boundary publicInput).2 ∧
         admissible publicInput events := by
-  simpa only [EnsembleCompiler.toCompleteEnsemble, Interpretation, true_and] using
-    (r.compiler.toCompleteEnsemble r.sound).statement_iff publicInput
+  simpa only [toCompleteEnsemble, EnsembleCompiler.toCompleteEnsemble, Interpretation, true_and]
+    using r.toCompleteEnsemble.statement_iff publicInput
 
 /-- An accepted public input has a reachable boundary. -/
 theorem reachable_of_statement (r : Realizes m ens balance boundary admissible) {publicInput : PublicIO F}
@@ -69,4 +74,4 @@ theorem reachable_of_statement (r : Realizes m ens balance boundary admissible) 
 
 end Realizes
 
-end Air.Flat
+end Clean.Air.Flat

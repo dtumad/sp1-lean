@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.ExecutionObservationEndpoint
+module
+
+public import SP1Clean.Proofs.Completeness.ExecutionObservationEndpoint
 import SP1Clean.FormalModel.ShardResources
 
 /-! # Physical capacity of the constructed observation subsystem
@@ -7,6 +9,10 @@ The observation-state channel has two public interactions, two per physical cons
 two in the selected terminal. These counts include disabled consumer rows. The receipt count
 below covers the consumer only; the instruction tables have their own physical padding.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.TraceGen
 

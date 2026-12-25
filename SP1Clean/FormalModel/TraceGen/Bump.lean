@@ -1,6 +1,8 @@
-import SP1Clean.FormalModel.TraceGen.Readers
-import SP1Clean.FormalModel.Contracts.SystemChips
-import SP1Clean.Semantics.Transition.AccessSchedule
+module
+
+public import SP1Clean.FormalModel.TraceGen.Readers
+public import SP1Clean.FormalModel.Contracts.SystemChips
+public import SP1Clean.Semantics.Transition.AccessSchedule
 
 /-!
 # Trace generation — the two system-table bump rows
@@ -28,6 +30,8 @@ bump row pulls is up to a whole window past `2 ^ 24`, so its cast has to stay no
 the same bound the grounding engine and the completeness assembly already carry.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
@@ -46,20 +50,20 @@ structure StateBumpEvent where
 namespace StateBumpEvent
 
 /-- Does this crossing carry into the high clock limb? -/
-def isClk (e : StateBumpEvent) : ℕ := if 2 ^ 24 ≤ e.clkLow then 1 else 0
+@[expose] def isClk (e : StateBumpEvent) : ℕ := if 2 ^ 24 ≤ e.clkLow then 1 else 0
 
 /-- The low pc limb's carry, and the middle limb's. -/
-def b0 (e : StateBumpEvent) : ℕ := if 2 ^ 16 ≤ e.pc0 then 1 else 0
-def b1 (e : StateBumpEvent) : ℕ := if 2 ^ 16 ≤ e.pc1 + e.b0 then 1 else 0
+@[expose] def b0 (e : StateBumpEvent) : ℕ := if 2 ^ 16 ≤ e.pc0 then 1 else 0
+@[expose] def b1 (e : StateBumpEvent) : ℕ := if 2 ^ 16 ≤ e.pc1 + e.b0 then 1 else 0
 
 /-- The canonical clock the row pushes. -/
-def nextClkHigh (e : StateBumpEvent) : ℕ := e.clkHigh + e.isClk
-def nextClkLow (e : StateBumpEvent) : ℕ := e.clkLow - e.isClk * 2 ^ 24
+@[expose] def nextClkHigh (e : StateBumpEvent) : ℕ := e.clkHigh + e.isClk
+@[expose] def nextClkLow (e : StateBumpEvent) : ℕ := e.clkLow - e.isClk * 2 ^ 24
 
 /-- The canonical pc the row pushes. -/
-def nextPc0 (e : StateBumpEvent) : ℕ := e.pc0 - e.b0 * 2 ^ 16
-def nextPc1 (e : StateBumpEvent) : ℕ := e.pc1 + e.b0 - e.b1 * 2 ^ 16
-def nextPc2 (e : StateBumpEvent) : ℕ := e.pc2 + e.b1
+@[expose] def nextPc0 (e : StateBumpEvent) : ℕ := e.pc0 - e.b0 * 2 ^ 16
+@[expose] def nextPc1 (e : StateBumpEvent) : ℕ := e.pc1 + e.b0 - e.b1 * 2 ^ 16
+@[expose] def nextPc2 (e : StateBumpEvent) : ℕ := e.pc2 + e.b1
 
 /--
 **When a crossing is one a bump row can absorb.**
@@ -151,7 +155,7 @@ end StateBumpEvent
 /-- SP1's `StateBumpChip` row for one crossing: the drifted limbs it pulls, and the canonical ones
 it pushes, split as `clk_high = clk_24_32 + clk_32_48 · 2^8` and
 `clk_low = clk_0_16 + clk_16_24 · 2^16`. -/
-def stateBumpCols (e : StateBumpEvent) : StateBumpChip.Inputs (ZMod p) where
+@[expose] def stateBumpCols (e : StateBumpEvent) : StateBumpChip.Inputs (ZMod p) where
   next_clk_32_48 := ((e.nextClkHigh / 256 : ℕ) : ZMod p)
   next_clk_24_32 := ((e.nextClkHigh % 256 : ℕ) : ZMod p)
   next_clk_16_24 := ((e.nextClkLow / 65536 : ℕ) : ZMod p)
@@ -246,7 +250,7 @@ theorem stateBump_spec {e : StateBumpEvent} (h : e.WellFormed) :
 
 /-- SP1's `MemoryBumpChip` row for one refresh: the standard `MemoryAccessCols` carrier at the old
 and new timestamps, the refreshed clock's four canonical limbs, and the register index. -/
-def memoryBumpCols (e : MemoryBumpEvent) : MemoryBumpChip.Inputs (ZMod p) where
+@[expose] def memoryBumpCols (e : MemoryBumpEvent) : MemoryBumpChip.Inputs (ZMod p) where
   access := memoryAccessCols e.value e.prevTs e.currTs
   clk_32_48 := ((e.currTs >>> 24 / 2 ^ 8 : ℕ) : ZMod p)
   clk_24_32 := ((e.currTs >>> 24 % 2 ^ 8 : ℕ) : ZMod p)
@@ -291,7 +295,7 @@ theorem memoryBump_spec {e : MemoryBumpEvent} (h : e.WellFormed) :
         = ((e.currTs % 2 ^ 24 % 2 ^ 16 + e.currTs % 2 ^ 24 / 2 ^ 16 * 65536 : ℕ) : ZMod p) := by
           push_cast; ring
       _ = ((e.currTs % 2 ^ 24 : ℕ) : ZMod p) := by rw [hnat]
-  refine ⟨wordOfNat_isU64 _, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨Word.isU64_ofNat _, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [ZMod.val_natCast_of_lt (by omega)]; omega
   · rw [ZMod.val_natCast_of_lt (by omega)]; omega
   · rw [ZMod.val_natCast_of_lt (by omega)]; omega
@@ -355,11 +359,11 @@ table is built from them. These two tables were the last that carried pre-built 
 an assumption. -/
 
 /-- The `StateBump` rows a shard's crossings build. -/
-def stateBumpTraceInputs (events : List StateBumpEvent) : List (StateBumpChip.Inputs (ZMod p)) :=
+@[expose] def stateBumpTraceInputs (events : List StateBumpEvent) : List (StateBumpChip.Inputs (ZMod p)) :=
   events.map stateBumpCols
 
 /-- The `MemoryBump` rows a shard's timestamp refreshes build. -/
-def memoryBumpTraceInputs (events : List MemoryBumpEvent) :
+@[expose] def memoryBumpTraceInputs (events : List MemoryBumpEvent) :
     List (MemoryBumpChip.Inputs (ZMod p)) :=
   events.map memoryBumpCols
 

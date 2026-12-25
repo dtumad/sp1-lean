@@ -1,6 +1,8 @@
-import SP1Clean.Native.Operations.WriteDispatch
-import SP1Clean.Semantics.Execution.ExecutionSnapshot
-import ToClean.Air.VerifierExtension
+module
+
+public import SP1Clean.Native.Operations.WriteDispatch
+public import SP1Clean.Semantics.Execution.ExecutionSnapshot
+public import ToClean.Air.VerifierExtension
 import ToClean.Air.HintIndex
 
 /-! # Verifier-owned incoming and outgoing WRITE positions
@@ -10,6 +12,10 @@ most the public target clock. Its four counters are derived from the public endp
 The terminal ticket is separate from internal cursor traffic so no intervening WRITE can fund it.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.WriteEffects
 open Circuit Air.Flat Semantics
 open scoped Classical
@@ -17,26 +23,26 @@ open scoped Classical
 variable {p : Nat} [Fact p.Prime]
 
 /-- Carries the terminal stream cursor checked against the public target. -/
-def closeChannel : Channel (ZMod p) StreamCursor where
+@[expose] def closeChannel : Channel (ZMod p) StreamCursor where
   name := "sp1.native.write_stream_end"
   Guarantees _ _ := True
 
 /-- Start the four shard-local counters at zero at the incoming shard clock. -/
-def initialCursor (clock : Nat) : StreamCursor (ZMod p) :=
+@[expose] def initialCursor (clock : Nat) : StreamCursor (ZMod p) :=
   ⟨Address.ofNat clock, Address.ofNat 0, Address.ofNat 0, Address.ofNat 0, Address.ofNat 0⟩
 
 /-- Expected final clock and four counter values derived from the public stream deltas. -/
-def finalCursor (clock : Nat) (s : WriteStreams) : StreamCursor (ZMod p) :=
+@[expose] def finalCursor (clock : Nat) (s : WriteStreams) : StreamCursor (ZMod p) :=
   ⟨Address.ofNat clock, Address.ofNat s.stdout.length, Address.ofNat s.stderr.length,
     Address.ofNat s.publicOutput.length, Address.ofNat s.hooks.length⟩
 
 /-- Open the chronological cursor and consume its terminal ticket. -/
-def cursorBoundaryMain (initial outgoing : StreamCursor (ZMod p)) (_ : Var unit (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def cursorBoundaryMain (initial outgoing : StreamCursor (ZMod p)) (_ : Var unit (ZMod p)) : Circuit (ZMod p) Unit := do
   cursorChannel.push (const initial)
   closeChannel.pull (const outgoing)
 
 /-- Verifier circuit publishing the incoming and outgoing stream positions. -/
-def cursorBoundaryCircuit (initial outgoing : StreamCursor (ZMod p)) : GeneralFormalCircuit (ZMod p) unit unit where
+@[expose] def cursorBoundaryCircuit (initial outgoing : StreamCursor (ZMod p)) : GeneralFormalCircuit (ZMod p) unit unit where
   main := cursorBoundaryMain initial outgoing
   Spec _ _ _ := True
   ProverAssumptions _ _ _ := True
@@ -48,9 +54,9 @@ theorem cursorBoundary_values (initial outgoing : StreamCursor (ZMod p)) (n : Na
     ((cursorBoundaryMain initial outgoing ()).operations n).interactionValuesWith ch env =
       [cursorChannel.pushedValue initial, closeChannel.pulledValue outgoing].filter (fun e => decide (e.channel = ch)) := by
   have pos : (cursorChannel.pushed (const initial)).toRaw.eval env = cursorChannel.pushedValue initial := by
-    rw [Channel.eval_pushed, ProvableType.eval_const]
+    rw [Channel.eval_pushed, ProvableType.Clean.eval_const]
   have neg : (closeChannel.pulled (const outgoing)).toRaw.eval env = closeChannel.pulledValue outgoing := by
-    rw [Channel.eval_pulled, ProvableType.eval_const]
+    rw [Channel.eval_pulled, ProvableType.Clean.eval_const]
   let raw := [(cursorChannel.pushed (const initial)).toRaw, (closeChannel.pulled (const outgoing)).toRaw]
   have values : raw.map (fun i => i.eval env) = [cursorChannel.pushedValue initial, closeChannel.pulledValue outgoing] := by
     simp only [raw, List.map_cons, List.map_nil, pos, neg]
@@ -59,7 +65,7 @@ theorem cursorBoundary_values (initial outgoing : StreamCursor (ZMod p)) (n : Na
     _ = _ := congrArg (List.filter _) values
 
 /-- Only the two native snapshots determine the verifier ledger. -/
-def cursorEndpoint (source target : ExecutionSnapshot) : ClosedVerifier (ZMod p) where
+@[expose] def cursorEndpoint (source target : ExecutionSnapshot) : ClosedVerifier (ZMod p) where
   name := "write-output-positions"
   circuit := cursorBoundaryCircuit (initialCursor source.clock) (finalCursor target.clock (.fromEndpoints source.host target.host))
   assumptions := by intros; trivial
@@ -91,11 +97,11 @@ provable_struct_eval_lemmas CloseInput
 variable [Fact (2^17 < p)]
 
 /-- Recover the last internal cursor using the certified final counter values. -/
-def CloseInput.source {F : Type} (r : CloseInput F) (outgoing : StreamCursor F) : StreamCursor F :=
+@[expose] def CloseInput.source {F : Type} (r : CloseInput F) (outgoing : StreamCursor F) : StreamCursor F :=
   {outgoing with clock := r.prior}
 
 /-- Compare the private last clock to the target clock and publish the terminal ticket. -/
-def closeMain (outgoing : StreamCursor (ZMod p)) (r : Var CloseInput (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def closeMain (outgoing : StreamCursor (ZMod p)) (r : Var CloseInput (ZMod p)) : Circuit (ZMod p) Unit := do
   assertZero (r.ticket - 1)
   assertZero (r.count - r.ticket)
   assertion AddressSum.circuit ⟨r.prior, r.gap, const outgoing.clock⟩
@@ -103,7 +109,7 @@ def closeMain (outgoing : StreamCursor (ZMod p)) (r : Var CloseInput (ZMod p)) :
   closeChannel.pushIf r.count (const outgoing)
 
 /-- Formal circuit certifying the terminal clock and counters. -/
-def closeCircuit (outgoing : StreamCursor (ZMod p)) : GeneralFormalCircuit (ZMod p) CloseInput unit where
+@[expose] def closeCircuit (outgoing : StreamCursor (ZMod p)) : GeneralFormalCircuit (ZMod p) CloseInput unit where
   name := "sp1.native.write_output_terminal"
   main := closeMain outgoing
   Spec r _ _ := r.ticket = 1 ∧ r.count = 1 ∧ AddressSum.Spec ⟨r.prior, r.gap, outgoing.clock⟩
@@ -120,7 +126,7 @@ def closeCircuit (outgoing : StreamCursor (ZMod p)) : GeneralFormalCircuit (ZMod
     exact ⟨sub_eq_zero.mpr ticket, sub_eq_zero.mpr (count.trans ticket.symm), by simpa using clock⟩
 
 /-- Fixed ticket, counted publication and the six limbs supplied by the terminal witness. -/
-def closeGeneration : WitnessGeneration.PreallocatedMode (ZMod p) CloseInput where
+@[expose] def closeGeneration : WitnessGeneration.PreallocatedMode (ZMod p) CloseInput where
   channel := closeChannel
   trigger := .pull
   height := 1
@@ -130,7 +136,7 @@ def closeGeneration : WitnessGeneration.PreallocatedMode (ZMod p) CloseInput whe
   rowOf _ := 0
 
 /-- A singleton preallocation consumes exactly the verifier's final ticket. -/
-def closeComponent (source target : ExecutionSnapshot) : Component (ZMod p) where
+@[expose] def closeComponent (source target : ExecutionSnapshot) : Component (ZMod p) where
   circuit := closeCircuit (finalCursor target.clock (.fromEndpoints source.host target.host))
   generation := .preallocated closeGeneration
 

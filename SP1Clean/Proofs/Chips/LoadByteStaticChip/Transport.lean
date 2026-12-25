@@ -1,80 +1,33 @@
-import SP1Clean.Proofs.Chips.LoadByteStaticChip.Witgen
+module
+
+import ToClean.Circuit.SubcircuitProjection
+public import SP1Clean.Proofs.Chips.LoadByteStaticChip.Witgen
 import SP1Clean.Proofs.Chips.LoadByteStaticChip.FixedTable
 
 /-! # Exact constraint and occurrence transport for the LoadByte replacement -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.LoadByteStaticChip
 
 open Circuit
-open LoadByteChip (Inputs Columns)
-open SP1Clean.Channels (byteChannel)
+open LoadByteChip (Inputs)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 local instance : Fact (p > 512) := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem general_lookups {I O : TypeMap} [ProvableType I] [ProvableType O]
-    (c : GeneralFormalCircuit (ZMod p) I O) (offset : ℕ) (input : Var I (ZMod p)) :
-    FlatOperation.lookups (c.toSubcircuit offset input).ops.toFlat =
-      ((c.main input).operations offset).lookups := by
-  simp only [GeneralFormalCircuit.toSubcircuit, GeneralFormalCircuit.toWithHint,
-    GeneralFormalCircuit.WithHint.toSubcircuit]
-  rw [Operations.toNested_toFlat, Operations.lookups_toFlat]
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem assertion_lookups {I : TypeMap} [ProvableType I]
-    (c : FormalAssertion (ZMod p) I) (offset : ℕ) (input : Var I (ZMod p)) :
-    FlatOperation.lookups (c.toSubcircuit offset input).ops.toFlat =
-      ((c.main input).operations offset).lookups := by
-  simp only [FormalAssertion.toSubcircuit]
-  rw [Operations.toNested_toFlat, Operations.lookups_toFlat]
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem lookups_asserts (xs : List (Expression (ZMod p))) :
-    Operations.lookups (xs.map Operation.assert) = [] := by
-  induction xs with
-  | nil => rfl
-  | cons head tail ih => simp only [List.map_cons, Operations.lookups, ih]
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem lookups_asserts_ofFn {n : ℕ} (f : Fin n → Expression (ZMod p)) :
-    Operations.lookups (List.ofFn (fun i => Operation.assert (f i))) = [] := by
-  simpa only [List.map_ofFn, Function.comp_def] using lookups_asserts (List.ofFn f)
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem equality_lookups {M : TypeMap} [ProvableType M]
-    (input : Var M (ZMod p) × Var M (ZMod p)) (offset : ℕ) :
-    ((Gadgets.Equality.main input).operations offset).lookups = [] := by
-  simp [Gadgets.Equality.main, Circuit.forEach.operations_eq, circuit_norm, lookups_asserts_ofFn]
 
 private theorem perm_insert_three {α : Type} (a b c tail : List α) (x : α) :
     (a ++ (b ++ (c ++ x :: tail))).Perm (x :: (a ++ (b ++ (c ++ tail)))) := by
   simpa only [List.append_assoc] using
     (List.perm_middle (a := x) (l₁ := a ++ b ++ c) (l₂ := tail))
 
-/-- Only this named occurrence is removed; equality of keys does not select occurrences. -/
-def selectedRange (input : Var Inputs (ZMod p)) : AbstractInteraction (ZMod p) :=
-  (byteChannel.pulledIf (input.is_lb + input.is_lbu)
-    (⟨3, 0, input.selected_limb_low_byte,
-      (input.selected_limb - input.selected_limb_low_byte) * Expression.const ((256 : ZMod p)⁻¹)⟩ :
-      ByteRow (Expression (ZMod p)))).toRaw
-
 /-- Every original arithmetic assertion, in its original order, is preserved. -/
 theorem assertions_eq_original (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((main input).operations offset).constraints =
       ((LoadByteChip.main input).operations offset).constraints := rfl
-
-/-- The old row has no fixed lookups; all its range checks are channel requests. -/
-theorem original_lookups (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    ((LoadByteChip.main input).operations offset).lookups = [] := by
-  simp only [LoadByteChip.main, Readers.CPUState.circuit, Readers.CPUState.main,
-    AddressOperation.circuit, AddressOperation.main, AddrAddOperation.circuit, AddrAddOperation.main,
-    Readers.MemoryAccess.circuit, Readers.MemoryAccess.main, Readers.ITypeReader.circuit,
-    Readers.ITypeReader.main, Readers.RegisterWrite.circuit, Readers.RegisterWrite.main,
-    Readers.RegisterAccessCols.circuit, Readers.RegisterAccessCols.main,
-    Readers.RegisterAccessTimestamp.circuit, Readers.RegisterAccessTimestamp.main,
-    equality_lookups, general_lookups, assertion_lookups, circuit_norm]
 
 /-- The two lookup occurrences use the upstream table, including zero-valued padding requests. -/
 theorem lookups_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
@@ -85,13 +38,9 @@ theorem lookups_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
          entry := #v[(input.is_lb + input.is_lbu) *
            ((input.selected_limb - input.selected_limb_low_byte) *
              Expression.const ((256 : ZMod p)⁻¹))] }] := by
-  simp only [main, Readers.CPUState.circuit, Readers.CPUState.main,
-    AddressOperation.circuit, AddressOperation.main, AddrAddOperation.circuit, AddrAddOperation.main,
-    Readers.MemoryAccess.circuit, Readers.MemoryAccess.main, Readers.ITypeReader.circuit,
-    Readers.ITypeReader.main, Readers.RegisterWrite.circuit, Readers.RegisterWrite.main,
-    Readers.RegisterAccessCols.circuit, Readers.RegisterAccessCols.main,
-    Readers.RegisterAccessTimestamp.circuit, Readers.RegisterAccessTimestamp.main,
-    equality_lookups, general_lookups, assertion_lookups, circuit_norm]
+  have empty := LoadByteChip.main_lookups input offset
+  simp only [LoadByteChip.main, circuit_norm, List.append_eq_nil_iff] at empty
+  simp only [main, circuit_norm, empty]
 
 private theorem byte_lookup_contains (env : Environment (ZMod p)) (value : Expression (ZMod p)) :
     (Lookup.mk Gadgets.ByteTable.toRaw #v[value]).Contains env ↔ (env value).val < 256 := by
@@ -108,7 +57,7 @@ theorem constraints_iff (input : Var Inputs (ZMod p)) (offset : ℕ)
       (env ((input.is_lb + input.is_lbu) *
         ((input.selected_limb - input.selected_limb_low_byte) *
           Expression.const ((256 : ZMod p)⁻¹)))).val < 256 := by
-  simp only [Operations.ConstraintsHold, assertions_eq_original, original_lookups, lookups_eq,
+  simp only [Operations.ConstraintsHold, assertions_eq_original, LoadByteChip.main_lookups, lookups_eq,
     List.mem_cons, List.not_mem_nil, or_false, forall_eq_or_imp, forall_eq,
     byte_lookup_contains, false_implies, implies_true, and_true]
 

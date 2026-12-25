@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.WriteAccessInventory
+module
+
+public import SP1Clean.Soundness.WriteAccessInventory
 
 /-! # Reading the actual WRITE supply inputs from the installed source tables
 
@@ -6,19 +8,22 @@ Every original predecessor contributes a typed record at its original gate. The 
 is the order of the physical ledger, including aliased records and inactive occurrences.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.WriteProbe.AccessInventory
 
 open Circuit Air.Flat Soundness Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 /-- Use the input type installed by the ordinary chip registry. -/
 local instance (id : InstructionChipId) : ProvableType (supportedChipFor (p := p) id).kind.Inputs :=
   (supportedChipFor (p := p) id).kind.provableInputs
 
 /-- The source rows are read from the original physical cells, before adding the private bus. -/
-def rowRecords (id : Source) (env : Environment (ZMod p)) : List (ZMod p × Readback (ZMod p)) :=
+@[expose] def rowRecords (id : Source) (env : Environment (ZMod p)) : List (ZMod p × Readback (ZMod p)) :=
   match id with
   | .ordinary instruction =>
     let layout := OrdinarySources.layout (p := p) instruction
@@ -58,7 +63,7 @@ theorem table_records (id : Source) (table : Table (ZMod p)) (registered : table
     simp only [rowRecords, ← List.map_eq_flatMap, List.map_map, Function.comp_def]
 
 /-- Flatten the genuine 31 source families in physical table, row and access-site order. -/
-def records (raw : Source → Table (ZMod p)) : List (ZMod p × Readback (ZMod p)) :=
+@[expose] def records (raw : Source → Table (ZMod p)) : List (ZMod p × Readback (ZMod p)) :=
   sources.flatMap fun id => (raw id).table.flatMap fun row => rowRecords id ((raw id).environment row)
 
 /-- A positive receipt on the flattened source tape arose on a physical array of an actual
@@ -84,9 +89,9 @@ theorem rowRecords_setData (id : Source) (cells : Array (ZMod p)) (left right : 
     funext (Expression.eval_congr rfl)
   cases id with
   | ordinary id =>
-    simp only [rowRecords, CircuitType.eval_expression, ProvableType.eval, values]
+    simp only [rowRecords, CircuitType.eval_expression, ProvableType.Clean.eval, values]
   | host family =>
-    simp only [rowRecords, CircuitType.eval_expression, ProvableType.eval, values]
+    simp only [rowRecords, CircuitType.eval_expression, ProvableType.Clean.eval, values]
   | refresh => rfl
   | finalizer ram =>
     have same := ProvableType.valueFromOffset_congr (OrderedMemoryProvider.RowInput MemoryMsg) 0

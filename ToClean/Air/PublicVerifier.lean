@@ -20,7 +20,7 @@ an equivalent public-assertion interface.
 
 @[expose] public section
 
-namespace Air.Flat
+namespace Clean.Air.Flat
 open Circuit
 
 variable {F : Type} [FiniteField F] {PublicIO : TypeMap} [ProvableType PublicIO]
@@ -76,7 +76,7 @@ theorem checks_of_proverAssumptions (input : PublicIO F) (data : ProverData F) (
   apply (check.circuit.constraintsHold_of_usesLocalWitnesses (size PublicIO) env vars uses ?_).1
   rw [CircuitType.eval_var_prover_to_verifier]
   change check.circuit.ProverAssumptions (eval (Environment.fromInput input data) vars) data hint
-  rwa [ProvableType.eval_fromInput_varFromOffset_zero]
+  rwa [ProvableType.Clean.eval_fromInput_varFromOffset_zero]
 
 /-- Exact count bound for the added pull/push pairs, including repeated zero checks. -/
 def CountBound : Prop :=
@@ -132,12 +132,9 @@ def install (ens : Ensemble F PublicIO) : Ensemble F PublicIO :=
       · exact List.mem_append_left _ (ens.verifier_channels old)
       · exact List.mem_append_right _ (Verifier.checkZeros_channels _ _ added) }
 
-private theorem fresh (ens : Ensemble F PublicIO) : VerifierChannel.Fresh check.name ens :=
-  VerifierChannel.fresh check.name ens
-
 /-- Automatic installation never reuses a registered channel. -/
 theorem channel_not_mem (ens : Ensemble F PublicIO) : check.channel ens ∉ ens.channels :=
-  (check.fresh ens).unregistered
+  VerifierChannel.not_mem check.name ens
 
 /-- Forget the additional public check, preserving the literal committed table list. -/
 def project {ens : Ensemble F PublicIO} (witness : EnsembleWitness (check.install ens)) :
@@ -221,16 +218,14 @@ theorem installed_check_interactions {ens : Ensemble F PublicIO}
     witness.interactionsWith (check.channel ens) =
       (check.program ens).circuitOperations.interactionValuesWith (check.channel ens)
         (Environment.fromInput witness.publicInput witness.data) := by
-  have fresh := check.fresh ens
-  have original := VerifierChannel.Fresh.empty_ledger check.name fresh (check.project witness)
-  have physical : witness.toTables.interactionsWith (check.channel ens) = [] := by
-    simpa only [EnsembleWitness.interactionsWith, EnsembleWitness.verifierInteractionsWith,
-      fresh.verifier, List.nil_append, EnsembleWitness.toTables,
-      Tables.interactionsWith, project_tables, project_data] using original
+  have absent := check.channel_not_mem ens
+  have physical : witness.toTables.interactionsWith (check.channel ens) = [] :=
+    (check.project witness).tables_silent _ absent
   change (ens.verifier.andThen (check.program ens)).circuitOperations.interactionValuesWith (check.channel ens)
     (Environment.fromInput witness.publicInput witness.data) ++
       witness.toTables.interactionsWith (check.channel ens) = _
-  rw [Verifier.Program.andThen_values, fresh.verifier, List.nil_append, physical, List.append_nil]
+  rw [Verifier.Program.andThen_values, ens.verifier_silent _ absent,
+    List.nil_append, physical, List.append_nil]
 
 /-- Installation preserves old balance and enforces the new assertions with their exact count bound. -/
 theorem project_balanced_iff {ens : Ensemble F PublicIO}
@@ -238,7 +233,6 @@ theorem project_balanced_iff {ens : Ensemble F PublicIO}
     witness.BalancedChannels ↔
       (check.project witness).BalancedChannels ∧
         check.Checks witness.publicInput witness.data := by
-  have fresh := check.fresh ens
   constructor
   · intro balanced
     have own := balanced (check.channel ens) (by simp [install])
@@ -247,7 +241,7 @@ theorem project_balanced_iff {ens : Ensemble F PublicIO}
     intro selected member
     have different : check.channel ens ≠ selected := by
       intro equal
-      exact fresh.unregistered (show check.channel ens ∈ ens.channels from equal ▸ member)
+      exact check.channel_not_mem ens (show check.channel ens ∈ ens.channels from equal ▸ member)
     change BalancedInteractions ((check.project witness).interactionsWith selected)
     rw [check.project_interactions witness selected different]
     exact balanced selected (List.mem_append_left _ member)
@@ -256,7 +250,7 @@ theorem project_balanced_iff {ens : Ensemble F PublicIO}
     rcases List.mem_append.mp member with member | member
     · have different : check.channel ens ≠ selected := by
         intro equal
-        exact fresh.unregistered (show check.channel ens ∈ ens.channels from equal ▸ member)
+        exact check.channel_not_mem ens (show check.channel ens ∈ ens.channels from equal ▸ member)
       change BalancedInteractions (witness.interactionsWith selected)
       rw [← check.project_interactions witness selected different]
       exact original selected member
@@ -351,4 +345,4 @@ theorem statement_iff [ComputableRingChar F] (ens : Ensemble F PublicIO)
     exact ((check.lift witness).interactionsFit_iff .logUp).mpr newFits
 
 end PublicVerifier
-end Air.Flat
+end Clean.Air.Flat

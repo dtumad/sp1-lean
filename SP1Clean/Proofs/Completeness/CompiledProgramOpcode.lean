@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.InstructionEvent
-import SP1Clean.Proofs.Completeness.InstructionProgram
+module
+
+public import SP1Clean.Proofs.Completeness.InstructionEvent
+public import SP1Clean.Proofs.Completeness.InstructionProgram
 
 /-! # The natural opcode retained by a compiled instruction
 
@@ -7,8 +9,10 @@ Each adapter constructor copies the selected opcode into its typed event. When t
 transition was projected from Sail, this selects an opcode of the physical chip.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.InstructionEvent
-open LeanRV64D Semantics Soundness Soundness.Target
+open LeanRV64D Semantics Soundness
 
 private theorem packed_opcode {id : InstructionChipId} {decoded : instruction} {stamped : List StampedTouch}
     {clock pc op : ℕ} {e : id.Event} (built : instructionEventFor? id decoded stamped clock pc op = some e) :

@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.WriteWitnessPosition
+module
+
+public import SP1Clean.Proofs.Completeness.WriteWitnessPosition
 import SP1Clean.Proofs.Completeness.WriteWitnessInputs
 import SP1Clean.Proofs.Completeness.HintQueueFixedReaders
 
@@ -9,23 +11,24 @@ one genuine pointer and byte buffer. Hook returns allocate pointers in reverse b
 the pointer lookup therefore agree with the same final persistent store.
 -/
 
+public section
+
 namespace SP1Clean.WriteEffects.Witness
 open Semantics Machine FormalModel.Shard TraceGen WriteAllocation HintQueue
-private abbrev F := ZMod SP1Prime
 
 /-- The two immutable queue sites and the actual reader count carried by each site. -/
 structure Publication where
   /-- Counted node metadata. -/
-  node : F × NodeRecord F
+  node : SP1Field × NodeRecord SP1Field
   /-- Counted words in zero-based padded position order. -/
-  words : List (F × WordRecord F)
+  words : List (SP1Field × WordRecord SP1Field)
 
 /-- Project the actual emitted payloads of an allocated node and its words. -/
-def publication (rows : NodeRows) : Publication :=
+@[expose] def publication (rows : NodeRows) : Publication :=
   ⟨(rows.step.readers,rows.step.node.node),rows.words.map (fun w => (w.wordReads,w.word))⟩
 
 /-- The expected immutable publisher at a single pointer in a persistent store. -/
-def storedPublication (readers : Readers) (store : Store) (index : Nat) : Publication :=
+@[expose] def storedPublication (readers : Readers) (store : Store) (index : Nat) : Publication :=
   let node := (node? store (index+1)).getD default
   let nr := NodeRecord.encode (p := SP1Prime) (index+1) node
   let wr := fun i => WordRecord.encode (p := SP1Prime) (index+1) node.bytes i
@@ -59,7 +62,7 @@ theorem batch_publications (batch : Batch) (previous clk : Nat) (store : Store) 
   change step.node.node = NodeRecord.encode ptr node at record
   have arr : Address.Bounded step.contents.pointer := pointer ▸ Address.bounded_ofNat _
   have key : Address.toNat step.contents.pointer = ptr := pointer ▸ Address.toNat_ofNat _ addr
-  have words (j : Fin (wordCount b)) (br wr : F) :
+  have words (j : Fin (wordCount b)) (br wr : SP1Field) :
       (Words.populate step.contents b j.val br wr).word = WordRecord.encode ptr b j.val := by
     rw [Words.populate_word _ _ _ br wr arr j.isLt,key]
   unfold publication nodeRows Words.walk

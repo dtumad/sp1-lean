@@ -1,14 +1,17 @@
-import SP1Clean.Soundness.SP1Ensemble
-import SP1Clean.Soundness.TypedInteractions
+module
+
+public import SP1Clean.Soundness.SP1Ensemble
+public import ToClean.Air.TypedInteractions
 import SP1Clean.Soundness.TypedState
-import SP1Clean.Semantics.Transition.Truth
-import SP1Clean.FormalModel.Contracts.PublicValues
+public import SP1Clean.Semantics.Transition.Truth
+public import SP1Clean.FormalModel.Contracts.StateBoundary
 import SP1Clean.Semantics.Execution.Syscall
-import Mathlib.Data.Set.Basic
+public import Mathlib.Data.Set.Basic
 import SP1Clean.Semantics.Execution.EventExecution
 import SP1Clean.Semantics.Transition.MicroTime
 import SP1Clean.Semantics.Execution.SailStep
 import SP1Clean.Soundness.TypedSelectors
+import ToClean.Circuit.InteractionRecovery
 
 /-! # Typed Program fetches emitted by instruction rows
 
@@ -16,6 +19,10 @@ The Program bus is structural in the Clean circuit: instruction rows pull one de
 preprocessed Program table pushes matching rows.  This module keeps that exact typed interaction and
 grounds it against the program named by the statement; no `LookupAccess` projection is introduced.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Soundness
 
@@ -26,7 +33,7 @@ open SP1Clean.Semantics
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- The Program message denoted by the chip-agnostic semantic row view. -/
-def programMessageOfView (view : Trace.RowView (ZMod p)) : ProgramMsg (ZMod p) :=
+@[expose] def programMessageOfView (view : Trace.RowView (ZMod p)) : ProgramMsg (ZMod p) :=
   ⟨view.state.pc[0], view.state.pc[1], view.state.pc[2], view.opcode,
     view.adapter.op_a, view.adapter.op_b, view.adapter.op_c, view.adapter.op_a_0,
     view.adapter.imm_b, view.adapter.imm_c⟩
@@ -37,7 +44,7 @@ omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 
 /-- Exact Program emission for a typed circuit and its semantic row view.  There is one gated pull;
 all committed-ROM meaning is established globally from the provider and channel balance. -/
-def CircuitProgramEmissionShape {Input Output : TypeMap}
+@[expose] def CircuitProgramEmissionShape {Input Output : TypeMap}
     [ProvableType Input] [ProvableType Output]
     (circuit : GeneralFormalCircuit (ZMod p) Input Output)
     (view : Input (ZMod p) → Output (ZMod p) → Trace.RowView (ZMod p)) : Prop :=
@@ -52,7 +59,7 @@ def CircuitProgramEmissionShape {Input Output : TypeMap}
 /-- Descriptor-level Program contract consumed by the deterministic witness decoder.  The physical
 row must satisfy its own circuit constraints because some chips derive the public active selector
 from an internal one-hot gate before emitting the fetch. -/
-def ProgramEmissionShape (chip : SupportedChip p) : Prop :=
+@[expose] def ProgramEmissionShape (chip : SupportedChip p) : Prop :=
   ∀ data physical,
     let row := chip.decodeRow data physical
     let env := Environment.fromArray physical data
@@ -67,7 +74,7 @@ interaction.  `circuitInteractionsWith` projects a circuit onto one raw channel 
 reduce that projection one bind or primitive at a time.  Arithmetic gadgets therefore remain opaque;
 only their declared channel interfaces matter. -/
 
-noncomputable def circuitInteractionsWith {F α} [FiniteField F]
+@[expose] noncomputable def circuitInteractionsWith {F α} [FiniteField F]
     (channel : RawChannel F) (circuit : Circuit F α) (offset : ℕ) :
     List (AbstractInteraction F) :=
   circuit.operations offset |>.interactionsWith channel
@@ -135,7 +142,7 @@ theorem circuitInteractionsWith_pure {F α} [FiniteField F]
 /-- Small syntactic interface identifying the circuit's unique Program pull and its semantic row
 projection.  Concrete chip proofs normalize only abstract operations; evaluation is handled once by
 `circuitProgramEmissionShape_of_contract`. -/
-def CircuitProgramInteractionContract {Input Output : TypeMap}
+@[expose] def CircuitProgramInteractionContract {Input Output : TypeMap}
     [ProvableType Input] [ProvableType Output]
     (circuit : GeneralFormalCircuit (ZMod p) Input Output)
     (view : Input (ZMod p) → Output (ZMod p) → Trace.RowView (ZMod p)) : Prop :=
@@ -192,7 +199,7 @@ row view — the Program sibling of `CircuitStateExposureContract` (`TypedState.
 membership fact rides the chip's public Clean `exposedChannels` interface, so per-chip proofs never
 re-normalize the chip's subcircuit tree here; the gate evaluation may use the row's own constraints
 because some chips derive the public active selector from internal one-hot flags. -/
-def CircuitProgramExposureContract {Input Output : TypeMap}
+@[expose] def CircuitProgramExposureContract {Input Output : TypeMap}
     [ProvableType Input] [ProvableType Output]
     (circuit : GeneralFormalCircuit (ZMod p) Input Output)
     (view : Input (ZMod p) → Output (ZMod p) → Trace.RowView (ZMod p)) : Prop :=

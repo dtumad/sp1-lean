@@ -13,6 +13,8 @@ Together these directions authenticate the target on and off the finalized footp
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.FinalMemoryChange
 open Circuit Semantics Air.Flat
 variable {p : Nat} [Fact p.Prime] {n m : Nat}
@@ -182,7 +184,7 @@ theorem agrees_of_checkFinal (s t : MemorySnapshot) {slots} (opened : s.openPatc
     | none => exact (on rfl).elim
     | some v =>
       have hv : v ∈ receipts.toList.filterMap id := List.mem_filterMap.mpr ⟨some v,mem,rfl⟩
-      exact (read_encoded s t opened v.1 (bounded v hv)).trans (congrArg Soundness.Target.bitVecToWord (values v hv))
+      exact (read_encoded s t opened v.1 (bounded v hv)).trans (congrArg Word.ofBitVec64 (values v hv))
   · intro e member on
     obtain ⟨opt, mem, rfl⟩ := List.mem_map.mp (Vector.toList_map .. ▸ member)
     cases opt with
@@ -201,6 +203,6 @@ theorem agrees_of_checkFinal (s t : MemorySnapshot) {slots} (opened : s.openPatc
       dsimp only at same
       subst k
       have word := values _ receipt
-      simpa only [encodeSlot, live] using congrArg (fun v => ((1,encode (p := p) q),Soundness.Target.bitVecToWord v)) word.symm
+      simpa only [encodeSlot, live] using congrArg (fun v => ((1,encode (p := p) q),Word.ofBitVec64 v)) word.symm
 
 end SP1Clean.FinalMemoryChange

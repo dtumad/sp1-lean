@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Completeness.FixedProgramReads
-import SP1Clean.Proofs.Completeness.MixedCompiledRows
-import SP1Clean.Math.SP1Field
+module
+
+public import SP1Clean.Proofs.Completeness.FixedProgramReads
+public import SP1Clean.Proofs.Completeness.MixedCompiledRows
+public import SP1Clean.Math.SP1Field
 import SP1Clean.Proofs.Sail.InstructionDecode
 
 /-! # The verifier-fixed instruction fetched by each mixed execution row
@@ -10,19 +12,21 @@ each ECALL. Each of these PCs selects its official instruction word from the com
 The resulting complete Program messages supply the counted fixed ROM provider.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.TraceGen.MixedProgramFetches
 
-open Circuit Air.Flat Semantics Machine FormalModel.Shard Channels Soundness.Target
-
-private abbrev F := ZMod SP1Prime
+open Circuit Air.Flat Semantics Machine FormalModel.Shard Channels
 
 /-- Read the original instruction address retained by the compiler. -/
-def pc : MixedCompiledRow → BitVec 64
+@[expose] def pc : MixedCompiledRow → BitVec 64
   | .ordinary r => BitVec.ofNat 64 r.routed.pc
   | .syscall _ _ call => call.pc
 
 /-- Fetch and decode the complete Program payload at a compiled instruction's PC. -/
-def fetch? (image : ProgramImage) (row : MixedCompiledRow) : Option (ProgramMsg F) := do
+@[expose] def fetch? (image : ProgramImage) (row : MixedCompiledRow) : Option (ProgramMsg SP1Field) := do
   let word ← image.program.fetchWord (pc row)
   ProgramTable.message? (pc row, word)
 
@@ -37,7 +41,7 @@ private theorem mem_rom_of_fetch (image : ProgramImage) (valid : image.Valid)
 
 private theorem fetch_entry (image : ProgramImage) (valid : image.Valid) (decodable : image.Decodable)
     {addr : BitVec 64} {word : BitVec 32} (fetched : image.program.fetchWord addr = some word) :
-    ∃ m : ProgramMsg F, ProgramTable.message? (addr,word) = some m ∧ m ∈ image.programRows := by
+    ∃ m : ProgramMsg SP1Field, ProgramTable.message? (addr,word) = some m ∧ m ∈ image.programRows := by
   have listed := mem_rom_of_fetch image valid fetched
   have built : (ProgramTable.message? (p := SP1Prime) (addr,word)).isSome := by
     rw [ProgramTable.message?,Option.isSome_map,ProgramTable.row_isSome_iff]
@@ -51,7 +55,7 @@ theorem projected_fetch {image : ProgramImage} (valid : image.Valid) (decodable 
     {located : LocatedTransition} (configured : SailConfigured located.source) {view : SP1TransitionView}
     (projected : projectSP1Transition? image.program located = some view) {frontier : AccessFrontier}
     {clock : ℕ} {compiled : CompiledInstructionEvent} (generated : compileInstructionEvent? view frontier clock = some compiled) :
-    ∃ row : ProgramChip.ProgramRow F, instrToProgramRow' (ProgramTable.pcLimbs view.pc) view.decoded = some row ∧
+    ∃ row : ProgramChip.ProgramRow SP1Field, instrToProgramRow' (ProgramTable.pcLimbs view.pc) view.decoded = some row ∧
       fetch? image (.ordinary compiled) = some (ProgramTable.message row) := by
   obtain ⟨atPC,fetch,decoded,_,key,_,_⟩ := projectSP1Transition?_components projected
   have parsed := decodable _ (mem_rom_of_fetch image valid fetch)
@@ -107,7 +111,7 @@ theorem row_fetch (r : MixedCompiledRow) (member : r ∈ rows) :
       exact ⟨m,by simpa [fetch?,pc,HostExecution.toEvent,fetched] using decoded,listed⟩
 
 /-- Select one word per actual row in chronological order, retaining repeated fetches. -/
-def messages : List (ProgramMsg F) := rows.attach.map (fun r => (fetch? image r.val).get (by
+@[expose] def messages : List (ProgramMsg SP1Field) := rows.attach.map (fun r => (fetch? image r.val).get (by
   obtain ⟨m,found,_⟩ := row_fetch run routed r.val r.property
   exact Option.isSome_iff_exists.mpr ⟨m,found⟩))
 
@@ -117,27 +121,27 @@ theorem messages_length : (messages run routed).length = events.length := by
   simpa only [messages, List.length_map, List.length_attach] using (congrArg List.length (Option.some.inj (routed.symm.trans built))).trans len
 
 /-- Every payload the compiler counts came from a decoded original ROM entry. -/
-theorem messages_covered (m : ProgramMsg F) (used : m ∈ messages run routed) : m ∈ image.programRows := by
+theorem messages_covered (m : ProgramMsg SP1Field) (used : m ∈ messages run routed) : m ∈ image.programRows := by
   obtain ⟨r,_,rfl⟩ := List.mem_map.mp used
   obtain ⟨v,found,listed⟩ := row_fetch run routed r.val r.property
   have same := Option.some.inj ((Option.some_get (Option.isSome_iff_exists.mpr ⟨v,found⟩)).trans found)
   exact same.symm ▸ listed
 
 /-- The physical fixed Program table for the actual mixed rows and their fetch counts. -/
-def table (data : ProverData F) : Table F :=
+@[expose] def table (data : ProverData SP1Field) : Table SP1Field :=
   let ms := messages run routed
   FixedProgramProvider.Preprocessed.countedTable image
     (FixedProgramProvider.Preprocessed.fetchIndices image run.1.1.1.1 ms (messages_covered run routed)) data
 
 /-- The compiled ROM's physical weighted emissions count the same tape as the mixed
 executor, even when distinct fetch occurrences use the same instruction. -/
-theorem event_weight (data : ProverData F) :
-    (((table run routed data).interactionsWith programChannel.toRaw).map Interaction.signedMult).sum = (events.length : F) := by
+theorem event_weight (data : ProverData SP1Field) :
+    (((table run routed data).interactionsWith programChannel.toRaw).map Interaction.signedMult).sum = (events.length : SP1Field) := by
   rw [table,FixedProgramProvider.Preprocessed.counted_weight,← messages_length run routed]
-  simp only [FixedProgramProvider.Preprocessed.fetchIndices,List.length_map,List.length_attach]
+  rw [FixedProgramProvider.Preprocessed.fetchIndices_length]
 
 /-- Its fixed layout and counted Program ledger cover every genuine semantic fetch. -/
-theorem funded (data : ProverData F) :
+theorem funded (data : ProverData SP1Field) :
     let rom := table run routed data
     rom.Constraints ∧ rom.Guarantees ∧ rom.length = FixedProgramProvider.Preprocessed.height (p := SP1Prime) image ∧
       LogUpBalanced (rom.interactionsWith programChannel.toRaw ++ (messages run routed).map programChannel.pulledValue) :=

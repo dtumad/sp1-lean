@@ -1,5 +1,6 @@
 module
 
+public import SP1Clean.Semantics.Memory.SailMemory
 public import SP1Clean.Semantics.Execution.ProgramImage
 public import SP1Clean.Semantics.Memory.MemoryWord
 public import SP1Clean.Semantics.Execution.ConfiguredState
@@ -21,7 +22,7 @@ The compiler and host operations consume `initialMemory`, the sparse executable 
 
 namespace SP1Clean.Semantics.ProgramImage
 
-open Sail LeanRV64D SP1Clean.Soundness.Target
+open Sail LeanRV64D SP1Clean.Semantics
 
 /-- The fixed native boot state, independently of an AIR witness or an execution trace. -/
 noncomputable def initialSailState (input : ProgramImage) : SailState :=

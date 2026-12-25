@@ -1,5 +1,7 @@
+module
+
 import SP1Clean.Export.SparseHintPeakRows
-import SP1CleanTest.Alignment.Core.SparseObservedRows
+public import SP1CleanTest.Alignment.Core.SparseObservedRows
 
 /-! # Executing the live HINT peak compiler on a complete mixed tape
 
@@ -8,20 +10,23 @@ prepends a one-byte hint, a nine-byte hint and an empty hint in allocation order
 immutable pointer receives the count and byte length of its entire suffix.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1CleanTest.Alignment.Core.SparseHintPeakRows
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.TraceGen SP1Clean.Export SP1Clean.HintNodeOccupancy
-open SP1CleanTest.Alignment.Core.SparseQueueRows (image events)
+open SP1CleanTest.Alignment.Core.SparseQueueRows (image)
 open SP1CleanTest.Alignment.Core.SparseObservedRows (source)
-private abbrev F := ZMod SP1Prime
 
-private def occurrences (table : Table F) (name : String) (direction : Channel.Direction) : List (Array F × Nat) :=
+private def occurrences (table : Table SP1Field) (name : String) (direction : Channel.Direction) : List (Array SP1Field × Nat) :=
   table.interactions.filterMap fun i =>
     if i.channel.name == name && i.direction == direction then some (i.msg,i.mult.val) else none
 
-private def receipt (pointer count bytes readers : Nat) : Array F × Nat :=
+private def receipt (pointer count bytes readers : Nat) : Array SP1Field × Nat :=
   ((toElements (Receipt.encode (p := SP1Prime) pointer ⟨count,bytes⟩)).toArray,readers)
 
-private def peaks? : Option Bool := do
+private def peaks? (events : List Machine.ExecutionEvent) : Option Bool := do
   let target ← source.replayNative? (FormalModel.Shard.policy SP1Prime image) image.program events
   let ctx : InstalledAssembly.Context := ⟨image,source,target,default,InstalledAssembly.fixedProviderPreset⟩
   match SparseTape.compileHintPeaks? ctx events with
@@ -39,6 +44,7 @@ private def peaks? : Option Bool := do
     | _, _, _ => none
 
 /-- The unqueried final root still carries the complete four-hint, twelve-byte suffix. -/
-example : peaks? = some true := by native_decide
+def measured_peaks (events : List Machine.ExecutionEvent) : Bool :=
+  decide (peaks? events = some true)
 
 end SP1CleanTest.Alignment.Core.SparseHintPeakRows

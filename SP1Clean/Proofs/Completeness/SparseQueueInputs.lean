@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.SparseQueueRows
-import SP1Clean.Proofs.Completeness.WriteWitnessInputs
+module
+
+public import SP1Clean.Proofs.Completeness.SparseQueueRows
+public import SP1Clean.Proofs.Completeness.WriteWitnessInputs
 
 /-! # Grouping sparse HINT and WRITE inputs at their original positions
 
@@ -8,11 +10,13 @@ Every allocation opening can be read directly from the sparse row group before f
 immutable reader counts, including the opening of a hook that returns no buffers.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.SparseQueue
 open Semantics Machine FormalModel.Shard HintQueue WriteEffects WriteAllocation
 
 /-- One allocator header, exactly on an allocating guest or hook WRITE. -/
-def Rows.opening? (r : Rows) : Option (Open (ZMod SP1Prime)) :=
+@[expose] def Rows.opening? (r : Rows) : Option (Open (ZMod SP1Prime)) :=
   r.write.bind Witness.Prepared.opening?
 
 /-- Choosing the later immutable reader multiplicities preserves the same exact opening. -/

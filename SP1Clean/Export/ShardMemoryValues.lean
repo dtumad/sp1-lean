@@ -1,4 +1,6 @@
-import SP1Clean.Export.ShardMemoryAllocation
+module
+
+public import SP1Clean.Export.ShardMemoryAllocation
 import SP1Clean.Proofs.Completeness.MixedMemoryRecords
 
 /-! # Final memory values from released supervisor records
@@ -7,9 +9,11 @@ The finalizer uses the last posted word at a bus address. The chronological nati
 transfer proof supplies the value at that address in the outgoing Sail state.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Semantics Machine TraceGen FormalModel.Shard FormalModel.StockMemoryLedger
-open InstalledAssembly (Context Fp)
+open InstalledAssembly (Context)
 
 /-- Undo the stock register/RAM address encoding on every canonical native location. -/
 theorem location_busAddress (loc : MemLoc) (legal : loc.CanonicalAddress) : location loc.busAddress = loc := by
@@ -234,9 +238,12 @@ private theorem loaded_location {image : ProgramImage} (valid : image.Valid) {k 
   rw [addr]
   omega
 
-private theorem boot_word (image : ProgramImage) (valid : image.Valid) (input : HostInputs)
+/-- The realized supervisor boot value at a canonical address is the original
+program word. For a register the reserved address range reads as zero. -/
+theorem bootSource_word (image : ProgramImage) (valid : image.Valid) (input : HostInputs)
     (loc : MemLoc) (canonical : loc.CanonicalAddress) :
-    valueAt (bootSource image input).realize loc = some (image.initialMemory.readWord loc.busAddress).toNat := by
+    (locContent (bootSource image input).realize.sail loc).map BitVec.toNat =
+      some (image.initialMemory.readWord loc.busAddress).toNat := by
   rw [bootSource_eq, image.executionBootSnapshot_realize]
   cases loc with
   | ram cell =>
@@ -290,7 +297,9 @@ theorem piecesInventory?_opens {image : ProgramImage} (valid : image.Valid) (inp
   rw [← address, location_busAddress loc legal]
   refine ⟨rfl, MemLoc.busAddress_lt_two_pow_48 legal, ?_⟩
   have read := writes.values loc legal
-  rw [boot_word image valid input loc legal, address] at read
+  have start : valueAt (bootSource image input).realize loc = some (image.initialMemory.readWord loc.busAddress).toNat :=
+    bootSource_word image valid input loc legal
+  rw [start,address] at read
   change posted all.posts e.key _ = _ at read
   change valueAt target.realize loc = some e.value
   rw [← read]

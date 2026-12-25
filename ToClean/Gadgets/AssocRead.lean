@@ -12,6 +12,8 @@ a functional read that also specifies missing keys and repeated writes.
 
 @[expose] public section
 
+open Clean
+
 namespace Gadgets.AssocRead
 open Circuit
 variable {F : Type} [FiniteField F] [DecidableEq F]
@@ -92,9 +94,9 @@ def circuit (K : TypeMap) [ProvableType K] [DecidableEq (K F)] (width count : Na
         · simpa only [CircuitType.eval_var_prover_to_verifier, circuit_norm, Prod.mk.injEq] using
             And.intro h.2.1 (congrArg Prod.fst (row (i := i) h.1))
       · intro i
-        simpa only [circuit_norm, ProvableType.getElem_eval_fields] using
+        simpa only [circuit_norm, ProvableType.Clean.getElem_eval_fields] using
           congrArg (fun x => x.2[j]) (row (i := i) h.1)
-      · simpa only [ProvableType.getElem_eval_fields] using congrArg (fun xs => xs[j]) h.2.2
+      · simpa only [ProvableType.Clean.getElem_eval_fields] using congrArg (fun xs => xs[j]) h.2.2
   Spec x y := y = (x.1.toList.lookup x.2.1).getD x.2.2
   soundness := by
     circuit_proof_start [IsEqual.circuit, IsEqual.Spec, IsEqual.Assumptions]
@@ -115,8 +117,8 @@ def circuit (K : TypeMap) [ProvableType K] [DecidableEq (K F)] (width count : Na
     · intro i
       dsimp only [rows]
       rw [← getElem_eval_vector (α := ProvablePair K (fields width))]
-      simp [k, circuit_norm, ProvableType.getElem_eval_fields]
-    · simp [k, circuit_norm, ProvableType.getElem_eval_fields]
+      simp [k, circuit_norm, ProvableType.Clean.getElem_eval_fields]
+    · simp [k, circuit_norm, ProvableType.Clean.getElem_eval_fields]
   completeness := by
     circuit_proof_start [IsEqual.circuit, IsEqual.Spec, IsEqual.Assumptions]
 
@@ -135,7 +137,7 @@ def check (K : TypeMap) [ProvableType K] [DecidableEq (K F)] (width count : Nat)
     apply Vector.ext
     intro i hi
     have eq := (mul_eq_zero.mp (checks ⟨i,hi⟩)).resolve_left active
-    simpa only [← read, Vector.getElem_ofFn, ProvableType.getElem_eval_fields] using sub_eq_zero.mp eq
+    simpa only [← read, Vector.getElem_ofFn, ProvableType.Clean.getElem_eval_fields] using sub_eq_zero.mp eq
   completeness := by
     circuit_proof_start [circuit]
     subst input

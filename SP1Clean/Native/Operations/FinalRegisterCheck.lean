@@ -1,8 +1,10 @@
-import ToClean.Circuit.Guarded
-import ToClean.Air.HintIndex
-import SP1Clean.FormalModel.Contracts.FinalRegisterCheck
-import SP1Clean.Native.Operations.FinalMemoryChange
-import SP1Clean.Native.Operations.FinalRegisterValue
+module
+
+public import ToClean.Circuit.Guarded
+public import ToClean.Air.HintIndex
+public import SP1Clean.FormalModel.Contracts.FinalRegisterCheck
+public import SP1Clean.Native.Operations.FinalMemoryChange
+public import SP1Clean.Native.Operations.FinalRegisterValue
 
 /-! # Target register validation with selected change coverage
 
@@ -11,6 +13,10 @@ and checks its target value, even when it contributes no changed-location key. B
 disables the entire row for padding without dropping any physical interaction.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.FinalRegisterCheck
 
 open Circuit Semantics Channels
@@ -18,7 +24,7 @@ open Circuit Semantics Channels
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Compose target validation and coverage on the same final register record. -/
-def main (target : MemorySnapshot) (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (target : MemorySnapshot) (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let _ ← FinalRegisterValue.circuit target input.record
   let _ ← FinalMemoryChange.circuit false input
 
@@ -26,7 +32,7 @@ instance elaborated (target : MemorySnapshot) :
     ElaboratedCircuit (ZMod p) Inputs unit (main target) := by elaborate_circuit
 
 /-- Validate every register receipt, independently of its coverage selector. -/
-def activeCircuit (target : MemorySnapshot) : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def activeCircuit (target : MemorySnapshot) : GeneralFormalCircuit (ZMod p) Inputs unit where
   name := "sp1.native.memory.check.registers.changes"
   main := main target
   elaborated := elaborated target
@@ -53,7 +59,7 @@ theorem values (target : MemorySnapshot) (input : Var Inputs (ZMod p))
     GeneralFormalCircuit.toSubcircuit_interactions, FinalRegisterValue.circuit,
     FinalMemoryChange.circuit, List.filter_append, List.map_append, List.append_nil]
 
-theorem receipt_values (target : MemorySnapshot) (input : Var Inputs (ZMod p))
+private theorem receipt_values (target : MemorySnapshot) (input : Var Inputs (ZMod p))
     (offset : ℕ) (env : Environment (ZMod p)) :
     ((main target input).operations offset).interactionValuesWith (FinalMemoryValue.channel false).toRaw env =
       [(FinalMemoryValue.channel false).pulledValue (eval env input.record)] := by
@@ -66,7 +72,7 @@ theorem receipt_values (target : MemorySnapshot) (input : Var Inputs (ZMod p))
   simp only [FinalMemoryChange.circuit] at empty
   simp only [Operations.interactionValuesWith, empty, List.map_nil, List.append_nil]
 
-theorem change_values (target : MemorySnapshot) (input : Var Inputs (ZMod p))
+private theorem change_values (target : MemorySnapshot) (input : Var Inputs (ZMod p))
     (offset : ℕ) (env : Environment (ZMod p)) :
     ((main target input).operations offset).interactionValuesWith FinalMemoryChange.channel.toRaw env =
       [FinalMemoryChange.channel.pushedIfValue (eval env input.selected)
@@ -119,12 +125,12 @@ instance guardSupported (target : MemorySnapshot) : Guarded.Supported (activeCir
         simp_all [circuit_norm])
 
 /-- Boolean activity disables the entire target check and its receipt and change demands. -/
-def circuit (target : MemorySnapshot) : GeneralFormalCircuit (ZMod p) RowInput unit :=
+@[expose] def circuit (target : MemorySnapshot) : GeneralFormalCircuit (ZMod p) RowInput unit :=
   Guarded.circuit (activeCircuit target) inferInstance
 
 /-- Consume each complete finalizer receipt once, retaining the private coverage selector.
 The address index is only a routing aid; the guard compares the full clock, address and value. -/
-def generation (target : MemorySnapshot) : Air.Flat.WitnessGeneration.Generation (ZMod p) RowInput :=
+@[expose] def generation (target : MemorySnapshot) : Air.Flat.WitnessGeneration.Generation (ZMod p) RowInput :=
   Witgen.HintIndex.unitDemand (Input := RowInput) (circuit (p := p) target).name (FinalMemoryValue.channel false) .push
     (fun message => message.addr0.val + message.addr1.val * 65536 + message.addr2.val * 4294967296)
     (fun input => input.1.record) (fun input => input.2)
@@ -152,7 +158,7 @@ theorem guarded_change_values (target : MemorySnapshot) (input : Var RowInput (Z
   simp only [circuit_norm]
 
 /-- Construction uses only the target validator and the canonical finite change inventory. -/
-def populate? (source target : MemorySnapshot) (record : MemoryMsg (ZMod p)) : Option (RowInput (ZMod p)) :=
+@[expose] def populate? (source target : MemorySnapshot) (record : MemoryMsg (ZMod p)) : Option (RowInput (ZMod p)) :=
   (FinalRegisterValue.populate? target record).map fun value =>
     (⟨value, if MemoryMsg.locOf record ∈ source.changes target then 1 else 0⟩, 1)
 

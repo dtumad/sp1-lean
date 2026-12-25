@@ -1,6 +1,8 @@
-import SP1Clean.Export.BoundaryPayloadHostHeaders
+module
+
+public import SP1Clean.Export.BoundaryPayloadHostHeaders
 import SP1Clean.Export.NativeHintWordCharges
-import SP1Clean.Export.NativeHostPayloadCuts
+public import SP1Clean.Export.NativeHostPayloadCuts
 
 /-! # The unpadded HINT payload charged before each CPU cut
 
@@ -8,10 +10,13 @@ The signed headers come from every enabled physical HINT_READ. Their clock and l
 permutation identifies the items removed by the corresponding prefix of the CPU tape.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore HostHintReadCPU HostHintReadLocal BoundaryPayload
 open NativeShard.SpatialReads.Payload
-private abbrev F := ZMod SP1Prime
 attribute [local irreducible] WriteSourceRegistry.withSources preprocessing assembly SnapshotMemoryEnsemble.inventory
   OrderedMemoryEnsemble.Inventory.views HostLocalCore.tables LocalCore.tables
 
@@ -56,7 +61,7 @@ private theorem filter_debits {A : Type*} (time : A → ℕ) (length : A → Opt
   | cons r rows ih =>
     cases len : length r <;> simp [len,stampedDebit,ih]
 
-private theorem signed_hint (cut : ℕ) (r : HostHintReadChip.Inputs F) (live : HostHintReadChip.Spec r) :
+private theorem signed_hint (cut : ℕ) (r : HostHintReadChip.Inputs SP1Field) (live : HostHintReadChip.Spec r) :
     hostBefore cut (HostSources.hint r) =
       -stampedDebit cut (clkNat r.call.clk_high r.call.clk_low,Word.toNat r.call.arg2) := by
   rw [hint_header_before cut live]
@@ -77,7 +82,7 @@ theorem hint_payload_cut {image : ProgramImage} {source target : ExecutionSnapsh
   have tSpec := native_host_queue_specs checked fit paid stored (handlerTable (nativeHost w)) (List.mem_cons_self ..)
   let cut := c.timeline.start n
   let rows := HostHintReadCoverage.activeEnvs t t.data
-  let stamp (env : Environment F) := let call := (HostHintReadCoverage.input env).call
+  let stamp (env : Environment SP1Field) := let call := (HostHintReadCoverage.input env).call
     (clkNat call.clk_high call.clk_low,Word.toNat call.arg2)
   have one (env) (m : env ∈ rows) : hostBefore cut (HostSources.hint (HostHintReadCoverage.input env)) =
       -stampedDebit cut (stamp env) := by

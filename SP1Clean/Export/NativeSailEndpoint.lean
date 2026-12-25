@@ -1,11 +1,19 @@
-import SP1Clean.Export.NativeTargetMemory
-import SP1Clean.Soundness.HostObservedDynamic
+module
+
+public import SP1Clean.Export.NativeTargetMemory
+public import SP1Clean.Soundness.HostObservedDynamic
+import SP1Clean.Export.WriteObservationByte
+import SP1Clean.Soundness.MemorySnapshotRealization
 
 /-! # The final realized Sail state of the native eight-handler execution -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness HostHintReadCPU WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
+
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables

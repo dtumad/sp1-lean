@@ -1,5 +1,7 @@
-import SP1Clean.Native.Operations.WriteWordOctets
-import Clean.Gadgets.IsZeroField
+module
+
+public import SP1Clean.Native.Operations.WriteWordOctets
+public import Clean.Gadgets.IsZeroField
 
 /-! # Live RAM bytes in an authenticated word
 
@@ -7,20 +9,25 @@ The unsigned word is decomposed into its eight little-endian octets. A zero test
 each lane counts the nonzero bytes for the old or new side of a real RAM transfer.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.BoundaryPayload.WordCount
 open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)]
 
 /-- Number of nonzero octets in the architectural 64-bit value. -/
-def count (w : BitVec 64) : ℕ :=
+@[expose] def count (w : BitVec 64) : ℕ :=
   (Finset.univ.filter fun i : Fin 8 => w.extractLsb' (8*i.val) 8 ≠ 0).card
 
 /-- A single RAM word contributes at most eight live bytes. -/
 theorem count_le (w : BitVec 64) : count w ≤ 8 := by
   exact (Finset.card_filter_le _ _).trans_eq (by decide)
 
-private def sum8 {A : Type} [Add A] (a : Fin 8 → A) :=
+/-- Sum the eight lane indicators for a single payload word. -/
+@[expose] def sum8 {A : Type} [Add A] (a : Fin 8 → A) :=
   a 0 + (a 1 + (a 2 + (a 3 + (a 4 + (a 5 + (a 6 + a 7))))))
 
 omit [Fact (2^17 < p)] in
@@ -47,7 +54,7 @@ private theorem count_eq (w : Word (ZMod p)) (ok : w.isU64) :
   · rw [ite_eq_right z,ite_eq_left (mt eq.mp z),sub_zero]
 
 /-- Eight independent zero tests follow the native word decoder. -/
-def main (w : Var Word (ZMod p)) : Circuit (ZMod p) (Expression (ZMod p)) := do
+@[expose] def main (w : Var Word (ZMod p)) : Circuit (ZMod p) (Expression (ZMod p)) := do
   let bytes ← WriteEffects.WordOctets.circuit w
   let flags ← Circuit.mapFinRange 8 fun i => Gadgets.IsZeroField.circuit bytes[i]
   return sum8 fun i => 1 - flags[i]
@@ -55,7 +62,7 @@ def main (w : Var Word (ZMod p)) : Circuit (ZMod p) (Expression (ZMod p)) := do
 instance elaborated : ElaboratedCircuit (ZMod p) Word field main := by elaborate_circuit
 
 /-- The count is computed from the checked word without any additional lookup channel. -/
-def circuit : GeneralFormalCircuit (ZMod p) Word field where
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Word field where
   main
   elaborated
   computableWitnesses := by computable_witnesses [sum8]
@@ -71,7 +78,7 @@ def circuit : GeneralFormalCircuit (ZMod p) Word field where
     funext i
     rw [← decoded]
     apply congrArg (fun x : ZMod p => 1-x)
-    simpa only [Fin.getElem_fin,ProvableType.getElem_eval_fields] using flags i
+    simpa only [Fin.getElem_fin,ProvableType.Clean.getElem_eval_fields] using flags i
   completeness := by
     circuit_proof_start [main, WriteEffects.WordOctets.circuit, Gadgets.IsZeroField.circuit]
     exact h_assumptions

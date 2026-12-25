@@ -1,10 +1,14 @@
-import SP1Clean.Proofs.Completeness.HintInventory
-import SP1Clean.Proofs.Completeness.MixedAccessFrontier
-import SP1Clean.Proofs.Chips.HintReadWordChip.Populate
-import SP1Clean.Proofs.Chips.HostHintReadChip.Populate
+module
+
+public import SP1Clean.Semantics.Memory.SailMemory
+public import SP1Clean.Proofs.Completeness.HintInventory
+public import SP1Clean.Proofs.Completeness.MixedAccessFrontier
+public import SP1Clean.Proofs.Chips.HintReadWordChip.Populate
+public import SP1Clean.Proofs.Chips.HostHintReadChip.Populate
 import SP1Clean.FormalModel.ShardPreservation
-import SP1Clean.FormalModel.TraceGen.Readers
+public import SP1Clean.FormalModel.TraceGen.Readers
 import SP1Clean.Semantics.Execution.ExecutionAccess
+public import SP1Clean.Proofs.Chips.HostRamAccessChip.Populate
 
 /-! # Constructing the HINT_READ word transfers
 
@@ -13,12 +17,12 @@ The private word cursor and the Memory payload share the same address and value.
 timestamp comes from the incoming Memory frontier, and the displaced word comes from Sail RAM.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.HintReadTransfers
 
-open Semantics Machine FormalModel.Shard HintQueue Soundness.Target
+open Semantics Machine FormalModel.Shard HintQueue
 open HintReadWordChip (RowInput)
-
-private abbrev F := ZMod SP1Prime
 
 /-- The data common to the next-word and last-word rows of one host operation. -/
 structure Request where
@@ -32,37 +36,37 @@ structure Request where
   bytes : Bytes
 
 /-- Aligned guest byte address of one transfer. -/
-def Request.destination (request : Request) (index : ℕ) : ℕ := request.address + index * 8
+@[expose] def Request.destination (request : Request) (index : ℕ) : ℕ := request.address + index * 8
 
 /-- Select the last-word consumer at the unique final index. -/
-def Request.last (request : Request) (index : ℕ) : Bool := decide (index + 1 = wordCount request.bytes)
+@[expose] def Request.last (request : Request) (index : ℕ) : Bool := decide (index + 1 = wordCount request.bytes)
 
 /-- Prior Memory message with the actual cell address, prior timestamp and overwritten value. -/
-private def previous (time address : ℕ) (word : BitVec 64) : Channels.MemoryMsg F :=
+@[expose] def previous (time address : ℕ) (word : BitVec 64) : Channels.MemoryMsg SP1Field :=
   let key := Address.ofNat (p := SP1Prime) address
-  ⟨(time / 2 ^ 24 : ℕ), (time % 2 ^ 24 : ℕ), key[0], key[1], key[2], bitVecToWord word⟩
+  ⟨(time / 2 ^ 24 : ℕ), (time % 2 ^ 24 : ℕ), key[0], key[1], key[2], Word.ofBitVec64 word⟩
 
 /-- Populate the active physical consumer, including both sides of its RAM transfer. -/
-def Request.wordRow (request : Request) (index time : ℕ) (old : BitVec 64) : RowInput F :=
+@[expose] def Request.wordRow (request : Request) (index time : ℕ) (old : BitVec 64) : RowInput SP1Field :=
   let cpu := cpuStateCols (p := SP1Prime) request.clock 0
   let address := request.destination index
   let ram := HostRamAccessChip.populate (previous time address old) cpu.clk_high cpu.clk_0_16
-    cpu.clk_16_24 (bitVecToWord (wordValue request.bytes index))
+    cpu.clk_16_24 (Word.ofBitVec64 (wordValue request.bytes index))
   HintReadWordChip.populate (request.last index) ram (Address.ofNat request.pointer) (Address.ofNat index)
 
 /-- The canonical Memory-bus location displaced by this transfer. -/
-def Request.cell (request : Request) (index : ℕ) : RamCell :=
+@[expose] def Request.cell (request : Request) (index : ℕ) : RamCell :=
   ramCellOfByteAddress (BitVec.ofNat 64 (request.destination index))
 
 /-- Emit each real padded transfer at its actual RAM timestamp and displaced word. -/
-def Request.rowsFrom (request : Request) (frontier : AccessFrontier) (readWord : ℕ → BitVec 64) :
-    List (Bool × RowInput F) :=
+@[expose] def Request.rowsFrom (request : Request) (frontier : AccessFrontier) (readWord : ℕ → BitVec 64) :
+    List (Bool × RowInput SP1Field) :=
   (List.range (wordCount request.bytes)).map fun index =>
     (request.last index, request.wordRow index (frontier (.ram (request.cell index))) (readWord (request.destination index)))
 
 /-- Read the transfer words from the incoming Sail memory. The final padding word is
 present even for an empty node. -/
-def Request.rows (request : Request) (frontier : AccessFrontier) (sail : SailState) : List (Bool × RowInput F) :=
+@[expose] def Request.rows (request : Request) (frontier : AccessFrontier) (sail : SailState) : List (Bool × RowInput SP1Field) :=
   request.rowsFrom frontier fun address => (ramWord64? sail (BitVec.ofNat 64 address)).getD 0
 
 theorem Request.rows_length (request : Request) (frontier : AccessFrontier) (sail : SailState) :
@@ -82,8 +86,8 @@ theorem Request.writes (request : Request) (frontier : AccessFrontier) (sail : S
   unfold wordCount at pos
   have fits : request.destination index < 2 ^ 48 := by unfold destination; omega
   change (Address.toNat (Address.ofNat (p := SP1Prime) (request.destination index)),
-    Word.toBitVec64 (bitVecToWord (p := SP1Prime) (wordValue request.bytes index))) = _
-  rw [Address.toNat_ofNat _ fits, toBitVec64_bitVecToWord]
+    Word.toBitVec64 (Word.ofBitVec64 (p := SP1Prime) (wordValue request.bytes index))) = _
+  rw [Address.toNat_ofNat _ fits, Word.toBitVec64_ofBitVec64]
   rfl
 
 /-- Each row selects the physical next-word table until the sole terminal padding row. -/
@@ -127,11 +131,11 @@ theorem handler_endpoints (store : Store) (head previousClock clock : ℕ) (exec
     (request.wordRow 0 firstTime firstOld).1.previous = handler.first ∧
       (request.wordRow (bytes.length / 8) finalTime finalOld).1.next = handler.final := by
   let cpu := cpuStateCols (p := SP1Prime) clock 0
-  have high : cpu.clk_high = ((clock / 2 ^ 24 : ℕ) : F) := by
+  have high : cpu.clk_high = ((clock / 2 ^ 24 : ℕ) : SP1Field) := by
     rw [show cpu.clk_high = _ from cpuStateCols_clk_high clock 0, Nat.shiftRight_eq_div_pow]
   have low := clkLow_eq (p := SP1Prime) clock 0
-  have natural : Word.toNat (bitVecToWord (p := SP1Prime) exec.arg2) = bytes.length := by
-    rw [← Word.toBitVec64_toNat (isU64_bitVecToWord _), toBitVec64_bitVecToWord, length]
+  have natural : Word.toNat (Word.ofBitVec64 (p := SP1Prime) exec.arg2) = bytes.length := by
+    rw [← Word.toBitVec64_toNat (Word.isU64_ofBitVec64 _), Word.toBitVec64_ofBitVec64, length]
   have start := Address.toNat_ofNat (p := SP1Prime) exec.arg1.toNat span.bounds.1
   have indexBound : bytes.length / 8 < 2 ^ 48 := by have := span.bounds.2.2.2; omega
   constructor
@@ -151,18 +155,18 @@ theorem handler_endpoints (store : Store) (head previousClock clock : ℕ) (exec
       (Address.ofNat head) (Address.ofNat (Address.toNat (Address.ofNat i) + 1))
       (if (Request.mk clock head exec.arg1.toNat bytes).last i then Address.ofNat (exec.arg1.toNat + i * 8) else _) =
       HintReadWordChip.State.mk _ _ (Address.ofNat head)
-        (Address.ofNat (Word.toNat (bitVecToWord (p := SP1Prime) exec.arg2) / 8 + 1))
+        (Address.ofNat (Word.toNat (Word.ofBitVec64 (p := SP1Prime) exec.arg2) / 8 + 1))
         (Address.ofNat (Address.toNat (Address.ofNat exec.arg1.toNat) +
-          Word.toNat (bitVecToWord (p := SP1Prime) exec.arg2) / 8 * 8))
+          Word.toNat (Word.ofBitVec64 (p := SP1Prime) exec.arg2) / 8 * 8))
     rw [high, low, last, Address.toNat_ofNat i indexBound, start, natural]
     rfl
 
-private theorem val_small {n : ℕ} (small : n < 2 ^ 24) : (n : F).val = n :=
+private theorem val_small {n : ℕ} (small : n < 2 ^ 24) : (n : SP1Field).val = n :=
   ZMod.val_natCast_of_lt (small.trans pow24_lt_sp1Prime)
 
 private theorem previous_time {time : ℕ} (fits : time < 2 ^ 48) (address : ℕ) (word : BitVec 64) :
     Semantics.MemoryMsg.timeNat (previous time address word) = time := by
-  change ((time / 2 ^ 24 : ℕ) : F).val * 2 ^ 24 + ((time % 2 ^ 24 : ℕ) : F).val = time
+  change ((time / 2 ^ 24 : ℕ) : SP1Field).val * 2 ^ 24 + ((time % 2 ^ 24 : ℕ) : SP1Field).val = time
   rw [val_small (by omega), val_small (Nat.mod_lt _ (by decide))]
   omega
 
@@ -171,7 +175,7 @@ private theorem clock_time {clock : ℕ} (fits : clock < 2 ^ 48) (phase : clock 
     clkNat cpu.clk_high (cpu.clk_0_16 + cpu.clk_16_24 * 65536 + 1) = clock + 1 := by
   have low := clk_window_of_mod phase
   change _ * 2 ^ 24 + _ = _
-  rw [show (1 : F) = ((1 : ℕ) : F) by rfl, clkTarget_eq, cpuStateCols_clk_high,
+  rw [show (1 : SP1Field) = ((1 : ℕ) : SP1Field) by rfl, clkTarget_eq, cpuStateCols_clk_high,
     Nat.shiftRight_eq_div_pow, val_small (by omega), val_small (by omega)]
   omega
 
@@ -181,7 +185,7 @@ private theorem Request.ram_domain (request : Request) {index time : ℕ} (old :
     (phase : request.clock % 8 = 1) (earlier : time < request.clock + 1) :
     let cpu := cpuStateCols (p := SP1Prime) request.clock 0
     HostRamAccessChip.Domain (previous time (request.destination index) old) cpu.clk_high cpu.clk_0_16
-      cpu.clk_16_24 (bitVecToWord (wordValue request.bytes index)) := by
+      cpu.clk_16_24 (Word.ofBitVec64 (wordValue request.bytes index)) := by
   have addrBound : request.destination index < 2 ^ 48 := by
     have upper := span.bounds.2.2.1
     unfold destination wordCount at *
@@ -189,7 +193,7 @@ private theorem Request.ram_domain (request : Request) {index time : ℕ} (old :
   have addrFacts := Address.bounded_ofNat (p := SP1Prime) (request.destination index)
   have addrRead := Address.toNat_ofNat (p := SP1Prime) (request.destination index) addrBound
   have clk := cpuState_spec (p := SP1Prime) request.clock 0 phase (Address.ofNat 0) 0 1 rfl
-  refine ⟨?_, isU64_bitVecToWord _, isU64_bitVecToWord _, ?_, ?_, ?_, clk.1, clk.2, ?_⟩
+  refine ⟨?_, Word.isU64_ofBitVec64 _, Word.isU64_ofBitVec64 _, ?_, ?_, ?_, clk.1, clk.2, ?_⟩
   · change Word.isU64 (Address.asWord (Address.ofNat (p := SP1Prime) (request.destination index))) ∧ _
     refine ⟨Address.isU64_asWord addrFacts, ?_⟩
     change 2 ^ 16 ≤ Word.toNat (Address.asWord (Address.ofNat (p := SP1Prime) (request.destination index))) ∧
@@ -197,9 +201,9 @@ private theorem Request.ram_domain (request : Request) {index time : ℕ} (old :
       Word.toNat (Address.asWord (Address.ofNat (p := SP1Prime) (request.destination index))) % 8 = 0
     rw [Address.toNat_asWord, addrRead]
     exact ⟨span.1.trans (Nat.le_add_right _ _), addrBound, by have := span.2.1; unfold destination; omega⟩
-  · change ((time / 2 ^ 24 : ℕ) : F).val < 2 ^ 24
+  · change ((time / 2 ^ 24 : ℕ) : SP1Field).val < 2 ^ 24
     rw [val_small (by omega)]; omega
-  · change ((time % 2 ^ 24 : ℕ) : F).val < 2 ^ 24
+  · change ((time % 2 ^ 24 : ℕ) : SP1Field).val < 2 ^ 24
     rw [val_small (Nat.mod_lt _ (by decide))]
     exact Nat.mod_lt _ (by decide)
   · rw [cpuStateCols_clk_high, Nat.shiftRight_eq_div_pow, val_small (by omega)]
@@ -213,7 +217,7 @@ theorem Request.wordRow_assumptions (request : Request) {index time : ℕ} (old 
     (span : HintReadSpan.Domain request.address request.bytes.length)
     (pos : index < wordCount request.bytes) (pointer : 0 < request.pointer ∧ request.pointer < 2 ^ 48)
     (fits : request.clock < 2 ^ 48) (phase : request.clock % 8 = 1) (earlier : time < request.clock + 1)
-    (data : ProverData F) (hint : ProverHint F) :
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
     (HintReadWordChip.circuit (request.last index)).ProverAssumptions (request.wordRow index time old) data hint := by
   have bound := span.bounds.2.2
   have indexFits : index < 2 ^ 48 := by unfold wordCount at pos; omega
@@ -294,7 +298,7 @@ private theorem Request.readback (request : Request) {index : ℕ}
 
 /-- Authenticity and physical completeness for one occurrence of a word in the constructed batch.
 Both Memory records decode to the actual Sail words at the two ends of this host step. -/
-def Request.WordAt (request : Request) (index : ℕ) (frontier after : AccessFrontier)
+@[expose] def Request.WordAt (request : Request) (index : ℕ) (frontier after : AccessFrontier)
     (source target : SailState) (store : Store) : Prop :=
   let address := BitVec.ofNat 64 (request.destination index)
   let predecessor := frontier (.ram (request.cell index))
@@ -326,11 +330,11 @@ private theorem Request.wordAt_of_read (request : Request) {index : ℕ} {fronti
     change HintQueue.WordRecord.mk _ _ _ (if request.last index then _ else _) = _
     simp [last, WordRecord.encode]
     exact ⟨rfl, rfl, rfl⟩
-  · change _ = some (Word.toBitVec64 (bitVecToWord (p := SP1Prime) _))
-    rw [toBitVec64_bitVecToWord]
+  · change _ = some (Word.toBitVec64 (Word.ofBitVec64 (p := SP1Prime) _))
+    rw [Word.toBitVec64_ofBitVec64]
     cases found : ramWord64? source (BitVec.ofNat 64 (request.destination index)) <;> simp_all
-  · change _ = some (Word.toBitVec64 (bitVecToWord (p := SP1Prime) _))
-    rwa [toBitVec64_bitVecToWord]
+  · change _ = some (Word.toBitVec64 (Word.ofBitVec64 (p := SP1Prime) _))
+    rwa [Word.toBitVec64_ofBitVec64]
 
 private theorem head_of_cons {store : Store} {head : ℕ} {bytes : Bytes} {rest : List Bytes}
     (represented : Represents store head (bytes :: rest)) :

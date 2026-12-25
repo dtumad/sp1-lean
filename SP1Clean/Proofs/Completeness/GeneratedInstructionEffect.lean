@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.OrdinaryRegisterLedger
-import SP1Clean.Proofs.Completeness.OrdinaryProgramFetches
+module
+
+public import SP1Clean.Proofs.Completeness.OrdinaryRegisterLedger
+public import SP1Clean.Proofs.Completeness.OrdinaryProgramFetches
 import SP1Clean.Proofs.Completeness.InstalledProgramPayload
 import SP1Clean.Alignment.Chips.FixedProgramProvider.Bridge
 import SP1Clean.Soundness.SyscallGrounding
@@ -13,25 +15,27 @@ typed Memory inputs to the actual source then identifies the generated result wi
 deterministic step, including the updated RAM word of a store.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.TraceGen.OrdinaryMemory
 
 open Circuit Air.Flat Channels Semantics Soundness FormalModel.Shard
-open Soundness.Target
-private abbrev F := ZMod SP1Prime
-private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)
+open Semantics Soundness
 
 /-- Byte, Program and Memory guarantees of the real original instruction follow from its
 constructed input. The two installed wrappers preserve each of these original channel lists. -/
 theorem generated_inputs (id : InstructionChipId) (e : id.Event) (valid : id.Valid e)
-    (data : ProverData F) (hint : ProverHint F) :
-    let cells := (installed id).buildRow (InstalledInstructionTables.activeInput id e) data hint
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
+    let cells := (installedInstruction id).buildRow (InstalledInstructionTables.activeInput id e) data hint
     let r : DecodedInstructionRow SP1Prime := ⟨supportedChipFor id, cells⟩
     DecodedRowStaticInputs r data ∧
       r.chip.table.operations.ChannelGuarantees memoryChannel.toRaw (r.environment data) := by
   intro cells r
-  have full := ((installed id).buildRow_constraintsHold (InstalledInstructionTables.activeInput id e) data hint
+  have full := ((installedInstruction id).buildRow_constraintsHold (InstalledInstructionTables.activeInput id e) data hint
     ((InstalledInstructionTables.compiler id).active_valid e valid data hint)).2
-  have kept (ch : RawChannel F) (permission : ch ≠ WritePermissionProvider.channel.toRaw)
+  have kept (ch : RawChannel SP1Field) (permission : ch ≠ WritePermissionProvider.channel.toRaw)
       (receipt : ch ≠ InstructionReceipt.channel.toRaw) :
       r.chip.table.operations.ChannelGuarantees ch (r.environment data) := by
     rw [Operations.ChannelGuarantees, ← Operations.forall_interactionsWith_iff]
@@ -49,8 +53,8 @@ in the verifier's ROM, including all operand modes used to reach the generated e
 theorem generated_decode {image : ProgramImage} (imageValid : image.Valid)
     (id : InstructionChipId) (e : id.Event) (valid : id.Valid e)
     (route : InstructionProgram.opcode id e ∈ id.route.opcodes.map Opcode.toNat)
-    (listed : InstructionProgram.message id e ∈ image.programRows) (data : ProverData F) (hint : ProverHint F) :
-    let cells := (installed id).buildRow (InstalledInstructionTables.activeInput id e) data hint
+    (listed : InstructionProgram.message id e ∈ image.programRows) (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
+    let cells := (installedInstruction id).buildRow (InstalledInstructionTables.activeInput id e) data hint
     let r : DecodedInstructionRow SP1Prime := ⟨supportedChipFor id, cells⟩
     decodedInROM image.program (programAccess (r.toChipRow data).view).toRow := by
   intro cells r
@@ -67,9 +71,9 @@ theorem generated_decode {image : ProgramImage} (imageValid : image.Valid)
 /-- Binding the real pulls to the incoming state identifies the generated row's complete
 architectural effect and all its outgoing value classifications on the actual Sail successor. -/
 theorem effect_of_pulls (id : InstructionChipId) (e : id.Event) (valid : id.Valid e)
-    (data : ProverData F) (hint : ProverHint F) {program : GuestProgram} {source target : SailState}
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) {program : GuestProgram} {source target : SailState}
     (configured : SailConfigured source) (rom : RomLoaded program source) (sail : SailStep source target) :
-    let cells := (installed id).buildRow (InstalledInstructionTables.activeInput id e) data hint
+    let cells := (installedInstruction id).buildRow (InstalledInstructionTables.activeInput id e) data hint
     let r : DecodedInstructionRow SP1Prime := ⟨supportedChipFor id, cells⟩
     let v := (r.toChipRow data).view
     let rf := r.ordinaryRowFacts data
@@ -98,8 +102,9 @@ theorem effect_of_pulls (id : InstructionChipId) (e : id.Event) (valid : id.Vali
     obtain ⟨m, used, location, word⟩ := wiring.opA_pull idx key
     simpa only [location, word, locContent, v] using pulls m used
   have ready := contracts.readinessLocal data r rfl static active guard _ decoded inputs source operands a pulls
-  have advance := ChipKind.advancePayload_of_migrated contracts.migrated
-  obtain ⟨next, step, effect⟩ := advance _ _ data program source active (static.chipSpec inputs) configured rom pc operands decoded ready
+  obtain ⟨next, step, effect⟩ := r.chip.kind.advance (r.toChipRow data).inputs
+    (r.toChipRow data).cols data program source active (static.chipSpec inputs)
+    configured rom pc operands decoded ready
   have same := Option.some.inj ((TimedGrounding.stepOnce_of_sailStep step).symm.trans (TimedGrounding.stepOnce_of_sailStep sail))
   exact ⟨wiring, same ▸ effect⟩
 

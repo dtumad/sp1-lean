@@ -1,5 +1,7 @@
-import SP1Clean.Export.CumulativeCompilation
-import SP1Clean.Proofs.Completeness.CumulativeFunding
+module
+
+public import SP1Clean.Export.CumulativeCompilation
+public import SP1Clean.Proofs.Completeness.CumulativeFunding
 
 /-! # Raw acceptance of the canonical cumulative resource witness
 
@@ -7,6 +9,10 @@ The original dispatcher pays the generated additions. Their states start at the 
 origin and end at the generated terminal. Field fit counts both disabled occurrences
 and both endpoint occurrences. All remaining channel checks are inherited verbatim.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Export.CumulativeInstallation
 open Circuit Air.Flat CumulativeBudget WriteEffects

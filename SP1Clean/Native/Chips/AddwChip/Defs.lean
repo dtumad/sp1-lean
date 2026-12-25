@@ -1,14 +1,15 @@
-import SP1Clean.FormalModel.Contracts.Chips
-import SP1Clean.Proofs.Operations.AddwOperation.Formal
-import SP1Clean.Native.Readers.CPUState
-import SP1Clean.Native.Readers.ALUTypeReader
-import SP1Clean.Native.Readers.RegisterWrite
-import SP1Clean.Circuits.Channels.Channels
-import ToClean.Circuit.WitnessCombinator
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
-import Clean.Utils.Tactics.ProvableStructDeriving
+module
+
+public import SP1Clean.Semantics.Specs.Chips.Addw
+public import SP1Clean.Proofs.Operations.AddwOperation.Formal
+public import SP1Clean.Native.Readers.CPUState
+public import SP1Clean.Native.Readers.ALUTypeReader
+public import SP1Clean.Native.Readers.RegisterWrite
+public import SP1Clean.Circuits.Channels.Channels
+public import ToClean.Circuit.WitnessCombinator
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
 
 /-! # The native ADDW chip row as a `GeneralFormalCircuit`
 
@@ -20,6 +21,10 @@ Rust is stated only by the whole-chip reconfiguration.
 W-instruction: result is 2 limbs + sign bit (`addw_operation.value`/`addw_operation.msb.msb`); the
 64-bit `op_a` write is the sign-extended word `[v0, v1, msb·65535, msb·65535]`. Adapter is the
 immediate-capable `ALUTypeReader` (unlike SUBW's `RTypeReader`); Program-bus opcode is `19`. -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.AddwChip
 
@@ -34,9 +39,8 @@ operation's witness IR (`valueIR`/`msbIR`, whose value-level anchors are `addwVa
 `addwMsbWitness`), then composes the demoted `AddwOperation` gadget as a Clean `assertion`. The `ALUTypeReader`'s four `op_a_write_value` limbs are the
 **sign-extended** W result `[value[0], value[1], msb·65535, msb·65535]`; the Program-bus opcode is
 `19`. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
-  let _ ← Readers.CPUState.circuit
-    ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, input.is_real⟩
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
+  let _ ← Readers.CPUState.circuit (Readers.CPUState.sequential input.state input.is_real)
   let value ← witnessVectorIR 2 (AddwOperation.valueIR input.op_b_val input.op_c_val)
   let msb ← witnessVectorIR 1 (AddwOperation.msbIR input.op_b_val input.op_c_val)
   assertion AddwOperation.circuit ⟨input.op_b_val, input.op_c_val, ⟨value, ⟨msb[0]⟩⟩, input.is_real⟩
@@ -44,14 +48,14 @@ def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p))
   -- (`subcircuitWithAssertion`), discarding its `unit` output. Its `Spec` (Contracts) is unchanged.
   let _ ← Readers.ALUTypeReader.circuit
     ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
-     input.state.clk_0_16 + input.state.clk_16_24 * 65536, input.state.pc, 19,
+     input.state.clkLow, input.state.pc, 19,
      value[0], value[1], msb[0] * 65535, msb[0] * 65535⟩
   -- Option B: the op_a (`rd`) write Memory **push** is composed here (factored OUT of the reader), *after*
   -- `AddwOperation`, so `isU64 (resultWord)` (the sign-extended W result, range-checked by the operation)
   -- discharges its requirement. The written value is the sign-extended W word
   -- `#v[value[0], value[1], msb·65535, msb·65535]`; the write access clock is the recombined low clock `+ 4`.
   assertion Readers.RegisterWrite.circuit
-    ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+    ⟨input.state.clk_high, input.state.clkLow + 4,
      input.adapter.op_a, #v[value[0], value[1], msb[0] * 65535, msb[0] * 65535], input.is_real⟩
   -- Rust routes ADDW rows only when the decoded destination is not x0.  Keep the extracted AIR's
   -- chip-owned `op_a_0 = 0` assertion in the native verifier as well.
@@ -77,21 +81,6 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs Columns main := by
         ⟨Vector.mapRange 2 fun i => var { index := offset + i },
           ⟨var { index := offset + 2 }⟩⟩⟩ : Var Columns (ZMod p)) := rfl
 
-theorem eval_inputs {F : Type} [FiniteField F]
-    (env : Environment F) (input : Inputs (Expression F)) :
-    Eval.eval env input =
-      ({ is_real := Eval.eval env input.is_real, state := Eval.eval env input.state,
-         adapter := Eval.eval env input.adapter } : Inputs F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
-
-theorem eval_columns {F : Type} [FiniteField F]
-    (env : Environment F) (cols : Columns (Expression F)) :
-    Eval.eval env cols =
-      ({ is_real := Eval.eval env cols.is_real, state := Eval.eval env cols.state,
-         adapter := Eval.eval env cols.adapter,
-         addw_operation := Eval.eval env cols.addw_operation } : Columns F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
-
 theorem eval_inputAdapter {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
     (Eval.eval env input).adapter = Eval.eval env input.adapter := by
@@ -105,17 +94,17 @@ both operands are register reads. -/
 
 @[circuit_norm ←] theorem eval_opBVal {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).op_b_val
+    (ProvableStruct.Clean.eval env input).op_b_val
       = Eval.eval env input.op_b_val := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [Inputs.op_b_val, eval_inputs, Readers.ALUTypeReader.eval_cols,
     Readers.ALUTypeReader.eval_accessCols]
 
 @[circuit_norm ←] theorem eval_opCVal {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).op_c_val
+    (ProvableStruct.Clean.eval env input).op_c_val
       = Eval.eval env input.op_c_val := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [Inputs.op_c_val, eval_inputs, Readers.ALUTypeReader.eval_cols,
     Readers.ALUTypeReader.eval_accessCols]
 

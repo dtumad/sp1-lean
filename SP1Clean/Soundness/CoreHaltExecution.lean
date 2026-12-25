@@ -1,5 +1,7 @@
+module
+
 import SP1Clean.Soundness.HaltGrounding
-import SP1Clean.Soundness.CoreExecutionEvents
+public import SP1Clean.Soundness.CoreExecutionEvents
 import SP1Clean.Semantics.Host.HostHalt
 
 /-! # HALT from grounded observations
@@ -9,14 +11,14 @@ currency, determine an actual transition of the complete stateful host. This com
 does not choose a trajectory, reset the host, or use a row's result as an oracle.
 -/
 
+public section
+
 namespace SP1Clean.Soundness
 
 open SP1Clean.Soundness.NativeCore (haltEventOfRow)
 open SP1Clean.Channels SP1Clean.Semantics TimedGrounding LeanRV64D
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 private theorem halt_register_current {row : HaltChip.Inputs (ZMod p)}
     {trajectory : Trajectory} {initial state : SailState} {timeline : Timeline} {n : ℕ}
@@ -59,7 +61,7 @@ theorem HaltChip.registers_of_currency (row : HaltChip.Inputs (ZMod p))
 /-- Checked row data and grounded observations produce the complete HALT step, including the
 new exit status. The field characteristic is explicitly the host policy's characteristic. -/
 theorem HaltChip.executionStep_of_currency (row : HaltChip.Inputs (ZMod p))
-    (policy : HostPolicy) (field : policy.characteristic = p) (program : Target.GuestProgram)
+    (policy : HostPolicy) (field : policy.characteristic = p) (program : Semantics.GuestProgram)
     (source : ExecutionState)
     (zero : Word.toBitVec64 row.x5_memory.prev_value = 0)
     (high : row.x10_memory.prev_value[1] = 0 ∧ row.x10_memory.prev_value[2] = 0 ∧
@@ -67,7 +69,7 @@ theorem HaltChip.executionStep_of_currency (row : HaltChip.Inputs (ZMod p))
     (running : source.host.exitCode = none)
     (clock : source.clock = StateMsg.timeNat (HaltChip.statePulledMessage row))
     (pc : source.sail.regs.get? Register.PC = some (StateMsg.pcBits (HaltChip.statePulledMessage row)))
-    (fetch : program.fetchWord (StateMsg.pcBits (HaltChip.statePulledMessage row)) = some Target.ECALL_ENC)
+    (fetch : program.fetchWord (StateMsg.pcBits (HaltChip.statePulledMessage row)) = some Semantics.ECALL_ENC)
     {trajectory : Trajectory} {initial : SailState} {timeline : Timeline} {n : ℕ}
     (before : trajectory n = some source.sail)
     (time : StateMsg.timeNat (HaltChip.statePulledMessage row) = timeline.start n)

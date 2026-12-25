@@ -1,7 +1,13 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
 import SP1Clean.Alignment.Chips.LoadByteChip.Contracts
 
 /-! # LoadByte instruction grounding -/
+
+public section
+
+open Clean
 
 open LeanRV64D
 
@@ -9,7 +15,7 @@ namespace SP1Clean.Soundness
 
 open Sail LeanRV64D LeanRV64D.Functions
 open Air.Flat Circuit
-open SP1Clean.Soundness.Target
+open SP1Clean.Semantics
 open SP1Clean.Soundness.TimedGrounding
 open SP1Clean.Semantics
 open SP1Clean.Channels (StateMsg MemoryMsg memoryChannel byteChannel)
@@ -21,31 +27,18 @@ section
 variable [Fact (2 ^ 25 < p)]
 
 /-- The LoadByte descriptor in the supported Core registry. -/
-def loadByteChipDescriptor : SupportedChip p :=
+@[expose] def loadByteChipDescriptor : SupportedChip p :=
   ⟨.loadByte, LoadByteChip.kind, LoadByteChip.circuit, LoadByteChip.generation, rfl⟩
 
 omit [Fact (2 ^ 25 < p)] in
-/-- Small descriptor projections kept symbolic so decoded-row proofs never normalize the full
-dependent component merely to identify its circuit, row view, or RAM access. -/
+/-- Identify the LoadByte table without normalizing the full dependent descriptor. -/
 theorem loadByteChipDescriptor_table :
     (loadByteChipDescriptor (p := p)).table =
-      ({ circuit := LoadByteChip.circuit (p := p), Assumptions := (LoadByteChip.circuit (p := p)).Assumptions, generation := LoadByteChip.generation } : Component (ZMod p)) := rfl
+      (LoadByteChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
-theorem loadByteChipDescriptor_rdGuard :
+private theorem loadByteChipDescriptor_rdGuard :
     (loadByteChipDescriptor (p := p)).rdGuard = .nonX0 := rfl
-
-omit [Fact (2 ^ 25 < p)] in
-theorem loadByteChipDescriptor_view (input : LoadByteChip.Inputs (ZMod p))
-    (output : LoadByteChip.Columns (ZMod p)) :
-    (loadByteChipDescriptor (p := p)).kind.view input output =
-      LoadByteChip.rowView input output := rfl
-
-omit [Fact (2 ^ 25 < p)] in
-theorem loadByteChipDescriptor_ramAccess (input : LoadByteChip.Inputs (ZMod p))
-    (output : LoadByteChip.Columns (ZMod p)) :
-    (loadByteChipDescriptor (p := p)).kind.ramAccess input output =
-      some (LoadByteChip.ramAccessView input output) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
 theorem loadByteChipDescriptor_chipSpec
@@ -132,7 +125,6 @@ theorem LoadByteChip.ramAddressContract :
     simp only [input, offset, addressInput, LoadByteChip.circuit,
       LoadByteChip.ramAccessView, AddressOperation.alignedValue,
       AddressOperation.circuit, circuit_norm]
-    simp only [FormalCircuitBase.output, circuit_norm]
   · intro env
     simp only [input, addressInput, LoadByteChip.isReal, circuit_norm]
 
@@ -160,14 +152,14 @@ theorem LoadByteChip.itypeTimestampContract :
 
 /-- Opaque row-view spelling used at LoadByte's dependent decoder boundary. Keeping this value
 folded prevents descriptor rewriting from normalizing the completed chip output. -/
-@[irreducible] noncomputable def loadByteViewOf (env : Environment (ZMod p)) :
+@[expose, irreducible] noncomputable def loadByteViewOf (env : Environment (ZMod p)) :
     Trace.RowView (ZMod p) :=
   LoadByteChip.rowView
     (circuitRowInputOf LoadByteChip.circuit LoadByteChip.generation env)
     (circuitRowOutputOf LoadByteChip.circuit LoadByteChip.generation env)
 
 /-- Opaque RAM-view spelling paired with `loadByteViewOf`. -/
-@[irreducible] noncomputable def loadByteRamAccessOf (env : Environment (ZMod p)) :
+@[expose, irreducible] noncomputable def loadByteRamAccessOf (env : Environment (ZMod p)) :
     Trace.RamAccessView (ZMod p) :=
   LoadByteChip.ramAccessView
     (circuitRowInputOf LoadByteChip.circuit LoadByteChip.generation env)
@@ -206,7 +198,7 @@ theorem loadByte_selectedMemoryByte
       i.val = addressOffset
         ⟨input.op_b_val, input.op_c_imm, input.offset_bit[0],
           input.offset_bit[1], input.offset_bit[2], LoadByteChip.isReal input⟩ ∧
-      (wordBytes (Word.toBitVec64 input.memory_access.prev_value))[i] =
+      (Word.toBytes (Word.toBitVec64 input.memory_access.prev_value))[i] =
         BitVec.ofNat 8 input.selected_byte.val := by
   obtain ⟨address, _memory, _reader, byteBounds, _msb, limbSelect, mux,
     _route, _unsigned, _lbBinary, _lbuBinary, _realBinary⟩ := spec
@@ -262,26 +254,26 @@ theorem loadByte_selectedMemoryByte
     · rcases bitZeroBinary with bitZero | bitZero
       · refine ⟨⟨0, by omega⟩, ?_, ?_⟩
         · simp [addressOffset, bitZero, bitOne, bitTwo]
-        · change (wordBytes
+        · change (Word.toBytes
             (Word.toBitVec64 input.memory_access.prev_value))[0] = _
           rw [wordBytes_zero _ priorBound, ← selectedZero bitOne bitTwo, lowMux bitZero]
           exact lowByte
       · refine ⟨⟨1, by omega⟩, ?_, ?_⟩
         · simp [addressOffset, bitZero, bitOne, bitTwo, valOne]
-        · change (wordBytes
+        · change (Word.toBytes
             (Word.toBitVec64 input.memory_access.prev_value))[1] = _
           rw [wordBytes_one _ priorBound, ← selectedZero bitOne bitTwo, highMux bitZero]
           exact highByte
     · rcases bitZeroBinary with bitZero | bitZero
       · refine ⟨⟨2, by omega⟩, ?_, ?_⟩
         · simp [addressOffset, bitZero, bitOne, bitTwo, valOne]
-        · change (wordBytes
+        · change (Word.toBytes
             (Word.toBitVec64 input.memory_access.prev_value))[2] = _
           rw [wordBytes_two _ priorBound, ← selectedOne bitOne bitTwo, lowMux bitZero]
           exact lowByte
       · refine ⟨⟨3, by omega⟩, ?_, ?_⟩
         · simp [addressOffset, bitZero, bitOne, bitTwo, valOne]
-        · change (wordBytes
+        · change (Word.toBytes
             (Word.toBitVec64 input.memory_access.prev_value))[3] = _
           rw [wordBytes_three _ priorBound, ← selectedOne bitOne bitTwo, highMux bitZero]
           exact highByte
@@ -289,31 +281,31 @@ theorem loadByte_selectedMemoryByte
     · rcases bitZeroBinary with bitZero | bitZero
       · refine ⟨⟨4, by omega⟩, ?_, ?_⟩
         · simp [addressOffset, bitZero, bitOne, bitTwo, valOne]
-        · change (wordBytes
+        · change (Word.toBytes
             (Word.toBitVec64 input.memory_access.prev_value))[4] = _
           rw [wordBytes_four _ priorBound, ← selectedTwo bitOne bitTwo, lowMux bitZero]
           exact lowByte
       · refine ⟨⟨5, by omega⟩, ?_, ?_⟩
         · simp [addressOffset, bitZero, bitOne, bitTwo, valOne]
-        · change (wordBytes
+        · change (Word.toBytes
             (Word.toBitVec64 input.memory_access.prev_value))[5] = _
           rw [wordBytes_five _ priorBound, ← selectedTwo bitOne bitTwo, highMux bitZero]
           exact highByte
     · rcases bitZeroBinary with bitZero | bitZero
       · refine ⟨⟨6, by omega⟩, ?_, ?_⟩
         · simp [addressOffset, bitZero, bitOne, bitTwo, valOne]
-        · change (wordBytes
+        · change (Word.toBytes
             (Word.toBitVec64 input.memory_access.prev_value))[6] = _
           rw [wordBytes_six _ priorBound, ← selectedThree bitOne bitTwo, lowMux bitZero]
           exact lowByte
       · refine ⟨⟨7, by omega⟩, ?_, ?_⟩
         · simp [addressOffset, bitZero, bitOne, bitTwo, valOne]
-        · change (wordBytes
+        · change (Word.toBytes
             (Word.toBitVec64 input.memory_access.prev_value))[7] = _
           rw [wordBytes_seven _ priorBound, ← selectedThree bitOne bitTwo, highMux bitZero]
           exact highByte
 
-omit [Fact (2 ^ 25 < p)] in
+omit [Fact (2 ^ 25 < p)] [Fact (2 ^ 17 < p)] in
 /-- A real LoadByte row selects exactly one of LB and LBU. -/
 theorem loadByte_oneHot
     (input : LoadByteChip.Inputs (ZMod p))
@@ -371,19 +363,20 @@ theorem loadByteAdvanceReady_of_decoded
   exact h
 
 omit [Fact (2 ^ 25 < p)] in
-theorem loadByteViewOf_eq (env : Environment (ZMod p)) :
+private theorem loadByteViewOf_eq (env : Environment (ZMod p)) :
     loadByteViewOf env =
       LoadByteChip.rowView
-        (({ circuit := LoadByteChip.circuit (p := p), Assumptions := (LoadByteChip.circuit (p := p)).Assumptions, generation := LoadByteChip.generation } : Component (ZMod p)).rowInput env)
-        (({ circuit := LoadByteChip.circuit (p := p), Assumptions := (LoadByteChip.circuit (p := p)).Assumptions, generation := LoadByteChip.generation } : Component (ZMod p)).rowOutput env) := by
+        ((LoadByteChip.component (p := p)).rowInput env)
+        ((LoadByteChip.component (p := p)).rowOutput env) := by
   unfold loadByteViewOf
   rw [circuitRowInputOf_eq_component, circuitRowOutputOf_eq_component]
+  rfl
 
 omit [Fact (2 ^ 17 < p)] [Fact (2 ^ 25 < p)] in
 private theorem loadByteEvalInputAdapter
     (env : Environment (ZMod p)) (input : Var LoadByteChip.Inputs (ZMod p)) :
     (Eval.eval env input).adapter = Eval.eval env input.adapter := by
-  rw [ProvableStruct.eval_var_eq_eval]
+  rw [ProvableStruct.Clean.eval_var_eq_eval]
   rfl
 
 omit [Fact (2 ^ 25 < p)] in
@@ -401,38 +394,38 @@ theorem loadByteViewOf_opA0 (env : Environment (ZMod p)) :
   exact Readers.ITypeReader.eval_opA0 env _
 
 omit [Fact (2 ^ 25 < p)] in
-theorem loadByteRamAccessOf_eq (env : Environment (ZMod p)) :
+private theorem loadByteRamAccessOf_eq (env : Environment (ZMod p)) :
     loadByteRamAccessOf env =
       LoadByteChip.ramAccessView
-        (({ circuit := LoadByteChip.circuit (p := p), Assumptions := (LoadByteChip.circuit (p := p)).Assumptions, generation := LoadByteChip.generation } : Component (ZMod p)).rowInput env)
-        (({ circuit := LoadByteChip.circuit (p := p), Assumptions := (LoadByteChip.circuit (p := p)).Assumptions, generation := LoadByteChip.generation } : Component (ZMod p)).rowOutput env) := by
+        ((LoadByteChip.component (p := p)).rowInput env)
+        ((LoadByteChip.component (p := p)).rowOutput env) := by
   unfold loadByteRamAccessOf
   rw [circuitRowInputOf_eq_component, circuitRowOutputOf_eq_component]
+  rfl
 
-theorem loadByteRamAccessOf_decoded
+private theorem loadByteRamAccessOf_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     decodedRamAccess ⟨loadByteChipDescriptor (p := p), physical⟩ data =
       loadByteRamAccessOf (Environment.fromArray physical data) := by
   unfold decodedRamAccess
   rw [DecodedInstructionRow.toChipRow_ramAccess]
-  simp only [loadByteChipDescriptor_table, loadByteChipDescriptor_ramAccess, Option.getD_some]
+  simp only [loadByteChipDescriptor_table]
   rw [loadByteRamAccessOf_eq]
   rfl
 
-theorem loadByteViewOf_decoded
+private theorem loadByteViewOf_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     (DecodedInstructionRow.toChipRow
       ⟨loadByteChipDescriptor (p := p), physical⟩ data).view =
       loadByteViewOf (Environment.fromArray physical data) := by
   rw [DecodedInstructionRow.toChipRow_view]
-  simp only [loadByteChipDescriptor_table, loadByteChipDescriptor_view]
+  simp only [loadByteChipDescriptor_table]
   rw [loadByteViewOf_eq]
   rfl
 
-theorem loadByteViewClockBounds_env
+private theorem loadByteViewClockBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
-    (guarantees : ({ circuit := LoadByteChip.circuit (p := p), Assumptions := (LoadByteChip.circuit (p := p)).Assumptions, generation := LoadByteChip.generation } :
-      Component (ZMod p)).operations.ChannelGuarantees byteChannel.toRaw
+    (guarantees : (LoadByteChip.component (p := p)).operations.ChannelGuarantees byteChannel.toRaw
         (Environment.fromArray physical data))
     (real : (loadByteViewOf (Environment.fromArray physical data)).is_real = 1) :
     ViewClockBounds (loadByteViewOf (Environment.fromArray physical data)) := by
@@ -440,13 +433,11 @@ theorem loadByteViewClockBounds_env
   exact viewClockBounds_of_cpuStateContract LoadByteChip.circuit LoadByteChip.generation LoadByteChip.rowView
     LoadByteChip.cpuStateTimeContract data physical guarantees real
 
-theorem loadByteTimestampBounds_env
+private theorem loadByteTimestampBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
-    (constraints : ({ circuit := LoadByteChip.circuit (p := p), Assumptions := (LoadByteChip.circuit (p := p)).Assumptions, generation := LoadByteChip.generation } :
-      Component (ZMod p)).operations.ConstraintsHold
+    (constraints : (LoadByteChip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
-    (guarantees : ({ circuit := LoadByteChip.circuit (p := p), Assumptions := (LoadByteChip.circuit (p := p)).Assumptions, generation := LoadByteChip.generation } :
-      Component (ZMod p)).operations.ChannelGuarantees byteChannel.toRaw
+    (guarantees : (LoadByteChip.component (p := p)).operations.ChannelGuarantees byteChannel.toRaw
         (Environment.fromArray physical data))
     (real : (loadByteViewOf (Environment.fromArray physical data)).is_real = 1) :
     LoadMemoryTimestampBounds
@@ -459,10 +450,9 @@ theorem loadByteTimestampBounds_env
     LoadByteChip.itypeTimestampContract data physical constraints guarantees real
 
 omit [Fact (2 ^ 25 < p)] in
-theorem loadByteIsRam_env
+private theorem loadByteIsRam_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
-    (constraints : ({ circuit := LoadByteChip.circuit (p := p), Assumptions := (LoadByteChip.circuit (p := p)).Assumptions, generation := LoadByteChip.generation } :
-      Component (ZMod p)).operations.ConstraintsHold
+    (constraints : (LoadByteChip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
     (real : (loadByteViewOf
       (Environment.fromArray physical data)).is_real = 1) :
@@ -472,9 +462,9 @@ theorem loadByteIsRam_env
   exact ramAccessIsRam_of_addressContract LoadByteChip.circuit LoadByteChip.generation
     (fun input cols => some (LoadByteChip.ramAccessView input cols))
     LoadByteChip.isReal LoadByteChip.ramAddressContract data physical constraints
-    (by simpa only [LoadByteChip.rowView] using real) _ rfl
+    (by simpa only [LoadByteChip.component, LoadByteChip.rowView] using real) _ rfl
 
-theorem loadByteChip_viewClockBounds
+private theorem loadByteChip_viewClockBounds
     (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p))
     (hchip : decoded.chip = loadByteChipDescriptor (p := p))
     (guarantees : decoded.chip.table.operations.ChannelGuarantees byteChannel.toRaw
@@ -488,7 +478,7 @@ theorem loadByteChip_viewClockBounds
   rw [loadByteViewOf_decoded] at real ⊢
   exact loadByteViewClockBounds_env data physical guarantees real
 
-theorem loadByteChip_timestampBounds
+private theorem loadByteChip_timestampBounds
     (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p))
     (hchip : decoded.chip = loadByteChipDescriptor (p := p))
     (constraints : decoded.chip.table.operations.ConstraintsHold
@@ -524,7 +514,7 @@ theorem loadByteChip_isRam
 omit [Fact (2 ^ 25 < p)] in
 /-- LoadByte's public exposed Memory list evaluates to the normal-load six-message layout. -/
 theorem loadByteChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
-    ({ circuit := LoadByteChip.circuit (p := p), Assumptions := (LoadByteChip.circuit (p := p)).Assumptions, generation := LoadByteChip.generation } : Component (ZMod p)).operations.interactionValuesWith
+    (LoadByteChip.component (p := p)).operations.interactionValuesWith
         (memoryChannel (p := p)).toRaw env =
       (loadMemoryInteractions
         (LoadByteChip.rowView
@@ -541,7 +531,6 @@ theorem loadByteChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
     rtypeWriteMessage, LoadByteChip.rowView, LoadByteChip.ramAccessView,
     LoadByteChip.isReal, AddressOperation.alignedValue,
     Circuits.Types.ITypeReader.toAdapterView, LoadByteChip.circuit, circuit_norm]
-  simp only [FormalCircuitBase.output, circuit_norm]
 
 /-- Lift LoadByte's evaluated six-message list to the folded decoded-row boundary. -/
 theorem loadByteChip_typedMemoryInteractions_eq (decoded : DecodedInstructionRow p)
@@ -553,13 +542,12 @@ theorem loadByteChip_typedMemoryInteractions_eq (decoded : DecodedInstructionRow
   chipTypedMemoryInteractions p loadByte loadMemoryInteractions
 
 /-- LoadByte instantiates the authenticated normal-load interaction shape. -/
-noncomputable def loadByteChip_loadMemoryInteractionShape :
+@[expose] noncomputable def loadByteChip_loadMemoryInteractionShape :
     LoadMemoryInteractionShape (loadByteChipDescriptor (p := p)) where
   access := decodedRamAccess
   access_eq := by
     chipShapeAccessEq
   interactions := loadByteChip_typedMemoryInteractions_eq
-
 
 end
 
@@ -573,7 +561,6 @@ private theorem loadByteChip_loadMemoryGroundingData_of_eq
   subst chip
   cases shapeEq
   constructor
-  · exact rfl
   · exact loadByteChip_viewClockBounds
   · exact loadByteChip_timestampBounds
   · exact loadByteChip_isRam
@@ -605,9 +592,9 @@ private theorem loadByteChip_loadMemoryGroundingData_of_eq
     have assumptions :=
       loadByteAssumptions_env env proverData base immediate' ram
     change LoadByteChip.Assumptions
-      (({ circuit := LoadByteChip.circuit (p := p), Assumptions := (LoadByteChip.circuit (p := p)).Assumptions, generation := LoadByteChip.generation } : Component (ZMod p)).rowInput env)
+      ((LoadByteChip.component (p := p)).rowInput env)
       proverData
-    rw [← circuitRowInputOf_eq_component]
+    rw [circuitRowInputOf_eq_component] at assumptions
     exact assumptions
   · exact loadByteChipDescriptor_rdGuard
   · intro proverData decoded hchip rowConstraints real
@@ -676,7 +663,7 @@ private theorem loadByteChip_loadMemoryGroundingData_of_eq
     have stateByte :
         state.mem.get?
           ((ramCellOfAccess (loadByteRamAccessOf env)).baseAddr.toNat + index.val) =
-            some (wordBytes
+            some (Word.toBytes
               (Word.toBitVec64 (loadByteRamAccessOf env).priorValue))[index] := by
       simpa only [loadByteChip_loadMemoryInteractionShape,
         loadByteRamAccessOf_decoded, env] using stateByteRaw
@@ -698,7 +685,7 @@ private theorem loadByteChip_loadMemoryGroundingData_of_eq
               (ramCellOfAccess (loadByteRamAccessOf env)).baseAddr.toNat +
                 index.val) := by rw [effectiveAddress, indexEq]
         _ = some
-            (wordBytes (Word.toBitVec64
+            (Word.toBytes (Word.toBitVec64
               (loadByteRamAccessOf env).priorValue))[index] := stateByte
         _ = some (BitVec.ofNat 8 input.selected_byte.val) := by
           rw [show (loadByteRamAccessOf env).priorValue =
@@ -732,6 +719,5 @@ theorem loadByteChip_loadMemoryGroundingData :
 theorem loadByteChip_groundingContracts :
     ChipGroundingContracts (loadByteChipDescriptor (p := p)) :=
   loadByteChip_loadMemoryGroundingData.toContracts
-
 
 end SP1Clean.Soundness

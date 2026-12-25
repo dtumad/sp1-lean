@@ -1,6 +1,8 @@
-import SP1Clean.Soundness.HostLocalHandoff
-import SP1Clean.Soundness.HostCallReceivers
-import SP1Clean.Soundness.HostHintReadPartition
+module
+
+public import SP1Clean.Soundness.HostLocalHandoff
+public import SP1Clean.Soundness.HostCallReceivers
+public import SP1Clean.Soundness.HostHintReadPartition
 
 /-! # HINT_READ handler uniqueness from the instruction handoff
 
@@ -10,13 +12,15 @@ CPU theorem supplies producer uniqueness once the wrapper is projected onto its 
 table. No caller supplies handler uniqueness or independently balanced per-call cursor tables.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.HostHintReadHandoff
 
 open Circuit Air.Flat HostHintReadCoverage
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem eval_call (row : Var HostHintReadChip.Inputs (ZMod p)) (env : Environment (ZMod p)) :
@@ -34,15 +38,13 @@ theorem handler_values (env : Environment (ZMod p)) :
   rfl
 
 /-- The real HINT_READ handler consumes one full HostCall on every active row. -/
-def receiver : HostLocalHandoff.Receiver (p := p) where
+@[expose] def receiver : HostLocalHandoff.Receiver (p := p) where
   component := handler
   message env := (input env).call
   activity := activity
   activity_of_constraints env valid := Guarded.activity_of_constraints HostHintReadChip.circuit inferInstance
     (varFromOffset HostHintReadChip.RowInput 0) (size HostHintReadChip.RowInput) env ((Component.constraintsHold_iff env).mp valid)
   interactions := handler_values
-
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 /-- The real handler and both RAM-writing consumer variants satisfy the chronology interface.
 Queue/word authentication and their remaining channel balances are separate obligations. -/
@@ -65,10 +67,10 @@ theorem auxiliaryInterface : HostLocalCore.AuxiliaryInterface
 
 /-- The implemented handler registry includes the real HINT_READ receiver and all control,
 commitment, and HINT_LEN variants. The installed control receiver accepts ENTER and VERIFY. -/
-def registeredReceivers : List (HostLocalHandoff.Receiver (p := p)) :=
+@[expose] def registeredReceivers : List (HostLocalHandoff.Receiver (p := p)) :=
   receiver :: HostCallReceivers.available
 
-def wordResources : List (Component (ZMod p)) :=
+@[expose] def wordResources : List (Component (ZMod p)) :=
   [(HintReadCoverage.view false).component, (HintReadCoverage.view true).component]
 
 /-- The actual handler registry and word consumers satisfy the chronology interface. -/

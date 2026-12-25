@@ -1,5 +1,7 @@
-import SP1Clean.FormalModel.Contracts.HostCall
-import SP1Clean.Proofs.Chips.CoreSyscallChip.Formal
+module
+
+public import SP1Clean.FormalModel.Contracts.HostCall
+public import SP1Clean.Proofs.Chips.CoreSyscallChip.Formal
 
 /-! # An ECALL instruction with its host handoff
 
@@ -7,15 +9,17 @@ The full-register profile guard and released instruction supply the entire row.
 One gated host receipt is appended to the original instruction interactions.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.HostCallChip
 
 open Circuit Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
-def main (input : Var SyscallInstrsChip.Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (input : Var SyscallInstrsChip.Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let _ ← CoreSyscallChip.circuit input
   channel.pushIf input.is_real (message input)
 

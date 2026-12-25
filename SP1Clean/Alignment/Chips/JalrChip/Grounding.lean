@@ -1,6 +1,12 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
 
 /-! # Jalr instruction grounding -/
+
+public section
+
+open Clean
 
 open LeanRV64D
 
@@ -8,7 +14,7 @@ namespace SP1Clean.Soundness
 
 open Sail LeanRV64D LeanRV64D.Functions
 open Air.Flat Circuit
-open SP1Clean.Soundness.Target
+open SP1Clean.Semantics
 open SP1Clean.Soundness.TimedGrounding
 open SP1Clean.Semantics
 open SP1Clean.Channels (StateMsg MemoryMsg)
@@ -38,32 +44,32 @@ theorem jalrChip_specFacts (decoded : DecodedInstructionRow p) (data : ProverDat
   chip_subst jalrChipDescriptor (p := p)
   let env := Environment.fromArray physical data
   change JalrChip.Spec
-    (({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).rowInput env)
-    (({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).rowOutput env) data at spec
+    ((JalrChip.component (p := p)).rowInput env)
+    ((JalrChip.component (p := p)).rowOutput env) data at spec
   have realInput :
-      (({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).rowInput env).is_real = 1 := by
+      ((JalrChip.component (p := p)).rowInput env).is_real = 1 := by
     change ((jalrChipDescriptor (p := p)).decodeRow data physical).view.is_real = 1 at real
     rw [jalrViewOf_decodeRow] at real
     simpa only [jalrViewOf, JalrChip.rowView] using real
   let readerInput : Readers.ITypeReader.Inputs (ZMod p) :=
-    { cols := (({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).rowOutput env).adapter
-      is_real := (({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).rowInput env).is_real
-      is_trusted := (({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).rowInput env).is_real
-      clk_high := (({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).rowOutput
+    { cols := ((JalrChip.component (p := p)).rowOutput env).adapter
+      is_real := ((JalrChip.component (p := p)).rowInput env).is_real
+      is_trusted := ((JalrChip.component (p := p)).rowInput env).is_real
+      clk_high := ((JalrChip.component (p := p)).rowOutput
         env).state.clk_high
-      clk_low := (({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).rowOutput
+      clk_low := ((JalrChip.component (p := p)).rowOutput
           env).state.clk_0_16 +
-        (({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).rowOutput
+        ((JalrChip.component (p := p)).rowOutput
           env).state.clk_16_24 * 65536
-      pc := (({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).rowOutput env).state.pc
+      pc := ((JalrChip.component (p := p)).rowOutput env).state.pc
       opcode := 47
-      wv0 := (({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).rowOutput
+      wv0 := ((JalrChip.component (p := p)).rowOutput
         env).op_a_operation.value[0]
-      wv1 := (({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).rowOutput
+      wv1 := ((JalrChip.component (p := p)).rowOutput
         env).op_a_operation.value[1]
-      wv2 := (({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).rowOutput
+      wv2 := ((JalrChip.component (p := p)).rowOutput
         env).op_a_operation.value[2]
-      wv3 := (({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).rowOutput
+      wv3 := ((JalrChip.component (p := p)).rowOutput
         env).op_a_operation.value[3] }
   have reader : Readers.ITypeReader.Spec readerInput := by
     simpa only [readerInput] using spec.1
@@ -120,39 +126,39 @@ theorem jalrChip_assumptionsLocal :
     Word.isU64_of_cases programSpec.2.1 programSpec.2.2.1 programSpec.2.2.2.1 (by simp)
   chip_subst jalrChipDescriptor (p := p)
   let env := Environment.fromArray physical proverData
-  have inputEq : Eval.eval env (varFromOffset JalrChip.Inputs 0) =
-      (({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).rowInput env) :=
+  have inputEq : (Eval.eval env (varFromOffset JalrChip.Inputs 0) : JalrChip.Inputs (ZMod p)) =
+      ((JalrChip.component (p := p)).rowInput env) :=
     eval_varFromOffset_valueFromOffset JalrChip.Inputs 0 env
   have sourceRaw : Word.isU64
-      (({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).rowInput
+      ((JalrChip.component (p := p)).rowInput
         env).adapter.op_b_memory.prev_value := by
     simpa only [DecodedInstructionRow.toChipRow, jalrViewOf_decodeRow,
       jalrViewOf_adapter, inputEq, Circuits.Types.ITypeReader.toAdapterView, env] using sourceU64
   have sourceInput : Word.isU64
-      (#v[(({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).rowInput
+      (#v[((JalrChip.component (p := p)).rowInput
           env).adapter.op_b_memory.prev_value[0],
-        (({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).rowInput
+        ((JalrChip.component (p := p)).rowInput
           env).adapter.op_b_memory.prev_value[1],
-        (({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).rowInput
+        ((JalrChip.component (p := p)).rowInput
           env).adapter.op_b_memory.prev_value[2],
-        (({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).rowInput
+        ((JalrChip.component (p := p)).rowInput
           env).adapter.op_b_memory.prev_value[3]] : Word (ZMod p)) := by
     rw [wordFour_eta]
     exact sourceRaw
   have immediateInput : Word.isU64
-      (({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).rowInput
+      ((JalrChip.component (p := p)).rowInput
         env).adapter.op_c_imm := by
     simpa only [DecodedInstructionRow.toChipRow, jalrViewOf_decodeRow,
       jalrViewOf_adapter, inputEq, Circuits.Types.ITypeReader.toAdapterView, env] using immediate
   have pcInput : Word.isU64
-      (#v[(({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).rowInput env).state.pc[0],
-        (({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).rowInput env).state.pc[1],
-        (({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).rowInput env).state.pc[2],
+      (#v[((JalrChip.component (p := p)).rowInput env).state.pc[0],
+        ((JalrChip.component (p := p)).rowInput env).state.pc[1],
+        ((JalrChip.component (p := p)).rowInput env).state.pc[2],
         0] : Word (ZMod p)) := by
     simpa only [DecodedInstructionRow.toChipRow, jalrViewOf_decodeRow,
       jalrViewOf_state, inputEq, env] using pcWord
   have concrete : JalrChip.Assumptions
-      (({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).rowInput env) proverData :=
+      ((JalrChip.component (p := p)).rowInput env) proverData :=
     jalrAssumptions_of_components immediateInput sourceInput pcInput
   exact (jalrChipDescriptor_assumptions_iff proverData physical).mpr concrete
 
@@ -214,7 +220,6 @@ theorem jalrChip_readiness :
 /-- JALR's residue for the conditional-destination I-type constructor. -/
 theorem jalrChip_conditionalITypeGroundingData :
     ConditionalITypeChipGroundingData (jalrChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := jalrChip_itypeMemoryInteractionShape
   viewClockBounds := jalrChip_viewClockBounds
   timestampBounds := jalrChip_activeTimestampBounds
@@ -229,6 +234,5 @@ theorem jalrChip_conditionalITypeGroundingData :
 theorem jalrChip_groundingContracts :
     ChipGroundingContracts (jalrChipDescriptor (p := p)) :=
   jalrChip_conditionalITypeGroundingData.toContracts
-
 
 end SP1Clean.Soundness

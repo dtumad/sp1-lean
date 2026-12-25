@@ -13,7 +13,7 @@ reading every word fixes the entire payload. Unreachable nodes do not affect the
 
 namespace SP1Clean.Semantics.HintQueue
 
-open Soundness.Target
+open Semantics
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The actual lookup messages for a claimed node in the outgoing host snapshot. -/
@@ -30,7 +30,7 @@ theorem readsNode_iff {store : Store} {head tail : ℕ} {bytes : Bytes}
   · rintro ⟨metadata, words⟩
     obtain ⟨node, found, next, size⟩ := metadata
     simp only [NodeRecord.encode, Address.toNat_ofNat _ address, Address.toNat_ofNat _ (descends.trans address),
-      toBitVec64_bitVecToWord] at found next size
+      Word.toBitVec64_ofBitVec64] at found next size
     have last := wordCount_pos bytes
     let i := wordCount bytes - 1
     have inside : i < wordCount bytes := by dsimp [i]; omega
@@ -48,7 +48,7 @@ theorem readsNode_iff {store : Store} {head tail : ℕ} {bytes : Bytes}
       intro j hj
       refine ⟨_, words j hj, Address.toNat_ofNat _ address, Address.toNat_ofNat _ (hj.trans_le ?_), ?_⟩
       · simpa only [wordCount] using positions
-      · exact toBitVec64_bitVecToWord _)
+      · exact Word.toBitVec64_ofBitVec64 _)
     cases node
     simpa only [exactBytes, next] using found
   · intro found

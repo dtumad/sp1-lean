@@ -1,5 +1,10 @@
+module
+
+import SP1ToMathlib.BitVec
+import SP1Clean.Proofs.Chips.DivRemChip.Soundness
+import SP1Clean.Proofs.Chips.DivRemChip.Math
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Glue
-import SP1Clean.Proofs.Chips.DivRemChip.Populate.Shapes
+public import SP1Clean.Proofs.Chips.DivRemChip.Populate.Shapes
 
 /-! # `DivRemChip` populate value bundles — carry-chain / Euclidean-identity facts
 
@@ -23,45 +28,17 @@ carry-chain constraints.
 * **§3 Carry top**: the dropped `2^128` overflow is absorbed by `chain_limbs_of_sum`'s top digit
   equation — no separate deliverable. -/
 
-namespace SP1Clean.DivRemChip
+public section
 
-open Circuit
+namespace SP1Clean.DivRemChip
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
-local instance : NeZero p := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
+attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 /-! ## §0 Shared helpers -/
 
-set_option linter.unusedSectionVars false in
-/-- `wordOfBits` round-trips through `Word.toNat`. -/
-private lemma toNat_wordOfBits (x : BitVec 64) : Word.toNat (wordOfBits (p := p) x) = x.toNat := by
-  rw [← Word.toBitVec64_toNat (wordOfBits_isU64 x), wordOfBits_toBitVec64]
-
-/-- `toInt` as `toNat` minus the msb-gated `2^64` (local copy of the `Soundness.lean` private). -/
-private lemma toInt_eq_toNat_sub64' (x : BitVec 64) :
-    x.toInt = (x.toNat : ℤ) - (if x.msb then 2 ^ 64 else 0) := by
-  rw [BitVec.toInt_eq_toNat_cond, BitVec.msb_eq_decide]
-  have hlt : x.toNat < 2 ^ 64 := x.isLt
-  split <;> rename_i h <;> simp only [decide_eq_true_eq] at * <;> split <;> omega
-
-/-- As `toInt_eq_toNat_sub64'`, at width 32. -/
-private lemma toInt_eq_toNat_sub32' (x : BitVec 32) :
-    x.toInt = (x.toNat : ℤ) - (if x.msb then 2 ^ 32 else 0) := by
-  rw [BitVec.toInt_eq_toNat_cond, BitVec.msb_eq_decide]
-  have hlt : x.toNat < 2 ^ 32 := x.isLt
-  split <;> rename_i h <;> simp only [decide_eq_true_eq] at * <;> split <;> omega
-
-/-- As `toInt_eq_toNat_sub64'`, at width 128. -/
-private lemma toInt_eq_toNat_sub128' (x : BitVec 128) :
-    x.toInt = (x.toNat : ℤ) - (if x.msb then 2 ^ 128 else 0) := by
-  rw [BitVec.toInt_eq_toNat_cond, BitVec.msb_eq_decide]
-  have hlt : x.toNat < 2 ^ 128 := x.isLt
-  split <;> rename_i h <;> simp only [decide_eq_true_eq] at * <;> split <;> omega
-
 omit [Fact (2 ^ 24 < p)] in
-set_option linter.unusedSectionVars false in
 /-- `populate_msb` as an indicator of the high bit of a u16 cell. -/
 private lemma populate_msb_eq_ite {a : ZMod p} (ha : a.val < 2 ^ 16) :
     U16MSBOperation.populate_msb a = if 32768 ≤ a.val then 1 else 0 := by
@@ -70,12 +47,11 @@ private lemma populate_msb_eq_ite {a : ZMod p} (ha : a.val < 2 ^ 16) :
   · rw [ite_eq_left h, (by omega : a.val / 32768 = 1), Nat.cast_one]
   · rw [ite_eq_right h, (by omega : a.val / 32768 = 0), Nat.cast_zero]
 
-set_option linter.unusedSectionVars false in
 /-- The msb cell read off limb 3 of a committed 64-bit word is the word's sign bit. -/
 private lemma populate_msb_limb3 (x : BitVec 64) :
-    U16MSBOperation.populate_msb ((wordOfBits (p := p) x)[3]) = if x.msb then 1 else 0 := by
-  have h3 : ((wordOfBits (p := p) x)[3]).val = x.toNat / 2 ^ 48 % 2 ^ 16 :=
-    wordOfNat_val x.toNat 3 (by norm_num)
+    U16MSBOperation.populate_msb ((Word.ofBitVec64 (p := p) x)[3]) = if x.msb then 1 else 0 := by
+  have h3 : ((Word.ofBitVec64 (p := p) x)[3]).val = x.toNat / 2 ^ 48 % 2 ^ 16 :=
+    Word.val_ofNat x.toNat 3 (by norm_num)
   have hxlt := x.isLt
   rw [populate_msb_eq_ite (by rw [h3]; exact Nat.mod_lt _ (by norm_num)), h3,
     BitVec.msb_eq_decide]
@@ -83,19 +59,18 @@ private lemma populate_msb_limb3 (x : BitVec 64) :
   · rw [ite_eq_right (by omega), ite_eq_right (by simp only [decide_eq_true_eq]; omega)]
   · rw [ite_eq_left (by omega), ite_eq_left (by simp only [decide_eq_true_eq]; omega)]
 
-set_option linter.unusedSectionVars false in
 /-- The msb cell read off limb 1 of a committed 64-bit word is bit 31 of its low half. -/
 private lemma populate_msb_limb1 (x : BitVec 64) :
-    U16MSBOperation.populate_msb ((wordOfBits (p := p) x)[1])
+    U16MSBOperation.populate_msb ((Word.ofBitVec64 (p := p) x)[1])
       = if 2 ^ 31 ≤ x.toNat % 2 ^ 32 then 1 else 0 := by
-  have h1 : ((wordOfBits (p := p) x)[1]).val = x.toNat / 2 ^ 16 % 2 ^ 16 :=
-    wordOfNat_val x.toNat 1 (by norm_num)
+  have h1 : ((Word.ofBitVec64 (p := p) x)[1]).val = x.toNat / 2 ^ 16 % 2 ^ 16 :=
+    Word.val_ofNat x.toNat 1 (by norm_num)
   rw [populate_msb_eq_ite (by rw [h1]; exact Nat.mod_lt _ (by norm_num)), h1]
   rcases Nat.lt_or_ge (x.toNat % 2 ^ 32) (2 ^ 31) with h | h
   · rw [ite_eq_right (by omega), ite_eq_right (by omega)]
   · rw [ite_eq_left (by omega), ite_eq_left (by omega)]
 
-set_option linter.unusedSectionVars false in
+omit [Fact (2 ^ 24 < p)] in
 /-- `.val` of a boolean indicator. -/
 private lemma val_ite01 {c : Prop} [Decidable c] :
     (if c then (1 : ZMod p) else 0).val = if c then 1 else 0 := by
@@ -120,7 +95,7 @@ msb-gated `2^128` (the sign-extension-to-128-bits bookkeeping of the high chain 
 private lemma extNat_int64 (v : BitVec 64) {fv : ℕ} (hf : fv = if v.msb then 1 else 0) :
     ((v.toNat + fv * (2 ^ 128 - 2 ^ 64) : ℕ) : ℤ)
       = v.toInt + (if v.msb then (2 : ℤ) ^ 128 else 0) := by
-  have hI := toInt_eq_toNat_sub64' v
+  have hI := BitVec.toInt_eq_toNat_sub_msb v
   have hlt := v.isLt
   subst hf
   by_cases hm : v.msb
@@ -131,7 +106,7 @@ private lemma extNat_int64 (v : BitVec 64) {fv : ℕ} (hf : fv = if v.msb then 1
 private lemma extNat_int32 (v : BitVec 32) {fv : ℕ} (hf : fv = if v.msb then 1 else 0) :
     (((v.signExtend 64).toNat + fv * (2 ^ 128 - 2 ^ 64) : ℕ) : ℤ)
       = v.toInt + (if v.msb then (2 : ℤ) ^ 128 else 0) := by
-  have hI := toInt_eq_toNat_sub32' v
+  have hI := BitVec.toInt_eq_toNat_sub_msb v
   have hlt := v.isLt
   have hse : (v.signExtend 64).toNat = v.toNat + if v.msb then 2 ^ 64 - 2 ^ 32 else 0 := by
     rw [BitVec.toNat_signExtend, BitVec.toNat_setWidth_of_le (by norm_num)]
@@ -141,7 +116,6 @@ private lemma extNat_int32 (v : BitVec 32) {fv : ℕ} (hf : fv = if v.msb then 1
   · rw [ite_eq_right hm] at hI hse ⊢; rw [ite_eq_right hm, hse]; push_cast; omega
 
 omit [Fact (Nat.Prime p)] in
-set_option linter.unusedSectionVars false in
 /-- The low-32 truncation of a committed u64 word reads off its two low limbs. -/
 private lemma setWidth32_toNat {B : Word (ZMod p)} (hB : B.isU64) :
     ((Word.toBitVec64 B).setWidth 32).toNat = B[0].val + B[1].val * 2 ^ 16 := by
@@ -164,14 +138,12 @@ private lemma populateCtq_cast (B C : Word (ZMod p)) (f : Vector (ZMod p) 8)
     (populateCtq B C f)[i]'hi = ((ctqLimbNat B C f i : ℕ) : ZMod p) := by
   rw [← populateCtq_val B C f i hi, ZMod.natCast_zmod_val]
 
-set_option linter.unusedSectionVars false in
 /-- `populateCarry` cell `i` is the cast of `carryNat i`. -/
 private lemma populateCarry_cast (B C : Word (ZMod p)) (f : Vector (ZMod p) 8)
     (i : ℕ) (hi : i < 8) :
     (populateCarry B C f)[i]'hi = ((carryNat B C f i : ℕ) : ZMod p) := by
   simp only [populateCarry, Vector.getElem_ofFn]
 
-set_option linter.unusedSectionVars false in
 /-- `populateRemComp` limb `i < 4` is the cast of the chain addend `remAddendNat i`. -/
 private lemma populateRemComp_cast (B C : Word (ZMod p)) (f : Vector (ZMod p) 8)
     (i : ℕ) (hi : i < 4) :
@@ -179,7 +151,6 @@ private lemma populateRemComp_cast (B C : Word (ZMod p)) (f : Vector (ZMod p) 8)
   simp only [remAddendNat]
   rw [dite_eq_left hi, ZMod.natCast_zmod_val]
 
-set_option linter.unusedSectionVars false in
 /-- The high-limb chain addend `rem_neg · 65535` is the cast of `remAddendNat i` (`i ≥ 4`). -/
 private lemma remNeg_fill_cast (B C : Word (ZMod p)) (f : Vector (ZMod p) 8)
     {i : ℕ} (hi : ¬i < 4) :
@@ -188,7 +159,6 @@ private lemma remNeg_fill_cast (B C : Word (ZMod p)) (f : Vector (ZMod p) 8)
   rw [dite_eq_right hi, Nat.cast_mul, ZMod.natCast_zmod_val]
   norm_num
 
-set_option linter.unusedSectionVars false in
 /-- The high-limb chain target `b_neg · 65535` is the cast of its `.val` form. -/
 private lemma bNeg_fill_cast (B : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     populateBNeg B f * 65535 = (((populateBNeg B f).val * 65535 : ℕ) : ZMod p) := by
@@ -200,17 +170,15 @@ private lemma bNeg_fill_cast (B : Word (ZMod p)) (f : Vector (ZMod p) 8) :
 /-- The `< 2^16` residue of chain step `i`: what remains of
 `c_times_quotient[i] + remainder-addend[i] + carry[i-1]` after the carry `carryNat i` is split
 off — the natural the byte pull at E123/E127/…/E151 range-checks. -/
-def chainResidueNat (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) (i : ℕ) : ℕ :=
+@[expose] def chainResidueNat (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) (i : ℕ) : ℕ :=
   (ctqLimbNat B C f i + remAddendNat B C f i
     + if i = 0 then 0 else carryNat B C f (i - 1)) % 2 ^ 16
 
-set_option linter.unusedSectionVars false in
 /-- Every chain residue is a u16. -/
 lemma chainResidueNat_lt (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) (i : ℕ) :
     chainResidueNat B C f i < 2 ^ 16 :=
   Nat.mod_lt _ (by norm_num)
 
-set_option linter.unusedSectionVars false in
 /-- The field-cast chain residue is a u16, in the `ZMod.val` form the `byteRow_range16` pull wants. -/
 lemma chainResidue_field_val_lt (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) (i : ℕ) :
     (((chainResidueNat B C f i : ℕ) : ZMod p)).val < 2 ^ 16 := by
@@ -220,7 +188,6 @@ lemma chainResidue_field_val_lt (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) (i
   exact hlt
 
 omit [Fact (2 ^ 24 < p)] in
-set_option linter.unusedSectionVars false in
 /-- Cast core for the chain-residue identities, step 0 (no incoming carry). -/
 private lemma residue_field_core0 {x r res cy : ℕ} {Xf Rf CYf : ZMod p}
     (hXf : Xf = (x : ZMod p)) (hRf : Rf = (r : ZMod p)) (hCYf : CYf = (cy : ZMod p))
@@ -232,7 +199,6 @@ private lemma residue_field_core0 {x r res cy : ℕ} {Xf Rf CYf : ZMod p}
   linear_combination hc
 
 omit [Fact (2 ^ 24 < p)] in
-set_option linter.unusedSectionVars false in
 /-- Cast core for the chain-residue identities, steps 1–7 (incoming carry `cyp`). -/
 private lemma residue_field_coreS {x r cyp res cy : ℕ} {Xf Rf CYPf CYf : ZMod p}
     (hXf : Xf = (x : ZMod p)) (hRf : Rf = (r : ZMod p)) (hCYPf : CYPf = (cyp : ZMod p))
@@ -336,21 +302,20 @@ Route (a): per class, one 128-bit aggregate congruence; the generic digit-extrac
 /-- The 128-bit "extended remainder": the committed `remainder_comp` value with the
 `rem_neg`-gated sign fill `2^128 - 2^64` above it — exactly what the chain's eight addends
 `remAddendNat` reassemble to in base `2^16`. -/
-def remExtNat (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) : ℕ :=
+@[expose] def remExtNat (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) : ℕ :=
   Word.toNat (populateRemComp B C f) + (populateRemNeg B C f).val * (2 ^ 128 - 2 ^ 64)
 
 /-- The 128-bit "extended operand `b`": the committed operand `bComp` with the `b_neg`-gated
 sign fill — what the chain's eight limb targets reassemble to. -/
-def bExtNat (B : Word (ZMod p)) (f : Vector (ZMod p) 8) : ℕ :=
+@[expose] def bExtNat (B : Word (ZMod p)) (f : Vector (ZMod p) 8) : ℕ :=
   Word.toNat (bComp B f) + (populateBNeg B f).val * (2 ^ 128 - 2 ^ 64)
 
-set_option linter.unusedSectionVars false in
 /-- The extended remainder in terms of the raw `remainder_comp` bit-vector. -/
 private lemma remExtNat_eq (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     remExtNat B C f
       = (remCompBits B C f).toNat + (populateRemNeg B C f).val * (2 ^ 128 - 2 ^ 64) := by
   have hrcv : Word.toNat (populateRemComp B C f) = (remCompBits B C f).toNat :=
-    toNat_wordOfBits _
+    Word.toNat_ofBitVec64 _
   simp only [remExtNat, hrcv]
 
 /-- The extended remainder fits in 128 bits: a u64 `remainder_comp` under a boolean sign fill. -/
@@ -372,14 +337,12 @@ private lemma bExtNat_lt {B : Word (ZMod p)} (hB : B.isU64) {f : Vector (ZMod p)
     rcases populateBNeg_bool hB hsig with h | h <;> rw [h] <;> simp [ZMod.val_one]
   simp only [bExtNat]; omega
 
-set_option linter.unusedSectionVars false in
 /-- Low 64-bit digit reconstruction of `X` (helper for `chain_limbs_of_sum`). -/
 private lemma chain_recon_lo (X : ℕ) :
     X % 2 ^ 64 = X % 2 ^ 16 + X / 2 ^ 16 % 2 ^ 16 * 2 ^ 16
       + X / 2 ^ 32 % 2 ^ 16 * 2 ^ 32 + X / 2 ^ 48 % 2 ^ 16 * 2 ^ 48 := by
   omega
 
-set_option linter.unusedSectionVars false in
 /-- The carry out of the low 64 bits in closed form — keeps the high-limb omegas shallow
 (no deep nested carry chain). -/
 private lemma chain_carry_lo {X r0 r1 r2 r3 cy0 cy1 cy2 cy3 : ℕ}
@@ -391,7 +354,6 @@ private lemma chain_carry_lo {X r0 r1 r2 r3 cy0 cy1 cy2 cy3 : ℕ}
   have h := chain_recon_lo X
   omega
 
-set_option linter.unusedSectionVars false in
 /-- The two equation-form half-sum constraints, derived from the 128-bit aggregate. The
 equation form (`= Z%2^64 + cy3·2^64`) is what keeps each per-limb omega shallow. -/
 private lemma chain_half_constraints {X Z k r0 r1 r2 r3 r4 r5 r6 r7 cy3 : ℕ}
@@ -404,7 +366,6 @@ private lemma chain_half_constraints {X Z k r0 r1 r2 r3 r4 r5 r6 r7 cy3 : ℕ}
   subst hB
   exact ⟨by omega, by omega⟩
 
-set_option linter.unusedSectionVars false in
 /-- Low ripple: the four low chain limb equations from the low half-sum constraint. -/
 private lemma chain_low_limbs {X Z r0 r1 r2 r3 cy0 cy1 cy2 cy3 : ℕ}
     (hcy0 : cy0 = (X % 2 ^ 16 + r0) / 2 ^ 16)
@@ -419,7 +380,6 @@ private lemma chain_low_limbs {X Z r0 r1 r2 r3 cy0 cy1 cy2 cy3 : ℕ}
     X / 2 ^ 48 % 2 ^ 16 + r3 + cy2 = Z / 2 ^ 48 % 2 ^ 16 + cy3 * 2 ^ 16 := by
   refine ⟨?_, ?_, ?_, ?_⟩ <;> omega
 
-set_option linter.unusedSectionVars false in
 /-- High ripple: the four high chain limb equations from the high half-sum constraint, with the
 incoming carry `cy3` taken as a flat atom. -/
 private lemma chain_high_limbs {X Z k r4 r5 r6 r7 cy3 cy4 cy5 cy6 cy7 : ℕ}
@@ -477,7 +437,7 @@ private lemma chain_limbs_of_sum
 /-- **The eight de-gated chain limb equations** at the populate values — the value-level forms of
 the own-asserts E154/E157/E160/E163 (low limbs, against `bComp`) and E167/E171/E175/E179 (high
 limbs, against the `b_neg · 65535` sign fill). -/
-def EuclidLimbEqs (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) : Prop :=
+@[expose] def EuclidLimbEqs (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) : Prop :=
   (bComp B f)[0] = (populateCtq B C f)[0] + (populateRemComp B C f)[0]
       - (populateCarry B C f)[0] * 65536 ∧
   (bComp B f)[1] = (populateCtq B C f)[1] + (populateRemComp B C f)[1]
@@ -496,7 +456,6 @@ def EuclidLimbEqs (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) : Prop :=
       - (populateCarry B C f)[7] * 65536 + (populateCarry B C f)[6]
 
 omit [Fact (2 ^ 24 < p)] in
-set_option linter.unusedSectionVars false in
 /-- Cast core for a chain limb equation, step 0. -/
 private lemma limb_field_lo {x r z cy : ℕ} {Xf Rf Zf CYf : ZMod p}
     (hXf : Xf = (x : ZMod p)) (hRf : Rf = (r : ZMod p)) (hZf : Zf = (z : ZMod p))
@@ -508,7 +467,6 @@ private lemma limb_field_lo {x r z cy : ℕ} {Xf Rf Zf CYf : ZMod p}
   linear_combination -hc
 
 omit [Fact (2 ^ 24 < p)] in
-set_option linter.unusedSectionVars false in
 /-- Cast core for a chain limb equation, steps 1–7 (incoming carry). -/
 private lemma limb_field_hi {x r cyp z cy : ℕ} {Xf Rf CYPf Zf CYf : ZMod p}
     (hXf : Xf = (x : ZMod p)) (hRf : Rf = (r : ZMod p)) (hCYPf : CYPf = (cyp : ZMod p))
@@ -656,7 +614,6 @@ private lemma euclid_limbs_of_agg {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
 
 /-! ## §2 Class cores: the aggregate congruence per variant class -/
 
-set_option linter.unusedSectionVars false in
 /-- The signed cores' carry disjunction, factored over **abstract** `A R Z` and msb booleans so the
 kernel never has to reduce the underlying `BitVec` terms (`ctqProd`/`srem`/…), which would trigger
 `(kernel) deep recursion`. Each core derives its 128-bit `hcomb` congruence and applies this. -/
@@ -706,7 +663,7 @@ private lemma euclid_limbs_s64_core {B C : Word (ZMod p)} {f : Vector (ZMod p) 8
         * (Word.toBitVec64 (cComp C f)).signExtend 128 := by
     simp only [ctqProd]; rw [ite_eq_left hsig]
   have hqcv : Word.toBitVec64 (populateQuotComp B C f) = quotCompBits B C f :=
-    wordOfBits_toBitVec64 _
+    Word.toBitVec64_ofBitVec64 _
   -- sign cells: `b_neg = msb b`, `rem_neg = msb remBits`
   have hbn : populateBNeg B f = if (Word.toBitVec64 B).msb then 1 else 0 := by
     rw [populateBNeg_def, hsig, one_mul]
@@ -755,7 +712,7 @@ private lemma euclid_limbs_s64_core {B C : Word (ZMod p)} {f : Vector (ZMod p) 8
     have hXint : ((ctqProd B C f).toNat : ℤ)
         = ((Word.toBitVec64 B).sdiv (Word.toBitVec64 C)).toInt * (Word.toBitVec64 C).toInt
           + (if (ctqProd B C f).msb then (2 : ℤ) ^ 128 else 0) := by
-      have h128 := toInt_eq_toNat_sub128' (ctqProd B C f)
+      have h128 := BitVec.toInt_eq_toNat_sub_msb (ctqProd B C f)
       rw [hPint] at h128
       linear_combination -h128
     have hRint : (remExtNat B C f : ℤ)
@@ -828,7 +785,7 @@ private lemma euclid_limbs_u64_core {B C : Word (ZMod p)} {f : Vector (ZMod p) 8
         (show (Word.toBitVec64 C).toNat ≤ 2 ^ 64 - 1 by omega)
       omega
     have h1 : Word.toBitVec64 (populateQuotComp B C f) = quotBits B C f :=
-      (wordOfBits_toBitVec64 _).trans hqcb
+      (Word.toBitVec64_ofBitVec64 _).trans hqcb
     rw [hprod, h1, hcc, BitVec.toNat_mul, BitVec.toNat_setWidth, BitVec.toNat_setWidth,
         Nat.mod_eq_of_lt (show (quotBits B C f).toNat < 2 ^ 128 by omega),
         Nat.mod_eq_of_lt (show (Word.toBitVec64 C).toNat < 2 ^ 128 by omega),
@@ -888,7 +845,7 @@ private lemma euclid_limbs_sW_core {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
         * (Word.toBitVec64 (cComp C f)).signExtend 128 := by
     simp only [ctqProd]; rw [ite_eq_left hsig]
   have hqcv : Word.toBitVec64 (populateQuotComp B C f) = quotCompBits B C f :=
-    wordOfBits_toBitVec64 _
+    Word.toBitVec64_ofBitVec64 _
   -- low-32 values of the raw reads
   have hb32 := setWidth32_toNat hB
   have hc32 := setWidth32_toNat hC
@@ -985,7 +942,7 @@ private lemma euclid_limbs_sW_core {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
         = (((Word.toBitVec64 B).setWidth 32).sdiv ((Word.toBitVec64 C).setWidth 32)).toInt
             * ((Word.toBitVec64 C).setWidth 32).toInt
           + (if (ctqProd B C f).msb then (2 : ℤ) ^ 128 else 0) := by
-      have h128 := toInt_eq_toNat_sub128' (ctqProd B C f)
+      have h128 := BitVec.toInt_eq_toNat_sub_msb (ctqProd B C f)
       rw [hPint] at h128
       linear_combination -h128
     have hRint : (remExtNat B C f : ℤ)
@@ -1062,7 +1019,7 @@ private lemma euclid_limbs_uW_core {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
   have hqcn : (Word.toBitVec64 (populateQuotComp B C f)).toNat
       = (quotBits B C f).toNat % 2 ^ 32 := by
     have hqcv : Word.toBitVec64 (populateQuotComp B C f) = quotCompBits B C f :=
-      wordOfBits_toBitVec64 _
+      Word.toBitVec64_ofBitVec64 _
     rw [hqcv, hqcb, BitVec.toNat_setWidth_of_le (by norm_num), BitVec.toNat_setWidth]
   have hXn : (ctqProd B C f).toNat
       = (quotBits B C f).toNat % 2 ^ 32 * ((Word.toBitVec64 C).setWidth 32).toNat := by

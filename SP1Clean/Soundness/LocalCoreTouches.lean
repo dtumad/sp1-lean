@@ -1,6 +1,8 @@
-import SP1Clean.Soundness.LocalCoreOrder
+module
+
+public import SP1Clean.Soundness.LocalCoreOrder
 import SP1Clean.Soundness.LocalCoreRowBalance
-import SP1Clean.Soundness.CoreTouches
+public import SP1Clean.Soundness.CoreTouches
 
 /-! # Aligned touches of the local shard assembly
 
@@ -11,6 +13,10 @@ conditional in this local interface; `LocalCoreMemoryOrder` discharges them from
 and eliminates the actual refresh rows.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.LocalCore
 
 open SP1Clean.Soundness.NativeCore (ExecutionRow AlignedFacts syscall_operands_of_committed halt_aligned syscall_aligned ordinary_aligned align_rows)
@@ -18,16 +24,13 @@ open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- Every active physical syscall fetch belongs to the checked image. -/
 theorem syscall_program_committed_of_balance {image : ProgramImage} {source : ExecutionSnapshot} (valid : image.Valid)
     (witness : EnsembleWitness (ensemble (p := p) image source))
     (constraints : witness.Constraints) (balanced : witness.BalancedChannel programChannel.toRaw)
     {physical : Array (ZMod p)} (member : physical ∈ (systemTable witness 3).table)
     (real : (syscallInstrsRow witness.data physical).is_real = 1) :
-    Target.committedInROM (image.toGuestProgram valid)
+    Semantics.committedInROM (image.toGuestProgram valid)
       (rowOfMsg (SyscallInstrsChip.programMessage (syscallInstrsRow witness.data physical))) := by
   let row := syscallInstrsRow witness.data physical
   let message := SyscallInstrsChip.programMessage row
@@ -49,7 +52,7 @@ theorem syscall_program_committed {image : ProgramImage} {source : ExecutionSnap
     (constraints : witness.Constraints) (balanced : witness.BalancedChannels)
     {physical : Array (ZMod p)} (member : physical ∈ (systemTable witness 3).table)
     (real : (syscallInstrsRow witness.data physical).is_real = 1) :
-    Target.committedInROM (image.toGuestProgram valid)
+    Semantics.committedInROM (image.toGuestProgram valid)
       (rowOfMsg (SyscallInstrsChip.programMessage (syscallInstrsRow witness.data physical))) :=
   syscall_program_committed_of_balance valid witness constraints
     (balanced _ (by simp [ensemble, PublicVerifier.install, baseEnsemble, sp1Ensemble_channels])) member real

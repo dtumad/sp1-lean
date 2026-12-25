@@ -1,6 +1,12 @@
-import SP1Clean.Soundness.HostQueueCPUReplay
+module
+
+public import SP1Clean.Soundness.HostQueueCPUReplay
 import SP1Clean.Soundness.HostLocalCoreProgram
 import SP1Clean.Soundness.HostHintReadLocalMemory
+public import SP1Clean.Semantics.Transition.EventTime
+import SP1Clean.Soundness.HostHintReadLocalExecution
+public import SP1Clean.Soundness.WritePermissionBalance
+import SP1ToMathlib.ListChronology
 
 /-! # Current host hints derived from installed queue history
 
@@ -10,6 +16,10 @@ frontier. No independent current-head or byte-content premise is supplied by the
 Memory currency and execution of the current call remain the mixed grounding obligations.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.HostQueueCurrent
 
 open Circuit Air.Flat Semantics HostHintReadLocal HostQueueOrder HostQueueCPUOrder HostQueueCPUReplay
@@ -17,8 +27,6 @@ open NativeCore Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))} [GroundingResources extra]
-
-local instance currentLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 private theorem filter_projection {Row Label : Type*} (clock : Row → ℕ)
     (project : Row → Option (ℕ × Label)) (rows : List Row) (keys : List ℕ)
@@ -90,7 +98,7 @@ theorem of_prefix
     (prior rest : List (ExecutionRow p)) (event : ExecutionRow p) (split : cpu = prior ++ event :: rest)
     (row : Row (p := p)) (member : row ∈ path)
     (clock : StateMsg.timeNat (event.edge witness.data).1 = eventTime row)
-    (policy : HostPolicy) (program : Target.GuestProgram) (current : ExecutionState)
+    (policy : HostPolicy) (program : Semantics.GuestProgram) (current : ExecutionState)
     (replayed : replayEvents? policy program source.realize (prior.map ExecutionRow.event) = some current) :
     ∃ store, HintQueue.Extends store upper ∧ (edge row).1.Binds store current.host.io.hints := by
   have edges : ExecutionRow.canonEdge (HostLocalCore.localWitness witness).data =
@@ -117,7 +125,6 @@ theorem of_prefix
   have equal : hints = current.host.io.hints := Option.some.inj (observed.symm.trans actual)
   exact ⟨store, bounded, equal ▸ binding⟩
 
-
 variable [sourceRegistration : HostFinalMemory.Registration image source extra HostCallReceivers.available
     (HostHintReadLocal.sourceResources source.host.io.hints) channels]
   {sourceNames : HostFinalMemory.UniqueNames image source extra HostCallReceivers.available
@@ -135,7 +142,7 @@ theorem source_current {final : HostHintQueue.State (ZMod p)} {bankFinal : HostS
     (row : Row (p := p))
     (member : row ∈ HostQueueOrder.activeRows (queueTables (HostHintQueueBoundary.projected witness)))
     (clock : StateMsg.timeNat (event.edge witness.data).1 = eventTime row)
-    (policy : HostPolicy) (program : Target.GuestProgram) (current : ExecutionState)
+    (policy : HostPolicy) (program : Semantics.GuestProgram) (current : ExecutionState)
     (replayed : replayEvents? policy program source.realize (prior.map ExecutionRow.event) = some current) :
     ∃ store, HintQueue.Extends store (HintQueue.ofList source.host.io.hints).1 ∧
       (edge row).1.Binds store current.host.io.hints := by
@@ -214,7 +221,7 @@ private theorem timeline_at_prefix (initialClock : ℕ) (cpu prior rest : List (
   rw [← List.map_take, split, List.take_left, List.map_map]
   simp only [Function.comp_def, ExecutionRow.event_duration]
 
-private theorem trajectory_at_prefix (policy : HostPolicy) (program : Target.GuestProgram)
+private theorem trajectory_at_prefix (policy : HostPolicy) (program : Semantics.GuestProgram)
     (source : ExecutionState) (cpu prior rest : List (ExecutionRow p)) (event : ExecutionRow p)
     (split : cpu = prior ++ event :: rest) :
     executionTrajectory policy program source (cpu.map ExecutionRow.event) prior.length =
@@ -354,7 +361,7 @@ theorem length_of_source_prefix {final : HostHintQueue.State (ZMod p)} {bankFina
     (member : (some empty, env) ∈ HostQueueOrder.activeRows
       (queueTables (HostHintQueueBoundary.projected witness)))
     (clock : StateMsg.timeNat (event.edge witness.data).1 = eventTime (some empty, env))
-    (policy : HostPolicy) (program : Target.GuestProgram) (current : ExecutionState)
+    (policy : HostPolicy) (program : Semantics.GuestProgram) (current : ExecutionState)
     (replayed : replayEvents? policy program source.realize (prior.map ExecutionRow.event) = some current) :
     Word.toBitVec64 (valueFromOffset HostHintLengthChip.Inputs 0 env).call.result = current.host.io.hintLength := by
   obtain ⟨store, extension, binding⟩ := source_current witness constraints balanced cpuExhaustive cpuWalk

@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.WriteStreamExecution
+module
+
+public import SP1Clean.Proofs.Completeness.WriteStreamExecution
 
 /-! # Peak output and hook occupancy on arbitrary SP1 execution paths
 
@@ -6,8 +8,10 @@ Output bytes and recorded hook requests grow by appending authenticated WRITE co
 Their maximum on a complete segment is therefore bounded by its actual outgoing state.
 -/
 
+public section
+
 namespace SP1Clean.WriteEffects
-open Semantics Machine Soundness.Target
+open Semantics Machine
 
 private theorem appends {policy : HostPolicy} {program : GuestProgram} {s t : ExecutionState}
     {es : List ExecutionEvent} (path : ExecutionPath policy program s es t) (kind : ResourceKind)

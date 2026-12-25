@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "standard": [
     "Classical.choice",
     "Quot.sound",
@@ -82,28 +82,6 @@
       "riscv_ui64ToF64",
       "sys_enable_experimental_extensions",
       "valid_reservation"
-    ]
-  },
-  "bvDecide": {
-    "reason": "Existing compiler-trusted bitvector proofs in SP1Clean and pinned Clean. Names are the scanner-normalized proof owners; only generated axiom counter suffixes are discarded. New proof owners require an explicit policy review.",
-    "names": [
-      "SP1Clean.ShiftLeftSail.execute_SHIFTIWOP_pure_slliw._native.bv_decide",
-      "SP1Clean.ShiftRightSail.execute_SHIFTIWOP_pure_srliw._native.bv_decide",
-      "_private.Clean.Gadgets.And.And8.0.Gadgets.And.And8.and_times_two_add_xor._native.bv_decide",
-      "_private.Clean.Gadgets.Or.Or8.0.Gadgets.Or.Or8.or_times_two_sub_xor._native.bv_decide",
-      "_private.SP1Clean.Alignment.Chips.StoreDoubleChip.Bridge.0.SP1Clean.StoreDoubleChip.sd_byte1_64._native.bv_decide",
-      "_private.SP1Clean.Alignment.Chips.StoreDoubleChip.Bridge.0.SP1Clean.StoreDoubleChip.sd_byte2_64._native.bv_decide",
-      "_private.SP1Clean.Alignment.Chips.StoreDoubleChip.Bridge.0.SP1Clean.StoreDoubleChip.sd_byte3_64._native.bv_decide",
-      "_private.SP1Clean.Alignment.Chips.StoreDoubleChip.Bridge.0.SP1Clean.StoreDoubleChip.sd_byte4_64._native.bv_decide",
-      "_private.SP1Clean.Alignment.Chips.StoreDoubleChip.Bridge.0.SP1Clean.StoreDoubleChip.sd_byte5_64._native.bv_decide",
-      "_private.SP1Clean.Alignment.Chips.StoreDoubleChip.Bridge.0.SP1Clean.StoreDoubleChip.sd_byte6_64._native.bv_decide",
-      "_private.SP1Clean.Alignment.Chips.StoreHalfChip.Bridge.0.SP1Clean.StoreHalfChip.store_hi_byte16._native.bv_decide",
-      "_private.SP1Clean.Alignment.Chips.StoreHalfChip.Bridge.0.SP1Clean.StoreHalfChip.store_lo_byte16._native.bv_decide",
-      "_private.SP1Clean.Alignment.Chips.StoreWordChip.Bridge.0.SP1Clean.StoreWordChip.store_byte0_32._native.bv_decide",
-      "_private.SP1Clean.Alignment.Chips.StoreWordChip.Bridge.0.SP1Clean.StoreWordChip.store_byte1_32._native.bv_decide",
-      "_private.SP1Clean.Alignment.Chips.StoreWordChip.Bridge.0.SP1Clean.StoreWordChip.store_byte2_32._native.bv_decide",
-      "_private.SP1Clean.Alignment.Chips.StoreWordChip.Bridge.0.SP1Clean.StoreWordChip.store_byte3_32._native.bv_decide",
-      "_private.SP1Clean.Semantics.Sail.SailWrap.0.jump_to_of_mod4_eq_zero._native.bv_decide"
     ]
   },
   "testNativeTactics": [

@@ -1,4 +1,6 @@
-import SP1Clean.Native.Operations.HintNodeAllocate
+module
+
+public import SP1Clean.Native.Operations.HintNodeAllocate
 
 /-! # Checked fresh identities for persistent hint allocation
 
@@ -6,6 +8,10 @@ The address adder's high carry rules out 48-bit overflow; the frontier's bounded
 64-bit wrap. Thus the result is an actual successor, not modular reuse of a historical identity.
 The same semantic contract gives completeness, with all comparison/range witnesses computed.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.HintNodeAllocate
 
@@ -74,17 +80,17 @@ private theorem eval_asWord (env : Environment (ZMod p)) (address : fields 3 (Ex
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem eval_addition (env : Environment (ZMod p)) (input : Var Inputs (ZMod p)) :
-    ProvableStruct.eval env input.addition = (ProvableStruct.eval env input).addition := by
+    ProvableStruct.Clean.eval env input.addition = (ProvableStruct.Clean.eval env input).addition := by
   rcases input with ⟨⟨high, low, head, allocated⟩, ⟨pointer, tail, length⟩⟩
   simp only [Inputs.addition, Address.asWord, circuit_norm]
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem eval_next (env : Environment (ZMod p)) (input : Var Inputs (ZMod p)) :
-    ProvableStruct.eval env input.next = (ProvableStruct.eval env input).next := by
+    ProvableStruct.Clean.eval env input.next = (ProvableStruct.Clean.eval env input).next := by
   rcases input with ⟨⟨high, low, head, allocated⟩, ⟨pointer, tail, length⟩⟩
   simp only [Inputs.next, circuit_norm]
 
-def circuit : GeneralFormalCircuit (ZMod p) Inputs HostHintQueue.State where
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs HostHintQueue.State where
   main
   elaborated
   computableWitnesses := by computable_witnesses [Address.asWord, Inputs.addition, Inputs.next]

@@ -17,7 +17,7 @@ bridge from this enum to the in-circuit opcode column — and, transitively, to 
 
 @[expose] public section
 
-namespace SP1Clean.Soundness
+namespace SP1Clean.Semantics
 
 /-- RISC-V opcodes, mirroring SP1's `Opcode` enum order and `#[repr(u8)]` discriminants `0..52`. -/
 inductive Opcode where
@@ -69,4 +69,4 @@ theorem all_toNat : all.map toNat = List.range 53 := rfl
 
 end Opcode
 
-end SP1Clean.Soundness
+end SP1Clean.Semantics

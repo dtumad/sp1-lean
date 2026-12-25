@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Chips.HostHintReadChip.Formal
+module
+
+public import SP1Clean.Proofs.Chips.HostHintReadChip.Formal
 import SP1Clean.Proofs.Operations.HintReadSpanNode
-import SP1Clean.Semantics.Host.HostExecutionLaws
+public import SP1Clean.Semantics.Host.HostExecutionLaws
 
 /-! # HINT_READ reaches the concrete host interpreter
 
@@ -10,9 +12,11 @@ remain explicit until the enclosing AIR derives them. No per-instruction or word
 part of the host execution statement.
 -/
 
+public section
+
 namespace SP1Clean.HostHintReadChip
 
-open Semantics Semantics.HintQueue Soundness.Target
+open Semantics Semantics.HintQueue
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
@@ -62,7 +66,7 @@ theorem node_effect_of_spec (input : Inputs (ZMod p)) (valid : Spec input)
     head_effect_of_spec input valid store hints current.2.2.2 header word
   exact ⟨node,rest,found,hintsEq,⟨valid.2.2.2.2.2.2.2.2.2.2.1,current.2.1,current.2.2.1,next⟩,len,count⟩
 
-def execution (input : Inputs (ZMod p)) (host : HostState) (bytes : Bytes) (rest : List Bytes) :
+@[expose] def execution (input : Inputs (ZMod p)) (host : HostState) (bytes : Bytes) (rest : List Bytes) :
     HostExecution :=
   ⟨.hintRead, Word.toBitVec64 input.call.arg1, Word.toBitVec64 input.call.arg2,
     Word.toBitVec64 input.call.result, ⟨{ host with io := { host.io with hints := rest } },
@@ -97,8 +101,8 @@ theorem run_of_head (input : Inputs (ZMod p)) (valid : Spec input)
   refine ⟨node.bytes, rest, hints, next, count, ?_⟩
   apply (host.run_eq_some_iff policy context (execution input host node.bytes rest)).mpr
   refine ⟨running, ?_, arg1, arg2, ?_, ?_⟩
-  · simpa only [hcode, codeWord, toBitVec64_bitVecToWord, execution] using code
-  · simp only [execution, result, codeWord, toBitVec64_bitVecToWord, HostState.result]
+  · simpa only [hcode, codeWord, Word.toBitVec64_ofBitVec64, execution] using code
+  · simp only [execution, result, codeWord, Word.toBitVec64_ofBitVec64, HostState.result]
   · apply (host.execute_hintRead_iff policy context _ _ _).mpr
     exact ⟨node.bytes, rest, hints, lengthNat.symm,
       addressNat ▸ span.2.2.1.2.1, addressNat ▸ permission, by simp only [execution, addressNat]⟩

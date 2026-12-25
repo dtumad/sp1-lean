@@ -1,14 +1,21 @@
-import SP1Clean.Proofs.Completeness.HintSnapshotTables
-import SP1Clean.Proofs.Operations.HintQueueSnapshot
+module
+
+public import SP1Clean.Proofs.Completeness.HintSnapshotTables
+public import SP1Clean.Proofs.Operations.HintQueueSnapshot
 import SP1Clean.Proofs.Operations.HintSnapshotPositions
 import ToClean.Air.MessageFilter
 import ToClean.Air.TableEvaluation
+import ToClean.Air.GuardedLedger
 
 /-! # Closing the generated outgoing queue walk
 
 The seal supplies the first cursor. Within each buffer the cursor retains both node
 identities. The padded last word moves to the tail, and the final word reaches zero.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.HostHintSnapshot
 open Circuit Air.Flat Semantics Semantics.HintQueue HostHintQueue
@@ -96,13 +103,10 @@ private theorem live_balance [Fact (2 ^ 17 < p)] {store : Store} {head : ℕ} {h
 
 private theorem padding_balance (n : ℕ) (msg : Array (ZMod p)) :
     balanceOf ((List.replicate n ((Shape.padding, 0, 0) : Inputs (ZMod p))).flatMap walkValues) msg = 0 := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [List.replicate_succ, List.flatMap_cons, balanceOf_append, ih, add_zero]
-    simp only [walkValues, balanceOf_cons, Shape.padding, Channel.pulledIfValue, Channel.pushedIfValue,
-      Interaction.signedMult, neg_zero, ite_self, zero_add]
-    rfl
+  apply WitnessGeneration.balanceOf_padding
+  simp only [walkValues, balanceOf_cons, Shape.padding, Channel.pulledIfValue, Channel.pushedIfValue,
+    Interaction.signedMult, neg_zero, ite_self, zero_add]
+  rfl
 
 /-- The active fixed word walk cancels at every middle cursor. Its complete padded ledger
 is the difference between the public terminal word ordinal and the actual incoming head. -/
@@ -139,12 +143,12 @@ theorem tableFor_ledger (hints : List Bytes) (state : State (ZMod p)) (data : Pr
   change (((main hints r).operations (size Inputs)).interactions).map (·.eval env) = _
   rw [ledger]
   simp only [List.map_cons, List.map_nil, Channel.eval_pushed, Channel.eval_pulled,
-    Channel.eval_pushedIf, ProvableType.eval_const]
+    Channel.eval_pushedIf, ProvableType.Clean.eval_const]
   have cells : eval env r = ((1, state, 1) : Inputs (ZMod p)) :=
     (eval_varFromOffset_valueFromOffset ..).trans (c.rowInput_buildRow _ own own _)
   have head : eval env r.2.1.head = state.head := by
     simpa only [circuit_norm] using congrArg (fun x : Inputs (ZMod p) => x.2.1.head) cells
-  have cursor : ProvableStruct.eval env r.2.1 = state := by
+  have cursor : ProvableStruct.Clean.eval env r.2.1 = state := by
     simpa only [circuit_norm] using congrArg (fun x : Inputs (ZMod p) => x.2.1) cells
   have ticket : env r.2.2 = 1 := by
     simpa only [circuit_norm] using congrArg (fun x : Inputs (ZMod p) => x.2.2) cells

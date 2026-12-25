@@ -1,5 +1,8 @@
-import SP1Clean.Native.Operations.WriteBuffer
-import SP1Clean.Semantics.ISA.Decode
+module
+
+public import SP1Clean.Native.Operations.WriteBuffer
+public import SP1Clean.Math.WordEncoding
+import ToClean.Circuit.ComputableWitnesses
 
 /-! # Checked cursor and span meanings
 
@@ -7,21 +10,25 @@ Every accepted word advances its absolute cell index and observes the correspond
 byte address. A header pins both ends by exact unwrapped addition of its original address and length.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.WriteBuffer
-open Circuit Soundness.Target
+open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Exact observable word edge. Its payload is supplied by the physical read receipt. -/
-def Step.Valid (s : Step (ZMod p)) : Prop :=
+@[expose] def Step.Valid (s : Step (ZMod p)) : Prop :=
   Address.Bounded s.read.key ∧ Address.Bounded s.index ∧ Address.Bounded s.next ∧
   Address.toNat s.read.key = 8 * Address.toNat s.index ∧ Address.toNat s.next = Address.toNat s.index + 1
 
 /-- The quotient witness is deterministic. -/
-def Step.Honest (s : Step (ZMod p)) : Prop := s.Valid ∧ s.division = AddressDiv8.populate (Address.asWord s.read.key)
+@[expose] def Step.Honest (s : Step (ZMod p)) : Prop := s.Valid ∧ s.division = AddressDiv8.populate (Address.asWord s.read.key)
 
 /-- Populate an aligned step from the actual cell and returned word. -/
-def Step.populate (clock : fields 3 (ZMod p)) (index : ℕ) (word : Word (ZMod p)) : Step (ZMod p) :=
+@[expose] def Step.populate (clock : fields 3 (ZMod p)) (index : ℕ) (word : Word (ZMod p)) : Step (ZMod p) :=
   let read := WriteProbe.Read.mk (Address.ofNat (8 * index)) clock word
   ⟨read, (AddressDiv8.populate (Address.asWord read.key)).quotients, Address.ofNat index, Address.ofNat (index + 1)⟩
 
@@ -65,12 +72,12 @@ private theorem step_checks (s : Step (ZMod p)) (valid : s.Valid) {d : AddressDi
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem eval_division (env : Environment (ZMod p)) (s : Var Step (ZMod p)) :
-    ProvableStruct.eval env s.division = (ProvableStruct.eval env s).division := by
+    ProvableStruct.Clean.eval env s.division = (ProvableStruct.Clean.eval env s).division := by
   rcases s with ⟨⟨_,_,_⟩,_,_,_⟩
   simp only [Step.division, Address.asWord, circuit_norm]
 
 /-- The actual word-transfer circuit on the read and cursor buses. -/
-def stepCircuit : GeneralFormalCircuit (ZMod p) Step unit where
+@[expose] def stepCircuit : GeneralFormalCircuit (ZMod p) Step unit where
   name := "sp1.native.write_buffer_word"
   main := stepMain
   elaborated := stepElaborated
@@ -92,7 +99,7 @@ def stepCircuit : GeneralFormalCircuit (ZMod p) Step unit where
     exact ⟨a, step_checks _ valid (h_env.1 a) h_env.2⟩
 
 /-- Both typed header endpoint words are exact and cover the released guest RAM window. -/
-def Span.Valid (s : Span (ZMod p)) : Prop :=
+@[expose] def Span.Valid (s : Span (ZMod p)) : Prop :=
   s.header.address.isU64 ∧ s.header.length.isU64 ∧ s.finish.isU64 ∧
   2 ^ 16 ≤ s.header.address.toNat ∧ s.finish.toNat = s.header.address.toNat + s.header.length.toNat ∧
   s.finish.toNat ≤ 2 ^ 48 ∧ Address.Bounded s.first ∧ Address.Bounded s.stop ∧
@@ -100,12 +107,12 @@ def Span.Valid (s : Span (ZMod p)) : Prop :=
   Address.toNat s.stop = (s.header.address.toNat + s.header.length.toNat + 7) / 8
 
 /-- Both divisions' witnesses are computed from the original byte endpoints. -/
-def Span.Honest (s : Span (ZMod p)) : Prop :=
+@[expose] def Span.Honest (s : Span (ZMod p)) : Prop :=
   s.Valid ∧ Endpoint.ProverAssumptions false s.startEndpoint ∧ Endpoint.ProverAssumptions true s.endEndpoint
 
 /-- Use the full untruncated byte sum when building the exclusive endpoint. -/
-def Span.populate (h : WritePacket.Header (ZMod p)) : Span (ZMod p) :=
-  let finish := bitVecToWord (BitVec.ofNat 64 (h.address.toNat + h.length.toNat))
+@[expose] def Span.populate (h : WritePacket.Header (ZMod p)) : Span (ZMod p) :=
+  let finish := Word.ofBitVec64 (BitVec.ofNat 64 (h.address.toNat + h.length.toNat))
   let first := Endpoint.populate false h.address
   let stop := Endpoint.populate true finish
   ⟨h, finish, first.quotients, stop.quotients, first.index, stop.index⟩
@@ -113,10 +120,10 @@ def Span.populate (h : WritePacket.Header (ZMod p)) : Span (ZMod p) :=
 theorem Span.populate_honest (h : WritePacket.Header (ZMod p)) (addr : h.address.isU64) (len : h.length.isU64)
     (lower : 2 ^ 16 ≤ h.address.toNat) (bound : h.address.toNat + h.length.toNat ≤ 2 ^ 48) :
     (Span.populate h).Honest := by
-  let finish := bitVecToWord (p := p) (BitVec.ofNat 64 (h.address.toNat + h.length.toNat))
-  have fWord : finish.isU64 := isU64_bitVecToWord _
+  let finish := Word.ofBitVec64 (p := p) (BitVec.ofNat 64 (h.address.toNat + h.length.toNat))
+  have fWord : finish.isU64 := Word.isU64_ofBitVec64 _
   have fValue : finish.toNat = h.address.toNat + h.length.toNat := by
-    rw [← Word.toBitVec64_toNat fWord, toBitVec64_bitVecToWord, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+    rw [← Word.toBitVec64_toNat fWord, Word.toBitVec64_ofBitVec64, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
   have first := Endpoint.populate_valid false h.address addr (by omega)
   have stop := Endpoint.populate_valid true finish fWord (fValue ▸ bound)
   refine ⟨⟨addr, len, fWord, lower, fValue, fValue ▸ bound, first.1.2.2.1, stop.1.2.2.1,
@@ -171,18 +178,18 @@ private theorem span_checks (s : Span (ZMod p)) (valid : s.Valid) :
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem eval_first (env : Environment (ZMod p)) (s : Var Span (ZMod p)) :
-    ProvableStruct.eval env s.startEndpoint = (ProvableStruct.eval env s).startEndpoint := by
+    ProvableStruct.Clean.eval env s.startEndpoint = (ProvableStruct.Clean.eval env s).startEndpoint := by
   rcases s with ⟨⟨_, _, _, _⟩, _, _, _, _, _⟩
   simp only [Span.startEndpoint, circuit_norm]
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem eval_last (env : Environment (ZMod p)) (s : Var Span (ZMod p)) :
-    ProvableStruct.eval env s.endEndpoint = (ProvableStruct.eval env s).endEndpoint := by
+    ProvableStruct.Clean.eval env s.endEndpoint = (ProvableStruct.Clean.eval env s).endEndpoint := by
   rcases s with ⟨⟨_, _, _, _⟩, _, _, _, _, _⟩
   simp only [Span.endEndpoint, circuit_norm]
 
 /-- The actual header-span row binds a complete header to two cell cursors. -/
-def spanCircuit : GeneralFormalCircuit (ZMod p) Span unit where
+@[expose] def spanCircuit : GeneralFormalCircuit (ZMod p) Span unit where
   name := "sp1.native.write_buffer_span"
   main := spanMain
   elaborated := spanElaborated

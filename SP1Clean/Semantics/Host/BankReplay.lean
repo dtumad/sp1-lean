@@ -14,7 +14,7 @@ argument pairs. Bounds are established by successful execution, not assumed of a
 
 namespace SP1Clean.Semantics
 
-open Machine Soundness.Target
+open Machine Semantics
 
 def HostState.bank (deferred : Bool) (host : HostState) : Vector (BitVec 32) 8 :=
   if deferred then host.deferred else host.committed

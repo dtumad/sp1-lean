@@ -1,4 +1,7 @@
-import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+module
+
+public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+import Mathlib.Data.List.Perm.Basic
 
 /-!
 # Chronological events and registry-indexed table buckets
@@ -15,6 +18,8 @@ agree.  The lemmas below expose the exact membership and length properties neede
 and footprint arguments.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen
 
 /-- One semantic instruction event together with the native table selected for it. -/
@@ -25,7 +30,7 @@ structure RoutedEvent where
 namespace RoutedEvent
 
 /-- Clock carried by the common CPU-state input of a routed event. -/
-def clock : RoutedEvent → ℕ
+@[expose] def clock : RoutedEvent → ℕ
   | ⟨.add, event⟩ => event.clk
   | ⟨.addi, event⟩ => event.clk
   | ⟨.addw, event⟩ => event.clk
@@ -53,7 +58,7 @@ def clock : RoutedEvent → ℕ
   | ⟨.aluX0, event⟩ => event.clk
 
 /-- Program counter carried by the common CPU-state input of a routed event. -/
-def pc : RoutedEvent → ℕ
+@[expose] def pc : RoutedEvent → ℕ
   | ⟨.add, event⟩ => event.pc
   | ⟨.addi, event⟩ => event.pc
   | ⟨.addw, event⟩ => event.pc
@@ -83,7 +88,7 @@ def pc : RoutedEvent → ℕ
 
 /-- Project a routed event at one requested registry identity.  A mismatched identity is absent;
 on a match the dependent payload is transported along the proved identity equality. -/
-def forId? (routed : RoutedEvent) (requested : InstructionChipId) :
+@[expose] def forId? (routed : RoutedEvent) (requested : InstructionChipId) :
     Option requested.Event :=
   if h : routed.id = requested then
     some (cast (congrArg InstructionChipId.Event h) routed.event)
@@ -123,7 +128,7 @@ abbrev EventBuckets := (id : InstructionChipId) → List id.Event
 namespace EventBuckets
 
 /-- Stable partition of a chronological routed stream into native instruction tables. -/
-def ofChronological (events : List RoutedEvent) : EventBuckets :=
+@[expose] def ofChronological (events : List RoutedEvent) : EventBuckets :=
   fun id => events.filterMap fun routed => routed.forId? id
 
 @[simp] theorem ofChronological_nil (id : InstructionChipId) :
@@ -173,7 +178,7 @@ theorem ofChronological_append (left right : List RoutedEvent) (id : Instruction
   simp [ofChronological]
 
 /-- Reattach the known registry identifier to each event of the actual typed buckets. -/
-def physical (events : List RoutedEvent) : List RoutedEvent :=
+@[expose] def physical (events : List RoutedEvent) : List RoutedEvent :=
   InstructionChipId.all.flatMap fun id => (ofChronological events id).map (RoutedEvent.mk id)
 
 private theorem one_per_registry (r : RoutedEvent) :

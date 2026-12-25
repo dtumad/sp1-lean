@@ -1,4 +1,7 @@
-import SP1Clean.Proofs.Completeness.OrderedMemoryRamCount
+module
+
+public import SP1Clean.Proofs.Completeness.OrderedMemoryRamCount
+import SP1Clean.Proofs.Completeness.MixedMemoryPosts
 
 /-! # Distinct RAM cells paid by ordinary instructions and HINT_READ
 
@@ -6,6 +9,8 @@ A well-formed access plan can occupy the RAM slot at most once. ECALL register
 operands and register refreshes consume no RAM. Each HINT_READ word costs eight
 semantic write bytes, including the final padded word.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen.MixedMemoryHistory
 

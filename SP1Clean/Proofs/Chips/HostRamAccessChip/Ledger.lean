@@ -1,4 +1,7 @@
-import SP1Clean.Proofs.Chips.HostRamAccessChip.Formal
+module
+
+public import SP1Clean.Proofs.Chips.HostRamAccessChip.Formal
+import ToClean.Circuit.InteractionRecovery
 
 /-! # The actual host-access interaction ledger
 
@@ -7,6 +10,10 @@ These equations concern Clean's evaluated operations, so later ensemble transpor
 substitute an unrelated footprint or discard the host's accesses.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.HostRamAccessChip
 
 open Circuit Channels
@@ -14,11 +21,7 @@ open scoped Classical
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance : Fact (p > 2) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 omit [Fact (2 ^ 25 < p)] in
-set_option linter.unusedSectionVars false in
 private theorem range_empty (target : RawChannel (ZMod p)) (n : ℕ) (bound : 2 ^ n < p)
     (input : Var field (ZMod p)) (offset : ℕ) :
     (FlatOperation.interactions ((Gadgets.ToBits.rangeCheck n bound).toSubcircuit offset input).ops.toFlat).filter

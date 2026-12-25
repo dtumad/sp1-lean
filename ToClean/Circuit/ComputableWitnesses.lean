@@ -12,6 +12,8 @@ witness obligation. Intended for `Clean/Circuit/Basic`.
 
 @[expose] public section
 
+open Clean
+
 variable {F : Type} [FiniteField F]
 
 /-- Compare a vector as a value before expanding symbolic access into a literal vector. -/
@@ -20,9 +22,9 @@ variable {F : Type} [FiniteField F]
     (∀ i (hi : i < n), Expression.eval env xs[i] = Expression.eval env' xs[i]) ↔
       Eval.eval env xs = Eval.eval env' xs := by
   rw [Vector.ext_iff]
-  simp only [ProvableType.getElem_eval_fields]
+  simp only [ProvableType.Clean.getElem_eval_fields]
 
-private theorem FlatOperation.computable_of_localLength_zero
+private theorem Clean.FlatOperation.computable_of_localLength_zero
     (ops : List (FlatOperation F)) (empty : FlatOperation.localLength ops = 0)
     (n : ℕ) (env env' : ProverEnvironment F) :
     FlatOperation.forAll n {
@@ -45,14 +47,14 @@ private theorem FlatOperation.computable_of_localLength_zero
     | interact i => exact ⟨trivial, ih empty n⟩
 
 /-- No local cells means no witness values, independently of the input and environments. -/
-@[computable_witnesses ↓ high] theorem Subcircuit.computableWitnesses_of_localLength_zero
+@[computable_witnesses ↓ high] theorem Clean.Subcircuit.computableWitnesses_of_localLength_zero
     {m : ℕ} (s : Subcircuit F m) (n : ℕ) (env env' : ProverEnvironment F)
     (empty : s.localLength = 0) : s.ComputableWitnesses n env env' :=
   FlatOperation.computable_of_localLength_zero s.ops.toFlat
     (s.localLength_eq.symm.trans empty) n env env'
 
 /-- Zero local length also discharges the nested operation formulation. -/
-theorem Operations.computableWitnesses_of_localLength_zero
+theorem Clean.Operations.computableWitnesses_of_localLength_zero
     (ops : Operations F) (empty : ops.localLength = 0)
     (n : ℕ) (env env' : ProverEnvironment F) : ops.ComputableWitnesses n env env' := by
   have flat := FlatOperation.computable_of_localLength_zero ops.toFlat
@@ -61,7 +63,7 @@ theorem Operations.computableWitnesses_of_localLength_zero
   exact flat
 
 /-- A zero-cell assertion's bundled computability follows directly from its checked metadata. -/
-theorem FormalCircuitBase.computableWitnesses_unit_of_localLength_zero
+theorem Clean.FormalCircuitBase.computableWitnesses_unit_of_localLength_zero
     {Input : TypeMap} [CircuitType Input]
     {main : Var Input F → Circuit F (Var unit F)}
     (elaborated : ElaboratedCircuit F Input unit main)
@@ -81,7 +83,7 @@ theorem FormalCircuitBase.computableWitnesses_unit_of_localLength_zero
     (Operations.computableWitnesses_of_localLength_zero _ localEmpty n env env')
 
 /-- Use assertion metadata before transporting its input. -/
-@[computable_witnesses_law] theorem FormalAssertion.toSubcircuit_computableWitnesses_zero
+@[computable_witnesses_law] theorem Clean.FormalAssertion.toSubcircuit_computableWitnesses_zero
     {Input : TypeMap} [ProvableType Input] (circuit : FormalAssertion F Input)
     (n m : ℕ) (input : Var Input F) (env env' : ProverEnvironment F)
     (empty : circuit.localLength input = 0) :
@@ -90,7 +92,7 @@ theorem FormalCircuitBase.computableWitnesses_unit_of_localLength_zero
   exact empty
 
 /-- Use general-circuit metadata before transporting its input. -/
-@[computable_witnesses_law] theorem GeneralFormalCircuit.toSubcircuit_computableWitnesses_zero
+@[computable_witnesses_law] theorem Clean.GeneralFormalCircuit.toSubcircuit_computableWitnesses_zero
     {Input Output : TypeMap} [ProvableType Input] [ProvableType Output]
     (circuit : GeneralFormalCircuit F Input Output)
     (n m : ℕ) (input : Var Input F) (env env' : ProverEnvironment F)

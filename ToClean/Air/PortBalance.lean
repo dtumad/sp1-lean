@@ -12,7 +12,8 @@ multiplicities. Only the port counts and the message type are fixed by setup.
 -/
 
 @[expose] public section
-namespace Air.Flat.PortBalance
+
+namespace Clean.Air.Flat.PortBalance
 open Circuit
 
 variable {F : Type} [FiniteField F] [DecidableEq F]
@@ -69,4 +70,4 @@ theorem circuit_iff {a b : Nat} (ch : Channel F M) (x : Input M a b F) :
   change LogUpCircuit.Balanced (encode M x) ↔ _
   simpa only [ledger,Vector.toList_append,Vector.toList_map] using same
 
-end Air.Flat.PortBalance
+end Clean.Air.Flat.PortBalance

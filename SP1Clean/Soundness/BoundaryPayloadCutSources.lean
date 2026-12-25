@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.BoundaryPayloadChronology
+module
+
+public import SP1Clean.Soundness.BoundaryPayloadChronology
 
 /-! # Every bounded cut is funded by the original signed receipts
 
@@ -8,19 +10,20 @@ its old and new populations agree. This gives a direct inequality on the source
 list at every cut of an accepting history.
 -/
 
+public section
+
 namespace SP1Clean.BoundaryPayload
-open Circuit Multiset.RankedGrounding
-private abbrev F := ZMod SP1Prime
+open Multiset.RankedGrounding
 
 /-- Observe the signed byte total of a prefix only when its retirement has occurred. -/
-def Prefix.beforeCut (cut : ℕ) (r : Prefix F) : ℤ :=
+@[expose] def Prefix.beforeCut (cut : ℕ) (r : Prefix SP1Field) : ℤ :=
   if Address.toNat r.clock < cut then (Address.toNat r.produced : ℤ) - Address.toNat r.consumed else 0
 
 /-- Signed work of the complete original RAM or host contribution. -/
-def Contribution.beforeCut (cut : ℕ) (c : Contribution F) : ℤ :=
+@[expose] def Contribution.beforeCut (cut : ℕ) (c : Contribution SP1Field) : ℤ :=
   if Address.toNat c.source.clock < cut then (Address.toNat c.produced : ℤ) - Address.toNat c.consumed else 0
 
-private theorem part_before (cut : ℕ) (r : Part F) (valid : r.Valid) :
+private theorem part_before (cut : ℕ) (r : Part SP1Field) (valid : r.Valid) :
     r.next.beforeCut cut = r.before.beforeCut cut + r.receipt.beforeCut cut := by
   obtain ⟨_,_,_,clock,_,spent,made⟩ := valid
   have spent := spent.2.2.2
@@ -42,14 +45,15 @@ private theorem sum_changes {α : Type*} (xs : List α) (before receipt next : �
     omega
 
 /-- Exact cancellation of every internal prefix, irrespective of the order of the physical tables. -/
-theorem grouped_before (cut : ℕ) (parts : List (Part F)) (rows : List (Retirement F))
+theorem grouped_before (cut : ℕ) (parts : List (Part SP1Field)) (rows : List (Retirement SP1Field))
     (valid : ∀ r ∈ parts, r.Valid)
     (grouped : (rows.map Retirement.start ++ parts.map Part.next).Perm
       (rows.map Retirement.summary ++ parts.map Part.before)) :
     (rows.map (Retirement.beforeCut cut)).sum = (parts.map (fun r => r.receipt.beforeCut cut)).sum := by
   have closed := (grouped.map (Prefix.beforeCut cut)).sum_eq
-  have empty (r : Retirement F) : r.start.beforeCut cut = 0 := by simp [Retirement.start,Prefix.beforeCut]
-  have opening (rs : List (Retirement F)) : (rs.map (fun r => r.start.beforeCut cut)).sum = 0 := by
+  have empty (r : Retirement SP1Field) : r.start.beforeCut cut = 0 := by
+    simp only [Retirement.start, Prefix.beforeCut, sub_self, ite_self]
+  have opening (rs : List (Retirement SP1Field)) : (rs.map (fun r => r.start.beforeCut cut)).sum = 0 := by
     induction rs with
     | nil => rfl
     | cons r rest ih => rw [List.map_cons,List.sum_cons,empty,ih,zero_add]
@@ -63,8 +67,8 @@ theorem grouped_before (cut : ℕ) (parts : List (Part F)) (rows : List (Retirem
 
 /-- The public starting total plus all original signed transfers before the chosen clock
 is within the verifier limit. Each permutation has the orientation of its actual unit channel. -/
-theorem sources_before_cut (cut limit : ℕ) (sources : List (Contribution F))
-    (parts : List (Part F)) (rows : List (Retirement F)) (start finish : Cut F)
+theorem sources_before_cut (cut limit : ℕ) (sources : List (Contribution SP1Field))
+    (parts : List (Part SP1Field)) (rows : List (Retirement SP1Field)) (start finish : Cut SP1Field)
     (partsChecked : ∀ r ∈ parts, r.Valid) (stepsChecked : ∀ r ∈ rows, r.Valid limit ∧ r.active = 1)
     (source : sources.Perm (parts.map Part.receipt))
     (grouped : (rows.map Retirement.start ++ parts.map Part.next).Perm
@@ -76,7 +80,7 @@ theorem sources_before_cut (cut limit : ℕ) (sources : List (Contribution F))
   rw [← grouped_before cut parts rows partsChecked grouped]
   exact payload_before_cut cut limit rows start finish stepsChecked balanced initial
 
-private theorem split_parts (rs : List (Part F)) (bits : ∀ r ∈ rs, r.Valid ∧ r.active = 1) :
+private theorem split_parts (rs : List (Part SP1Field)) (bits : ∀ r ∈ rs, r.Valid ∧ r.active = 1) :
     ((rs.filter (fun r => r.more = 1)) ++ (rs.filter (fun r => r.last = 1))).Perm rs := by
   induction rs with
   | nil => exact List.Perm.nil
@@ -95,7 +99,7 @@ private theorem split_parts (rs : List (Part F)) (bits : ∀ r ∈ rs, r.Valid �
 
 /-- The two separate native ledgers give the permutation containing every original prefix,
 including every zero-change transition. -/
-theorem combine_prefix_ledgers (rows : List (Retirement F)) (parts : List (Part F))
+theorem combine_prefix_ledgers (rows : List (Retirement SP1Field)) (parts : List (Part SP1Field))
     (bits : ∀ r ∈ parts, r.Valid ∧ r.active = 1)
     (prefixes : (rows.map Retirement.start ++ (parts.filter (fun r => r.more = 1)).map Part.next).Perm
       (parts.map Part.before))

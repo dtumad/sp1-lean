@@ -1,7 +1,9 @@
-import SP1Clean.Export.BoundaryPayloadScheduleCuts
+module
+
+public import SP1Clean.Export.BoundaryPayloadScheduleCuts
 import SP1Clean.Export.BoundaryPayloadFieldFit
 import SP1Clean.Export.BoundaryPayloadCompiledBalance
-import SP1Clean.Export.BoundaryPayloadTape
+public import SP1Clean.Export.BoundaryPayloadTape
 import SP1Clean.Export.NativeShardCompleteness
 
 /-! # Constructive completeness of the 130-table native shard
@@ -11,8 +13,10 @@ the public context and its exact labels. All constraints, signed balances and
 field occurrence bounds refer to the physical heights of that same witness.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
-open Circuit Air.Flat Semantics Machine FormalModel.Shard BoundaryPayload
+open Clean.Air.Flat Semantics Machine FormalModel.Shard BoundaryPayload
 variable (ctx : InstalledAssembly.Context)
 attribute [local irreducible] assembly HintPeaks.assembly HostResources.assembly SpatialReads.assembly NativeShard.assembly
 

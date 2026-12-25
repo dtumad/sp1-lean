@@ -10,7 +10,7 @@ successor is the reserved HALT PC therefore sets the final exit status of the wh
 @[expose] public section
 
 namespace SP1Clean.Semantics
-open Machine Soundness.Target
+open Machine Semantics
 
 /-- Parking at the HALT PC authenticates a real exit by this host step. -/
 theorem ExecutionStep.halt_of_parked {policy : HostPolicy} {program : GuestProgram}

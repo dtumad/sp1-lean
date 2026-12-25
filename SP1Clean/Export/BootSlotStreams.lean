@@ -1,0 +1,215 @@
+/-
+Authors: Devon Tuma
+-/
+module
+
+public import SP1Clean.Export.BootSlotFixed
+import SP1Clean.Export.WriteBlockPreset
+import SP1Clean.Export.WriteStreamCapacity
+import SP1Clean.Export.HintSnapshotCapacity
+
+/-! # WRITE preprocessing and resource terminals for the public boot budget
+
+The fixed transcript includes destination output and consumed source replies.
+The independently padded inventories for stream blocks, aligned memory words,
+and the outgoing hint walk have separate ceilings.
+-/
+
+public section
+
+open Clean
+
+namespace SP1Clean.Export.BootExecution.SlotCapacity
+
+open Circuit Air.Flat Semantics Machine FormalModel FormalModel.Shard TraceGen
+open NativeShard NativeShard.SpatialReads WitnessGeneration
+
+attribute [local irreducible] Payload.assembly SpatialReads.assembly OrderedGaps.assembly
+
+variable (ctx : InstalledAssembly.Context)
+
+private theorem observerAt (i : Nat) (inside : i < 19) (other : i ≠ 8 ∧ i ≠ 11 ∧ i ≠ 16)
+    (silent : Payload.atPosition (98 + i) = none) :
+    (Payload.assembly ctx).tables[98 + i]? = (WriteObservationAssembly.tables ctx.source ctx.target)[i]? := by
+  rw [spatialAt ctx (by omega) silent (by omega),retained_at ctx (by omega) (by omega)]
+  exact NativeShard.observer_component ctx i inside
+
+/-- The original allocation check in the complete physical registry. -/
+theorem sealAt : (Payload.assembly ctx).tables[109]? = some (HostResources.allocationSeal ctx) := by
+  rw [priorAt ctx (by decide) rfl, HintPeaks.retains_prior ctx (by decide) (by decide)]
+  exact (HostResources.boundedSealSlot ctx).lookup
+
+private theorem declarationsAt : (Payload.assembly ctx).tables[117]? = some (CommitmentDeclaration.source ctx.commitments) := by
+  rw [spatialAt ctx (by decide) rfl (by decide),retained_at ctx (by decide) (by decide),NativeShard.tables_eq]
+  have size := NativeShard.observer_length ctx
+  rw [List.getElem?_append_right (by omega),size]
+  rfl
+
+private theorem quietAt (j : Fin 2) :
+    (Payload.assembly ctx).tables[118 + j.val]? = (SpatialReads.extra ctx)[j.val]? := by
+  have absent : Payload.atPosition (118 + j.val) = none := by fin_cases j <;> rfl
+  rw [spatialAt ctx (by omega) absent (by omega),(SpatialReads.appended ctx).tables,
+    List.getElem?_append_right (by rw [OrderedGaps.table_count]; omega),OrderedGaps.table_count,Nat.add_sub_cancel_left]
+
+private theorem countedAt : (Payload.assembly ctx).tables[120]? =
+    some (WeightedCounter.component (ProgramCounterInstallation.name (SpatialReads.assembly ctx)) ctx.limits.events) := by
+  let slot := SpatialReads.programSlot ctx
+  let spatial := SpatialReads.assembly ctx
+  have size : (ProgramCounterInstallation.recorded spatial ctx.image slot).tables.length = 120 :=
+    (ProgramCounterInstallation.decoration spatial ctx.image slot).length.symm.trans (SpatialReads.table_count ctx)
+  rw [priorAt ctx (by decide) rfl, HintPeaks.retains_host ctx (by decide) (by decide) (by decide),
+    HostResources.retains_event ctx (by decide) (by decide) (by decide), SpatialReads.withEventCounter,
+    (ProgramCounterInstallation.appended spatial ctx.image slot ctx.limits.events).tables,
+    List.getElem?_append_right (by omega), size]
+  rfl
+
+private theorem totalsAt : (Payload.assembly ctx).tables[122]? =
+    some (CumulativeBudget.terminalComponent (HostResources.names ctx) (HostResources.limits ctx) (by decide)) := by
+  have size : (HostResources.sources ctx).tables.length = 121 :=
+    (HostResources.retained ctx).length.symm.trans
+      ((CumulativeInstallation.retained (HostResources.base ctx) (dispatchSlot ctx)).length.symm.trans
+        (withEventCounter_count ctx))
+  rw [priorAt ctx (by decide) rfl, HintPeaks.retains_host ctx (by decide) (by decide) (by decide),
+    (HostResources.appended ctx).tables, List.getElem?_append_right (by omega), size]
+  rfl
+
+/-- Fixed row position of the WRITE metadata provider. -/
+theorem streamAt : (Payload.assembly ctx).tables[105]? =
+    some (WriteEffects.streamComponent ctx.source.host ctx.target.host) :=
+  (observerAt ctx 7 (by decide) (by decide) rfl).trans rfl
+
+/-- Stream metadata for every admitted pair of endpoints. -/
+@[expose] def stream : Rule where
+  position := 105
+  height _ := 2^30
+  covers := by
+    intro c hs w preset built
+    let ctx := context c w.hints w.native.target
+    have run := (w.native.execution_of_check (compileOpened?_accepted built).2).1.1.1
+    apply ofFixed (component := WriteEffects.streamComponent ctx.source.host ctx.target.host)
+      (streamAt ctx)
+    intro rows fixed
+    exact fixed.1.trans_le (InstalledAssembly.fixedProviderPreset_stream_height ctx run preset)
+
+/-- Physical slot of the outgoing word walk, including native queue links. -/
+theorem outgoingAt : (Payload.assembly ctx).tables[108]? =
+    some (HostHintSnapshot.component ctx.target.host.io.hints) :=
+  (observerAt ctx 10 (by decide) (by decide) rfl).trans rfl
+
+/-- The outgoing queue inventory is charged against the endpoint byte ceiling. -/
+@[expose] def outgoing : Rule where
+  position := 108
+  height _ := 2^26
+  covers := by
+    intro c hs w preset built
+    let ctx := context c w.hints w.native.target
+    have run := (w.native.execution_of_check (compileOpened?_accepted built).2).1.1.1
+    apply ofFixed (component := HostHintSnapshot.component ctx.target.host.io.hints)
+      (outgoingAt ctx)
+    intro rows fixed
+    exact fixed.1.trans_le (InstalledAssembly.fixedProviderPreset_hint_snapshot_height ctx run preset)
+
+/-- Allocation seal for the authenticated outgoing queue root. -/
+@[expose] def queueSeal : Rule where
+  position := 109
+  height _ := 1
+  covers := by
+    intro c hs w _ _
+    apply ofFixed (sealAt _)
+    intro rows fixed
+    exact fixed.1.le
+
+/-- Registered position of the packed stream block provider. -/
+theorem blocksAt : (Payload.assembly ctx).tables[110]? =
+    some (WriteEffects.blockComponent ctx.source.host ctx.target.host) :=
+  (observerAt ctx 12 (by decide) (by decide) rfl).trans rfl
+
+/-- Eight-byte blocks of the fixed transcript, including independent padding. -/
+@[expose] def blocks : Rule where
+  position := 110
+  height _ := 2^27
+  covers := by
+    intro c hs w preset built
+    let ctx := context c w.hints w.native.target
+    have run := (w.native.execution_of_check (compileOpened?_accepted built).2).1.1.1
+    apply ofFixed (component := WriteEffects.blockComponent ctx.source.host ctx.target.host)
+      (blocksAt ctx)
+    intro rows fixed
+    exact fixed.1.trans_le (InstalledAssembly.fixedProviderPreset_block_height (ctx := ctx) run preset)
+
+/-- The static table of every alignment plan. -/
+@[expose] def plan : Rule where
+  position := 111
+  height _ := 512
+  covers := by
+    intro c hs w _ _
+    let ctx := context c w.hints w.native.target
+    apply ofFixed (component := WriteEffects.planComponent)
+      ((observerAt ctx 13 (by decide) (by decide) rfl).trans rfl)
+    intro rows fixed
+    exact fixed.1.trans_le (WriteEffects.planTable_height (p := SP1Prime)).le
+
+/-- The cursor terminal, after all observer decorations. -/
+theorem closeAt : (Payload.assembly ctx).tables[112]? =
+    some (WriteEffects.closeComponent ctx.source ctx.target) :=
+  (observerAt ctx 14 (by decide) (by decide) rfl).trans rfl
+
+/-- Stream termination is one complete four-cursor row. -/
+@[expose] def close : Rule where
+  position := 112
+  height _ := 1
+  covers := by
+    intro c hs w _ _
+    let ctx := context c w.hints w.native.target
+    apply ofFixed (component := WriteEffects.closeComponent ctx.source ctx.target)
+      (closeAt ctx)
+    intro rows fixed
+    exact fixed.1.le
+
+/-- Two banks of eight commitment words. -/
+@[expose] def declarations : Rule where
+  position := 117
+  height _ := 16
+  covers := by
+    intro c hs w _ _
+    apply ofFixed (declarationsAt _)
+    intro rows fixed
+    refine fixed.1.trans_le ?_
+    change (CommitmentDeclaration.table (p := SP1Prime) c.commitments).height ≤ 16
+    simp only [StaticTable.height,CommitmentDeclaration.table,StaticTable.ofRows,CommitmentDeclaration.rows,
+      List.length_append,List.length_ofFn]
+    decide
+
+/-- The public memory image determines the fixed word partition. -/
+@[expose] def quiet : Rule where
+  position := 119
+  height c := (WriteProbe.QuietOpening.source (p := SP1Prime) c.image.memorySnapshot.memory).height
+  covers := by
+    intro c hs w _ _
+    let ctx := context c w.hints w.native.target
+    apply ofFixed (component := (WriteProbe.QuietOpening.source ctx.source.sail.memory).component
+      (WordIntervalReads.index_bound ctx.source.sail.memory _)) ((quietAt ctx 1).trans rfl)
+    intro rows fixed
+    exact fixed.1.le
+
+/-- The program event accumulator has one terminal. -/
+@[expose] def eventCounter : Rule where
+  position := 120
+  height _ := 1
+  covers := by
+    intro c hs w _ _
+    apply ofFixed (countedAt _)
+    intro rows fixed
+    exact fixed.1.le
+
+/-- The read and write counters each have one terminal. -/
+@[expose] def totals : Rule where
+  position := 122
+  height _ := 2
+  covers := by
+    intro c hs w _ _
+    apply ofFixed (totalsAt _)
+    intro rows fixed
+    exact fixed.1.le
+
+end SP1Clean.Export.BootExecution.SlotCapacity

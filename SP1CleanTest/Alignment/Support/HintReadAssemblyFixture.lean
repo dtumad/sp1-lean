@@ -1,4 +1,6 @@
-import SP1CleanTest.Alignment.Support.HostProgramFixture
+module
+
+public import SP1CleanTest.Alignment.Support.HostProgramFixture
 import SP1CleanTest.Core.HintReadFixtures
 
 /-! # Complete active HINT_READ assembly fixture
@@ -8,8 +10,10 @@ case pads three RAM boundary/check rows to four; the twenty-four-byte case pads 
 word consumers. All scheduling and padding use Clean's built-in machinery.
 -/
 
+public section
+
 namespace SP1CleanTest.Alignment.HintReadAssembly
-open Circuit SP1Clean SP1Clean.Semantics SP1Clean.Soundness
+open SP1Clean SP1Clean.Semantics SP1Clean.Soundness
 open SP1CleanTest.Alignment.InstalledAssembly
 open SP1Clean.Export.InstalledAssembly
 
@@ -17,7 +21,7 @@ private abbrev image := SP1CleanTest.Core.HintReadFixtures.image
 private abbrev bytes := SP1CleanTest.Core.HintReadFixtures.bytes
 private def source (length : ℕ) : ExecutionSnapshot where
   sail := {
-    registers := (((Target.configuredState 131072).regs.insert .x5 241).insert .x10 65536).insert
+    registers := (((Semantics.configuredState 131072).regs.insert .x5 241).insert .x10 65536).insert
       .x11 (BitVec.ofNat 64 length)
     memory := image.initialMemory.writeBytes 65536
       (List.replicate (8 * HintQueue.wordCount (bytes length)) 255) }
@@ -25,7 +29,7 @@ private def source (length : ℕ) : ExecutionSnapshot where
   clock := 9
 
 /-- Public endpoints of one continuing HINT_READ call at clock nine. -/
-def header : SP1PublicIO Fp := SP1StateBoundary.ofEndpoints 9 131072 273 131076 0 default
+@[expose] def header : SP1PublicIO SP1Field := SP1StateBoundary.ofEndpoints 9 131072 273 131076 0 default
 
 /-- Construct all physical consumers from the shared semantic host-step constructor. -/
 def prepare (length : ℕ) : Except String (Context × List Seed) := do

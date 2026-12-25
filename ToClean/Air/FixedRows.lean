@@ -12,6 +12,8 @@ recovers each supplied typed row. Padding and membership policy belong to the ca
 
 @[expose] public section
 
+open Clean
+
 namespace Witgen
 
 variable {F : Type} {Row : TypeMap} [ProvableType Row] {height : ℕ}
@@ -30,7 +32,7 @@ theorem literalRow_evalRow [FiniteField F] (rows : Vector (Row F) height)
     simpa only [ProvableType.fromElements_toElements] using
       congrArg (fromElements (M := Row)) same
   ext column
-  simp [literalRow, M.pure_def, M.evalRow, Witgen.eval, ProvableType.toElements_fromElements, FExpr.eval, U64Expr.eval,
+  simp [literalRow, M.pure_def, M.evalRow, Witgen.eval, ProvableType.toElements_fromElements, FExprOver.eval, U64ExprOver.eval,
     evalList_map_vector_const, Nat.mod_eq_of_lt (index.isLt.trans bounded), index.isLt]
 
 end Witgen

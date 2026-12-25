@@ -1,11 +1,15 @@
-import SP1Clean.Native.Chips.Keccak.Syscall
-import SP1Clean.Soundness.SyscallRowSemantics
+module
+
+public import SP1Clean.Native.Chips.Keccak.Syscall
+public import SP1Clean.Soundness.SyscallRowSemantics
 
 /-! # Exact dispatch of a live supervisor ECALL
 
 The original SP1 bus uses byte one of x5. The inline receipt uses the full-register guard.
 On every allowed live code exactly one of the two routes is active.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.KeccakDispatch
 open Semantics Native Machine
@@ -14,8 +18,8 @@ variable {p : ℕ} [Fact p.Prime] [large : Fact (2 ^ 17 < p)]
 private theorem inline_fields (w : Word (ZMod p)) (h : w.isU64 ∧ SyscallKind.Supported w.toBitVec64) :
     w[1] = 0 ∧ w.toBitVec64.toNat / 256 % 256 = 0 := by
   obtain ⟨k, _, rfl⟩ := List.mem_map.mp ((SyscallKind.mem_encoded_iff w).mpr h)
-  rw [SyscallKind.encode, Target.toBitVec64_bitVecToWord]
-  cases k <;> simp [SyscallKind.code, Target.bitVecToWord]
+  rw [SyscallKind.encode, Word.toBitVec64_ofBitVec64]
+  cases k <;> simp [SyscallKind.code, Word.ofBitVec64_eq_limbs]
 
 /-- The physical handler gates distinguish the eight inline encodings from the ninth full x5 word. -/
 theorem routes (r : SyscallInstrsChip.Inputs (ZMod p)) (valid : SyscallInstrsChip.Spec r)
@@ -32,7 +36,7 @@ theorem routes (r : SyscallInstrsChip.Inputs (ZMod p)) (valid : SyscallInstrsChi
       ZMod.val_injective p (route.symm.trans (routing.trans ZMod.val_zero.symm))⟩
   · change r.op_a_memory.prev_value = PrecompileCodeGuard.encoded at ninth
     have code : r.op_a_memory.prev_value.toBitVec64 = Semantics.Keccak.code := by
-      rw [ninth, PrecompileCodeGuard.encoded, Target.toBitVec64_bitVecToWord]
+      rw [ninth, PrecompileCodeGuard.encoded, Word.toBitVec64_ofBitVec64]
     have high : r.op_a_memory.prev_value[1] = 1 := by
       rw [ninth]
       change ((1 : ℕ) : ZMod p) = 1

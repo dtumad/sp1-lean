@@ -1,6 +1,9 @@
-import SP1Clean.Proofs.Completeness.WritePacketTables
-import SP1Clean.Proofs.Completeness.WriteBufferAssembly
-import SP1Clean.Proofs.Completeness.WriteProbeTables
+module
+
+public import SP1Clean.Proofs.Completeness.WritePacketTables
+public import SP1Clean.Proofs.Completeness.WriteBufferAssembly
+public import SP1Clean.Proofs.Completeness.WriteProbeTables
+import ToClean.Air.GuardedLedger
 
 /-! # Matching the mixed-tape WRITE packet, span, word, and read-probe tables
 
@@ -8,6 +11,10 @@ Every real packet consumes precisely the x12 receipt at its original clock, incl
 zero-byte WRITE. Each aligned word consumes one more receipt. Sorting these demands by
 physical table preserves their complete typed payloads and multiplicities.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.WritePacket
 

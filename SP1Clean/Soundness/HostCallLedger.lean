@@ -1,4 +1,7 @@
-import SP1Clean.Proofs.Chips.HostCallChip.Ledger
+module
+
+public import Clean.Air.Balance
+public import SP1Clean.Proofs.Chips.HostCallChip.Ledger
 import SP1Clean.Proofs.Chips.CoreSyscallChip.Bridge
 import ToClean.Air.UnitBalance
 import ToClean.Air.TableBuild
@@ -11,28 +14,30 @@ pulls therefore identifies their complete messages with the actual active instru
 `HostLocalHandoff` instantiates this algebra over the installed ensemble and its physical receiver registry.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.HostCallLedger
 
 open Circuit Air.Flat HostCallChip
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-/-- Match the field equality used by Clean's gated balance filters. -/
-local instance cleanBalanceDecidableEq : DecidableEq (ZMod p) := FiniteField.instDecidableEq
+-- Use Clean’s field equality for the active-message filters.
+attribute [local instance 2000] FiniteField.instDecidableEq
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
+@[expose] def producer : Component (ZMod p) := { circuit := HostCallChip.circuit, Assumptions := (HostCallChip.circuit).Assumptions, generation := HostCallChip.generation }
 
-def producer : Component (ZMod p) := { circuit := HostCallChip.circuit, Assumptions := (HostCallChip.circuit).Assumptions, generation := HostCallChip.generation }
-
-def input (env : Environment (ZMod p)) : SyscallInstrsChip.Inputs (ZMod p) :=
+@[expose] def input (env : Environment (ZMod p)) : SyscallInstrsChip.Inputs (ZMod p) :=
   valueFromOffset SyscallInstrsChip.Inputs 0 env
 
-def call (env : Environment (ZMod p)) : Message (ZMod p) :=
+@[expose] def call (env : Environment (ZMod p)) : Message (ZMod p) :=
   message (input env)
 
-def clock (message : Message (ZMod p)) : ZMod p × ZMod p := (message.clk_high, message.clk_low)
+@[expose] def clock (message : Message (ZMod p)) : ZMod p × ZMod p := (message.clk_high, message.clk_low)
 
-def activeRows (table : Table (ZMod p)) (data : ProverData (ZMod p)) : List (Environment (ZMod p)) :=
+@[expose] def activeRows (table : Table (ZMod p)) (data : ProverData (ZMod p)) : List (Environment (ZMod p)) :=
   (table.table.map (Environment.fromArray · data)).filter fun env => decide ((input env).is_real = 1)
 
 omit [Fact (2 ^ 25 < p)] in
@@ -42,7 +47,7 @@ theorem activeRows_is_real (table : Table (ZMod p)) (data : ProverData (ZMod p))
     (input env).is_real = 1 :=
   of_decide_eq_true (List.mem_filter.mp member).2
 
-def calls (table : Table (ZMod p)) (data : ProverData (ZMod p)) : List (Message (ZMod p)) := (activeRows table data).map call
+@[expose] def calls (table : Table (ZMod p)) (data : ProverData (ZMod p)) : List (Message (ZMod p)) := (activeRows table data).map call
 
 private theorem main_binary (row : Var SyscallInstrsChip.Inputs (ZMod p)) (offset : ℕ)
     (env : Environment (ZMod p)) (constraints : ((HostCallChip.main row).operations offset).ConstraintsHold env) :
@@ -54,7 +59,7 @@ private theorem main_binary (row : Var SyscallInstrsChip.Inputs (ZMod p)) (offse
 omit [Fact (2 ^ 25 < p)] in
 private theorem eval_memory (memory : Circuits.Types.RegisterAccessCols (Expression (ZMod p)))
     (env : Environment (ZMod p)) :
-    (ProvableStruct.eval env memory).prev_value = Eval.eval env memory.prev_value := by
+    (ProvableStruct.Clean.eval env memory).prev_value = Eval.eval env memory.prev_value := by
   cases memory
   simp only [circuit_norm]
 

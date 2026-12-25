@@ -1,8 +1,10 @@
-import SP1Clean.Soundness.OrderedMemoryEnsemble
+module
+
+public import SP1Clean.Soundness.OrderedMemoryEnsemble
 import ToClean.Air.ChannelClosure
 import ToClean.Air.EnsembleProjection
 import ToClean.Air.ComponentOutput
-import SP1Clean.Proofs.Chips.OrderedFinalProvider
+public import SP1Clean.Proofs.Chips.OrderedFinalProvider
 
 /-! # Native final-memory inventory
 
@@ -11,6 +13,10 @@ provider row consumes one canonical Memory record; padding retains zero-multipli
 occurrences. The shared inventory proof excludes repeated active locations across both tables. Connecting this
 inventory to the timed machine establishes that these are the final values; that claim is not a local finalizer assumption.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Soundness.FinalMemoryEnsemble
 
@@ -23,7 +29,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 open SP1Clean.OrderedFinalProvider
 
 /-- Both finalizers append activity after the ordered Memory-record input. -/
-def activity : Expression (ZMod p) :=
+@[expose] def activity : Expression (ZMod p) :=
   .var ⟨size (OrderedMemoryProvider.Inputs MemoryMsg)⟩
 
 omit [Fact (2 ^ 17 < p)] in
@@ -31,15 +37,15 @@ omit [Fact (2 ^ 17 < p)] in
 theorem input_activity (env : Environment (ZMod p)) :
     (valueFromOffset (OrderedMemoryProvider.RowInput MemoryMsg) 0 env).2 = env (activity (p := p)) := by
   rw [← eval_varFromOffset_valueFromOffset, eval_pair (α := OrderedMemoryProvider.Inputs MemoryMsg) (β := field)]
-  simp only [activity, varFromOffset_pair, ProvableType.varFromOffset_field, ProvableType.eval_field, Nat.zero_add]
+  simp only [activity, varFromOffset_pair, ProvableType.Clean.varFromOffset_field, ProvableType.Clean.eval_field, Nat.zero_add]
 
-def registerView : TransitionView (OrderedBoundary.channel (p := p) channelName) :=
+@[expose] def registerView : TransitionView (OrderedBoundary.channel (p := p) channelName) :=
   OrderedMemoryEnsemble.providerView channelName (by decide) MemoryBoundary.FinalSpec
     FinalRegisterProvider.circuit (fun _ _ _ valid => valid.1) (fun _ valid => valid) (by
       simp [GeneralFormalCircuit.channels, FinalRegisterProvider.circuit, circuit_norm,
         OrderedBoundary.channel, channelName, memoryChannel])
 
-def ramView : TransitionView (OrderedBoundary.channel (p := p) channelName) :=
+@[expose] def ramView : TransitionView (OrderedBoundary.channel (p := p) channelName) :=
   OrderedMemoryEnsemble.providerView channelName (by decide) MemoryBoundary.RamFinalSpec
     FinalRamProvider.circuit (fun _ _ _ valid => valid.1) (fun _ valid => valid.1) (by
       simp [GeneralFormalCircuit.channels, FinalRamProvider.circuit, circuit_norm,
@@ -48,18 +54,18 @@ def ramView : TransitionView (OrderedBoundary.channel (p := p) channelName) :=
 /-- The guarded register input ends at the shared activity column. -/
 theorem registerView_activity : (registerView (p := p)).activity = activity := by
   simp only [registerView, OrderedMemoryEnsemble.providerView, varFromOffset_pair,
-    ProvableType.varFromOffset_field, Nat.zero_add, activity]
+    ProvableType.Clean.varFromOffset_field, Nat.zero_add, activity]
 
 /-- The guarded RAM input has the same activity column as the register finalizer. -/
 theorem ramView_activity : (ramView (p := p)).activity = activity := by
   simp only [ramView, OrderedMemoryEnsemble.providerView, varFromOffset_pair,
-    ProvableType.varFromOffset_field, Nat.zero_add, activity]
+    ProvableType.Clean.varFromOffset_field, Nat.zero_add, activity]
 
 inductive TableId where
   | registers | ram | terminal
 deriving DecidableEq
 
-def viewFor : TableId → TransitionView (OrderedBoundary.channel (p := p) channelName)
+@[expose] def viewFor : TableId → TransitionView (OrderedBoundary.channel (p := p) channelName)
   | .registers => registerView
   | .ram => ramView
   | .terminal => OrderedMemoryEnsemble.terminalView channelName (by decide)
@@ -171,7 +177,7 @@ theorem view_spec (id : TableId) (env : Environment (ZMod p))
     exact Operations.channelGuarantees_of_trivial _ (by simp [OrderedBoundary.channel, Channel.toRaw]) _ _
 
 /-- Both ordered finalizers return their input record; decode that shared typed prefix. -/
-def rowRecord (env : Environment (ZMod p)) : MemoryMsg (ZMod p) :=
+@[expose] def rowRecord (env : Environment (ZMod p)) : MemoryMsg (ZMod p) :=
   (valueFromOffset (OrderedMemoryProvider.RowInput MemoryMsg) 0 env).1.payload
 
 omit [Fact (2 ^ 17 < p)] in
@@ -194,7 +200,7 @@ theorem registerView_output (env : Environment (ZMod p)) :
 theorem ramView_output (env : Environment (ZMod p)) :
     (ramView (p := p)).component.rowOutput env = rowRecord env := rowRecord_eval env
 
-def recordFor (id : TableId) (env : Environment (ZMod p)) : Option (MemoryMsg (ZMod p)) :=
+@[expose] def recordFor (id : TableId) (env : Environment (ZMod p)) : Option (MemoryMsg (ZMod p)) :=
   match id with
   | .registers | .ram => some (rowRecord env)
   | .terminal => none
@@ -215,7 +221,7 @@ theorem view_spec_setData (id : TableId) (row : Array (ZMod p))
   rw [input, output]
   cases id <;> exact valid
 
-def inventory : OrderedMemoryEnsemble.Inventory channelName (MemoryBoundary.FinalSpec (p := p)) where
+@[expose] def inventory : OrderedMemoryEnsemble.Inventory channelName (MemoryBoundary.FinalSpec (p := p)) where
   Index := TableId
   tableIds := [.registers, .ram, .terminal]
   viewFor := viewFor
@@ -261,7 +267,7 @@ theorem inventory_unique_names :
     FinalRegisterProvider.circuit, FinalRamProvider.circuit, channelName]
   decide
 
-def ensemble {PublicIO : TypeMap} [ProvableType PublicIO] (auxiliary : List (Component (ZMod p))) (channels : List (RawChannel (ZMod p)))
+@[expose] def ensemble {PublicIO : TypeMap} [ProvableType PublicIO] (auxiliary : List (Component (ZMod p))) (channels : List (RawChannel (ZMod p)))
     (names : (((inventory (p := p)).views.map (·.component) ++ auxiliary).map (·.circuit.name)).Nodup)
     (channelNames : (((OrderedBoundary.channel channelName).toRaw :: channels).map (·.name)).Nodup := by assumption)
     (registered : ∀ table ∈ (inventory (p := p)).views.map (·.component) ++ auxiliary,
@@ -275,10 +281,10 @@ variable {registered : ∀ table ∈ (inventory (p := p)).views.map (·.componen
       table.circuit.channels ⊆ (OrderedBoundary.channel channelName).toRaw :: channels}
 
 /-- The original physical record occurrences, including inactive rows. -/
-def physicalRecords (witness : EnsembleWitness (ensemble (PublicIO := PublicIO) auxiliary channels names channelNames registered)) :=
+@[expose] def physicalRecords (witness : EnsembleWitness (ensemble (PublicIO := PublicIO) auxiliary channels names channelNames registered)) :=
   inventory.physicalRecords witness
 
-def records (witness : EnsembleWitness (ensemble (PublicIO := PublicIO) auxiliary channels names channelNames registered)) := inventory.records witness
+@[expose] def records (witness : EnsembleWitness (ensemble (PublicIO := PublicIO) auxiliary channels names channelNames registered)) := inventory.records witness
 
 /-- Both provider tables retain every physical record and its activity; the terminal adds none. -/
 theorem physicalRecords_eq (witness : EnsembleWitness (ensemble (PublicIO := PublicIO) auxiliary channels names channelNames registered)) :

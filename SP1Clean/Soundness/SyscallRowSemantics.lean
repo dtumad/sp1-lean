@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Chips.SyscallInstrsChip.Formal
-import SP1Clean.Semantics.Execution.EventExecution
+module
+
+public import SP1Clean.Proofs.Chips.SyscallInstrsChip.Formal
+public import SP1Clean.Semantics.Execution.EventExecution
 import SP1Clean.Semantics.Transition.MicroTime
 
 /-! # What a syscall row means
@@ -25,19 +27,21 @@ low limb exceeds `65535`. StateBump normalizes that representation separately.
 (`SyscallKind.decode?`), so such a word is outside the semantic domain. The row alone does not
 establish the full word. -/
 
+public section
+
 open LeanRV64D
 
 namespace SP1Clean.Soundness
 
 open SP1Clean.Machine
-open SP1Clean.Soundness.Target (GuestProgram)
+open SP1Clean.Semantics (GuestProgram)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-! ## The row's event -/
 
 /-- The event denoted by a native syscall row. -/
-def syscallEventOfRow (r : SyscallInstrsChip.Inputs (ZMod p)) : CoreSyscallEvent where
+@[expose] def syscallEventOfRow (r : SyscallInstrsChip.Inputs (ZMod p)) : CoreSyscallEvent where
   clock := r.state.clk_high.val * 2 ^ 24 + r.state.clk_16_24.val * 2 ^ 16 + r.state.clk_0_16.val
   pc := BitVec.ofNat 64
     (r.state.pc[0].val + r.state.pc[1].val * 2 ^ 16 + r.state.pc[2].val * 2 ^ 32)
@@ -107,19 +111,17 @@ the row's own `next_pc` witness rather than the constant `haltPc`, and the fetch
 row's own cells rather than the literals `5`/`10`/`11`. -/
 
 /-- The State message a syscall row pulls — the pre-syscall `(clk, pc)`. -/
-def SyscallInstrsChip.statePulledMessage (r : SyscallInstrsChip.Inputs (ZMod p)) :
+@[expose] def SyscallInstrsChip.statePulledMessage (r : SyscallInstrsChip.Inputs (ZMod p)) :
     Channels.StateMsg (ZMod p) :=
-  ⟨r.state.clk_high, r.state.clk_0_16 + r.state.clk_16_24 * 65536,
-    r.state.pc[0], r.state.pc[1], r.state.pc[2]⟩
+  Readers.CPUState.stateMsgOf r.state
 
 /-- The State message a syscall row pushes — `(clk + 264, next_pc)`. -/
-def SyscallInstrsChip.statePushedMessage (r : SyscallInstrsChip.Inputs (ZMod p)) :
+@[expose] def SyscallInstrsChip.statePushedMessage (r : SyscallInstrsChip.Inputs (ZMod p)) :
     Channels.StateMsg (ZMod p) :=
-  ⟨r.state.clk_high, r.state.clk_0_16 + r.state.clk_16_24 * 65536 + 264,
-    r.next_pc[0], r.next_pc[1], r.next_pc[2]⟩
+  Readers.CPUState.nextStateMsgOf r.state r.next_pc 264
 
 /-- The Program message a syscall row pulls — the committed `ECALL op_a, op_b, op_c` at its pc. -/
-def SyscallInstrsChip.programMessage (r : SyscallInstrsChip.Inputs (ZMod p)) :
+@[expose] def SyscallInstrsChip.programMessage (r : SyscallInstrsChip.Inputs (ZMod p)) :
     Channels.ProgramMsg (ZMod p) :=
   ⟨r.state.pc[0], r.state.pc[1], r.state.pc[2], 50,
    r.op_a, #v[r.op_b, 0, 0, 0], #v[r.op_c, 0, 0, 0], r.op_a_0, 0, 0⟩
@@ -158,7 +160,7 @@ These unfold the native event decoder at an abstract row, keeping concrete row v
 in the arm proofs. -/
 
 omit [Fact (2 ^ 17 < p)] in
-theorem pc_syscallEventOfRow : (syscallEventOfRow r).pc = BitVec.ofNat 64
+private theorem pc_syscallEventOfRow : (syscallEventOfRow r).pc = BitVec.ofNat 64
     ((r.state.pc[0]).val + (r.state.pc[1]).val * 2 ^ 16 + (r.state.pc[2]).val * 2 ^ 32) := rfl
 
 omit [Fact (2 ^ 17 < p)] in
@@ -339,7 +341,6 @@ theorem rowLaw_of_spec_and_pulledFacts (spec : SyscallInstrsChip.Spec r)
     · rw [arg2_syscallEventOfRow, hdisp.2, ZMod.val_zero]
       simp only [BitVec.toNat_ofNat]
       omega
-
 
 end Arms
 

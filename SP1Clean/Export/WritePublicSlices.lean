@@ -1,12 +1,16 @@
-import SP1Clean.Export.WritePublicBlockLanes
+module
+
+public import SP1Clean.Export.WritePublicBlockLanes
 import SP1Clean.Export.WriteDispatchOrigin
-import SP1Clean.Proofs.Operations.WriteClassifiedRoute
+public import SP1Clean.Proofs.Operations.WriteClassifiedRoute
+import SP1Clean.Export.WriteHookCallBuffers
 
 /-! # Source-authenticated stdout, stderr, public-output and hook-request byte slices -/
 
+public section
+
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Semantics Soundness WriteEffects WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
+open Clean.Air.Flat Semantics Soundness WriteEffects WriteSourceRegistry
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
 private theorem stream_of_route (route : WriteRoute) (streams : WriteStreams) (ordinal length : Nat)
@@ -21,7 +25,7 @@ private theorem stream_of_route (route : WriteRoute) (streams : WriteStreams) (o
     exact ⟨reply.request.input,by simp only [StreamKey.contents,found,Option.map_some],fun _ _ => size⟩
 
 private theorem hook_reply (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (d : Dispatch F) (md : d ∈ physicalDispatches (observed w))
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (d : Dispatch SP1Field) (md : d ∈ physicalDispatches (observed w))
     {fd : BitVec 32} (route : d.route = .hook fd) :
     ∃ reply, (WriteStreams.fromEndpoints source.host target.host).hooks[Address.toNat d.previous.replies]? = some reply ∧
       reply.request.descriptor = fd ∧ reply.request.input.length = Address.toNat d.length := by
@@ -35,7 +39,7 @@ private theorem hook_reply (w : EnsembleWitness (native image source target)) (o
   exact ⟨reply,found,BitVec.eq_of_toNat_eq desc,size⟩
 
 private theorem published (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (d : Dispatch F) (md : d ∈ physicalDispatches (observed w))
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (d : Dispatch SP1Field) (md : d ∈ physicalDispatches (observed w))
     {key : StreamKey} (selected : destinationKey d.route (Address.toNat d.previous.replies) = some key) :
     ∃ stream, key.contents (.fromEndpoints source.host target.host) = some stream ∧
       (∀ r, key = .request r → stream.length = Address.toNat d.length) := by
@@ -45,7 +49,7 @@ private theorem published (w : EnsembleWitness (native image source target)) (ok
   exact ⟨reply,found,size⟩
 
 /-- A slice of the named endpoint stream whose occupied bytes are all backed by the original guest memory. -/
-def StreamSliceAt (w : EnsembleWitness (native image source target)) (d : Dispatch F) (key : StreamKey) (offset length : Nat) : Prop :=
+@[expose] def StreamSliceAt (w : EnsembleWitness (native image source target)) (d : Dispatch SP1Field) (key : StreamKey) (offset length : Nat) : Prop :=
   ∃ stream, key.contents (.fromEndpoints source.host target.host) = some stream ∧
     (∀ r, key = .request r → stream.length = length) ∧
     let slice := (stream.drop offset).take length
@@ -54,14 +58,14 @@ def StreamSliceAt (w : EnsembleWitness (native image source target)) (d : Dispat
 /-- The complete selected public slice has precisely x12 bytes. All of those bytes are
 sampled from the incoming guest memory at x11 plus their index. A hook owns its full
 request input, including an empty input. -/
-def PublicSliceAt (w : EnsembleWitness (native image source target)) (d : Dispatch F) : Prop :=
+@[expose] def PublicSliceAt (w : EnsembleWitness (native image source target)) (d : Dispatch SP1Field) : Prop :=
   let counters := StreamCounts.ofCursor d.previous
   ∀ key, destinationKey d.route counters.hooks = some key → StreamSliceAt w d key (counters.offset d.route) d.request.header.length.toNat
 
 /-- The selected destination for each physical CPU WRITE is determined by its released
 semantic descriptor. Both partial ends of each source word use real occupied public bytes. -/
 theorem native_public_slice (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (d : Dispatch F) (md : d ∈ physicalDispatches (observed w)) :
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (d : Dispatch SP1Field) (md : d ∈ physicalDispatches (observed w)) :
     PublicSliceAt w d := by
   intro key selected
   obtain ⟨stream,found,requestLength⟩ := published w ok fit raw d md selected
@@ -99,7 +103,7 @@ theorem native_public_slice (w : EnsembleWitness (native image source target)) (
 
 /-- An actual hook matches its supplied reply, the full guest request and the appended
 request journal entry at the same exact ordinal. Empty buffers are included. -/
-def HookRequestAt (w : EnsembleWitness (native image source target)) (d : Dispatch F) (fd : BitVec 32) : Prop :=
+@[expose] def HookRequestAt (w : EnsembleWitness (native image source target)) (d : Dispatch SP1Field) (fd : BitVec 32) : Prop :=
   let ordinal := Address.toNat d.previous.replies
   ∃ reply, source.host.replies[ordinal]? = some reply ∧
     target.host.requests[source.host.requests.length + ordinal]? = some reply.request ∧ reply.request.descriptor = fd ∧
@@ -107,7 +111,7 @@ def HookRequestAt (w : EnsembleWitness (native image source target)) (d : Dispat
 
 /-- Every physical hook consumes and journals precisely the original guest request bytes and descriptor. -/
 theorem native_hook_request (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (d : Dispatch F) (md : d ∈ physicalDispatches (observed w))
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (d : Dispatch SP1Field) (md : d ∈ physicalDispatches (observed w))
     {fd : BitVec 32} (route : d.route = .hook fd) : HookRequestAt w d fd := by
   let s := WriteStreams.fromEndpoints source.host target.host
   let ordinal := Address.toNat d.previous.replies

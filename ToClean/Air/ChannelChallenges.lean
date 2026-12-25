@@ -11,7 +11,7 @@ A shared challenge has enough coordinates for every registered channel.
 
 @[expose] public section
 
-namespace Air.Flat
+namespace Clean.Air.Flat
 variable {F : Type} [FiniteField F] {P : TypeMap} [ProvableType P]
 
 /-- Maximum of a public per-channel parameter, including an empty registry. -/
@@ -62,4 +62,4 @@ theorem ledger_count (ens : Ensemble F P) (hs : Vector Nat ens.tables.length) (n
     ChannelWiring.onCells]
 
 end EnsembleWiring
-end Air.Flat
+end Clean.Air.Flat

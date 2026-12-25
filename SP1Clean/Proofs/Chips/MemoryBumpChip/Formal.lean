@@ -1,9 +1,11 @@
-import ToClean.Air.HintIndex
-import Clean.Air.FlatComponent
+module
+
+public import ToClean.Air.HintIndex
+public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
-import SP1Clean.Native.Chips.MemoryBumpChip.Defs
+public import SP1Clean.Native.Chips.MemoryBumpChip.Defs
 import Clean.Utils.Tactics
-import Clean.Gadgets.Boolean
+public import Clean.Gadgets.Boolean
 
 /-! # MemoryBump: soundness, completeness, and the bundled circuit (W3, report Finding 2)
 
@@ -14,6 +16,10 @@ from the gated asserts; the refreshed **push**'s `isU64 ∧ ClkBound` requiremen
 the pull's value guarantee (same word) and the own limb checks (`clkLow_lt_2pow24`). Completeness
 replays everything from `ProverAssumptions := Spec` (an all-zero padding row satisfies it). -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.MemoryBumpChip
 
 open Circuit
@@ -21,11 +27,11 @@ open SP1Clean.Channels (memoryChannel byteChannel MemoryMsg)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-local instance : NeZero p := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
+attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 omit [Fact p.Prime] in
 /-- `32 < p`, the register-index round-trip bound (from `2^17 < p`). -/
-private lemma h32p : (32 : ℕ) < p := by have := Fact.out (p := 2 ^ 17 < p); omega
+private lemma h32p : (32 : ℕ) < p := lt_of_limb_bound (by decide)
 
 /-- The register-index literal round-trips through `ZMod.val`. -/
 private lemma val32 : (32 : ZMod p).val = 32 := by
@@ -115,7 +121,7 @@ theorem completeness :
 /-- The MemoryBump system table as a `GeneralFormalCircuit`: the register-record timestamp refresh.
 `Assumptions := True` (everything is proved in-circuit or received from the byte/memory pulls);
 `ProverAssumptions := Spec` (an all-zero padding row satisfies it). -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
   name := "sp1.native.memory_bump"
   main
   elaborated
@@ -130,10 +136,8 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
     simp only [circuit_norm, seval, main, ← IsBool.iff_mul_sub_one, IsBool]
     tauto
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     (circuit (p := p)).localLength x = 0 := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithRequirements_eq :
     (circuit (p := p)).channelsWithRequirements = [memoryChannel.toRaw] := rfl
 
@@ -150,8 +154,8 @@ theorem lookups_empty :
 
 /-- One refresh per requested register record. The private index uses the complete
 48-bit refreshed clock and five-bit register address, and routing checks all message cells. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
-  let read (message : Var MemoryMsg (ZMod p)) : Inputs (Witgen.FExpr (ZMod p)) :=
+@[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
+  let read (message : Var MemoryMsg (ZMod p)) : Inputs (Clean.FExpr (ZMod p)) :=
     Witgen.HintIndex.input (circuit (p := p)).name
       ((message.clk_high.val * 16777216 + message.clk_low.val) * 32 + message.addr0.val)
   .demand {
@@ -162,9 +166,15 @@ def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
       .and (input.is_real =? 1) (Witgen.HintIndex.messageEq
         (⟨input.clk_24_32 + input.clk_32_48 * 256,
           input.clk_0_16 + input.clk_16_24 * 65536, input.addr, 0, 0, input.access.prev_value⟩
-          : MemoryMsg (Witgen.FExpr (ZMod p))) message)
+          : MemoryMsg (Clean.FExpr (ZMod p))) message)
     input message := pure (fromElements ((toElements (read message)).map
       Air.Flat.WitnessGeneration.Cell.witness))
   }
+
+/-- The MemoryBump table as a flat-AIR component. -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
 
 end SP1Clean.MemoryBumpChip

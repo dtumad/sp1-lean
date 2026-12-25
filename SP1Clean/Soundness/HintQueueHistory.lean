@@ -1,6 +1,8 @@
-import SP1Clean.Semantics.Host.HintQueueEvent
-import SP1Clean.Proofs.Operations.HintQueueCursor
-import SP1ToMathlib.MultisetWalk
+module
+
+public import SP1Clean.Semantics.Host.HintQueueEvent
+public import SP1Clean.Proofs.Operations.HintQueueCursor
+public import SP1ToMathlib.MultisetWalk
 
 /-! # Lifting a queue-token path to byte-level history
 
@@ -10,6 +12,8 @@ authenticated final inventory. The lifting theorem is independent of the handler
 allocating handlers must eventually supply the same local advance proof as observations/pops.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.HintQueueHistory
 
 open Semantics Semantics.HintQueue HostHintQueue
@@ -17,14 +21,14 @@ open Semantics Semantics.HintQueue HostHintQueue
 variable {p : ℕ} {Row : Type*}
 
 /-- Prefix replay fixes the actual current queue, not merely some authentic node in a later store. -/
-def Prefixes (edge : Row → State (ZMod p) × State (ZMod p)) (event : Row → Event)
+@[expose] def Prefixes (edge : Row → State (ZMod p) × State (ZMod p)) (event : Row → Event)
     (path : List Row) (initialStore finalStore : Store) (initialHints : List Bytes) : Prop :=
   ∀ prior row suffix, path = prior ++ row :: suffix →
     ∃ store hints, Extends initialStore store ∧ Extends store finalStore ∧
       replay? (prior.map event) initialHints = some hints ∧ (edge row).1.Binds store hints
 
 /-- A local row may extend the persistent inventory; it must preserve all existing nodes. -/
-def Advances (edge : Row → State (ZMod p) × State (ZMod p)) (event : Row → Event)
+@[expose] def Advances (edge : Row → State (ZMod p) × State (ZMod p)) (event : Row → Event)
     (upper : Store) (row : Row) : Prop :=
   ∀ store hints, Extends store upper → (edge row).1.Binds store hints →
     ∃ nextStore nextHints, Extends store nextStore ∧ Extends nextStore upper ∧

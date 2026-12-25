@@ -14,7 +14,7 @@ follows actual virtual/physical checks and split writes through normal Sail reti
 
 namespace SP1Clean.Advance
 open Sail Sail.ArchSem LeanRV64D LeanRV64D LeanRV64D.Functions
-open SP1Clean.SailMem SP1Clean.Soundness.Target SP1Clean.TryStepReduction
+open SP1Clean.SailMem SP1Clean.Semantics SP1Clean.TryStepReduction
 
 /-- Virtual stores preserve registers and protected bytes, including fault outcomes. -/
 theorem vmem_write_addr_frame (readOnly : ℕ → Bool) (source : SailState) (cfg : SailConfigured source)

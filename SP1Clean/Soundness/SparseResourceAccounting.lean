@@ -1,5 +1,7 @@
+module
+
 import SP1ToMathlib.MultisetWalk.Charges
-import SP1Clean.Semantics.Resources.ExecutionResources
+public import SP1Clean.Semantics.Resources.ExecutionResources
 
 /-! # Cumulative resource charges from sparse authenticated positions
 
@@ -7,9 +9,11 @@ One chronological sparse inventory accounts for additive work at each cut. Natur
 charges measure cumulative resources and integer charges measure signed changes.
 -/
 
+public section
+
 namespace SP1Clean.Soundness
 
-open Machine Semantics Target
+open Machine Semantics
 
 private theorem cumulative_boundary (state : ExecutionState) (kind : ResourceKind) (additive : kind.cumulative = true) :
     state.resources kind = 0 := by

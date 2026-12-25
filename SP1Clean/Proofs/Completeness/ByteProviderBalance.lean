@@ -1,11 +1,19 @@
-import SP1Clean.Proofs.Completeness.ByteReaderTally
+module
+
+import ToClean.Air.MessageFilter
+public import SP1Clean.Proofs.Completeness.ByteReaderTally
+import Mathlib.Tactic.IntervalCases
+import SP1Clean.Machine.Ledger.BalanceBridge
 
 /-! # Simultaneous signed balance of all native Byte demand providers -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Soundness.ByteProviderDemand
 open Circuit Air.Flat LookupAccessList Channels
 variable {p : ℕ} [Fact p.Prime] [Fact (2^25 < p)]
-private local instance providerBalanceWidth : Fact (2^24 < p) := ⟨by have := Fact.out (p := 2^25 < p); omega⟩
 
 private theorem op_bound (op : ByteProviderId) : (operation op).idx < 6 := by cases op <;> decide
 
@@ -154,7 +162,7 @@ private theorem table_only_byte (id : Id) :
   exact congrArg (List.map _) (interactions_eq_interactionsWith_of_onlyChannel (component id) _ (only_byte id)).symm
 
 /-- Whole evaluated Byte-channel supply, in original physical order. -/
-noncomputable def supply : List (Interaction (ZMod p)) :=
+@[expose] noncomputable def supply : List (Interaction (ZMod p)) :=
   (tables support count valid data).flatMap (fun t => t.interactionsWith byteChannel.toRaw)
 
 private theorem supply_accesses : (supply support count valid data).map Interaction.toAccess =
@@ -202,7 +210,7 @@ private theorem requested_shape {reads : List (Interaction (ZMod p))} (onByte : 
     ∀ k ∈ requested reads, IsByteKey k := by
   intro k used
   obtain ⟨d,active,rfl⟩ := List.mem_map.mp used
-  obtain ⟨i,inside,same,_⟩ := read_origin active
+  obtain ⟨i,inside,same,_⟩ := WitnessGeneration.Tally.demand_origin (rows := reads) active
   have msg : i.msg = d.message := congrArg Prod.snd same
   have size : i.msg.size = 4 := i.same_size.trans (congrArg RawChannel.arity (onByte i inside))
   simp [IsByteKey,messageKey,← msg,size]

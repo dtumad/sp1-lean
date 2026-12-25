@@ -13,6 +13,8 @@ Additive gadgets from Verified-zkEVM/clean#489 at `97e290d5` for the pinned Clea
 
 @[expose] public section
 
+open Clean
+
 /-- Arithmetic XOR on two Boolean-valued cells. -/
 def bitXor {α : Type*} [Add α] [Sub α] [Mul α] [OfNat α 2] (x y : α) : α := x + y - x * (2 * y)
 
@@ -24,13 +26,13 @@ section BitOperations
 variable {p : ℕ} [Fact p.Prime]
 
 @[circuit_norm]
-lemma Expression.eval_bitXor (env : Environment (F p)) (x y : Expression (F p)) :
+lemma Clean.Expression.eval_bitXor (env : Environment (F p)) (x y : Expression (F p)) :
     Expression.eval env (bitXor x y) = bitXor (Expression.eval env x) (Expression.eval env y) := by
   simp only [bitXor, eval_sub]
   rfl
 
 @[circuit_norm]
-lemma Expression.eval_bitAndNot (env : Environment (F p)) (x y : Expression (F p)) :
+lemma Clean.Expression.eval_bitAndNot (env : Environment (F p)) (x y : Expression (F p)) :
     Expression.eval env (bitAndNot x y) =
       bitAndNot (Expression.eval env x) (Expression.eval env y) := by
   simp only [bitAndNot]
@@ -63,7 +65,7 @@ instance elaborated (n : ℕ) : ElaboratedCircuit (F p) (Input n) unit main := b
 
 private theorem evalPacking {n : ℕ} (env : Environment (F p)) (bits : Vector (Expression (F p)) n) :
     Expression.eval env (fieldFromBitsExpr bits) = fieldFromBits (eval env bits) := by
-  simpa only [ProvableType.eval_fields] using (fieldFromBits_eval (eval := env) bits)
+  simpa only [ProvableType.Clean.eval_fields] using (fieldFromBits_eval (eval := env) bits)
 
 /-- Verified equality of a field element and its little-endian bit packing. -/
 def circuit (n : ℕ) : FormalAssertion (F p) (Input n) where

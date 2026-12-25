@@ -1,6 +1,10 @@
-import SP1Clean.Soundness.HostFinalMemorySoundness
-import SP1Clean.Soundness.HostHintReadFinalSnapshot
-import SP1Clean.Soundness.HostCommitDeclarations
+module
+
+public import SP1Clean.Soundness.HostFinalMemorySoundness
+public import SP1Clean.Soundness.HostHintReadFinalSnapshot
+public import SP1Clean.Soundness.HostCommitDeclarations
+import SP1Clean.Soundness.HostFinalMemoryInventory
+import SP1Clean.Soundness.HostHintReadHostAgreement
 
 /-! # Execution of the complete-memory host assembly
 
@@ -14,14 +18,16 @@ snapshot. Each commitment call of the path also requests its declaration in the 
 (`CommitmentEnsemble.Declared`). Complete outgoing Sail/host equality remains separate.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.HostFinalMemory
 
 open Circuit Air.Flat Channels Semantics
 open LeanRV64D (Register)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-local instance executionLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance executionClockBound : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
   {final : HostHintQueue.State (ZMod p)}
@@ -37,7 +43,7 @@ abbrev Installed (image : ProgramImage) (source target : ExecutionSnapshot)
     (source_registration image source target.sail.memorySnapshot)
 
 /-- The host and memory proofs consume all except the declaration and ordinary observation protocols. -/
-def ExternallyBalanced (witness : EnsembleWitness (Installed image source target final)) : Prop :=
+@[expose] def ExternallyBalanced (witness : EnsembleWitness (Installed image source target final)) : Prop :=
   ∀ channel ∈ (Installed image source target final).channels,
     channel ∉ externalChannels (p := p) → witness.BalancedChannel channel
 
@@ -93,7 +99,7 @@ theorem checkFinal_of_externalBalance
     simp [HostLocalCore.baseEnsemble, HostLocalCore.registry, LocalCore.baseEnsemble, sp1Ensemble_channels]
 
 /-- The grounded CPU row order, retained across the host, final-memory and verifier projections. -/
-def PhysicalEventOrder (witness : EnsembleWitness (Installed image source target final))
+@[expose] def PhysicalEventOrder (witness : EnsembleWitness (Installed image source target final))
     (events : List Machine.ExecutionEvent) : Prop :=
   let projected := baseWitness witness
   HostHintReadCPU.PhysicalEventOrder projected.data projected.publicInput

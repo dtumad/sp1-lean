@@ -1,5 +1,7 @@
-import SP1Clean.Export.WritePhysicalWords
-import SP1Clean.Proofs.Completeness.WriteSourceCoverage
+module
+
+public import SP1Clean.Export.WritePhysicalWords
+public import SP1Clean.Proofs.Completeness.WriteSourceCoverage
 
 /-! # Native probe coverage for all occupied CPU cuts
 
@@ -8,29 +10,32 @@ legal x12 or aligned guest-RAM address, the complete original inventory contains
 live receipt accepted by the native probe for the exact replayed 64-bit word.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.WriteSourceRegistry
 
 open Circuit Air.Flat Channels Semantics Soundness HostHintReadCPU NativeCore TimedGrounding WriteProbe WriteProbe.AccessInventory
 open TraceGen.MemoryHistoryAccess (heldAt ofRecords)
 
-private abbrev Fp := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State Fp}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
 /-- The original CPU, HINT_READ, refresh and finalizer tables fund an accepted native
 read of the unique chronological word at every occupied, legal incoming CPU cut. -/
 theorem routable_physical_cuts (valid : image.Valid) (witness : EnsembleWitness (HostObserved.ensemble image source target final))
-    (checked : witness.Constraints) (packet : Table Fp) (installed : packet.component = WritePacket.component)
+    (checked : witness.Constraints) (packet : Table SP1Field) (installed : packet.component = WritePacket.component)
     (packetChecked : packet.Constraints) (balanced : BalancedInteractions
       (witness.interactionsWith HostCallChip.channel.toRaw ++ packet.interactionsWith HostCallChip.channel.toRaw))
     (cursor : witness.BalancedChannel HintReadWordChip.stateChannel.toRaw)
     (wordData : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees HostHintQueue.wordChannel.toRaw)
     (bytes : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees byteChannel.toRaw)
-    (ordering : LocalCore.OrderingChannels (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)))
+    (ordering : LocalCore.OrderingChannels (HostObserved.coreWitness witness))
     (memory : witness.BalancedChannel memoryChannel.toRaw) (program : witness.BalancedChannel programChannel.toRaw)
     (boundaries : ∀ channel ∈ (OrderedBoundary.channel SnapshotMemoryEnsemble.channelName).toRaw ::
       (OrderedBoundary.channel OrderedFinalProvider.channelName).toRaw :: SnapshotMemoryEnsemble.membershipChannels source.sail.memorySnapshot,
       witness.BalancedChannel channel) :
-    let core := HostFinalMemory.coreWitness (HostObserved.baseWitness witness)
+    let core := HostObserved.coreWitness witness
     let boundary := HostFinalMemory.baseWitness (HostObserved.baseWitness witness)
     let cpu := LocalCore.executionRows core
     let words := TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view (HostHintReadLocal.wordTables (hostWitness witness))
@@ -44,7 +49,7 @@ theorem routable_physical_cuts (valid : image.Valid) (witness : EnsembleWitness 
             (path.map (fun e => MemoryMsg.timeNat e.2)).Pairwise (· < ·) ∧
             ∀ event ∈ cpu, ValidKey loc.busAddress →
               let time := StateMsg.timeNat (event.edge boundary.data).1
-              let word := Target.bitVecToWord (heldAt first.value.toBitVec64 time (path.map ofRecords))
+              let word := Word.ofBitVec64 (heldAt first.value.toBitVec64 time (path.map ofRecords))
               ∃ r ∈ Counted.live (records (raw witness)), Counted.Covers r ⟨Address.ofNat loc.busAddress, Address.ofNat time, word⟩ := by
   intro core boundary cpu words extra
   obtain ⟨aligned, paired, histories⟩ := physical_coverage_at_cuts valid witness checked packet installed packetChecked balanced cursor wordData bytes ordering memory program boundaries
@@ -70,8 +75,8 @@ theorem routable_physical_cuts (valid : image.Valid) (witness : EnsembleWitness 
     change time ≤ clkNat r.currentHigh r.currentLow at horizon
     unfold clkNat at horizon
     omega
-  have value : Target.bitVecToWord (heldAt first.value.toBitVec64 time (path.map ofRecords)) = r.value :=
-    Word.eq_of_toBitVec64_eq (Target.isU64_bitVecToWord _) canonical ((Target.toBitVec64_bitVecToWord _).trans (values time _ query))
+  have value : Word.ofBitVec64 (heldAt first.value.toBitVec64 time (path.map ofRecords)) = r.value :=
+    Word.eq_of_toBitVec64_eq (Word.isU64_ofBitVec64 _) canonical ((Word.toBitVec64_ofBitVec64 _).trans (values time _ query))
   refine ⟨r, live, ?_⟩
   rw [← address, Address.ofNat_toNat key.1, value]
   exact Counted.covers_record r bounded key.1 (address ▸ legal) canonical time clockBound receipt.2.2

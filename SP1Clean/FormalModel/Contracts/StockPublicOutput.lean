@@ -1,7 +1,10 @@
-import Clean.Specs.SHA256
-import ToClean.Specs.BLAKE3
-import SP1Clean.FormalModel.Contracts.CommitmentBoundary
-import SP1Clean.Semantics.Host.HostIO
+module
+
+public import Clean.Specs.SHA256
+public import ToClean.Specs.BLAKE3
+public import SP1Clean.FormalModel.Contracts.CommitmentBoundary
+public import SP1Clean.Semantics.Host.HostIO
+public import SP1Clean.FormalModel.Contracts.PublicValues
 
 /-! # Public output checked by the released Core and Compressed SDK
 
@@ -11,6 +14,24 @@ either digest. Core selects the last shard. Compressed reads the same fields dir
 its recursion record. These predicates apply after version and public-record layout checks.
 Cryptographic verification and native host execution have their own contracts.
 -/
+
+public section
+
+namespace SP1Clean.CommitmentBoundary
+
+open Semantics
+variable {p : ℕ} [Fact p.Prime]
+
+/-- Bind only the current commitment fields of SP1's full named public-values record. -/
+@[expose] def publicValues (statement : CommitmentStatement) (values : SP1PublicValues (ZMod p)) :
+    SP1PublicValues (ZMod p) :=
+  { values with
+    committed_value_digest := (committed statement).toChunks 4
+    deferred_proofs_digest := deferred statement
+    commit_syscall := if statement.commit then 1 else 0
+    commit_deferred_syscall := if statement.commitDeferred then 1 else 0 }
+
+end SP1Clean.CommitmentBoundary
 
 namespace SP1Clean.FormalModel.StockPublicOutput
 
@@ -25,15 +46,15 @@ structure Claim where
 deriving DecidableEq, Repr
 
 /-- Extract the two fields from either typed record. Rust casts each field limb to `u8`. -/
-def ofFields {p : Nat} (exitCode : ZMod p) (words : Vector (SP1Word32 (ZMod p)) 8) : Claim :=
+@[expose] def ofFields {p : Nat} (exitCode : ZMod p) (words : Vector (SP1Word32 (ZMod p)) 8) : Claim :=
   ⟨exitCode.val, words.flatten.map (fun limb => BitVec.ofNat 8 limb.val)⟩
 
 /-- The final Core shard supplies the SDK's public output claim. -/
-def ofCore {p : Nat} (values : SP1PublicValues (ZMod p)) : Claim :=
+@[expose] def ofCore {p : Nat} (values : SP1PublicValues (ZMod p)) : Claim :=
   ofFields values.exit_code values.committed_value_digest
 
 /-- Decode the same byte representation on the flat native public boundary. -/
-def ofNative {p : Nat} (header : SP1StateBoundary (ZMod p)) : Claim :=
+@[expose] def ofNative {p : Nat} (header : SP1StateBoundary (ZMod p)) : Claim :=
   ⟨header.exit_code.val, header.committed_value_digest.map (fun limb => BitVec.ofNat 8 limb.val)⟩
 
 /-- The commitment adapter fills precisely the digest seen by the SDK. -/
@@ -51,7 +72,7 @@ inductive ExpectedStatus where
 deriving DecidableEq, Repr
 
 /-- The experimental build permits panic and invalid-hint results when requested. -/
-def ExpectedStatus.accepts (expected : ExpectedStatus) (experimental : Bool) (code : Nat) : Bool :=
+@[expose] def ExpectedStatus.accepts (expected : ExpectedStatus) (experimental : Bool) (code : Nat) : Bool :=
   (experimental || code == 0) && match expected with
     | .success => code == 0
     | .panic => code == 1
@@ -59,24 +80,24 @@ def ExpectedStatus.accepts (expected : ExpectedStatus) (experimental : Bool) (co
     | .any => code == 0 || code == 1 || code == 3
 
 /-- SHA-256 serializes each digest word most-significant byte first. -/
-def sha256 (bytes : Bytes) : Vector (BitVec 8) 32 :=
+@[expose] def sha256 (bytes : Bytes) : Vector (BitVec 8) 32 :=
   (Specs.SHA256.sha256 (bytes.map BitVec.toNat)).flatMap fun word =>
     Vector.ofFn fun i : Fin 4 => BitVec.ofNat 8 (word >>> (8 * (3 - i.val)))
 
 /-- BLAKE3 serializes each digest word least-significant byte first. -/
-def blake3 (bytes : Bytes) : Vector (BitVec 8) 32 :=
+@[expose] def blake3 (bytes : Bytes) : Vector (BitVec 8) 32 :=
   (Specs.BLAKE3.blake3 bytes).flatMap fun word =>
     Vector.ofFn fun i : Fin 4 => BitVec.ofNat 8 (word >>> (8 * i.val))
 
 /-- Public-output checks on a typed proof record and the bundle's raw public bytes.
 The SDK defaults to successful exit. -/
-def Claim.accepts (claim : Claim) (bytes : Bytes) (expected : ExpectedStatus := .success)
+@[expose] def Claim.accepts (claim : Claim) (bytes : Bytes) (expected : ExpectedStatus := .success)
     (experimental : Bool := false) : Bool :=
   expected.accepts experimental claim.exitCode &&
     (claim.digest == sha256 bytes || claim.digest == blake3 bytes)
 
 /-- Public-output check for a typed list of Core shards. An empty proof has no final record. -/
-def acceptsCore {p : Nat} (shards : List (SP1PublicValues (ZMod p))) (bytes : Bytes)
+@[expose] def acceptsCore {p : Nat} (shards : List (SP1PublicValues (ZMod p))) (bytes : Bytes)
     (expected : ExpectedStatus := .success) (experimental : Bool := false) : Bool :=
   shards.getLast?.any fun final => (ofCore final).accepts bytes expected experimental
 

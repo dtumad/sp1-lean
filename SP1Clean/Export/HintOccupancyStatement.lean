@@ -1,5 +1,7 @@
-import SP1Clean.Export.HintOccupancyProjection
-import SP1Clean.Export.SpatialTapeStatement
+module
+
+public import SP1Clean.Export.HintOccupancyProjection
+public import SP1Clean.Export.SpatialTapeStatement
 
 /-! # Verifying a supplied event tape with the live HINT peaks
 
@@ -7,17 +9,19 @@ All 125 tables contribute their constraints and interactions to the raw verifier
 onto the allocation ensemble supplies the ECALL rows for checking the exact execution labels.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.HintPeaks
-open Circuit Air.Flat Semantics Machine
+open Clean.Air.Flat Semantics Machine
 variable (ctx : InstalledAssembly.Context)
 
 attribute [local irreducible] HostResources.withAllocationLimit assembly
 
 /-- The complete lookup inventory of the 125-table verifier. -/
-def description : EnsembleCheck (assembly ctx) := .ofLookupFree (lookupFree ctx)
+@[expose] def description : EnsembleCheck (assembly ctx) := .ofLookupFree (lookupFree ctx)
 
 /-- Check every table and registered ledger, and match the supplied labels to the ECALL rows. -/
-def checkExecution (w : EnsembleWitness (assembly ctx)) (events : List ExecutionEvent) : Bool :=
+@[expose] def checkExecution (w : EnsembleWitness (assembly ctx)) (events : List ExecutionEvent) : Bool :=
   (description ctx).checkWitness w && HostResources.checkTape ctx (project ctx w) events
 
 /-- A candidate passes precisely when its own rows satisfy the raw AIR at its physical heights

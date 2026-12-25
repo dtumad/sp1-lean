@@ -1,5 +1,8 @@
-import SP1Clean.Soundness.LocalCoreEnsemble
+module
+
+public import SP1Clean.Soundness.LocalCoreEnsemble
 import SP1Clean.Soundness.EnsembleLookups
+public import ToClean.Air.TableExtension
 
 /-! # Lookup freedom of the local execution assembly
 
@@ -10,6 +13,10 @@ constraints therefore survive canonical-data changes when physical row cells are
 Channel guarantees remain separate obligations, established from actual balance and fixed
 prefixes.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness.LocalCore
 
@@ -72,5 +79,18 @@ theorem tables_lookupFree (image : ProgramImage) (source : ExecutionSnapshot) :
     rcases List.mem_append.mp provider with before | after
     · exact List.mem_of_mem_take before
     · exact List.mem_of_mem_drop after
+
+/-- The three initial-memory components precede the core. Source membership follows it.
+The complete core block survives on every channel. -/
+theorem coreExtension (image : ProgramImage) (source : ExecutionSnapshot) :
+    TableExtension (fun _ => True) (NativeCore.afterInitialTables (p := p) image)
+      (tables image source) 3 := by
+  refine TableExtension.frame (base := NativeCore.afterInitialTables (p := p) image)
+    ((SnapshotMemoryEnsemble.inventory (p := p) source.sail.memorySnapshot).views.map (·.component))
+    [SnapshotMemoryEnsemble.registerMembership source.sail.memorySnapshot,
+      SnapshotMemoryEnsemble.ramMembership source.sail.memorySnapshot] ?_
+  intro component member
+  exact tables_lookupFree image source component
+    (List.mem_append_right _ (List.mem_append_left _ member))
 
 end SP1Clean.Soundness.LocalCore

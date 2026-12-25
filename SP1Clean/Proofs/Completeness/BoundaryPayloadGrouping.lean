@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Completeness.BoundaryPayloadTape
-import Mathlib.Data.List.SplitBy
-import Mathlib.Data.List.Sort
+module
+
+public import SP1Clean.Proofs.Completeness.BoundaryPayloadTape
+public import Mathlib.Data.List.SplitBy
+public import Mathlib.Data.List.Sort
 
 /-! # Grouping the original payload receipts by retirement
 
@@ -9,13 +11,15 @@ splits adjacent equal clocks in one pass. Each nonempty group accounts for all
 of its removals and additions before updating the complete boundary size.
 -/
 
+public section
+
 namespace SP1Clean.BoundaryPayload
-open Circuit
-private abbrev F := ZMod SP1Prime
-private abbrev Receipt := Contribution F
+
+/-- A physical payload occurrence carried by the native compiler. -/
+abbrev Receipt := Contribution SP1Field
 
 /-- Incoming retirement clock carried by the actual native contribution. -/
-def Contribution.time (c : Receipt) : ℕ := Address.toNat c.source.clock
+@[expose] def Contribution.time (c : Receipt) : ℕ := Address.toNat c.source.clock
 
 /-- Clock of a group. Every group emitted by the compiler has a first receipt. -/
 def groupClock : List Receipt → ℕ
@@ -82,7 +86,7 @@ theorem clockGroups_order (receipts : List Receipt) :
     (List.pairwise_flatten.mp flattened).2 (List.isChain_getLast_head_splitBy (fun a b : Receipt => a.time == b.time) (receipts.mergeSort le)))
 
 /-- Fill whole-cut payloads with a single chronological prefix scan. -/
-def compileGroups (initial : ℕ) : List (List Receipt) → List RetirementGroup
+@[expose] def compileGroups (initial : ℕ) : List (List Receipt) → List RetirementGroup
   | [] => []
   | bucket :: rest =>
     let consumed := (bucket.map (fun c => Address.toNat c.consumed)).sum

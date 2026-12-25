@@ -15,7 +15,7 @@ in the original store, so duplicate buffers and already-popped nodes retain thei
 @[expose] public section
 
 namespace SP1Clean.Semantics.HintQueue
-open Machine Soundness.Target
+open Machine Semantics
 
 variable {policy : HostPolicy} {program : GuestProgram} {source target : ExecutionState}
   {event : ExecutionEvent} {events : List ExecutionEvent} {cursor next : Store × ℕ}

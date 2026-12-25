@@ -14,25 +14,13 @@ public import Std.Data.ExtHashMap
 /-!
 # Lemmas to be ported to Mathlib
 
-The catch-all of the `SP1ToMathlib/` tree: general-purpose lemmas and instances that belong in Mathlib
-rather than in this project, but have no home there yet. Nothing here mentions Clean or SP1, and by
-the tree's import rule nothing here may import project code.
-
-Current contents: kernel-safe `Int.toNat`/`%` normalization (the plain shape blows the kernel's
-stack once `2 ^ N` unfolds definitionally for `N ≥ 15`), the `2 ^ n >>> k` shift-right closed form,
-`Std.ExtDHashMap` insert algebra, `Fin` no-zero-divisors over a prime, and
-`LawfulMonadStateOf` instances for `StateT`/`StateCpsT`/`EStateM`/`ReaderT`.
-
-The gap against upstream: Mathlib has `Int.toNat_emod`-style lemmas but not the `natCast` composite
-this project needs; the `ExtDHashMap` insert lemmas post-date the container's Mathlib coverage; and
-the `LawfulMonadStateOf` instances exist for some transformers upstream but not for the whole set
-the Sail model runs in. Each is a candidate PR on its own; when one lands, delete the declaration
-here and let the importer pick up the Mathlib name.
+Arithmetic normalization, insertion laws for dependent hash maps, and
+state operations for the Sail model. Batteries already supplies the
+`StateT`, `StateCpsT` and `EStateM` instances. The `ReaderT` proof below
+only needs lawful state operations on the underlying monad.
 -/
 
 public section
-
-set_option linter.unusedSimpArgs false
 
 section grind
 
@@ -81,16 +69,14 @@ end Nat
     simpa [beq_iff_eq, hx'] using h x'
   · split_ifs <;> aesop
 
-@[simp] lemma Std.ExtDHashMap.insert_inj {α β}
+lemma Std.ExtDHashMap.insert_inj {α β}
     [BEq α] [LawfulBEq α]
     [Hashable α] [LawfulHashable α]
     (m : Std.ExtDHashMap α β)
     (x : α) (y y' : β x) :
     m.insert x y = m.insert x y' ↔ y = y' := by
-  simp [Std.ExtDHashMap.ext_get?_iff, Std.ExtDHashMap.get?_insert]
-  refine ⟨fun h => ?_, fun h k => ?_⟩
-  · simpa using h x
-  · split_ifs <;> simp [h]
+  rw [Std.ExtDHashMap.insert_inj']
+  exact ⟨And.left, fun h => ⟨h, fun _ _ => rfl⟩⟩
 
 instance Fin.noZeroDivisors_of_prime (p : ℕ)
     [hp : Fact (Nat.Prime (p + 1))] : NoZeroDivisors (Fin (p + 1)) :=
@@ -104,7 +90,7 @@ instance Fin.noZeroDivisors_of_prime (p : ℕ)
   simp [Std.ExtDHashMap.get?_insert]
   by_cases h : a = a' <;> simp [h]
 
-@[simp] theorem Std.ExtDHashMap.insert_insert_comm {α : Type*} {β : α → Type*}
+theorem Std.ExtDHashMap.insert_insert_comm {α : Type*} {β : α → Type*}
     [BEq α] [Hashable α] [LawfulBEq α]
     (m : Std.ExtDHashMap α β) (a a' : α) (b : β a) (b' : β a') (h : a ≠ a') :
     (m.insert a b).insert a' b' = (m.insert a' b').insert a b := by
@@ -165,60 +151,23 @@ end modify
 
 end LawfulMonadStateOf
 
-namespace StateT
-
-/-- `StateT` has lawful state operations. This applies to `StateM` as well, due to the
-reducibility of that definition. -/
-instance {m σ} [Monad m] [LawfulMonad m] : LawfulMonadStateOf σ (StateT σ m) where
-  modifyGet_eq f := StateT.ext fun s => by simp
-  get_bind_const mx := StateT.ext fun s => by simp
-  get_bind_get_bind mx := StateT.ext fun s => by simp
-  get_bind_set_bind mx := StateT.ext fun s => by simp
-  set_bind_get _ := StateT.ext fun s => by simp
-  set_bind_set _ _ := StateT.ext fun s => by simp
-
-end StateT
-
-namespace StateCpsT
-
-instance {σ m} : LawfulMonadStateOf σ (StateCpsT σ m) where
-  modifyGet_eq _ := rfl
-  get_bind_const _ := rfl
-  get_bind_get_bind _ := rfl
-  get_bind_set_bind _ := rfl
-  set_bind_get _ := rfl
-  set_bind_set _ _ := rfl
-
-end StateCpsT
-
-namespace EStateM
-
-instance {σ ε} : LawfulMonadStateOf σ (EStateM ε σ) where
-  modifyGet_eq _ := rfl
-  get_bind_const _ := rfl
-  get_bind_get_bind _ := rfl
-  get_bind_set_bind _ := rfl
-  set_bind_get _ := rfl
-  set_bind_set _ _ := rfl
-
-end EStateM
-
 namespace ReaderT
 
+/-- Lift the state laws through a reader without requiring `LawfulMonad m`. -/
 instance {m σ ρ} [Monad m] [MonadStateOf σ m] [LawfulMonadStateOf σ m] :
     LawfulMonadStateOf σ (ReaderT ρ m) where
   modifyGet_eq f := ReaderT.ext fun ctx => by
     simp [← liftM_modifyGet, LawfulMonadStateOf.modifyGet_eq, ← liftM_get]
   get_bind_const mx := ReaderT.ext fun ctx => by
-    simp [← liftM_modifyGet, ← liftM_get]
+    simp [← liftM_get]
   get_bind_get_bind mx := ReaderT.ext fun ctx => by
-    simp [← liftM_modifyGet, ← liftM_get]
+    simp [← liftM_get]
   get_bind_set_bind mx := ReaderT.ext fun ctx => by
-    simp [← liftM_modifyGet, ← liftM_get, ← liftM_set]
+    simp [← liftM_get, ← liftM_set]
   set_bind_get s := ReaderT.ext fun ctx => by
-    simp [← liftM_modifyGet, ← liftM_get, ← liftM_set]
+    simp [← liftM_get, ← liftM_set]
   set_bind_set s s' := ReaderT.ext fun ctx => by
-    simp [← liftM_modifyGet, ← liftM_get, ← liftM_set]
+    simp [← liftM_set]
 
 end ReaderT
 

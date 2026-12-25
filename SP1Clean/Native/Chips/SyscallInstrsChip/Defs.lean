@@ -1,13 +1,15 @@
-import SP1Clean.Proofs.Chips.SyscallInstrsChip.Arms
-import SP1Clean.Native.Readers.CPUState
-import SP1Clean.Native.Readers.RegisterAccessCols
-import SP1Clean.Circuits.Gadgets.IsZero
+module
+
+public import SP1Clean.Proofs.Chips.SyscallInstrsChip.Arms
+public import SP1Clean.Native.Readers.CPUState
+public import SP1Clean.Native.Readers.RegisterAccessCols
+public import SP1Clean.Circuits.Gadgets.IsZero
 import SP1Clean.Circuits.Gadgets.U16Compare
-import SP1Clean.Circuits.Gadgets.U16toU8Safe
-import SP1Clean.Circuits.Channels.Channels
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
+public import SP1Clean.Circuits.Gadgets.U16toU8Safe
+public import SP1Clean.Circuits.Channels.Channels
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # The `SyscallInstrs` row as a native circuit
@@ -37,6 +39,10 @@ rows because its table is exactly one row, which is what balanced the verifier's
 syscall table has many rows, so that accounting is redesigned when this chip joins the ensemble;
 this file emits only the faithful `is_halt`-gated push. -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.SyscallInstrsChip
 
 open Circuit
@@ -48,48 +54,48 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 /-- A natural-number constant as a circuit expression. The arm codes and the field-limb bound are
 `ℕ` in the contract, where they are compared against `ZMod.val`s; this lifts them for use in
 constraints. -/
-@[circuit_norm] def natConst (n : ℕ) : Expression (ZMod p) := Expression.const (n : ZMod p)
+@[expose, circuit_norm] def natConst (n : ℕ) : Expression (ZMod p) := Expression.const (n : ZMod p)
 
 /-- The row's recombined 24-bit low clock. -/
-@[circuit_norm] def clkLowVar (input : Var Inputs (ZMod p)) : Expression (ZMod p) :=
+@[expose, circuit_norm] def clkLowVar (input : Var Inputs (ZMod p)) : Expression (ZMod p) :=
   input.state.clk_0_16 + input.state.clk_16_24 * 65536
 
 /-- Byte 0 of the syscall identifier — the code the five selectors test. -/
-@[circuit_norm] def syscallIdVar (input : Var Inputs (ZMod p)) : Expression (ZMod p) :=
+@[expose, circuit_norm] def syscallIdVar (input : Var Inputs (ZMod p)) : Expression (ZMod p) :=
   input.syscall_id_bytes.low_bytes[0]
 
 /-- Byte 1 of the syscall identifier — SP1's "the handler of this system call has its own table"
 flag, and the multiplicity of the `syscallChannel` send. -/
-@[circuit_norm] def tableByteVar (input : Var Inputs (ZMod p)) : Expression (ZMod p) :=
+@[expose, circuit_norm] def tableByteVar (input : Var Inputs (ZMod p)) : Expression (ZMod p) :=
   (input.op_a_memory.prev_value[0] - input.syscall_id_bytes.low_bytes[0]) * (256 : ZMod p)⁻¹
 
 /-- A four-limb word's field reduction, `w0 + w1·2^16 + w2·2^32 + w3·2^48` — SP1's `b().reduce()`,
 with the upstream coefficients written as products so the expression matches limb-wise. -/
-@[circuit_norm] def reduceWord (w : Var Word (ZMod p)) : Expression (ZMod p) :=
+@[expose, circuit_norm] def reduceWord (w : Var Word (ZMod p)) : Expression (ZMod p) :=
   w[0] + (w[1] + (w[2] + w[3] * 65536) * 65536) * 65536
 
 /-- The committed `ECALL` fetch at the row's pc: opcode `50`, the three register operands, and the
 `op_a_0` flag the x0 rule reads. -/
-@[circuit_norm] def programMsg (input : Var Inputs (ZMod p)) : ProgramMsg (Expression (ZMod p)) :=
+@[expose, circuit_norm] def programMsg (input : Var Inputs (ZMod p)) : ProgramMsg (Expression (ZMod p)) :=
   ⟨input.state.pc[0], input.state.pc[1], input.state.pc[2], 50,
    input.op_a, #v[input.op_b, 0, 0, 0], #v[input.op_c, 0, 0, 0], input.op_a_0, 0, 0⟩
 
 /-- A register access's **read-prior** Memory pull, at the record's pulled timestamp. -/
-@[circuit_norm] def memPullMsg (input : Var Inputs (ZMod p))
+@[expose, circuit_norm] def memPullMsg (input : Var Inputs (ZMod p))
     (block : Circuits.Types.RegisterAccessCols (Expression (ZMod p)))
     (idx : Expression (ZMod p)) : MemoryMsg (Expression (ZMod p)) :=
   ⟨input.state.clk_high, block.access_timestamp.prev_low, idx, 0, 0, block.prev_value⟩
 
 /-- A register access's **read-back** Memory push, at this row's access clock, carrying `value` —
 the prior word for a pure read, the written word for `t0`. -/
-@[circuit_norm] def memPushMsg (input : Var Inputs (ZMod p))
+@[expose, circuit_norm] def memPushMsg (input : Var Inputs (ZMod p))
     (idx off : Expression (ZMod p)) (value : Var Word (ZMod p)) :
     MemoryMsg (Expression (ZMod p)) :=
   ⟨input.state.clk_high, clkLowVar input + off, idx, 0, 0, value⟩
 
 /-- The generic-syscall hand-off, sent at multiplicity `tableByteVar`. Its payload is the shared
 `SyscallMsg`: the clock pair, the identifier, and the low three limbs of each operand. -/
-@[circuit_norm] def syscallMsg (input : Var Inputs (ZMod p)) : SyscallMsg (Expression (ZMod p)) :=
+@[expose, circuit_norm] def syscallMsg (input : Var Inputs (ZMod p)) : SyscallMsg (Expression (ZMod p)) :=
   ⟨input.state.clk_high, clkLowVar input, syscallIdVar input,
    #v[input.op_b_memory.prev_value[0], input.op_b_memory.prev_value[1],
       input.op_b_memory.prev_value[2]],
@@ -99,17 +105,17 @@ the prior word for a pure read, the written word for `t0`. -/
 /-- The exit-bus payload: the reduced `a0` word. With the gated upper-limb pins and the
 `fieldLimbBound` compare below, its value is at most the modulus less one, so the single committed
 cell decodes back to `a0`. -/
-@[circuit_norm] def exitMsg (input : Var Inputs (ZMod p)) : ExitMsg (Expression (ZMod p)) :=
+@[expose, circuit_norm] def exitMsg (input : Var Inputs (ZMod p)) : ExitMsg (Expression (ZMod p)) :=
   ⟨reduceWord input.op_b_memory.prev_value⟩
 
 /-- The commit index bitmap's sum, `Σ bitᵢ` — one on a commit arm, zero otherwise. -/
-@[circuit_norm] def bitSum (input : Var Inputs (ZMod p)) : Expression (ZMod p) :=
+@[expose, circuit_norm] def bitSum (input : Var Inputs (ZMod p)) : Expression (ZMod p) :=
   input.digest_index_bits[0] + input.digest_index_bits[1] + input.digest_index_bits[2] +
     input.digest_index_bits[3] + input.digest_index_bits[4] + input.digest_index_bits[5] +
     input.digest_index_bits[6] + input.digest_index_bits[7]
 
 /-- The syscall row. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   -- Shallow booleanity gates, so every off-gate pull discharges its `Requirements`.
   assertZero (input.is_real * (input.is_real - 1))
   assertZero (input.is_commit.result * (input.is_commit.result - 1))
@@ -216,13 +222,11 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
        exitChannel.toRaw, syscallChannel.toRaw, publicValuesChannel.toRaw]
   }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     ((elaborated (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p)))
       = [byteChannel.toRaw, stateChannel.toRaw, programChannel.toRaw, memoryChannel.toRaw,
          exitChannel.toRaw, syscallChannel.toRaw, publicValuesChannel.toRaw] := rfl
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma localLength_eq (x : Var Inputs (ZMod p)) :
     (elaborated (p := p)).localLength x = 0 := rfl
 

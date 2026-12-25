@@ -73,12 +73,11 @@ def validate_sail(source, pins):
         raise ValueError("Expected module-mode Sail output")
 
 
-def check(root: Path, *, source_only: bool = False) -> list[str]:
-    errors = []
-
+def lake_package(root: Path, errors: list[str]) -> tuple[dict, dict]:
+    """Check one Lake package using its own direct requirements and resolved graph."""
     def require(condition, message):
         if not condition:
-            errors.append(message)
+            errors.append(f"{config['name']}: {message}")
 
     config = load_lakefile(root / "lakefile.toml")
     packages = json.loads((root / "lake-manifest.json").read_text())["packages"]
@@ -87,30 +86,64 @@ def check(root: Path, *, source_only: bool = False) -> list[str]:
     requirements = config["require"]
     names = [item["name"] for item in requirements]
     require(len(set(names)) == len(names), "duplicate direct dependency")
+    for name in ("Clean", "Arklib", "PolyFun"):
+        require(name in names, f"{name}: missing direct dependency")
     for package in packages:
         name = package["name"]
         require(package.get("type") == "git", f"{name}: dependency must be a git pin")
         require(bool(re.fullmatch(r"[0-9a-f]{40}", package.get("rev", ""))),
                 f"{name}: resolved revision must be a full commit")
-        require(package.get("inherited", False) or name in names,
-                f"{name}: direct manifest package missing from lakefile")
+        require(bool(package.get("url")), f"{name}: missing git repository")
+        inherited = name not in names
+        require(package.get("inherited") is inherited,
+                f"{name}: manifest and lakefile disagree on direct dependencies")
     for dependency in requirements:
         name, revision = dependency["name"], dependency.get("rev", "")
         package = manifest.get(name, {})
         require(bool(package), f"{name}: missing resolved dependency")
-        require(bool(dependency.get("git")), f"{name}: path dependencies are not reproducible")
-        require(dependency.get("git", "").removesuffix(".git") ==
-                package.get("url", "").removesuffix(".git"), f"{name}: repository URL mismatch")
+        require(bool(dependency.get("git")) and "path" not in dependency,
+                f"{name}: path dependencies are not reproducible")
+        require(dependency.get("git", "").removesuffix(".git") == git_source(package)[0],
+                f"{name}: repository URL mismatch")
+        require(dependency.get("subDir") == package.get("subDir"),
+                f"{name}: repository subdirectory mismatch")
         commit = bool(re.fullmatch(r"[0-9a-f]{40}", revision))
         require(commit or bool(re.fullmatch(r"v\d+\.\d+\.\d+(?:-rc\d+)?", revision)),
                 f"{name}: use an exact commit or version tag, not a moving branch")
-        require(revision == package.get("rev" if commit else "inputRev"),
+        require(revision == package.get("inputRev") and (not commit or revision == package.get("rev")),
                 f"{name}: requested and resolved revisions disagree")
 
-    adapter = json.loads((root / "backends/arklib/lake-manifest.json").read_text())
-    adapter_packages = {package["name"]: package for package in adapter["packages"]}
-    for name in ("Clean", "Arklib"):
-        require(name in manifest and name in adapter_packages and manifest[name]["rev"] == adapter_packages[name]["rev"],
+    # Lake combines each target flag with the package flag by disjunction.
+    for target in [*config["lean_lib"], *config.get("lean_exe", [])]:
+        required = config.get("requiresModuleSystem") or target.get("requiresModuleSystem")
+        exception = config.get("allowNonModules") or target.get("allowNonModules")
+        require(required is True and not exception,
+                f"{target['name']}: strict module mode must cover every library and executable")
+    return config, manifest
+
+
+def git_source(package: dict) -> tuple:
+    return package.get("url", "").removesuffix(".git"), package.get("subDir")
+
+
+def check(root: Path, *, source_only: bool = False) -> list[str]:
+    errors = []
+
+    def require(condition, message):
+        if not condition:
+            errors.append(message)
+
+    config, manifest = lake_package(root, errors)
+    adapter = root / "backends/arklib"
+    _, standalone = lake_package(adapter, errors)
+    toolchain = (root / "lean-toolchain").read_text().strip()
+    require(toolchain == (adapter / "lean-toolchain").read_text().strip(),
+            "boot and standalone ArkLib adapter toolchains differ")
+    for name in sorted(manifest.keys() & standalone.keys()):
+        boot, backend = manifest[name], standalone[name]
+        require(git_source(boot) == git_source(backend),
+                f"{name}: boot and standalone ArkLib adapter sources differ")
+        require(boot.get("rev") == backend.get("rev"),
                 f"{name}: boot and standalone ArkLib adapter revisions differ")
 
     # Clean owns the complete shared dependency graph. Compare its checked-out manifest
@@ -121,12 +154,12 @@ def check(root: Path, *, source_only: bool = False) -> list[str]:
             shared = json.loads(clean_manifest.read_text())["packages"]
             for dependency in shared:
                 name = dependency["name"]
-                resolved = manifest.get(name, {})
-                require(dependency.get("type") == resolved.get("type") == "git" and
-                        dependency.get("rev") == resolved.get("rev") and
-                        dependency.get("url", "").removesuffix(".git") ==
-                        resolved.get("url", "").removesuffix(".git"),
-                        f"{name}: shared dependency must match Clean's pin")
+                for label, graph in (("boot", manifest), ("standalone", standalone)):
+                    resolved = graph.get(name, {})
+                    require(dependency.get("type") == resolved.get("type") == "git" and
+                            dependency.get("rev") == resolved.get("rev") and
+                            git_source(dependency) == git_source(resolved),
+                            f"{label}: {name}: shared dependency must match Clean's pin")
         except (OSError, ValueError, KeyError, TypeError) as error:
             errors.append(f"cannot inspect Clean's dependency pins: {error}; prepare Lake dependencies")
 
@@ -134,19 +167,19 @@ def check(root: Path, *, source_only: bool = False) -> list[str]:
     cargo = (root / "rust/sp1-comparison/Cargo.toml").read_text()
     backend = re.search(r'^clean_backend\s*=\s*\{([^}\n]+)\}', cargo, re.M)
     backend_pin = dict(re.findall(r'(\w+)\s*=\s*"([^"]+)"', backend[1])) if backend else {}
-    clean = manifest["Clean"]
-    require(backend_pin.get("rev") == clean["rev"] and
-            backend_pin.get("git", "").removesuffix(".git") == clean["url"].removesuffix(".git") and
+    clean = manifest.get("Clean", {})
+    clean_rev = clean.get("rev")
+    require(backend_pin.get("rev") == clean_rev and
+            backend_pin.get("git", "").removesuffix(".git") == clean.get("url", "").removesuffix(".git") and
             "path" not in backend_pin,
             "Clean Rust backend must match the pinned Lean emitter")
     locked = (root / "rust/sp1-comparison/Cargo.lock").read_text()
     sources = [re.search(r'^source = "([^"]+)"', block, re.M) for block in
                locked.split("[[package]]") if re.search(r'^name = "clean_backend"$', block, re.M)]
-    expected_source = f'git+{backend_pin.get("git", "")}?rev={clean["rev"]}#{clean["rev"]}'
+    expected_source = f'git+{backend_pin.get("git", "")}?rev={clean_rev}#{clean_rev}'
     require(len(sources) == 1 and sources[0] is not None and sources[0][1] == expected_source,
             "locked Clean Rust backend differs from the Lean emitter")
 
-    toolchain = (root / "lean-toolchain").read_text().strip()
     require(bool(re.fullmatch(r"leanprover/lean4:v\d+\.\d+\.\d+(?:-rc\d+)?", toolchain)),
             "Lean toolchain must name an exact release")
     provenance = json.loads((root / "scripts/provenance.json").read_text())
@@ -184,8 +217,7 @@ def check(root: Path, *, source_only: bool = False) -> list[str]:
     require(config_hash == sail["configSha256"], "Sail platform config differs from provenance")
     libraries = {library["name"]: library for library in config["lean_lib"]}
     for name in ("LeanRV64D", "LeanRV64DRvfi"):
-        require(libraries[name].get("srcDir") == SAIL_MODEL_DIR.as_posix() and
-                libraries[name].get("requiresModuleSystem") is True,
+        require(libraries[name].get("srcDir") == SAIL_MODEL_DIR.as_posix(),
                 f"{name}: generated sources must use the prepared module-mode tree")
     options = {name: library.get("leanOptions", {}) for name, library in libraries.items()}
     require(options.get("SP1CoreTest") == options.get("SP1CleanTest"),

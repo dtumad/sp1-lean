@@ -1,34 +1,19 @@
-import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+module
+
+public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
+public import SP1Clean.FormalModel.TraceGen.Memory
+public import SP1Clean.Proofs.Chips.StoreByteChip.Formal
 import SP1Clean.Proofs.Chips.MemoryPadding
-import SP1Clean.FormalModel.TraceGen.Memory
-import SP1Clean.Proofs.Chips.StoreByteChip.Formal
-import SP1Clean.Native.Operations.AddressOperation
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
-import ToClean.Air.TableBuild
 
-/-! # `SP1Clean.StoreByteChip` — from trace events to a valid AIR table
+/-! # StoreByte instruction inputs
 
-`SB` through the trace-generation chain (see `StoreWordChip/Complete.lean` for the store family's
-programme, the `op_a`-is-a-read discipline, and the padding-contract note).
-
-The widest row of the family, and the only store with no alignment requirement — `SB` may target
-any of the eight bytes of the RAM cell, so the row commits all three low address bits. Two things
-are new against `StoreHalf`:
-
-* **The byte split.** SP1 does not put a byte column on the memory bus; it splits the *selected u16
-  limb* and the *stored register limb* into byte pairs with two inline `ByteOpcode.U8Range` pulls,
-  and the row commits both low bytes. The builder commits the residues, so both `< 256` facts and
-  both `· 256⁻¹` high-byte facts are computations, not demands on the trace (`highByte_eq`).
-* **The increment.** Rather than a second four-way mux, the AIR adds a *signed delta* to the
-  selected limb: `reg_lo - mem_lo` when address bit 0 selects the low byte, `256 · (reg_lo -
-  mem_hi)` when it selects the high one. The builder therefore commits the delta as the difference
-  of the merged limb and the old limb, which is what makes both branches of the identity hold.
-
-Everything else is the shared sub-word substrate: the same `memLimbIndex` limb the loads read, the
-same `storeLimb` merge, and the same `storeLimb_cases` four-way split serving both the `mem_limb`
-selection gates and the read-modify-write gates.
+SB may update any byte of the memory cell. The row splits the selected memory
+limb and the low register limb into byte pairs. It commits the signed difference
+between the merged limb and the old limb, scaled by 256 for a high-byte update.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen
 
@@ -54,7 +39,7 @@ lemma highByte_eq (n : ℕ) :
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 /-- The u16 limb a `SB` row writes back: the old selected limb with the byte address bit 0 selects
 replaced by `rs2`'s low byte. -/
-def storeByteLimb (mem reg addr : ℕ) : ℕ :=
+@[expose] def storeByteLimb (mem reg addr : ℕ) : ℕ :=
   if addr % 2 = 0 then memLimb mem addr / 256 * 256 + reg % 256
   else memLimb mem addr % 256 + reg % 256 * 256
 
@@ -70,7 +55,7 @@ three offset bits are the address's low three bits (the same triple `LoadX0` com
 is the old selected u16 limb, `register_low_byte` and `mem_limb_low_byte` its and `rs2`'s low bytes,
 `increment` the signed delta between the merged limb and the old one, and `store_value` the RAM cell
 with that limb replaced. -/
-def MemoryEvent.toStoreByteInputs (e : MemoryEvent) : StoreByteChip.Inputs (ZMod p) where
+@[expose] def MemoryEvent.toStoreByteInputs (e : MemoryEvent) : StoreByteChip.Inputs (ZMod p) where
   is_real := 1
   state := cpuStateCols e.clk e.pc
   adapter := iTypeReaderCols e.toITypeEvent
@@ -85,50 +70,50 @@ def MemoryEvent.toStoreByteInputs (e : MemoryEvent) : StoreByteChip.Inputs (ZMod
   store_value := storeLimb e.prevMem (storeByteLimb e.prevMem e.prevA e.addr) e.addr
 
 omit [Fact (2 ^ 24 < p)] in
-lemma MemoryEvent.toStoreByteInputs_offset_bit_zero (e : MemoryEvent) :
+private lemma MemoryEvent.toStoreByteInputs_offset_bit_zero (e : MemoryEvent) :
     (e.toStoreByteInputs (p := p)).offset_bit[0] = ((e.addr % 2 : ℕ) : ZMod p) := rfl
 
 omit [Fact (2 ^ 24 < p)] in
-lemma MemoryEvent.toStoreByteInputs_offset_bit_one (e : MemoryEvent) :
+private lemma MemoryEvent.toStoreByteInputs_offset_bit_one (e : MemoryEvent) :
     (e.toStoreByteInputs (p := p)).offset_bit[1]
       = ((memLimbIndex e.addr % 2 : ℕ) : ZMod p) := rfl
 
 omit [Fact (2 ^ 24 < p)] in
-lemma MemoryEvent.toStoreByteInputs_offset_bit_two (e : MemoryEvent) :
+private lemma MemoryEvent.toStoreByteInputs_offset_bit_two (e : MemoryEvent) :
     (e.toStoreByteInputs (p := p)).offset_bit[2]
       = ((memLimbIndex e.addr / 2 : ℕ) : ZMod p) := rfl
 
 omit [Fact (2 ^ 24 < p)] in
-lemma MemoryEvent.toStoreByteInputs_mem_limb (e : MemoryEvent) :
+private lemma MemoryEvent.toStoreByteInputs_mem_limb (e : MemoryEvent) :
     (e.toStoreByteInputs (p := p)).mem_limb = ((memLimb e.prevMem e.addr : ℕ) : ZMod p) := rfl
 
 omit [Fact (2 ^ 24 < p)] in
-lemma MemoryEvent.toStoreByteInputs_mem_limb_low_byte (e : MemoryEvent) :
+private lemma MemoryEvent.toStoreByteInputs_mem_limb_low_byte (e : MemoryEvent) :
     (e.toStoreByteInputs (p := p)).mem_limb_low_byte
       = ((memLimb e.prevMem e.addr % 256 : ℕ) : ZMod p) := rfl
 
 omit [Fact (2 ^ 24 < p)] in
-lemma MemoryEvent.toStoreByteInputs_register_low_byte (e : MemoryEvent) :
+private lemma MemoryEvent.toStoreByteInputs_register_low_byte (e : MemoryEvent) :
     (e.toStoreByteInputs (p := p)).register_low_byte = ((e.prevA % 256 : ℕ) : ZMod p) := rfl
 
 omit [Fact (2 ^ 24 < p)] in
-lemma MemoryEvent.toStoreByteInputs_increment (e : MemoryEvent) :
+private lemma MemoryEvent.toStoreByteInputs_increment (e : MemoryEvent) :
     (e.toStoreByteInputs (p := p)).increment
       = ((storeByteLimb e.prevMem e.prevA e.addr : ℕ) : ZMod p)
         - ((memLimb e.prevMem e.addr : ℕ) : ZMod p) := rfl
 
 omit [Fact (2 ^ 24 < p)] in
-lemma MemoryEvent.toStoreByteInputs_store_value (e : MemoryEvent) :
+private lemma MemoryEvent.toStoreByteInputs_store_value (e : MemoryEvent) :
     (e.toStoreByteInputs (p := p)).store_value
       = storeLimb e.prevMem (storeByteLimb e.prevMem e.prevA e.addr) e.addr := rfl
 
 omit [Fact (2 ^ 24 < p)] in
-lemma MemoryEvent.toStoreByteInputs_prev_value (e : MemoryEvent) :
-    (e.toStoreByteInputs (p := p)).memory_access.prev_value = wordOfNat e.prevMem := rfl
+private lemma MemoryEvent.toStoreByteInputs_prev_value (e : MemoryEvent) :
+    (e.toStoreByteInputs (p := p)).memory_access.prev_value = Word.ofNat e.prevMem := rfl
 
 omit [Fact (2 ^ 24 < p)] in
 lemma MemoryEvent.toStoreByteInputs_op_a_value (e : MemoryEvent) :
-    (e.toStoreByteInputs (p := p)).adapter.op_a_memory.prev_value = wordOfNat e.prevA := rfl
+    (e.toStoreByteInputs (p := p)).adapter.op_a_memory.prev_value = Word.ofNat e.prevA := rfl
 
 end SP1Clean.TraceGen
 
@@ -165,8 +150,8 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedStore)
     ring
   -- the four address branches: the offset bits, the old selected limb, and the merged word
   have hcases := storeLimb_cases (p := p) e.prevMem (storeByteLimb e.prevMem e.prevA e.addr) e.addr
-  simp only [wordOfNat_zero, wordOfNat_one, wordOfNat_two, wordOfNat_three] at hcases
-  refine ⟨wordOfNat_isU64 _, wordOfNat_isU64 _, ?_, ?_, ?_, ?_, ?_, ?_, Or.inr rfl,
+  simp only [Word.ofNat_limb0, Word.ofNat_limb1, Word.ofNat_limb2, Word.ofNat_limb3] at hcases
+  refine ⟨Word.isU64_ofNat _, Word.isU64_ofNat _, ?_, ?_, ?_, ?_, ?_, ?_, Or.inr rfl,
     ?_, ?_, ?_, ?_, ⟨?_, ?_, ?_, ?_⟩, ?_, ⟨?_, ?_, ?_, ?_⟩,
     cpuState_spec e.clk e.pc h.clk_mod _ _ _,
     memoryAccess_spec h.clk_mod h.clk_lt h.prevTsMem_lt,
@@ -199,9 +184,9 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedStore)
   -- the four byte bounds: the two committed low bytes and the two derived high bytes
   · show (((e.prevA % 256 : ℕ) : ZMod p)).val < 256
     rw [ZMod.val_natCast_of_lt (by omega)]; omega
-  · show ((((wordOfNat (p := p) e.prevA)[0] - ((e.prevA % 256 : ℕ) : ZMod p))
+  · show ((((Word.ofNat (p := p) e.prevA)[0] - ((e.prevA % 256 : ℕ) : ZMod p))
       * (256 : ZMod p)⁻¹)).val < 256
-    rw [wordOfNat_zero, show e.prevA % 256 = e.prevA % 2 ^ 16 % 256 from by omega,
+    rw [Word.ofNat_limb0, show e.prevA % 256 = e.prevA % 2 ^ 16 % 256 from by omega,
       highByte_eq, ZMod.val_natCast_of_lt (by omega)]
     omega
   · show (((memLimb e.prevMem e.addr % 256 : ℕ) : ZMod p)).val < 256
@@ -213,7 +198,7 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedStore)
   -- the four `mem_limb` selection gates: the committed limb *is* the selected one
   · simp only [MemoryEvent.toStoreByteInputs_mem_limb, MemoryEvent.toStoreByteInputs_prev_value,
       MemoryEvent.toStoreByteInputs_offset_bit_one, MemoryEvent.toStoreByteInputs_offset_bit_two,
-      wordOfNat_zero]
+      Word.ofNat_limb0]
     rcases hcases with ⟨h1, h2, hml, -, -, -, -⟩ | ⟨h1, h2, hml, -, -, -, -⟩
       | ⟨h1, h2, hml, -, -, -, -⟩ | ⟨h1, h2, hml, -, -, -, -⟩ <;> rw [h1, h2] <;>
       first
@@ -222,7 +207,7 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedStore)
         | linear_combination
   · simp only [MemoryEvent.toStoreByteInputs_mem_limb, MemoryEvent.toStoreByteInputs_prev_value,
       MemoryEvent.toStoreByteInputs_offset_bit_one, MemoryEvent.toStoreByteInputs_offset_bit_two,
-      wordOfNat_one]
+      Word.ofNat_limb1]
     rcases hcases with ⟨h1, h2, hml, -, -, -, -⟩ | ⟨h1, h2, hml, -, -, -, -⟩
       | ⟨h1, h2, hml, -, -, -, -⟩ | ⟨h1, h2, hml, -, -, -, -⟩ <;> rw [h1, h2] <;>
       first
@@ -231,7 +216,7 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedStore)
         | linear_combination
   · simp only [MemoryEvent.toStoreByteInputs_mem_limb, MemoryEvent.toStoreByteInputs_prev_value,
       MemoryEvent.toStoreByteInputs_offset_bit_one, MemoryEvent.toStoreByteInputs_offset_bit_two,
-      wordOfNat_two]
+      Word.ofNat_limb2]
     rcases hcases with ⟨h1, h2, hml, -, -, -, -⟩ | ⟨h1, h2, hml, -, -, -, -⟩
       | ⟨h1, h2, hml, -, -, -, -⟩ | ⟨h1, h2, hml, -, -, -, -⟩ <;> rw [h1, h2] <;>
       first
@@ -240,7 +225,7 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedStore)
         | linear_combination
   · simp only [MemoryEvent.toStoreByteInputs_mem_limb, MemoryEvent.toStoreByteInputs_prev_value,
       MemoryEvent.toStoreByteInputs_offset_bit_one, MemoryEvent.toStoreByteInputs_offset_bit_two,
-      wordOfNat_three]
+      Word.ofNat_limb3]
     rcases hcases with ⟨h1, h2, hml, -, -, -, -⟩ | ⟨h1, h2, hml, -, -, -, -⟩
       | ⟨h1, h2, hml, -, -, -, -⟩ | ⟨h1, h2, hml, -, -, -, -⟩ <;> rw [h1, h2] <;>
       first
@@ -265,7 +250,7 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedStore)
   · simp only [MemoryEvent.toStoreByteInputs_store_value, MemoryEvent.toStoreByteInputs_prev_value,
       MemoryEvent.toStoreByteInputs_increment,
       MemoryEvent.toStoreByteInputs_offset_bit_one, MemoryEvent.toStoreByteInputs_offset_bit_two,
-      wordOfNat_zero]
+      Word.ofNat_limb0]
     rcases hcases with ⟨h1, h2, hml, hs, -, -, -⟩ | ⟨h1, h2, hml, hs, -, -, -⟩
       | ⟨h1, h2, hml, hs, -, -, -⟩ | ⟨h1, h2, hml, hs, -, -, -⟩ <;> rw [h1, h2] <;>
       first
@@ -274,7 +259,7 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedStore)
   · simp only [MemoryEvent.toStoreByteInputs_store_value, MemoryEvent.toStoreByteInputs_prev_value,
       MemoryEvent.toStoreByteInputs_increment,
       MemoryEvent.toStoreByteInputs_offset_bit_one, MemoryEvent.toStoreByteInputs_offset_bit_two,
-      wordOfNat_one]
+      Word.ofNat_limb1]
     rcases hcases with ⟨h1, h2, hml, -, hs, -, -⟩ | ⟨h1, h2, hml, -, hs, -, -⟩
       | ⟨h1, h2, hml, -, hs, -, -⟩ | ⟨h1, h2, hml, -, hs, -, -⟩ <;> rw [h1, h2] <;>
       first
@@ -283,7 +268,7 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedStore)
   · simp only [MemoryEvent.toStoreByteInputs_store_value, MemoryEvent.toStoreByteInputs_prev_value,
       MemoryEvent.toStoreByteInputs_increment,
       MemoryEvent.toStoreByteInputs_offset_bit_one, MemoryEvent.toStoreByteInputs_offset_bit_two,
-      wordOfNat_two]
+      Word.ofNat_limb2]
     rcases hcases with ⟨h1, h2, hml, -, -, hs, -⟩ | ⟨h1, h2, hml, -, -, hs, -⟩
       | ⟨h1, h2, hml, -, -, hs, -⟩ | ⟨h1, h2, hml, -, -, hs, -⟩ <;> rw [h1, h2] <;>
       first
@@ -292,83 +277,32 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedStore)
   · simp only [MemoryEvent.toStoreByteInputs_store_value, MemoryEvent.toStoreByteInputs_prev_value,
       MemoryEvent.toStoreByteInputs_increment,
       MemoryEvent.toStoreByteInputs_offset_bit_one, MemoryEvent.toStoreByteInputs_offset_bit_two,
-      wordOfNat_three]
+      Word.ofNat_limb3]
     rcases hcases with ⟨h1, h2, hml, -, -, -, hs⟩ | ⟨h1, h2, hml, -, -, -, hs⟩
       | ⟨h1, h2, hml, -, -, -, hs⟩ | ⟨h1, h2, hml, -, -, -, hs⟩ <;> rw [h1, h2] <;>
       first
         | linear_combination hs
         | linear_combination hs + hml
 
-/-! ## The built table -/
-
-/-- The StoreByte chip as a flat-AIR component: one circuit, checked independently on each row.
-
-A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
-def component : Air.Flat.Component (ZMod p) where
-  circuit := circuit
-  Assumptions := circuit.Assumptions
-  generation := generation
-
-/-- The event rows, before ensemble-level zero padding (see `StoreWordChip/Complete.lean`). -/
-def traceInputs (events : List MemoryEvent) : List (Inputs (ZMod p)) :=
-  events.map MemoryEvent.toStoreByteInputs
-
-/-- Every row of a built trace satisfies the chip's honest-prover contract. -/
-theorem proverAssumptions_of_mem_traceInputs {events : List MemoryEvent}
-    (h : ∀ e ∈ events, e.WellFormedStore) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) :
-    ∀ input ∈ traceInputs (p := p) events, ProverAssumptions input data hint := by
-  intro input hin
-  obtain ⟨e, he, rfl⟩ := List.mem_map.mp hin
-  exact proverAssumptions_of_event (h e he) data hint
-
-/-- **A real trace builds a valid StoreByte table.** -/
-theorem traceTable_constraints (events : List MemoryEvent) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) (h : ∀ e ∈ events, e.WellFormedStore)
-    (bounded : (traceInputs (p := p) events).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events) data hint bounded (by trivial) consistent).Constraints :=
-  Air.Flat.Table.build_constraints _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data hint)
-
-/-- The same table satisfies its **channel guarantees** — including the two inline byte-bus pulls,
-whose payloads are the committed byte splits. -/
-theorem traceTable_guarantees (events : List MemoryEvent) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) (h : ∀ e ∈ events, e.WellFormedStore)
-    (bounded : (traceInputs (p := p) events).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events) data hint bounded (by trivial) consistent).Guarantees :=
-  Air.Flat.Table.build_guarantees _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data hint)
-
-/-- The table's interaction list on a channel, in closed form. -/
-theorem traceTable_interactionsWith (events : List MemoryEvent) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) (channel : RawChannel (ZMod p))
-    (bounded : (traceInputs (p := p) events).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events) data
-        hint bounded (by trivial) consistent).interactionsWith channel =
-      (traceInputs (p := p) events).flatMap fun input =>
-        (component (p := p)).operations.interactionValuesWith channel
-          (Environment.fromArray ((component (p := p)).buildRow input data hint) data) :=
-  Air.Flat.Table.build_interactions _ _ _ _ bounded (by trivial) consistent channel
-
-end SP1Clean.StoreByteChip
-
-namespace SP1Clean.StoreByteChip
-open TraceGen
-
-/-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .storeByte) (ProverAssumptions (p := SP1Prime)) where
+/-- The registered event encoder and padding row satisfy the chip's prover contract. -/
+@[expose, reducible] def compiler :
+    InstructionCompiler (InstructionChipId.Valid .storeByte) (ProverAssumptions (p := p)) where
   active := MemoryEvent.toStoreByteInputs
-  padding := (0 : StoreByteChip.Inputs (ZMod SP1Prime))
-  active_valid := fun _ valid data hint => proverAssumptions_of_event valid data hint
+  padding :=
+    { is_real := 0
+      state := zeroCPUStateCols
+      adapter := zeroITypeReaderCols
+      memory_access := zeroMemoryAccessCols
+      offset_bit := #v[0, 0, 0]
+      mem_limb := 0
+      mem_limb_low_byte := 0
+      register_low_byte := 0
+      increment := 0
+      store_value := #v[0, 0, 0, 0] }
+  active_valid _ valid := proverAssumptions_of_event valid
   padding_valid := by
     intro data hint
-    unfold ProverAssumptions
+    unfold ProverAssumptions Inputs.op_b_val Inputs.op_c_imm regHigh memHigh
     memory_padding
 
 end SP1Clean.StoreByteChip

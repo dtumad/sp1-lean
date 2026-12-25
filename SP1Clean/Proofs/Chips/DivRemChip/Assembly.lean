@@ -1,4 +1,9 @@
-import SP1Clean.Proofs.Chips.DivRemChip.Extract
+module
+
+public import SP1Clean.Proofs.Chips.DivRemChip.Extract
+import SP1Clean.Proofs.Chips.DivRemChip.Math
+import SP1Clean.Proofs.Chips.DivRemChip.Soundness
+public import SP1Clean.Semantics.ISA.RV64
 
 /-! # `DivRemChip` — per-family soundness assembly
 
@@ -7,13 +12,15 @@ One "core" lemma per RV64 division family: consumes the carry-chain limb equatio
 overflow branches, and concludes the family's quotient + remainder RV64 identity pair. Stated
 over loose Words; `Formal.lean` does the offset bookkeeping and routes `.1`/`.2` to `cols.a`. -/
 
+public section
+
 namespace SP1Clean.DivRemChip
 
 open SP1Clean
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-local instance : NeZero p := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
+attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 /-- **Unsigned family core (`DIVU`/`REMU`).** From the eight unsigned carry-chain limb equations (on
 the `mul_lower`/`mul_upper` result words `rwlo`/`rwhi`, non-overflow branch with sign fills `0`), the

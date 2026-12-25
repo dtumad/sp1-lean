@@ -12,6 +12,8 @@ or witness-generation dependency. The ALU adapter supports register and immediat
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.BitwiseChip
 
 open Circuit
@@ -65,7 +67,7 @@ theorem eval_inputs {F : Type} [FiniteField F]
       ({ state := Eval.eval env input.state, adapter := Eval.eval env input.adapter,
          isXor := Eval.eval env input.isXor, isOr := Eval.eval env input.isOr,
          isAnd := Eval.eval env input.isAnd } : Inputs F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 theorem eval_columns {F : Type} [FiniteField F]
     (env : Environment F) (cols : Columns (Expression F)) :
@@ -74,7 +76,7 @@ theorem eval_columns {F : Type} [FiniteField F]
          bitwise_operation := Eval.eval env cols.bitwise_operation,
          is_xor := Eval.eval env cols.is_xor, is_or := Eval.eval env cols.is_or,
          is_and := Eval.eval env cols.is_and } : Columns F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 theorem eval_inputAdapter {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
@@ -90,8 +92,8 @@ theorem eval_inputAdapter {F : Type} [FiniteField F]
 /-- Evaluation of derived activity at the struct boundary. -/
 theorem eval_isReal {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).is_real = Expression.eval env input.is_real := by
-  rw [← ProvableStruct.eval_eq_eval]
+    (ProvableStruct.Clean.eval env input).is_real = Expression.eval env input.is_real := by
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   exact eval_inputIsReal env input
 
 end SP1Clean.BitwiseChip

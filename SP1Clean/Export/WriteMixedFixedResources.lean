@@ -1,8 +1,10 @@
-import SP1Clean.Export.WriteMixedHostAssembly
-import SP1Clean.Proofs.Completeness.MixedTargetMembership
-import SP1Clean.Proofs.Completeness.MixedProgramFetches
-import SP1Clean.Proofs.Completeness.MixedPermissionDemand
-import SP1Clean.Proofs.Completeness.HintQueueFixedReaders
+module
+
+public import SP1Clean.Export.WriteMixedHostAssembly
+public import SP1Clean.Proofs.Completeness.MixedTargetMembership
+public import SP1Clean.Proofs.Completeness.MixedProgramFetches
+public import SP1Clean.Proofs.Completeness.MixedPermissionDemand
+public import SP1Clean.Proofs.Completeness.HintQueueFixedReaders
 
 /-! # Installing the counted ROM and snapshot tables
 
@@ -13,12 +15,14 @@ The permission guard and its fixed inventory use each actual store and HINT_READ
 The two incoming hint resources pay their full share of metadata and word reads.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.WriteMixedFixedResources
 
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard
 open WriteSourceRegistry WriteProbe.SparseBoundary
-
-private abbrev F := ZMod SP1Prime
 
 /-- Verifier-fixed providers constructed from the mixed execution. -/
 inductive Index
@@ -31,7 +35,7 @@ inductive Index
   deriving DecidableEq
 
 /-- The actual original position of each fixed resource. -/
-def position : Index → ℕ
+@[expose] def position : Index → ℕ
   | .program => 6
   | .initial ram => if ram then 60 else 59
   | .permission fixed => if fixed then 62 else 61
@@ -40,17 +44,17 @@ def position : Index → ℕ
   | .final ram => if ram then 97 else 96
 
 /-- Identify the fixed resource at a physical supervisor position. -/
-def indexAt (i : ℕ) : Option Index :=
+@[expose] def indexAt (i : ℕ) : Option Index :=
   [.program,.initial false,.initial true,.permission false,.permission true,.hint false,.hint true,.check false,.check true,.final false,.final true].find? (fun id => position id == i)
 
 /-- A selected fixed resource occupies precisely its registered physical slot. -/
 theorem position_of_indexAt {i : ℕ} {id : Index} (found : indexAt i = some id) : position id = i :=
   eq_of_beq (List.find?_some (p := fun it => position it == i) found)
 
-variable (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State F)
+variable (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State SP1Field)
 
 /-- The original named component for each fixed resource. -/
-def component : Index → Component F
+@[expose] def component : Index → Component SP1Field
   | .program => FixedProgramProvider.Preprocessed.component image
   | .initial ram => (members source.sail.memorySnapshot ram).component (members_fit source.sail.memorySnapshot ram)
   | .permission fixed => if fixed then WritePermissionProvider.membershipComponent image else WritePermissionProvider.component image
@@ -72,10 +76,7 @@ theorem registered_at (id : Index) :
       rw [retained_at _ _ _ _ _ (by decide) (by decide) (by decide), HostFinalMemory.beforeChecks, HostLocalCore.tables,
         List.getElem?_append_left (by rw [List.length_set, ProtectedLocalCore.tables_length]; decide), List.getElem?_set_ne (by decide)] <;> rfl
   | hint word =>
-    cases word <;>
-      rw [retained_at _ _ _ _ _ (by decide) (by decide) (by decide), HostFinalMemory.beforeChecks, HostLocalCore.tables,
-        List.getElem?_append_right (by rw [List.length_set, ProtectedLocalCore.tables_length]; decide),
-        List.length_set, ProtectedLocalCore.tables_length] <;> rfl
+    cases word <;> rw [host_at _ _ _ _ _ (by decide) (by decide)] <;> rfl
   | check ram =>
     cases ram
     · exact target_check_at image source target finish 0
@@ -85,16 +86,14 @@ theorem registered_at (id : Index) :
     · exact target_check_at image source target finish 2
     · exact target_check_at image source target finish 3
 
-private abbrev components := (base image source target finish).tables.drop 6
-
 /-- Original positions still awaiting another physical provider. -/
-def Remaining := (i : Fin (components image source target finish).length) →
+@[expose] def Remaining := (i : Fin (supervisorTail image source target finish).length) →
   sourceAt (6 + i.val) = none → WriteMixedHostTables.indexAt (6 + i.val) = none →
-  indexAt (6 + i.val) = none → { t : Table F // t.component = (components image source target finish)[i] }
+  indexAt (6 + i.val) = none → { t : Table SP1Field // t.component = (supervisorTail image source target finish)[i] }
 
 /-- The counted fixed resources and their endpoint/permission consumers leave 30 original positions. -/
 theorem remaining_count :
-    ((List.range' 6 (components image source target finish).length).filter
+    ((List.range' 6 (supervisorTail image source target finish).length).filter
       (fun i => (sourceAt i).isNone && (WriteMixedHostTables.indexAt i).isNone && (indexAt i).isNone)).length = 30 := by
   rw [List.length_drop, base_length]
   decide
@@ -104,10 +103,10 @@ variable {image source target finish} {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
 
 /-- The fixed register or eight-byte RAM membership inventory for one endpoint. -/
-private def fixed (source target : ExecutionSnapshot) (closing ram : Bool) : StaticTable F (MembershipRow ram) :=
+@[expose] def fixed (source target : ExecutionSnapshot) (closing ram : Bool) : StaticTable SP1Field (MembershipRow ram) :=
   if closing then MixedTargetMemory.targetMembers target.sail.memorySnapshot ram else members source.sail.memorySnapshot ram
 
 private theorem fixed_fits (source target : ExecutionSnapshot) (closing ram : Bool) :
@@ -119,7 +118,7 @@ private theorem fixed_fits (source target : ExecutionSnapshot) (closing ram : Bo
 variable (keys : List ℕ)
 
 /-- The original checker or initializer supplying the actual signed reads for the fixed table. -/
-noncomputable def client (closing ram : Bool) : Table F :=
+@[expose] noncomputable def client (closing ram : Bool) : Table SP1Field :=
   if closing then MixedTargetMemory.fromExecution native routed keys data hint ram else
     let stream := MixedMemoryHistory.stream image source events rows
     initialTable source.sail.memorySnapshot ram (terminals source.sail.memorySnapshot stream keys data hint) data
@@ -129,7 +128,7 @@ private theorem readers (closing ram : Bool) :
     let t := fixed source target closing ram
     let c := client native routed data hint keys closing ram
     ∃ ids, t.readers? (c.interactionsWith t.channel.toRaw) = some ids ∧
-      let provider := t.buildMembership (fixed_fits source target closing ram) (fun i => ((ReaderCounts.counts ids)[i] : F)) data
+      let provider := t.buildMembership (fixed_fits source target closing ram) (fun i => ((ReaderCounts.counts ids)[i] : SP1Field)) data
       provider.Constraints ∧ provider.Guarantees ∧ provider.length = t.height ∧
         LogUpBalanced (provider.interactionsWith t.channel.toRaw ++ c.interactionsWith t.channel.toRaw) := by
   cases closing
@@ -144,11 +143,11 @@ private theorem funded_readers (closing ram : Bool) :
   exact Option.isSome_iff_exists.mpr ⟨ids, found⟩
 
 /-- Allocate every physical membership count using the original source or target reader. -/
-noncomputable def provider (closing ram : Bool) : Table F :=
+@[expose] noncomputable def provider (closing ram : Bool) : Table SP1Field :=
   let t := fixed source target closing ram
   let ledger := (client native routed data hint keys closing ram).interactionsWith t.channel.toRaw
-  let ids := (t.readers? ledger).get (funded_readers native routed data hint keys closing ram)
-  t.buildMembership (fixed_fits _ _ closing ram) (fun i => ((ReaderCounts.counts ids)[i] : F)) data
+  let ids := (t.readers? ledger).get (by exact funded_readers native routed data hint keys closing ram)
+  t.buildMembership (by exact fixed_fits _ _ closing ram) (fun i => ((ReaderCounts.counts ids)[i] : SP1Field)) data
 
 /-- Every original snapshot provider is locally valid and funds its entire client ledger. -/
 theorem funded (closing ram : Bool) :
@@ -164,7 +163,7 @@ theorem funded (closing ram : Bool) :
   exact valid
 
 /-- Generate the fixed Program or private snapshot provider from this execution. -/
-noncomputable def table : Index → Table F
+@[expose] noncomputable def table : Index → Table SP1Field
   | .program => MixedProgramFetches.table run.1 routed data
   | .initial ram => provider run.1 routed data hint (WriteBoundaryBuild.demandKeys events packets) false ram
   | .permission fixed => if fixed then MixedPermissionDemand.membershipTable run.1 routed data else MixedPermissionDemand.guardTable run.1 routed data
@@ -201,7 +200,7 @@ theorem table_valid (id : Index) :
   | final ram => exact ⟨(funded run.1 routed data hint (WriteBoundaryBuild.demandKeys events packets) true ram).1,(funded run.1 routed data hint (WriteBoundaryBuild.demandKeys events packets) true ram).2.1⟩
 
 /-- Install each generated fixed table at its authenticated position in the supervisor. -/
-noncomputable def install (remaining : Remaining image source target finish) :
+@[expose] noncomputable def install (remaining : Remaining image source target finish) :
     WriteMixedHostTables.Remaining image source target finish :=
   fun i absent old => match found : indexAt (6 + i.val) with
     | none => remaining i absent old found
@@ -212,7 +211,7 @@ noncomputable def install (remaining : Remaining image source target finish) :
 
 /-- The physical row arrays for every counted resource survive installation alongside the
 Memory and host providers and canonicalization against the supervisor's public input. -/
-theorem original_arrays (header : SP1PublicIO F) (remaining : Remaining image source target finish) (id : Index) :
+theorem original_arrays (header : SP1PublicIO SP1Field) (remaining : Remaining image source target finish) (id : Index) :
     let host := install run routed data hint packets remaining
     let w := WriteMixedSourceTables.ofExecution run routed finish data hint header (WriteMixedHostTables.install run.1 data host) packets
     (w.tables.map Table.table)[position id]? = some (table run routed data hint packets id).table := by

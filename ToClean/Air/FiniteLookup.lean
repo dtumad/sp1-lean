@@ -12,13 +12,15 @@ beside the lookup definitions; finite checking does not depend on an export form
 
 @[expose] public section
 
-namespace Air.Flat
+namespace Clean.Air.Flat
 
 variable {F : Type} [FiniteField F]
 
 /-- A concrete, prover-data-independent realization of a lookup predicate. -/
 structure FiniteLookup (F : Type) where
+  /-- The lookup relation consulted by the circuit. -/
   table : RawTable F
+  /-- A finite enumeration of the accepted rows, shared across prover data. -/
   rows : List (Vector F table.arity)
   realizes : ∀ data row, table.Contains data row ↔ row ∈ rows
 
@@ -44,4 +46,4 @@ def FiniteLookup.ofStatic {Row : TypeMap} [ProvableType Row] (table : StaticTabl
   rows := List.ofFn (fun index => toElements (table.row index))
   realizes := staticTable_realizes table
 
-end Air.Flat
+end Clean.Air.Flat

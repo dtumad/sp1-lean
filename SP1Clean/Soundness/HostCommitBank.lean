@@ -1,5 +1,8 @@
-import SP1Clean.Native.Operations.HostCommitBoundary
-import SP1Clean.Soundness.HostCommitHistory
+module
+
+import Std.Data.String.ToNat
+public import SP1Clean.Native.Operations.HostCommitBoundary
+public import SP1Clean.Soundness.HostCommitHistory
 import ToClean.Air.ChannelClosure
 
 /-! # Publicly bounded native commitment histories
@@ -11,6 +14,10 @@ there are no calls. The execution fold retains physical row identities and ignor
 proved terminal no-op. Local contracts follow from constraints and Byte guarantees.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.HostCommitBank
 
 open Circuit Air.Flat HostCommitChip Semantics Multiset.RankedGrounding
@@ -18,10 +25,8 @@ open scoped Classical
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 abbrev Index := Option (Fin 8)
-def indices : List Index := (List.finRange 8).map some ++ [none]
+@[expose] def indices : List Index := (List.finRange 8).map some ++ [none]
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem eval_values (input : Var State (ZMod p)) (env : Environment (ZMod p)) :
@@ -29,7 +34,7 @@ private theorem eval_values (input : Var State (ZMod p)) (env : Environment (ZMo
   rcases input with ⟨high, low, values⟩
   simp only [circuit_norm]
 
-def terminalView (deferred : Bool) : TransitionView (stateChannel (p := p) deferred) where
+@[expose] def terminalView (deferred : Bool) : TransitionView (stateChannel (p := p) deferred) where
   component := { circuit := HostCommitBoundary.terminal deferred, generation := HostCommitBoundary.terminalGeneration deferred, Assumptions := (HostCommitBoundary.terminal deferred).Assumptions }
   edge env :=
     let input := valueFromOffset State 0 env
@@ -44,19 +49,18 @@ def terminalView (deferred : Bool) : TransitionView (stateChannel (p := p) defer
     simp only [eval_values, eval_varFromOffset_valueFromOffset]
     rfl
 
-def view (deferred : Bool) : Index → TransitionView (stateChannel (p := p) deferred)
+@[expose] def view (deferred : Bool) : Index → TransitionView (stateChannel (p := p) deferred)
   | some slot => HostCommitHistory.view deferred slot
   | none => terminalView deferred
 
 /-- Local semantic meaning is required only of active transitions. -/
-def RowSpec (deferred : Bool) (index : Index) (env : Environment (ZMod p)) : Prop :=
+@[expose] def RowSpec (deferred : Bool) (index : Index) (env : Environment (ZMod p)) : Prop :=
   match index with
   | some slot => Spec deferred slot (valueFromOffset RowInput 0 env).1
   | none => (terminalView deferred).component.Spec env
 
-
-def views (deferred : Bool) := indices.map (view (p := p) deferred)
-def components (deferred : Bool) := (views (p := p) deferred).map (·.component)
+@[expose] def views (deferred : Bool) := indices.map (view (p := p) deferred)
+@[expose] def components (deferred : Bool) := (views (p := p) deferred).map (·.component)
 
 theorem components_length (deferred : Bool) : (components (p := p) deferred).length = 9 := by
   simp [components, views, indices]
@@ -66,23 +70,35 @@ theorem components_unique_names (deferred : Bool) :
     ((components (p := p) deferred).map (·.circuit.name)).Nodup := by
   cases deferred <;>
     simp [components, views, indices, view, terminalView, HostCommitHistory.view,
-      HostCommitChip.circuit, Guarded.circuit, HostCommitChip.activeCircuit, HostCommitBoundary.terminal, List.finRange]
-  all_goals decide
+      HostCommitChip.circuit, Guarded.circuit, HostCommitChip.activeCircuit, HostCommitBoundary.terminal,
+      List.finRange, Nat.repr_inj]
+  all_goals
+    have distinct (n : ℕ) : Nat.repr n ≠ "terminal" := by
+      intro h
+      have numeric := Nat.isNat_repr n
+      rw [h] at numeric
+      have digit := (String.isNat_iff.mp numeric).2.1 't' (by decide)
+      exact absurd digit (by decide)
+    simp only [String.append_assoc, String.append_right_inj]
+    repeat' apply And.intro
+    all_goals
+      intro equal
+      exact distinct _ ((String.append_right_inj ".").mp equal)
 
 abbrev Row := Index × Environment (ZMod p)
-def edge (deferred : Bool) (row : Row (p := p)) := (view deferred row.1).edge row.2
+@[expose] def edge (deferred : Bool) (row : Row (p := p)) := (view deferred row.1).edge row.2
 
-def execute (deferred : Bool) (policy : HostPolicy) (context : HostReadContext)
+@[expose] def execute (deferred : Bool) (policy : HostPolicy) (context : HostReadContext)
     (host : HostState) (row : Row (p := p)) : Option HostState :=
   match row.1 with
   | some slot => HostCommitHistory.execute deferred policy context host (slot, row.2)
   | none => some host
 
 /-- A bank terminal is administrative; each slot row carries its complete instruction handoff. -/
-def call? (row : Row (p := p)) : Option (HostCallChip.Message (ZMod p)) :=
+@[expose] def call? (row : Row (p := p)) : Option (HostCallChip.Message (ZMod p)) :=
   row.1.map fun _ => (valueFromOffset RowInput 0 row.2).1.call
 
-def executeCall (deferred : Bool) (policy : HostPolicy) (context : HostReadContext)
+@[expose] def executeCall (deferred : Bool) (policy : HostPolicy) (context : HostReadContext)
     (host : HostState) (call : HostCallChip.Message (ZMod p)) : Option HostState :=
   (host.executeKind policy context (if deferred then .commitDeferred else .commit)
     (Word.toBitVec64 call.arg1) (Word.toBitVec64 call.arg2)).map (·.state)

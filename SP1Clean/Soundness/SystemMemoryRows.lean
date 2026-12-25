@@ -1,5 +1,9 @@
-import SP1Clean.Soundness.TypedMemoryBalance
+module
+
+public import SP1Clean.Soundness.TypedMemoryBalance
 import SP1Clean.Soundness.SyscallGrounding
+import ToClean.Air.PairedInteractions
+import SP1Clean.Soundness.TypedSelectors
 
 /-! # System rows as exact Memory access pairs
 
@@ -9,21 +13,23 @@ entire produced/consumed message lists, including repetitions. HALT and syscall 
 three register touches; MemoryBump contributes one refresh pair.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness
 
 open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
-
 /-- Decode exactly the active physical rows, retaining order and duplicate occurrences. -/
-noncomputable def activeSystemRows {α : Type} (table : Table (ZMod p))
+@[expose] noncomputable def activeSystemRows {α : Type} (table : Table (ZMod p))
     (decode : Array (ZMod p) → α) (gate : α → ZMod p) : List α :=
   (table.table.map decode).filter (fun row => gate row = 1)
 
 /-- The complete gated ledger of a list of paired prior/new Memory records. -/
-def memoryPairInteractions (gate : ZMod p)
+@[expose] def memoryPairInteractions (gate : ZMod p)
     (pairs : List (MemoryMsg (ZMod p) × MemoryMsg (ZMod p))) :
     List (TypedInteraction (memoryChannel (p := p))) :=
   pairs.flatMap fun pair =>
@@ -33,22 +39,17 @@ def memoryPairInteractions (gate : ZMod p)
 omit [Fact (2 ^ 24 < p)] in
 private theorem memoryPairInteractions_active (gate : ZMod p)
     (binary : gate = 0 ∨ gate = 1) (pairs : List (MemoryMsg (ZMod p) × MemoryMsg (ZMod p))) :
-    producedMessages (memoryPairInteractions gate pairs) = (if gate = 1 then pairs.map Prod.snd else []) ∧
-    consumedMessages (memoryPairInteractions gate pairs) = (if gate = 1 then pairs.map Prod.fst else []) := by
-  rw [memoryPairInteractions, producedMessages_flatMap, consumedMessages_flatMap]
-  rcases binary with rfl | rfl <;>
-    simp [producedMessages, consumedMessages, TypedInteraction.pulledIfValue,
-      TypedInteraction.pushedIfValue, TypedInteraction.mult, TypedInteraction.message,
-      Channel.pulledIfValue, Channel.pushedIfValue, ProvableType.fromElements_toElements,
-      ← List.map_eq_flatMap]
-
-omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
-private theorem flatMap_filter_ite {α β : Type*} (items : List α) (keep : α → Bool) (f : α → List β) :
-    (items.filter keep).flatMap f = items.flatMap (fun item => if keep item then f item else []) := by
-  induction items with
-  | nil => rfl
-  | cons item items ih =>
-    by_cases active : keep item <;> simp [active, ih]
+    PairProjection (memoryPairInteractions gate pairs) (if gate = 1 then pairs else []) := by
+  have projected := PairProjection.flatMap pairs (fun edge =>
+    [TypedInteraction.pulledIfValue memoryChannel gate edge.1,
+     TypedInteraction.pushedIfValue memoryChannel gate edge.2])
+    (fun edge => if gate = 1 then [edge] else [])
+    (fun edge _ => PairProjection.gated memoryChannel gate binary edge.1 edge.2)
+  by_cases active : gate = 1
+  · simpa [memoryPairInteractions, active, ← List.map_eq_flatMap] using projected
+  · have empty : pairs.flatMap (fun _ => []) = ([] : List (MemoryMsg (ZMod p) × MemoryMsg (ZMod p))) :=
+      List.flatMap_eq_nil_iff.mpr fun _ _ => rfl
+    simpa [memoryPairInteractions, active, empty] using projected
 
 omit [Fact (2 ^ 24 < p)] in
 private theorem activeSystemRows_projection {α : Type} (table : Table (ZMod p))
@@ -62,37 +63,27 @@ private theorem activeSystemRows_projection {α : Type} (table : Table (ZMod p))
         (activeSystemRows table decode gate).flatMap (fun row => (pairs row).map Prod.snd) ∧
     consumedMessages (typedTableInteractionsWith table memoryChannel) =
         (activeSystemRows table decode gate).flatMap (fun row => (pairs row).map Prod.fst) := by
-  rw [ledger, producedMessages_flatMap, consumedMessages_flatMap]
-  have pushes : ∀ physical ∈ table.table,
-      producedMessages (memoryPairInteractions (gate (decode physical)) (pairs (decode physical))) =
-        if gate (decode physical) = 1 then (pairs (decode physical)).map Prod.snd else [] :=
-    fun physical member => (memoryPairInteractions_active _ (binary physical member) _).1
-  have pulls : ∀ physical ∈ table.table,
-      consumedMessages (memoryPairInteractions (gate (decode physical)) (pairs (decode physical))) =
-        if gate (decode physical) = 1 then (pairs (decode physical)).map Prod.fst else [] :=
-    fun physical member => (memoryPairInteractions_active _ (binary physical member) _).2
-  constructor
-  · rw [List.flatMap_congr pushes]
-    simp only [activeSystemRows, flatMap_filter_ite, List.flatMap_map,
-      decide_eq_true_eq]
-  · rw [List.flatMap_congr pulls]
-    simp only [activeSystemRows, flatMap_filter_ite, List.flatMap_map,
-      decide_eq_true_eq]
+  rw [ledger]
+  have projected := PairProjection.rows table.table (gate ∘ decode)
+    (fun row => memoryPairInteractions (gate (decode row)) (pairs (decode row))) (pairs ∘ decode)
+    (fun row member => memoryPairInteractions_active _ (binary row member) _)
+  simpa only [activeSystemRows, List.filter_map, List.flatMap_map, Function.comp_def, List.map_flatMap]
+    using And.intro projected.produced projected.consumed
 
 /-- A register refresh changes the timestamp while retaining location and value. -/
-def MemoryBumpChip.memoryPairs (row : MemoryBumpChip.Inputs (ZMod p)) :
+@[expose] def MemoryBumpChip.memoryPairs (row : MemoryBumpChip.Inputs (ZMod p)) :
     List (MemoryMsg (ZMod p) × MemoryMsg (ZMod p)) :=
   [(MemoryBumpChip.pulledMessage row, MemoryBumpChip.pushedMessage row)]
 
 /-- HALT's three exact register read-prior/read-back pairs. -/
-def HaltChip.memoryPairs (row : HaltChip.Inputs (ZMod p)) :
+@[expose] def HaltChip.memoryPairs (row : HaltChip.Inputs (ZMod p)) :
     List (MemoryMsg (ZMod p) × MemoryMsg (ZMod p)) :=
   [(HaltChip.memPulledMessage row row.x5_memory 5, HaltChip.memPushedMessage row row.x5_memory 5 4),
    (HaltChip.memPulledMessage row row.x10_memory 10, HaltChip.memPushedMessage row row.x10_memory 10 3),
    (HaltChip.memPulledMessage row row.x11_memory 11, HaltChip.memPushedMessage row row.x11_memory 11 2)]
 
 /-- The syscall's exact register pairs; the first push contains the written `op_a_value`. -/
-def SyscallInstrsChip.memoryPairs (row : SyscallInstrsChip.Inputs (ZMod p)) :
+@[expose] def SyscallInstrsChip.memoryPairs (row : SyscallInstrsChip.Inputs (ZMod p)) :
     List (MemoryMsg (ZMod p) × MemoryMsg (ZMod p)) :=
   [(SyscallInstrsChip.memPulledMessage row row.op_a_memory row.op_a,
       SyscallInstrsChip.memPushedMessage row row.op_a 4 row.op_a_value),
@@ -103,7 +94,7 @@ def SyscallInstrsChip.memoryPairs (row : SyscallInstrsChip.Inputs (ZMod p)) :
 
 /-- MemoryBump's physical constraints force its decoded selector binary. -/
 theorem memoryBumpRow_binary (table : Table (ZMod p)) (data : ProverData (ZMod p))
-    (component : table.component = { circuit := MemoryBumpChip.circuit, Assumptions := (MemoryBumpChip.circuit).Assumptions, generation := MemoryBumpChip.generation }) (constraints : table.Constraints)
+    (component : table.component = MemoryBumpChip.component) (constraints : table.Constraints)
     (physical : Array (ZMod p)) (member : physical ∈ table.table) :
     (memoryBumpRow data physical).is_real = 0 ∨ (memoryBumpRow data physical).is_real = 1 := by
   have checked := constraints physical member
@@ -114,7 +105,7 @@ theorem memoryBumpRow_binary (table : Table (ZMod p)) (data : ProverData (ZMod p
 
 /-- HALT's decoded selector is binary before any semantic Memory guarantee is available. -/
 theorem haltRow_binary (table : Table (ZMod p)) (data : ProverData (ZMod p))
-    (component : table.component = { circuit := HaltChip.circuit, Assumptions := (HaltChip.circuit).Assumptions, generation := HaltChip.generation }) (constraints : table.Constraints)
+    (component : table.component = HaltChip.component) (constraints : table.Constraints)
     (physical : Array (ZMod p)) (member : physical ∈ table.table) :
     (haltRow data physical).is_real = 0 ∨ (haltRow data physical).is_real = 1 := by
   have checked := constraints physical member
@@ -125,7 +116,7 @@ theorem haltRow_binary (table : Table (ZMod p)) (data : ProverData (ZMod p))
 
 /-- The syscall's decoded selector is binary independently of host behavior. -/
 theorem syscallRow_binary (table : Table (ZMod p)) (data : ProverData (ZMod p))
-    (component : table.component = { circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation }) (constraints : table.Constraints)
+    (component : table.component = SyscallInstrsChip.component) (constraints : table.Constraints)
     (physical : Array (ZMod p)) (member : physical ∈ table.table) :
     (syscallInstrsRow data physical).is_real = 0 ∨ (syscallInstrsRow data physical).is_real = 1 := by
   have checked := constraints physical member
@@ -136,7 +127,7 @@ theorem syscallRow_binary (table : Table (ZMod p)) (data : ProverData (ZMod p))
 
 /-- Removing disabled refresh rows preserves the complete active Memory ledger. -/
 theorem memoryBumpRows_projection (table : Table (ZMod p)) (data : ProverData (ZMod p))
-    (component : table.component = { circuit := MemoryBumpChip.circuit, Assumptions := (MemoryBumpChip.circuit).Assumptions, generation := MemoryBumpChip.generation }) (constraints : table.Constraints) :
+    (component : table.component = MemoryBumpChip.component) (constraints : table.Constraints) :
     producedMessages (typedTableInteractionsWith table memoryChannel) =
         (activeSystemRows table (memoryBumpRow data) (·.is_real)).flatMap
           (fun row => (MemoryBumpChip.memoryPairs row).map Prod.snd) ∧
@@ -149,7 +140,7 @@ theorem memoryBumpRows_projection (table : Table (ZMod p)) (data : ProverData (Z
 
 /-- Removing disabled HALT rows preserves all three register pairs of every active occurrence. -/
 theorem haltRows_projection (table : Table (ZMod p)) (data : ProverData (ZMod p))
-    (component : table.component = { circuit := HaltChip.circuit, Assumptions := (HaltChip.circuit).Assumptions, generation := HaltChip.generation }) (constraints : table.Constraints) :
+    (component : table.component = HaltChip.component) (constraints : table.Constraints) :
     producedMessages (typedTableInteractionsWith table memoryChannel) =
         (activeSystemRows table (haltRow data) (·.is_real)).flatMap
           (fun row => (HaltChip.memoryPairs row).map Prod.snd) ∧
@@ -162,7 +153,7 @@ theorem haltRows_projection (table : Table (ZMod p)) (data : ProverData (ZMod p)
 
 /-- Removing disabled syscall rows preserves all three pairs, including the register write. -/
 theorem syscallRows_projection (table : Table (ZMod p)) (data : ProverData (ZMod p))
-    (component : table.component = { circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation }) (constraints : table.Constraints) :
+    (component : table.component = SyscallInstrsChip.component) (constraints : table.Constraints) :
     producedMessages (typedTableInteractionsWith table memoryChannel) =
         (activeSystemRows table (syscallInstrsRow data) (·.is_real)).flatMap
           (fun row => (SyscallInstrsChip.memoryPairs row).map Prod.snd) ∧
@@ -176,7 +167,7 @@ theorem syscallRows_projection (table : Table (ZMod p)) (data : ProverData (ZMod
 
 /-- HALT as a timed row. Its three unchanged registers are read at the row's pre-state time;
 the read-back records retain their actual access timestamps. -/
-noncomputable def haltRowFacts (row : HaltChip.Inputs (ZMod p)) : RowFacts p :=
+@[expose] noncomputable def haltRowFacts (row : HaltChip.Inputs (ZMod p)) : RowFacts p :=
   { statePull := HaltChip.statePulledMessage row
     statePush := HaltChip.statePushedMessage row
     fetch := HaltChip.programMessage row

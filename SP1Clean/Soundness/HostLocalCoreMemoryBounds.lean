@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.HostLocalCoreRows
+module
+
+public import SP1Clean.Soundness.HostLocalCoreMemory
 import SP1Clean.Soundness.LocalCoreTouches
 
 /-! # Low-clock bounds from the full host Memory ledger
@@ -8,14 +10,15 @@ Auxiliary pushes remain in the physical ledger and supply their own local clock 
 these bounds to predecessors; no instruction-only Memory balance is asserted.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.HostLocalCore
 
 open Circuit Air.Flat Channels Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 variable {image : ProgramImage} {source : ExecutionSnapshot}
   {auxiliary : List (Component (ZMod p))} {channels : List (RawChannel (ZMod p))}

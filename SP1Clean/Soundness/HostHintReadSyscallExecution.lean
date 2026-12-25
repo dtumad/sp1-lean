@@ -1,5 +1,9 @@
-import SP1Clean.Soundness.HostHintReadMemoryEffect
+module
+
+public import SP1Clean.Soundness.HostHintReadMemoryEffect
 import SP1Clean.Soundness.SyscallRunEvent
+import SP1Clean.Soundness.HostLocalCoreProgram
+import SP1Clean.Soundness.HostQueueCallProjection
 
 /-! # Installed syscall execution on the complete carrier
 
@@ -9,15 +13,16 @@ the actual host at that prefix. Both feed the same timed step/frame assembly, so
 or per-call semantic premise escapes the final SyscallInstrs statement. The WRITE receiver and complete outgoing snapshot authentication are separate obligations.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.HostHintReadCPU
 
 open Circuit Air.Flat Channels Semantics NativeCore HostHintReadLocal TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))} [GroundingResources extra]
-
-local instance syscallLt24 : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance syscallLt17 : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 variable {image : ProgramImage} {source : ExecutionSnapshot}
   {final : HostHintQueue.State (ZMod p)} {bankFinal : HostState} {channels : List (RawChannel (ZMod p))}
@@ -115,7 +120,7 @@ private theorem control_step (valid : image.Valid)
   have fetched := (committed.ecall_of_opcode rfl).1
   change (image.toGuestProgram valid).fetchWord
     (StateMsg.pcBits (SyscallInstrsChip.statePulledMessage (HostCallLedger.input physical))) =
-      some Target.ECALL_ENC at fetched
+      some Semantics.ECALL_ENC at fetched
   have sourcePc : StateMsg.pcBits (event.facts witness.data).statePull =
       StateMsg.pcBits (SyscallInstrsChip.statePulledMessage (HostCallLedger.input physical)) := by
     rw [sameEvent]; rfl
@@ -141,7 +146,7 @@ private theorem control_step (valid : image.Valid)
     execution.effect.state, current.clock + Machine.syscallSchedule.duration⟩
   have step : ExecutionStep ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid) current event.event next := by
     have stepped := HostState.step_of_run atPc (show (image.toGuestProgram valid).fetchWord
-      (StateMsg.pcBits (event.facts witness.data).statePull) = some Target.ECALL_ENC by rwa [sourcePc])
+      (StateMsg.pcBits (event.facts witness.data).statePull) = some Semantics.ECALL_ENC by rwa [sourcePc])
       ran current.clock
     rw [sourcePc, label] at stepped
     rw [sameEvent]

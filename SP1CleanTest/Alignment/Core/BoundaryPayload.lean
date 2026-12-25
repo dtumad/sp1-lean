@@ -1,11 +1,15 @@
+module
+
 import SP1Clean.Proofs.Sail.Advance
 import SP1Clean.Proofs.Sail.InstructionDecode
 import SP1Clean.Semantics.Sail.SailExecuteFrame
-import SP1Clean.FormalModel.ShardPreservation
-import SP1Clean.FormalModel.Contracts.ResourceBoundary
-import SP1Clean.Semantics.Execution.ReleaseLinks
+public import SP1Clean.FormalModel.ShardPreservation
+public import SP1Clean.FormalModel.Contracts.ResourceBoundary
+public import SP1Clean.Semantics.Execution.ReleaseLinks
 import SP1Clean.Semantics.Resources.HostReceiptResources
-import SP1Clean.Math.SP1Field
+public import SP1Clean.Math.SP1Field
+import SP1Clean.Semantics.Execution.ExecutionFrame
+import SP1Clean.Semantics.Sail.SailMemoryExecute
 
 /-! # Two byte stores can exceed the native boundary payload only at the intermediate cut
 
@@ -13,8 +17,10 @@ The program stores one into writable zero RAM and then clears the same byte. An 
 stream fills the incoming budget. It remains unchanged throughout and is measured symbolically.
 -/
 
+public section
+
 namespace SP1CleanTest.Core.BoundaryPayload
-open SP1Clean SP1Clean.Semantics SP1Clean.Soundness.Target SP1Clean.Machine
+open SP1Clean SP1Clean.Semantics SP1Clean.Machine
 open LeanRV64D LeanRV64D.Functions
 
 private def image : ProgramImage := ⟨[(65536, 0x00110023), (65540, 0x00010023)], 65536, []⟩

@@ -1,21 +1,27 @@
-import SP1Clean.Semantics.Execution.SparseTape
-import SP1Clean.FormalModel.Shard
-import SP1Clean.Math.SP1Field
+module
+
+meta import SP1Clean.FormalModel.Shard
+meta import SP1Clean.Semantics.Execution.SparseTape
+public import SP1Clean.Semantics.Execution.SparseTape
+public import SP1Clean.FormalModel.Shard
+public import SP1Clean.Math.SP1Field
 
 /-! # Sparse replay across a host call, ordinary RAM, branches and jumps -/
 
+public section
+
 namespace SP1CleanTest.Core.SparseTape
-open SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.Soundness.Target LeanRV64D
+open SP1Clean SP1Clean.Semantics SP1Clean.Machine LeanRV64D
 
 /-- Guest program covering a hint read, a RAM copy, a taken branch and linked jumps. -/
-def image : ProgramImage where
+@[expose] def image : ProgramImage where
   entry := 65536
   rom := [(65536, 0x00500093), (65540, 0x73), (65544, 0x00053103), (65548, 0x00253423),
     (65552, 0x00000463), (65560, 0x008000ef), (65564, 0x00508013), (65568, 0x00008067)]
   image := [(80000, 42)]
 
 /-- Start of the segment with an eight-byte hint, existing output and a wrapping instruction counter. -/
-def source : ExecutionSnapshot where
+@[expose] def source : ExecutionSnapshot where
   sail := {
     registers := (((((configuredState 65536).regs.insert Register.x5 241).insert Register.x10 70000).insert
       Register.x11 8).insert Register.nextPC 80000).insert Register.minstret (-1)
@@ -26,7 +32,7 @@ def source : ExecutionSnapshot where
   clock := 1001
 
 /-- The native shard policy for this guest image and the SP1 field. -/
-def policy := FormalModel.Shard.policy SP1Prime image
+@[expose] def policy := FormalModel.Shard.policy SP1Prime image
 private def call : CoreSyscallEvent := ⟨1009, 65540, 65544, 241, 70000, 8, 241⟩
 /-- Eight retirements with the HINT_READ call in the second position. -/
 def tape : List ExecutionEvent := [.ordinary, .syscall call, .ordinary, .ordinary, .ordinary,
@@ -36,7 +42,7 @@ theorem source_valid : ExecutionSourceValid image source :=
   (checkExecutionSource_iff _ _).mp (by native_decide)
 
 /-- Check the post-segment clock, control flow, copied bytes, drained hint and retained output. -/
-def observed (final : ExecutionSnapshot) : Bool :=
+@[expose] def observed (final : ExecutionSnapshot) : Bool :=
   final.clock == 1321 && final.sail.registers.get? Register.PC == some 65568 &&
     final.sail.registers.get? Register.nextPC == some 65568 && final.sail.skeleton.get_reg? 1 == some 65564 &&
     final.sail.skeleton.get_reg? 2 == some 0x0807060504030201 && final.sail.skeleton.get_reg? 0 == some 0 &&

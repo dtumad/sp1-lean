@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.ChipRegistry
-import SP1Clean.Semantics.ISA.Opcode
+module
+
+public import SP1Clean.Soundness.ChipRegistry
+public import SP1Clean.Semantics.ISA.Opcode
 
 /-! # `Coverage` — the one auditable instruction → chip → Sail table
 
@@ -27,14 +29,17 @@ ALU chips each cover **both** forms — the register form (gated on the rs2 read
 (gated on the program-bus decode `op_c_val = sign_extend imm`), so routing covers SLTI/…/ADDIW as well as
 their register forms. (`ShiftLeft`/`ShiftRight` model `imm_c` in-circuit; `ADDI` has its own `AddiChip`.) -/
 
+public section
+
 namespace SP1Clean.Soundness
+
+open SP1Clean.Semantics
 
 open Sail LeanRV64D LeanRV64D.Functions
 
 -- `Mul` (wired below) carries `Fact (2 ^ 24 < p)`; this table references `MulChip.kind`, so the whole
 -- file is stated under the stronger bound with the project-standard `Fact (2 ^ 17 < p)` derived locally.
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
-
 
 /-! ## Routing (the `tracing.rs` mirror)
 
@@ -45,12 +50,12 @@ human-readable name and `routeOf` its actual `ChipKind p`. -/
 keyed on `(opcode, rd == x0)`. `none` = uncovered (the system traps ECALL/EBREAK/UNIMP only — the
 DivRem family routes). ALU ops with `rd == x0`
 route to `AluX0` (the result-discarding fast path), exactly as SP1's `tracing.rs`. -/
-def routeName (op : Opcode) (rdIsX0 : Bool) : Option String :=
+@[expose] def routeName (op : Opcode) (rdIsX0 : Bool) : Option String :=
   (routeChip (p := p) op rdIsX0).map (·.kind.name)
 
 /-- The instruction → `ChipKind` routing — the same descriptor search as `routeName`, returning the wired chip's
 `kind`. The witness decoder and timed grounding layer consume this routing identity. -/
-def routeOf (op : Opcode) (rdIsX0 : Bool) : Option (ChipKind p) :=
+@[expose] def routeOf (op : Opcode) (rdIsX0 : Bool) : Option (ChipKind p) :=
   (routeChip (p := p) op rdIsX0).map (·.kind)
 
 /-- `routeOf` and its `String` shadow agree: `routeName = (routeOf …).map (·.name)`. Keeps the decidable
@@ -74,7 +79,7 @@ prevents decidable coverage audits from normalizing circuit-bearing `supportedCh
 /-! ## The covered / uncovered ledger (over the full `Opcode` alphabet) -/
 
 /-- The opcodes this VM covers — those `routeName` sends to a wired chip for some `rd`. -/
-def coveredOpcodes : List Opcode :=
+@[expose] def coveredOpcodes : List Opcode :=
   [.ADD, .ADDI, .ADDW, .SUB, .SUBW, .XOR, .OR, .AND, .SLT, .SLTU,
    .SLL, .SLLW, .SRL, .SRA, .SRLW, .SRAW, .MUL, .MULH, .MULHU, .MULHSU, .MULW,
    .LB, .LH, .LW, .LBU, .LHU, .LWU, .LD, .SB, .SH, .SW, .SD,
@@ -83,7 +88,7 @@ def coveredOpcodes : List Opcode :=
 
 /-- The opcodes not covered: only the system traps (`ECALL/EBREAK/UNIMP`). The DivRem family routes to
 `DivRem` for `rd ≠ x0` and `AluX0` for `rd = x0`; ALU ops with `rd = x0` route to `AluX0`. -/
-def uncoveredOpcodes : List Opcode :=
+@[expose] def uncoveredOpcodes : List Opcode :=
   [.ECALL, .EBREAK, .UNIMP]
 
 theorem coveredOpcodes_length : coveredOpcodes.length = 50 := rfl
@@ -115,28 +120,28 @@ theorem uncovered_iff_unrouted : ∀ op ∈ Opcode.all,
 /-! ## Routing reaches exactly the wired chip set -/
 
 /-- The 25 wired chip names, in `allChipKinds` order. -/
-def wiredNames : List String :=
+@[expose] def wiredNames : List String :=
   (supportedChips (p := p)).map (·.kind.name)
 
 /-- Every chip name `routeName` can produce (with duplicates; membership is all the audits below need). -/
-def reachableNames : List String :=
+@[expose] def reachableNames : List String :=
   Opcode.all.filterMap (fun op => routeName (p := p) op false) ++
   Opcode.all.filterMap (fun op => routeName (p := p) op true)
 
 /-- A small routing witness for every wired instruction chip, in descriptor order.  Keeping this
 separate from the full opcode cross-product makes the no-dead-chip proof structural rather than a
 large kernel reduction over the circuit-bearing `supportedChips` records. -/
-def routingWitnesses : List (Opcode × Bool) :=
+@[expose] def routingWitnesses : List (Opcode × Bool) :=
   [(.ADD, false), (.ADDI, false), (.ADDW, false), (.SUB, false), (.SUBW, false),
    (.XOR, false), (.SLT, false), (.SLL, false), (.SRL, false), (.JAL, false),
    (.JALR, false), (.BEQ, false), (.AUIPC, false), (.LB, false), (.LH, false),
    (.LW, false), (.LD, false), (.LB, true), (.SB, false), (.SH, false), (.SW, false),
    (.SD, false), (.MUL, false), (.DIV, false), (.ADD, true)]
 
-theorem routingWitnesses_valid :
+private theorem routingWitnesses_valid :
     ∀ witness ∈ routingWitnesses, witness.1 ∈ Opcode.all := by decide
 
-theorem routingWitnessNames_eq_wired :
+private theorem routingWitnessNames_eq_wired :
     routingWitnesses.filterMap (fun witness =>
       routeName (p := p) witness.1 witness.2) = wiredNames (p := p) := rfl
 
@@ -183,7 +188,7 @@ abbrev CoverageEntry := SupportedChip
 
 /-- **The coverage table** — one entry per wired chip, in `allChipKinds` order, mirroring SP1's
 `tracing.rs` routing arms. Read top-to-bottom this *is* the instruction-coverage census. -/
-def coverage : List (CoverageEntry p) :=
+@[expose] def coverage : List (CoverageEntry p) :=
   supportedChips (p := p)
 
 /-- The census' chips are **exactly** the registry, in order (`ChipKind` has no `DecidableEq`, but the

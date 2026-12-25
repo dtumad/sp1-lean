@@ -1,10 +1,17 @@
-import SP1Clean.Export.NativeWriteCpuStep
+module
+
+public import SP1Clean.Export.NativeWriteCpuStep
+import SP1Clean.Export.NativeCpuStepInputs
+import SP1Clean.Export.NativeHostReadContracts
 
 /-! # Closing the WRITE case of native CPU and Sail grounding -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding HostHintReadCPU HostHintReadLocal WriteEffects WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables
@@ -31,7 +38,7 @@ theorem native_nonread_words (checked : w.Constraints) (fit : w.InteractionsFit 
   exact nonread _ atCpu (read_call_code _ _ call (HostHintReadCoverage.active_spec _ guard (of_decide_eq_true (List.mem_filter.mp mh).2)))
 
 /-- The physical syscall row and its original HINT word transfers supply the common timed grounding inputs. -/
-theorem ReplayInputs.syscall_grounding (h : ReplayInputs w) (event : ExecutionRow SP1Prime) (row : SyscallInstrsChip.Inputs F)
+theorem ReplayInputs.syscall_grounding (h : ReplayInputs w) (event : ExecutionRow SP1Prime) (row : SyscallInstrsChip.Inputs SP1Field)
     (live : ExecutionRow.syscall row ∈ LocalCore.executionRows (cpuCore w)) (valid : image.Valid) :
     SyscallGroundingInputs (cpuBoundary w).data (cpuWords w) event row := by
   have active : row ∈ activeSystemRows (LocalCore.systemTable (cpuCore w) 3) (syscallInstrsRow (cpuCore w).data) (·.is_real) := by
@@ -45,7 +52,7 @@ theorem ReplayInputs.syscall_grounding (h : ReplayInputs w) (event : ExecutionRo
 
 /-- At a genuine WRITE the raw packet, reconstructed RAM and host effects discharge
 both the complete timed step and every location's frame in the grounding induction. -/
-theorem SailWrites.engineFacts {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
+theorem SailWrites.engineFacts {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch SP1Field)}
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} (writes : SailWrites w valid c ds paths position)
     (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     (k : Fin ds.length) (earlier : PrefixSteps c valid (position k).val) :
@@ -77,7 +84,7 @@ theorem SailWrites.engineFacts {valid : image.Valid} {c : GroundingCarrier (cpuB
 /-- Ground the entire native segment by deriving only the other original CPU cases.
 WRITE advances on its actual host and authentic guest memory. The walk establishes every
 earlier premise internally, including at the first event and at the terminal endpoint. -/
-theorem SailWrites.ground {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
+theorem SailWrites.ground {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch SP1Field)}
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} (writes : SailWrites w valid c ds paths position)
     (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     (other : ∀ i : Fin c.ordered.length,

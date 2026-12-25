@@ -12,31 +12,36 @@ and build the table using its own consistent private-input columns.
 
 @[expose] public section
 
-namespace Air.Flat.WitnessGeneration
+namespace Clean.Air.Flat.WitnessGeneration
 open Circuit
 
 /-- Unit-weight inputs followed by zero-weight, zero-input rows at Clean's demand height. -/
 def guardedRows {I F : Type} [Zero I] [Zero F] [One F] (inputs : List I) : List (I × F) :=
-  inputs.map (fun input => (input, 1)) ++ List.replicate (demandPadding inputs.length) 0
+  demandRows (inputs.map fun input => (input, 1)) 0
+
+/-- Preserve the active prefix and its exact zero suffix in physical ledger calculations. -/
+theorem guardedRows_eq {I F : Type} [Zero I] [Zero F] [One F] (inputs : List I) :
+    guardedRows (F := F) inputs =
+      inputs.map (fun input => (input, 1)) ++ List.replicate (demandPadding inputs.length) 0 := by
+  simp only [guardedRows, demandRows, List.length_map]
 
 theorem guardedRows_length {I F : Type} [Zero I] [Zero F] [One F] (inputs : List I) :
     (guardedRows (F := F) inputs).length = demandHeight inputs.length := by
-  simp [guardedRows, add_demandPadding]
+  simp only [guardedRows, demandRows_length, List.length_map]
 
 /-- A guarded circuit inherits its prover obligation on each active input. -/
 theorem guardedRows_all {I F : Type} [Zero I] [FiniteField F] (P : I → Prop) {inputs : List I}
     (valid : ∀ i ∈ inputs, P i) :
     ∀ row ∈ guardedRows (F := F) inputs, IsBool row.2 ∧ (row.2 = 1 → P row.1) := by
+  unfold guardedRows
+  refine demandRows_all _ _ _ ?_ ⟨Or.inl rfl, fun h => (zero_ne_one h).elim⟩
   intro row member
-  rcases List.mem_append.mp member with active | padding
-  · obtain ⟨input, present, rfl⟩ := List.mem_map.mp active
-    exact ⟨Or.inr rfl, fun _ => valid input present⟩
-  · obtain ⟨_, rfl⟩ := List.mem_replicate.mp padding
-    exact ⟨Or.inl rfl, fun impossible => (zero_ne_one impossible).elim⟩
+  obtain ⟨input, present, rfl⟩ := List.mem_map.mp member
+  exact ⟨Or.inr rfl, fun _ => valid input present⟩
 
-end Air.Flat.WitnessGeneration
+end Clean.Air.Flat.WitnessGeneration
 
-namespace Air.Flat.Table
+namespace Clean.Air.Flat.Table
 open Circuit
 
 variable {F : Type} [FiniteField F]
@@ -51,11 +56,8 @@ theorem ofInputs_valid (c : Component F) (inputs : List (c.Input F)) (data : Pro
     (honest : ∀ i ∈ inputs, c.circuit.ProverAssumptions i (c.inputData inputs data) (.empty _)) :
     (ofInputs c inputs data bound demand).Constraints ∧ (ofInputs c inputs data bound demand).Guarantees := by
   unfold ofInputs
-  constructor
-  · apply build_constraints
-    exact honest
-  · apply build_guarantees
-    exact honest
+  apply build_valid
+  exact honest
 
 theorem ofInputs_length (c : Component F) (inputs : List (c.Input F)) (data : ProverData F) (bound demand) :
     (ofInputs c inputs data bound demand).table.length = inputs.length :=
@@ -72,4 +74,4 @@ theorem ofInputs_ledger (c : Component F) (inputs : List (c.Input F)) (data : Pr
   intro row _
   exact (point _).trans (congrArg values (c.rowInput_buildRow row _ _ _))
 
-end Air.Flat.Table
+end Clean.Air.Flat.Table

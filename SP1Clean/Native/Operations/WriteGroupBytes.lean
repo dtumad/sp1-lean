@@ -1,6 +1,8 @@
-import SP1Clean.FormalModel.Contracts.WriteGroup
+module
+
+public import SP1Clean.FormalModel.Contracts.WriteGroup
 import Clean.Utils.Tactics.CircuitProofStart
-import Clean.Gadgets.Equality
+public import Clean.Gadgets.Equality
 import Clean.Utils.Tactics.ComputableWitnesses
 
 /-! # Compare a complete guest word with its destination block window
@@ -9,6 +11,10 @@ The fixed slice supplies the two alignment selectors and a mask for each relativ
 eight comparisons share the two destination payloads, including the four-limb carry boundary
 between them. Ignored WRITE calls still require their genuine input word.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.WriteEffects
 open Circuit
@@ -29,7 +35,7 @@ theorem streamByte_ofNat {first size offset : Nat} (small : offset < 8) (left ri
   one_hot ⟨offset,small⟩ _
 
 /-- One selected output byte equals the corresponding authenticated guest byte. -/
-def Group.BytesMatch (r : Group (ZMod p)) : Prop :=
+@[expose] def Group.BytesMatch (r : Group (ZMod p)) : Prop :=
   ∀ slot : Fin 8, r.ignored ≠ 1 → r.plan.used[slot] ≠ 0 →
     r.plan.guestByte r.octets.bytes slot = r.plan.streamByte r.left r.right slot
 
@@ -43,7 +49,7 @@ theorem Group.BytesMatch.atLane {r : Group (ZMod p)} (matchBytes : r.BytesMatch)
   simpa only [shape, guestByte_ofNat f, streamByte_ofNat o] using matchBytes slot output valid
 
 /-- Compare enabled guest lanes with their corresponding destination lanes. -/
-def groupBytesMain (r : Var Group (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def groupBytesMain (r : Var Group (ZMod p)) : Circuit (ZMod p) Unit := do
   forEach (Vector.ofFn fun i : Fin 8 => i) fun i => do
     let selected <== (1-r.ignored) * r.plan.used[i]
     assertZero (selected * (r.plan.guestByte r.octets.bytes i - r.plan.streamByte r.left r.right i))
@@ -67,7 +73,7 @@ private theorem eval_stream (env : Environment (ZMod p)) (plan : Var SlicePlan (
   split <;> simp only [circuit_norm]
 
 /-- Formal assertion that the selected guest and destination bytes agree. -/
-def groupBytesCircuit : FormalAssertion (ZMod p) Group where
+@[expose] def groupBytesCircuit : FormalAssertion (ZMod p) Group where
   main := groupBytesMain
   elaborated := groupBytesElaborated
   Spec r := r.BytesMatch

@@ -1,6 +1,12 @@
-import SP1CleanTest.Core.HostChecks
-import Clean.Circuit.WitnessExport
-import SP1Clean.Proofs.Operations.HintQueuePrepend
+module
+
+meta import Clean.Circuit.WitnessExport
+meta import SP1Clean.Proofs.Operations.HintNodeAllocateLedger
+meta import SP1Clean.Proofs.Operations.HintQueuePrepend
+meta import SP1CleanTest.Core.HostChecks
+public import SP1CleanTest.Core.HostChecks
+public import Clean.Circuit.WitnessExport
+public import SP1Clean.Proofs.Operations.HintQueuePrepend
 import SP1Clean.Proofs.Operations.HintNodeAllocateLedger
 
 /-! # Native allocation after pops and across identity carries
@@ -10,21 +16,23 @@ separately against the persistent-store compiler. These tests deliberately retai
 between a checked header and authenticated bytes; host-call and byte-source integration is open.
 -/
 
+public section
+
+open Clean
+
 namespace SP1CleanTest.Core.HintNodeAllocate
 
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics HostChecks
 
-private abbrev Fp := ZMod SP1Prime
-
-private def checked (input : SP1Clean.HintNodeAllocate.Inputs Fp)
+def checked (input : SP1Clean.HintNodeAllocate.Inputs SP1Field)
     (corrupt : Option ℕ := none) : Bool × Ledger :=
   evaluateProgram (do
     let _ ← SP1Clean.HintNodeAllocate.main (varFromOffset SP1Clean.HintNodeAllocate.Inputs 0)
     pure ()) (toElements input).toList corrupt
 
-private def evaluatedOutput (input : SP1Clean.HintNodeAllocate.Inputs Fp) : HostHintQueue.State Fp :=
+def evaluatedOutput (input : SP1Clean.HintNodeAllocate.Inputs SP1Field) : HostHintQueue.State SP1Field :=
   let program := SP1Clean.HintNodeAllocate.main (varFromOffset SP1Clean.HintNodeAllocate.Inputs 0)
-  let env := (program.proverEnvironment (.empty _) (ProverHint.empty Fp) (toElements input).toList).toEnvironment
+  let env := (program.proverEnvironment (.empty _) (ProverHint.empty SP1Field) (toElements input).toList).toEnvironment
   Eval.eval env (program.output (size SP1Clean.HintNodeAllocate.Inputs))
 
 /-- Carries cross both limb boundaries, while the last available identity is still usable. -/
@@ -59,7 +67,7 @@ theorem rejectsMalformed :
     [0, 63, 64, 127, 129, 131, 147, 148, 211].all (fun index => !(checked input (some index)).1) = true := by
   native_decide
 
-private def prefixChecked (store : HintQueue.Store) (head : ℕ) (added : List Bytes) : Bool :=
+def prefixChecked (store : HintQueue.Store) (head : ℕ) (added : List Bytes) : Bool :=
   let rows := SP1Clean.HintNodeAllocate.compilePrepend (p := SP1Prime) 265 store head added
   let target := HintQueue.prepend store head added
   let initial := HostHintQueue.State.encode (p := SP1Prime) 265 head store.size

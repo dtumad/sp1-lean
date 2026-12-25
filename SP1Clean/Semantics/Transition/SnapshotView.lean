@@ -1,5 +1,6 @@
 module
 
+public import SP1Clean.Semantics.Memory.SailMemory
 public import SP1Clean.Semantics.Execution.ControlSnapshot
 public import SP1Clean.Semantics.Transition.TransitionView
 public import SP1Clean.Semantics.ISA.InstructionDecode
@@ -14,7 +15,7 @@ The verified parser supplies the fetched constructor to the common SP1 view buil
 @[expose] public section
 
 namespace SP1Clean.Semantics.SailSnapshot
-open LeanRV64D Soundness.Target
+open LeanRV64D Semantics
 
 /-- Read exactly the locations visible in the realized Sail state, including absent registers
 and RAM cells beyond the native address window. -/

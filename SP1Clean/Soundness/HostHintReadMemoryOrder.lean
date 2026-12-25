@@ -1,5 +1,8 @@
-import SP1Clean.Soundness.HostHintReadExecutionRows
-import SP1Clean.Soundness.LocalCoreMemoryOrder
+module
+
+public import SP1Clean.Soundness.HostHintReadExecutionRows
+public import SP1Clean.Soundness.LocalCoreMemoryOrder
+import SP1Clean.Soundness.LocalCoreRowBalance
 
 /-! # Clock bounds and refresh chronology with host RAM accesses retained
 
@@ -8,15 +11,16 @@ record. The original State walk supplies time windows, while the enlarged CPU ro
 host RAM touches. No Memory balance is projected to the smaller instruction-only assembly.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.HostHintReadCPU
 
 open Circuit Air.Flat Channels Semantics NativeCore HostHintReadLocal TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))} [GroundingResources extra]
-
-local instance chronologyClockBound : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance chronologyLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 variable {image : ProgramImage} {source : ExecutionSnapshot}
   {final : HostHintQueue.State (ZMod p)} {bankFinal : HostState} {channels : List (RawChannel (ZMod p))}

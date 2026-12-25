@@ -1,12 +1,15 @@
-import SP1Clean.Export.WriteRealizedReplay
+module
+
+public import SP1Clean.Export.WriteRealizedReplay
 import SP1Clean.Soundness.HostHintReadGrounding
 
 /-! # The eight-handler CPU's exact HINT_READ word accesses and address multiplicities -/
 
+public section
+
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Channels Semantics Soundness NativeCore TimedGrounding WriteSourceRegistry HostHintReadCPU
-private abbrev F := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+open Clean.Air.Flat Channels Semantics Soundness NativeCore TimedGrounding WriteSourceRegistry HostHintReadCPU
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
 /-- The CPU's physical supervisor underneath the installed verifier and Memory observers. -/
 abbrev cpuBoundary (w : EnsembleWitness (assembly image source target final)) :=
@@ -14,10 +17,10 @@ abbrev cpuBoundary (w : EnsembleWitness (assembly image source target final)) :=
 
 /-- The original instruction and system tables with their actual row arrays. -/
 abbrev cpuCore (w : EnsembleWitness (assembly image source target final)) :=
-  HostFinalMemory.coreWitness (HostObserved.baseWitness (supervisor (observed w)))
+  HostObserved.coreWitness (supervisor (observed w))
 
 /-- Complete original HINT_READ word occurrences in the two physical transfer tables. -/
-noncomputable def cpuWords (w : EnsembleWitness (assembly image source target final)) :=
+@[expose] noncomputable def cpuWords (w : EnsembleWitness (assembly image source target final)) :=
   TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view (HostHintReadLocal.wordTables (hostWitness (supervisor (observed w))))
 
 /-- Each grouped host word on a genuine CPU row comes from the original RAM circuit.
@@ -28,7 +31,7 @@ theorem ReplayInputs.word_touch {w : EnsembleWitness (assembly image source targ
     HostRamTouches.AccessFacts (HintReadCoverage.rowInput r).ram ∧ wordTime r = cut ∧ MemoryMsg.timeNat (touch r).2 = cut + 1 := by
   obtain ⟨live,sel⟩ := List.mem_filter.mp m
   have acc := word_access _ funded.checked funded.bytes r live
-  have time := congrArg (fun pair : F × F => clkNat pair.1 pair.2) (of_decide_eq_true sel)
+  have time := congrArg (fun pair : SP1Field × SP1Field => clkNat pair.1 pair.2) (of_decide_eq_true sel)
   change wordTime r = StateMsg.timeNat (event.edge (cpuBoundary w).data).1 at time
   exact ⟨acc,time,acc.time.trans (congrArg (·+1) time)⟩
 
@@ -53,8 +56,8 @@ private theorem fiber_length {A : Type} {f : A → Nat} (xs : List A) {clock : N
       have second := constant b (List.mem_cons_of_mem _ List.mem_cons_self)
       exact False.elim ((List.nodup_cons.mp unique).1 (List.mem_cons.mpr (Or.inl (first.trans second.symm))))
 
-private theorem pushRanks {xs : List (MemoryRecordChain.Pair SP1Prime)} {first last : Option (MemoryMsg F)}
-    {seed : Option (BitVec 64)} {query : Nat → Word F → Prop} (h : CutHistory xs first last seed query) :
+private theorem pushRanks {xs : List (MemoryRecordChain.Pair SP1Prime)} {first last : Option (MemoryMsg SP1Field)}
+    {seed : Option (BitVec 64)} {query : Nat → Word SP1Field → Prop} (h : CutHistory xs first last seed query) :
     (xs.map fun e => MemoryMsg.timeNat e.2).Nodup := by
   rcases h with ⟨_,_,rfl,_⟩ | ⟨_,_,_,_,_,_,all,_,order,_⟩
   · exact .nil

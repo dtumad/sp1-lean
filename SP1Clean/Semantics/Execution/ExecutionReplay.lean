@@ -20,7 +20,7 @@ exportable row compiler. Its prefix trajectory supplies the paired state for mix
 
 namespace SP1Clean.Semantics
 
-open SP1Clean.Machine SP1Clean.Soundness.Target LeanRV64D
+open SP1Clean.Machine SP1Clean.Semantics LeanRV64D
 
 /-- Computable host replay checks the whole event against the concrete interpreter result. -/
 def replayHost? (policy : HostPolicy) (program : GuestProgram) (source : ExecutionState)

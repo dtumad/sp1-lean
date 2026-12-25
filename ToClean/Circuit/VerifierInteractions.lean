@@ -12,6 +12,8 @@ or extraction path is introduced. Move it upstream beside `Verifier.addOperation
 
 @[expose] public section
 
+open Clean
+
 namespace Verifier
 
 variable {F : Type} [FiniteField F]
@@ -32,11 +34,11 @@ theorem ofInteractions_interactions (interactions : List (AbstractInteraction F)
     VerifierM.operations, Operations.interactions, Operation.interaction]
 
 /-- Every selected channel keeps all of its evaluated occurrences. -/
-theorem ofInteractions_values (ops : _root_.Operations F) (valid)
+theorem ofInteractions_values (ops : _root_.Clean.Operations F) (valid)
     (channel : RawChannel F) (env : Environment F) :
     (ofInteractions ops.interactions valid).circuitOperations.interactionValuesWith channel env =
       ops.interactionValuesWith channel env := by
-  simp only [_root_.Operations.interactionValuesWith, _root_.Operations.interactionsWith,
+  simp only [_root_.Clean.Operations.interactionValuesWith, _root_.Clean.Operations.interactionsWith,
     ofInteractions_interactions]
 
 /-- The public verifier's channel partition has the same support as its literal ledger. -/
@@ -45,7 +47,7 @@ theorem Program.mem_channels_iff {PublicIO : TypeMap} [ProvableType PublicIO]
     channel ∈ program.channels ↔ channel ∈ program.circuitOperations.channels := by
   change channel ∈ program.operations.channelsWithGuarantees ++
     program.operations.channelsWithRequirements ↔ _
-  rw [_root_.Operations.channels, Verifier.Operations.circuitOperations_interactions]
+  rw [_root_.Clean.Operations.channels, Verifier.Operations.circuitOperations_interactions]
   constructor
   · intro member
     rcases List.mem_append.mp member with member | member

@@ -14,6 +14,7 @@ hr = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(hr)
 
 A, B = "a" * 40, "b" * 40
+PARENT = {"id": 23, "event": "pull_request", "head_sha": A, "head_repository": {"full_name": "owner/repo"}}
 
 
 class ManifestTests(unittest.TestCase):
@@ -51,8 +52,7 @@ class DecideTests(unittest.TestCase):
 
     def test_untrusted_producer_falls_back(self):
         artifact = {"id": 1, "name": hr.ARTIFACT_PREFIX + A, "workflow_run": {"id": 23}}
-        run = dict(id=23, status="completed", conclusion="success", event="pull_request",
-                   head_sha=A, head_repository={"full_name": "owner/repo"})
+        run = dict(PARENT, status="completed", conclusion="success")
         self.assertEqual(self.decide([artifact], [run]), ("restore", 1))
         for change in ({"id": 99}, {"conclusion": "failure"}, {"conclusion": "cancelled"},
                        {"event": "push"}, {"head_sha": B}, {"head_repository": None},
@@ -65,17 +65,35 @@ class DecideTests(unittest.TestCase):
                 {"id": 3, "created_at": "2026-11-17T03:00:00Z", "expired": True}]
         for art in arts:
             art.update(name=hr.ARTIFACT_PREFIX + A, workflow_run={"id": 42})
-        run = dict(id=42, status="completed", conclusion="success", event="pull_request",
-                   head_sha=A, head_repository={"full_name": "owner/repo"})
+        run = dict(PARENT, id=42, status="completed", conclusion="success")
         self.assertEqual(self.decide(arts, [run]), ("restore", 2))
 
     def test_running_parent_waits(self):
-        self.assertEqual(self.decide([], [{"status": "completed"}, {"status": "in_progress"}]), ("wait", None))
-        self.assertEqual(self.decide([], [{"status": "queued"}]), ("wait", None))
+        for status in ("queued", "in_progress", "waiting", "pending", "requested"):
+            with self.subTest(status=status):
+                self.assertEqual(self.decide([], [dict(PARENT, status=status)]), ("wait", None))
+
+    def test_ineligible_runs_never_delay_fallback(self):
+        run = dict(PARENT, status="in_progress")
+        for change in ({"id": None}, {"event": "push"}, {"event": "workflow_dispatch"}, {"head_sha": B},
+                       {"head_repository": None}, {"head_repository": {"full_name": "elsewhere/repo"}}):
+            with self.subTest(change=change):
+                self.assertEqual(self.decide([], [{**run, **change}]), ("fallback", None))
+        self.assertEqual(self.decide([], [{"status": "queued"}]), ("fallback", None))
+
+    def test_upload_waits_for_workflow_success(self):
+        artifact = {"id": 1, "name": hr.ARTIFACT_PREFIX + A, "workflow_run": {"id": 23}}
+        running = dict(PARENT, status="in_progress")
+        self.assertEqual(self.decide([artifact], [running]), ("wait", None))
+        passed = dict(PARENT, status="completed", conclusion="success")
+        self.assertEqual(self.decide([artifact], [passed, dict(running, id=24)]), ("restore", 1))
 
     def test_finished_parent_without_artifact_falls_back(self):
-        self.assertEqual(self.decide([], [{"status": "completed"}]), ("fallback", None))
-        self.assertEqual(self.decide([{"id": 4, "expired": True}], []), ("fallback", None))
+        run = dict(PARENT, status="completed", conclusion="success")
+        self.assertEqual(self.decide([], [run]), ("fallback", None))
+        expired = {"id": 4, "name": hr.ARTIFACT_PREFIX + A, "workflow_run": {"id": 23}, "expired": True}
+        self.assertEqual(self.decide([expired], [run, dict(PARENT, id=24, event="push", status="queued")]),
+                         ("fallback", None))
 
 
 if __name__ == "__main__":

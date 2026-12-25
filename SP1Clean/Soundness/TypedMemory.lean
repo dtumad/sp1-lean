@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.TypedState
-import SP1Clean.Soundness.TypedProgram
+module
+
+public import SP1Clean.Soundness.TypedState
+public import SP1Clean.Soundness.TypedProgram
 import SP1Clean.Soundness.TimedGrounding
 
 /-! # Typed Memory records for deterministically decoded rows
@@ -19,6 +21,10 @@ uniform currency point for all prior records. Later schedule generalization may 
 list rather than duplicating it.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness
 
 open Air.Flat Circuit
@@ -33,7 +39,7 @@ theorem eval_registerMemoryMessage (env : Environment (ZMod p))
     Eval.eval env (⟨clkHigh, prevLow, index, 0, 0, value⟩ : MemoryMsg (Expression (ZMod p))) =
       (⟨Expression.eval env clkHigh, Expression.eval env prevLow, Expression.eval env index,
         0, 0, Eval.eval env value⟩ : MemoryMsg (ZMod p)) := by
-  rw [ProvableStruct.eval_eq_eval]
+  rw [ProvableStruct.Clean.eval_eq_eval]
   simp only [ProvableStruct.structEvalLiteralProc, Expression.eval]
 
 /-- Package an active canonical register pull into the operand witness expected by the chip-level
@@ -56,19 +62,19 @@ theorem registerPullWitness_of_registerMessage
 namespace DecodedInstructionRow
 
 /-- The active prior-memory messages consumed by this exact physical row. -/
-noncomputable def consumedMemoryMessages (decoded : DecodedInstructionRow p)
+@[expose] noncomputable def consumedMemoryMessages (decoded : DecodedInstructionRow p)
     (data : ProverData (ZMod p)) : List (MemoryMsg (ZMod p)) :=
   consumedMessages (decoded.interactionsWith data memoryChannel)
 
 /-- The active read-back/write messages produced by this exact physical row. -/
-noncomputable def producedMemoryMessages (decoded : DecodedInstructionRow p)
+@[expose] noncomputable def producedMemoryMessages (decoded : DecodedInstructionRow p)
     (data : ProverData (ZMod p)) : List (MemoryMsg (ZMod p)) :=
   producedMessages (decoded.interactionsWith data memoryChannel)
 
 /-- The ordinary-window semantic record attached to a decoded physical row. Its bus fields are
 computed from that row's actual typed interactions, while State and Program use the already-proved
 canonical semantic projections of the same row. -/
-noncomputable def ordinaryRowFacts (decoded : DecodedInstructionRow p)
+@[expose] noncomputable def ordinaryRowFacts (decoded : DecodedInstructionRow p)
     (data : ProverData (ZMod p)) : Semantics.RowFacts p :=
   let row := decoded.toChipRow data
   let readTime := Semantics.StateMsg.timeNat (statePullMessage row)
@@ -104,12 +110,12 @@ noncomputable def ordinaryRowFacts (decoded : DecodedInstructionRow p)
 /-- Circuit-local exact-pull contract for one register operand.  It quantifies over the actual
 flattened Clean component and its evaluated typed Memory interactions; the three accessors select
 the operand gate, register index, and prior value from the common row view. -/
-def CircuitRegisterOperandPullAt {Input Output : TypeMap}
+@[expose] def CircuitRegisterOperandPullAt {Input Output : TypeMap}
     [ProvableType Input] [ProvableType Output]
     (circuit : GeneralFormalCircuit (ZMod p) Input Output)
     (view : Input (ZMod p) → Output (ZMod p) → Trace.RowView (ZMod p))
     (selector : Input (ZMod p) → ZMod p)
-    (ready : Input (ZMod p) → Output (ZMod p) → Target.GuestProgram → SailState → Prop)
+    (ready : Input (ZMod p) → Output (ZMod p) → Semantics.GuestProgram → SailState → Prop)
     (immediate operandIndex : Trace.AdapterView (ZMod p) → ZMod p)
     (priorValue : Trace.AdapterView (ZMod p) → Word (ZMod p)) :
     Prop :=
@@ -133,7 +139,7 @@ structure CircuitRegisterOperandPullShape {Input Output : TypeMap}
     (circuit : GeneralFormalCircuit (ZMod p) Input Output)
     (view : Input (ZMod p) → Output (ZMod p) → Trace.RowView (ZMod p))
     (selector : Input (ZMod p) → ZMod p)
-    (ready : Input (ZMod p) → Output (ZMod p) → Target.GuestProgram → SailState → Prop) :
+    (ready : Input (ZMod p) → Output (ZMod p) → Semantics.GuestProgram → SailState → Prop) :
     Prop where
   opB : CircuitRegisterOperandPullAt circuit view selector ready
     (fun adapter => adapter.imm_b) (fun adapter => adapter.op_b[0])
@@ -147,7 +153,7 @@ circuit's public syntactic surface — `main`'s retained interaction list and th
 `circuit.output` — never against the flattened `Component` projections (`rowOutput`/`operations`),
 so per-chip instances stay cheap for the kernel; the single `rowOutput → circuit.output`
 identification happens once, over abstract circuits, in the generic transport below. -/
-def CircuitRegisterOperandPullContractAt {Input Output : TypeMap}
+@[expose] def CircuitRegisterOperandPullContractAt {Input Output : TypeMap}
     [ProvableType Input] [ProvableType Output]
     (circuit : GeneralFormalCircuit (ZMod p) Input Output)
     (view : Input (ZMod p) → Output (ZMod p) → Trace.RowView (ZMod p))
@@ -194,7 +200,7 @@ theorem circuitRegisterOperandPullAt_of_exposure {Input Output : TypeMap}
     (circuit : GeneralFormalCircuit (ZMod p) Input Output)
     (view : Input (ZMod p) → Output (ZMod p) → Trace.RowView (ZMod p))
     (selector : Input (ZMod p) → ZMod p)
-    (ready : Input (ZMod p) → Output (ZMod p) → Target.GuestProgram → SailState → Prop)
+    (ready : Input (ZMod p) → Output (ZMod p) → Semantics.GuestProgram → SailState → Prop)
     (immediate operandIndex : Trace.AdapterView (ZMod p) → ZMod p)
     (priorValue : Trace.AdapterView (ZMod p) → Word (ZMod p))
     (contract : CircuitRegisterOperandPullContractAt circuit view selector
@@ -246,14 +252,14 @@ theorem circuitRegisterOperandPullShape_of_exposure {Input Output : TypeMap}
     (circuit : GeneralFormalCircuit (ZMod p) Input Output)
     (view : Input (ZMod p) → Output (ZMod p) → Trace.RowView (ZMod p))
     (selector : Input (ZMod p) → ZMod p)
-    (ready : Input (ZMod p) → Output (ZMod p) → Target.GuestProgram → SailState → Prop)
+    (ready : Input (ZMod p) → Output (ZMod p) → Semantics.GuestProgram → SailState → Prop)
     (contract : CircuitRegisterOperandPullContract circuit view selector) :
     CircuitRegisterOperandPullShape circuit view selector ready :=
   ⟨circuitRegisterOperandPullAt_of_exposure circuit view selector ready _ _ _ contract.opB,
    circuitRegisterOperandPullAt_of_exposure circuit view selector ready _ _ _ contract.opC⟩
 
 /-- Descriptor-level exact-pull contract for one register operand. -/
-def RegisterOperandPullAt (chip : SupportedChip p)
+@[expose] def RegisterOperandPullAt (chip : SupportedChip p)
     (immediate operandIndex : Trace.AdapterView (ZMod p) → ZMod p)
     (priorValue : Trace.AdapterView (ZMod p) → Word (ZMod p)) : Prop :=
   ∀ data physical program state,
@@ -352,7 +358,7 @@ structure RegisterOperandPulls (decoded : DecodedInstructionRow p)
 
 /-- Instantiate the chip-level exact-interaction contract for one retained physical row. -/
 theorem registerOperandPulls_of_shape (decoded : DecodedInstructionRow p)
-    (data : ProverData (ZMod p)) (program : Target.GuestProgram) (state : SailState)
+    (data : ProverData (ZMod p)) (program : Semantics.GuestProgram) (state : SailState)
     (shape : RegisterOperandPullShape decoded.chip)
     (constraints : decoded.chip.table.operations.ConstraintsHold (decoded.environment data))
     (ready : (decoded.toChipRow data).kind.advanceReady

@@ -12,7 +12,7 @@ of the completed queue. Pops retain those historical queues in the final invento
 @[expose] public section
 
 namespace SP1Clean.Semantics.HintQueue
-open Machine Soundness.Target
+open Machine Semantics
 
 /-- The count and unpadded byte lengths of one live queue obey their public limits. -/
 def QueueFits (limits : ResourceLimits) (hints : List Bytes) : Prop :=

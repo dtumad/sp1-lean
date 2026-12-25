@@ -1,5 +1,7 @@
-import SP1Clean.Export.CheckedLedger
-import SP1Clean.Proofs.Completeness.WritePacketAssembly
+module
+
+public import SP1Clean.Export.CheckedLedger
+public import SP1Clean.Proofs.Completeness.WritePacketAssembly
 
 /-! # Complete physical read, header and cursor ledgers of a WRITE packet batch
 
@@ -7,11 +9,11 @@ All reads share one probe table. The packet and word consumers pad independently
 each span and word contributes both ends of its cursor edge, including on disabled rows.
 -/
 
+public section
+
 namespace SP1Clean.Export.WritePacketReadCapacity
 
-open Circuit Air.Flat Semantics Machine TraceGen FormalModel.Shard WitnessGeneration
-
-private abbrev F := ZMod SP1Prime
+open Clean.Air.Flat Semantics Machine TraceGen FormalModel.Shard WitnessGeneration
 
 /-- Funding an arbitrary physical ordering of the genuine packet reads pays all three
 protocols. The exact counts include both sides and every zero-weight occurrence. -/
@@ -19,7 +21,7 @@ theorem compiled {image : ProgramImage} {source target : ExecutionSnapshot} {eve
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {packets : List WriteObservations.Packet}
     (collected : WriteObservations.packets? (policy SP1Prime image) image.program source.realize events = some packets)
-    (data : ProverData F) (inputs : List (WriteProbe.Inputs F)) :
+    (data : ProverData SP1Field) (inputs : List (WriteProbe.Inputs SP1Field)) :
     let batch := WriteBuffer.packetRows (p := SP1Prime) events packets
     (inputs.map WriteProbe.Inputs.read).Perm ((WriteBuffer.readDemand batch).map Prod.snd) →
     ∀ hq hp hs hw,

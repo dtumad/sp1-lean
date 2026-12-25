@@ -1,5 +1,8 @@
-import SP1Clean.Soundness.LocalCoreTouches
-import SP1Clean.Soundness.CoreMemoryChronology
+module
+
+public import SP1Clean.Soundness.LocalCoreTouches
+public import SP1Clean.Soundness.CoreMemoryChronology
+import SP1Clean.Soundness.LocalCoreRowBalance
 
 /-! # Prior-record bounds and refresh chronology of a local shard
 
@@ -10,15 +13,14 @@ including refresh priors and the final frontier. This closes the timestamp-compa
 without assuming Memory truth, and supplies refresh elimination with its complete chronology.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.LocalCore
 
 open SP1Clean.Soundness.NativeCore (ExecutionRow AlignedFacts MemoryClockBounds rowTouches walk_rank_bound memoryBump_row_order)
-open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics TimedGrounding
+open Clean.Air.Flat SP1Clean.Channels SP1Clean.Semantics TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 /-- Every active event's complete access window precedes the public final clock. -/
 theorem ordered_rows_window_bound_of_orderingChannels {image : ProgramImage} {source : ExecutionSnapshot}

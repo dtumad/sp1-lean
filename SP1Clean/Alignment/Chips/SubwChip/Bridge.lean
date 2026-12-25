@@ -1,7 +1,9 @@
-import SP1Clean.Semantics.Sail.SailWrap
-import SP1Clean.Math.Word
-import SP1Clean.Proofs.Chips.SubwChip.Formal
-import SP1Clean.Soundness.ChipRow
+module
+
+public import SP1Clean.Semantics.Sail.SailWrap
+public import SP1Clean.Math.Word
+public import SP1Clean.Semantics.Specs.Chips.Subw
+public import SP1Clean.Soundness.ChipRow
 import SP1Clean.Proofs.Sail.Advance
 
 /-! # Native Sail bridge for SUBW (+ `ChipKind` registration)
@@ -10,6 +12,8 @@ import SP1Clean.Proofs.Sail.Advance
 given the chip's semantic fact `a_val = sext32→64 (op_b - op_c)` and the register/PC reads.
 `execute_RTYPEW rs2 rs1 rd .SUBW` computes `sext (rX(rs1)[31:0] - rX(rs2)[31:0])`, so
 `rs1 ↦ op_b_val`, `rs2 ↦ op_c_val` — the non-commutative order is load-bearing. -/
+
+public section
 
 open LeanRV64D
 namespace SP1Clean.SubwSail
@@ -30,17 +34,16 @@ lemma subw_pure_eq (x y : BitVec 64) :
   omega
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the Sail `SUBW`. -/
-noncomputable def spec_subw (rs2 rs1 rd : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_subw (rs2 rs1 rd : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_RTYPEW rs2 rs1 rd ropw.SUBW
   pure ()
 
 /-- The SP1 chip emulation: write `nextPC = pc + 4` and the result register `rd`. -/
-def sp1_subw (rd : regidx) (pc : BitVec 64) (a_val : Word (ZMod p)) : SailM Unit := do
+@[expose] def sp1_subw (rd : regidx) (pc : BitVec 64) (a_val : Word (ZMod p)) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC (pc + 4#64)
   wX_bits rd (Word.toBitVec64 a_val)
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 17 < p)] in
 /-- Native Sail equivalence: the chip's semantic `Spec` (`h_subw`) plus the register/PC reads
 drive `spec_subw ≡ sp1_subw`, with no SP1Chips borrow. -/
@@ -87,25 +90,20 @@ namespace SP1Clean.SubwChip
 
 open SP1Clean.SubwSail
 open Sail LeanRV64D LeanRV64D.Functions
-open SP1Clean SP1Clean.Soundness SP1Clean.Soundness.Target SP1Clean.Trace SP1Clean.Advance
+open SP1Clean SP1Clean.Soundness SP1Clean.Semantics SP1Clean.Trace SP1Clean.Advance
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- **SUBW's committed bus view** — the chip-agnostic `RowView` (opcode `20`, the `pc+4` straight-line
 next-pc, the sign-extended W result `[v0, v1, msb·65535, msb·65535]` as `rdWrite`). Standalone so
 `SubwChip.advance` can be supplied *as* `kind.advance` (see `AddChip.rowView`). -/
-def rowView (inp : Inputs (ZMod p)) (cols : Columns (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] def rowView (inp : Inputs (ZMod p)) (cols : Columns (ZMod p)) : Trace.RowView (ZMod p) :=
   ⟨cols.state, #v[cols.state.pc[0] + 4, cols.state.pc[1], cols.state.pc[2]],
     cols.adapter.toAdapterView, inp.is_real,
     #v[cols.subw_operation.value[0], cols.subw_operation.value[1],
        cols.subw_operation.msb.msb * 65535, cols.subw_operation.msb.msb * 65535], 20, .regWrite⟩
 
-/-- **`SubwChip.advance`** — the per-Subw-row `try_step` lift (SC Phase 4, the **first W-op chip**): the
-`execute_RTYPEW` twin of `AddChip.advance`, a thin single-op adapter over the generic `advance_of_rtypew`
-(register-only, `RTypeReader`). The only per-chip inputs are the opcode `SUBW` (= 20) and the write-value
-identity `hval` — the chip `Spec`'s gated `RV64.subw op_c op_b` conjunct, threaded through `SubwChip.rv64_subw_eq`
-+ `subw_pure_eq` into `execute_RTYPEW_pure op_b op_c SUBW` (the low-32 subtract sign-extended to 64). Stated to
-match the `ChipKind.advance` obligation exactly, so `kind.advance := some (PLift.up advance)` type-checks. -/
+/-- An active Subw row gives the Sail step required by its chip descriptor. -/
 theorem advance (inp : Inputs (ZMod p)) (cols : Columns (ZMod p)) (data : ProverData (ZMod p))
     (prog : GuestProgram) (s : SailState)
     (hreal : (rowView inp cols).is_real = 1)
@@ -138,13 +136,13 @@ theorem advance (inp : Inputs (ZMod p)) (cols : Columns (ZMod p)) (data : Prover
 /-- **SUBW's `ChipKind` registration.** Write-word is the sign-extended W result
 `[v0, v1, msb·65535, msb·65535]`; Program-bus opcode `20`; adapter is `RTypeReader`.
 `advance`/`advanceReady` (SC Phase 4) route to `SubwChip.advance`. -/
-def kind : Soundness.ChipKind p where
+@[expose] def kind : Soundness.ChipKind p where
   name := "Subw"
   Inputs := SubwChip.Inputs
   Cols := SubwChip.Columns
   view := rowView
   chipSpec := fun inp cols data => Spec inp cols data
-  advanceReady :=fun inp cols _ _ => inp.adapter = cols.adapter ∧ (rowView inp cols).adapter.op_a ≠ 0
-  advance := some (PLift.up advance)
+  advanceReady := fun inp cols _ _ => inp.adapter = cols.adapter ∧ (rowView inp cols).adapter.op_a ≠ 0
+  advance := advance
 
 end SP1Clean.SubwChip

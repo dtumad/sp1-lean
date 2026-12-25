@@ -1,5 +1,7 @@
-import SP1Clean.Export.WriteInstalledHostExit
-import SP1Clean.Export.WriteMixedExitLedger
+module
+
+public import SP1Clean.Export.WriteInstalledHostExit
+public import SP1Clean.Export.WriteMixedExitLedger
 
 /-! # Both native exit channels and the physical control-call receivers
 
@@ -8,30 +10,33 @@ channel separately closes the transition from a running host to its first exit. 
 share the same padded mixed-execution witness and the same original CPU table.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.WriteObservationAssembly
 
 open Circuit Air.Flat Semantics Machine TraceGen FormalModel.Shard WriteMixedSourceTables
 
-private abbrev F := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State SP1Field}
 
 /-- Physical control evidence from the original ECALL, HALT and shared ENTER/VERIFY rows. -/
 structure ControlLedgers (full : EnsembleWitness (assembly image source target finish))
-    (header : SP1PublicIO F) (events : List ExecutionEvent) (rows : List MixedCompiledRow) : Prop where
+    (header : SP1PublicIO SP1Field) (events : List ExecutionEvent) (rows : List MixedCompiledRow) : Prop where
   /-- Physical CPU selection and both installed receiver tables. -/
   calls : ControlReceipts full events
   /-- The whole terminal channel contains one verifier occurrence and one site per HALT row. -/
   terminal : CheckedLedger (full.interactionsWith HostExitBoundary.channel.toRaw) (1 + (ControlHandlers.haltRows events).length)
   /-- The public exit-code bus closes for the exit value at the authenticated endpoints. -/
-  exitCode : header.exit_code = (((SP1StateBoundary.haltCode source target).getD 0).toNat : F) →
+  exitCode : header.exit_code = (((SP1StateBoundary.haltCode source target).getD 0).toNat : SP1Field) →
     CheckedLedger (full.interactionsWith Channels.exitChannel.toRaw) (WriteMixedExitLedger.occurrences source target rows)
 
 variable {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events) {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet) (header : SP1PublicIO F)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet) (header : SP1PublicIO SP1Field)
     (remaining : WriteMixedControlTables.Remaining image source target finish)
-    (suffix : List (Table F)) (reg : suffix.map Table.component = tables source target)
+    (suffix : List (Table SP1Field)) (reg : suffix.map Table.component = tables source target)
 
 /-- The public verifier and both original receivers use the rows of this mixed execution. -/
 theorem installed_control_ledgers {limits : ResourceLimits}

@@ -1,5 +1,8 @@
-import SP1Clean.Export.ShardGlobalMemory
-import Mathlib.Data.List.TakeWhile
+module
+
+public import SP1Clean.Export.ShardGlobalMemory
+public import Mathlib.Data.List.TakeWhile
+import SP1Clean.Proofs.Completeness.ShardCut
 
 /-! # Native witnesses and supervisor global memory allocation
 
@@ -8,6 +11,8 @@ final word history. The supervisor splitter places that inventory at the last CP
 in deferred records. Each extra record reuses an identity witness at the final snapshot.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 
 open Semantics Machine FormalModel.Shard FormalModel.StockMemoryLedger TraceGen
@@ -15,7 +20,7 @@ open InstalledAssembly (Context)
 
 /-- Place the globally sorted streams on the final execution shard or after it.
 Requested empty records at either end retain their positions relative to execution. -/
-def memoryAtCuts? (inv : Inventory) (pieces : List (Context × List ExecutionEvent)) (placement : MemoryPlacement) :
+@[expose] def memoryAtCuts? (inv : Inventory) (pieces : List (Context × List ExecutionEvent)) (placement : MemoryPlacement) :
     Option (List Rows) := do
   let trailing := (pieces.reverse.takeWhile (·.2.isEmpty)).length
   let activeEnd := pieces.length - trailing
@@ -183,5 +188,36 @@ theorem compileGlobalMemory?_complete (ctx : Context) (events : List ExecutionEv
   obtain ⟨all,extended,size,emitted,checked⟩ := addDeferred?_complete ctx events run preset ss ok (chunks.length - ss.length)
   exact ⟨pieces,inv,all,chunks,partition,found,by simp [compileGlobalMemory?,partition,found,placed,compiled,extended],
     by omega,emitted.trans labels,checked,(deferred_inventory extended).trans (by rw [compiled_pieces compiled,found]),lanes⟩
+
+/-- Every submitted retirement schedule is generated from an admitted local execution,
+including each identity witness added after the last active CPU shard. -/
+theorem compileGlobalMemory?_admitted {ctx : Context} {events : List ExecutionEvent}
+    {cuts : List Nat} {place : MemoryPlacement} {shards chunks}
+    (run : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
+    (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset)
+    (made : compileGlobalMemory? ctx events cuts place = some (shards,chunks)) :
+    ∀ s ∈ shards, AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image s.context.source s.context.target s.tape := by
+  obtain ⟨pieces,partition,_,_,limits,chain⟩ := partition_admitted ctx events cuts run
+  have admitted := admitted_local chain (fun p hp => (limits p hp).symm ▸ preset)
+  simp only [compileGlobalMemory?,partition,Option.bind_some] at made
+  obtain ⟨_,_,more⟩ := Option.bind_eq_some_iff.mp made
+  obtain ⟨_,_,later⟩ := Option.bind_eq_some_iff.mp more
+  obtain ⟨ss,submitted,added⟩ := Option.bind_eq_some_iff.mp later
+  obtain ⟨_,deferred,h⟩ := Option.map_eq_some_iff.mp added
+  cases h
+  have actual (s) (hs : s ∈ ss) := admitted s.piece (by rw [← compiled_pieces submitted]; exact List.mem_map_of_mem hs)
+  generalize _ - ss.length = n at deferred
+  cases n with
+  | zero =>
+    cases Option.some.inj deferred
+    exact actual
+  | succ n =>
+    obtain ⟨idle,built,rfl⟩ := Option.map_eq_some_iff.mp deferred
+    intro s member
+    rcases List.mem_append.mp member with original | extra
+    · exact actual s original
+    · cases (List.mem_replicate.mp extra).2
+      obtain ⟨_,_,rfl⟩ := Option.map_eq_some_iff.mp built
+      exact (SparseTape.identity_after run).1.1.mono (InstalledAssembly.nativeBounds preset)
 
 end SP1Clean.Export.NativeShard.SpatialReads.Payload

@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.HostFinalMemoryRegistry
+module
+
+public import SP1Clean.Soundness.HostFinalMemoryRegistry
 
 /-! # Static interface for resource tables appended to the source-backed host
 
@@ -8,15 +10,18 @@ names and the local Byte requirements. The installed final-memory validators dis
 interface from their actual circuits, independently of the witness or the guest execution.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness
 
 open Circuit Air.Flat Channels Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-local instance extensionLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 /-- Channel names excluded from the resource suffix by the seven-handler grounding proof. -/
-def groundingChannels : List (RawChannel (ZMod p)) :=
+@[expose] def groundingChannels : List (RawChannel (ZMod p)) :=
   [stateChannel.toRaw, HostCallChip.channel.toRaw, HintReadWordChip.stateChannel.toRaw,
     HostHintQueue.stateChannel.toRaw, HostHintQueue.nodeChannel.toRaw, HostHintQueue.wordChannel.toRaw,
     memoryChannel.toRaw, programChannel.toRaw, WritePermissionProvider.channel.toRaw, exitChannel.toRaw,
@@ -24,7 +29,7 @@ def groundingChannels : List (RawChannel (ZMod p)) :=
     (OrderedBoundary.channel SnapshotMemoryEnsemble.channelName).toRaw, (OrderedBoundary.channel OrderedFinalProvider.channelName).toRaw]
 
 /-- No component of a resource block sends or receives on the named physical channel. -/
-def ChannelSilent (components : List (Component (ZMod p))) (channel : RawChannel (ZMod p)) : Bool :=
+@[expose] def ChannelSilent (components : List (Component (ZMod p))) (channel : RawChannel (ZMod p)) : Bool :=
   components.all (fun component => !(component.circuit.channels.map RawChannel.name).contains channel.name)
 
 /-- Static operations and channel declarations sufficient to preserve seven-handler grounding. -/

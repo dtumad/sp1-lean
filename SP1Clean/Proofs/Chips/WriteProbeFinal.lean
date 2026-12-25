@@ -1,9 +1,11 @@
-import SP1Clean.FormalModel.Contracts.WriteReadback
-import ToClean.Circuit.Receipt
-import ToClean.Air.ComponentReplacement
-import SP1Clean.Native.Operations.FinalMemoryReceipt
-import SP1Clean.Proofs.Chips.OrderedFinalProvider
-import SP1Clean.Semantics.Transition.MicroTime
+module
+
+public import SP1Clean.FormalModel.Contracts.WriteReadback
+public import ToClean.Circuit.Receipt
+public import ToClean.Air.ComponentReplacement
+public import SP1Clean.Native.Operations.FinalMemoryReceipt
+public import SP1Clean.Proofs.Chips.OrderedFinalProvider
+public import SP1Clean.Semantics.Transition.MicroTime
 import ToClean.Air.Authentication
 
 /-! # WRITE version suffixes from the two actual ordered Memory finalizers
@@ -13,33 +15,39 @@ timestamp. Its upper bound is the last representable time. A finalized genesis r
 therefore supplies every representable cut for that key.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.WriteProbe
 
 open Circuit Air.Flat Channels Semantics
 
 /-- Closed suffix from a final Memory record, using both released 24-bit clock limbs. -/
-def finalReadback {F : Type} [OfNat F 16777215] (record : MemoryMsg F) : Readback F :=
+@[expose] def finalReadback {F : Type} [OfNat F 16777215] (record : MemoryMsg F) : Readback F :=
   ⟨#v[record.addr0, record.addr1, record.addr2], record.clk_high, record.clk_low,
     16777215, 16777215, record.value⟩
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-private abbrev finalProvider (ram : Bool) := if ram then OrderedFinalProvider.ramCircuit (p := p)
+/-- Ordered finalizer selected for the register or RAM inventory. -/
+abbrev finalProvider (ram : Bool) := if ram then OrderedFinalProvider.ramCircuit (p := p)
   else OrderedFinalProvider.registerCircuit
 
 /-- Current installed component: the ordered finalizer already publishes its target-check receipt. -/
-def originalFinal (ram : Bool) : Component (ZMod p) where
+@[expose] def originalFinal (ram : Bool) : Component (ZMod p) where
   circuit := FinalMemoryReceipt.circuit ram (finalProvider ram)
   generation := OrderedMemoryProvider.generation OrderedFinalProvider.channelName
     (if ram then (FinalRamProvider.circuit (p := p)).name else (FinalRegisterProvider.circuit (p := p)).name)
   Assumptions := (finalProvider ram).Assumptions
 
-private def finalProjection (ram : Bool) :
+/-- Expose the provider output at the actual row activity. -/
+def finalProjection (ram : Bool) :
     Receipt.Projection (ZMod p) (OrderedMemoryProvider.RowInput MemoryMsg) Readback :=
   ⟨fun input _ => input.2, fun input offset => finalReadback ((finalProvider ram).output input offset)⟩
 
 /-- Both finalizers keep their original row arrays, input mode, Memory pulls and target-value receipts. -/
-def finalComponent (ram : Bool) : Component (ZMod p) where
+@[expose] def finalComponent (ram : Bool) : Component (ZMod p) where
   circuit := Receipt.circuit (FinalMemoryReceipt.circuit ram (finalProvider ram)) readbackChannel
     (fun _ _ => trivial) (finalProjection ram)
   generation := (originalFinal ram).generation
@@ -61,7 +69,7 @@ private theorem eval_finalReadback (env : Environment (ZMod p)) (record : Var Me
   simp only [finalReadback, circuit_norm]
 
 /-- Decode the complete checked Memory output from the existing row, at its actual starting offset. -/
-def finalRecordAt (ram : Bool) (env : Environment (ZMod p)) : MemoryMsg (ZMod p) :=
+@[expose] def finalRecordAt (ram : Bool) (env : Environment (ZMod p)) : MemoryMsg (ZMod p) :=
   eval env ((finalProvider (p := p) ram).output (varFromOffset (OrderedMemoryProvider.RowInput MemoryMsg) 0)
     (size (OrderedMemoryProvider.RowInput MemoryMsg)))
 
@@ -93,7 +101,7 @@ theorem final_fixed (ram : Bool) :
   final_fixedRows ram _
 
 /-- Add the version source to an actual registered RAM or register finalizer. -/
-def publishFinal (ram : Bool) (table : Table (ZMod p)) (family : table.component = originalFinal ram) : Table (ZMod p) :=
+@[expose] def publishFinal (ram : Bool) (table : Table (ZMod p)) (family : table.component = originalFinal ram) : Table (ZMod p) :=
   table.withComponent (finalComponent ram) (by rw [family]; rfl) (by rw [family]; exact final_fixed ram)
     (by rw [family]; rfl) (by rw [family]; rfl)
 

@@ -1,7 +1,13 @@
-import SP1Clean.Native.Operations.HostHintQueueTerminal
-import ToClean.Air.TableBuild
+module
+
+public import SP1Clean.Native.Operations.HostHintQueueTerminal
+public import ToClean.Air.TableBuild
 
 /-! # Constructing the physical outgoing hint cursor -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.HostHintQueueTerminal
 
@@ -10,7 +16,7 @@ open Circuit Air.Flat HostHintQueue
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 /-- Materialize the last semantic hint access as two canonical timestamp limbs. -/
-def inputFor (clock : BitVec 48) : Inputs (ZMod p) :=
+@[expose] def inputFor (clock : BitVec 48) : Inputs (ZMod p) :=
   ⟨1, 1, (clock.toNat / 2 ^ 24 : ℕ), (clock.toNat % 2 ^ 24 : ℕ)⟩
 
 private theorem input_valid (clock : BitVec 48) : Valid (inputFor (p := p) clock) := by
@@ -40,22 +46,19 @@ private theorem fixed_input (target : State (ZMod p)) (clock : BitVec 48)
   repeat' constructor
 
 /-- The official row builder constructs the single verifier-fixed table for every private clock. -/
-def tableFor (target : State (ZMod p)) (clock : BitVec 48) (data : ProverData (ZMod p)) : Table (ZMod p) :=
+@[expose] def tableFor (target : State (ZMod p)) (clock : BitVec 48) (data : ProverData (ZMod p)) : Table (ZMod p) :=
   let c := component target
   let rows := [inputFor clock]
   let own := c.inputData rows data
-  Table.build c rows own (.empty _) (by change 1 ≤ UInt64.size; decide) (fixed_input target clock own _) (c.inputData_consistent rows data)
+  Table.build c rows own (.empty _) (by change 1 ≤ UInt64.size; decide) (by exact fixed_input target clock own _) (c.inputData_consistent rows data)
 
 /-- The physical compiler table satisfies Clean's row constraints and its channel guarantees. -/
 theorem tableFor_valid (target : State (ZMod p)) (clock : BitVec 48) (data : ProverData (ZMod p)) :
     (tableFor target clock data).Constraints ∧ (tableFor target clock data).Guarantees := by
   have honest (input) (member : input ∈ [inputFor (p := p) clock]) : Valid input := List.mem_singleton.mp member ▸ input_valid clock
   unfold tableFor
-  constructor
-  · apply Table.build_constraints
-    exact honest
-  · apply Table.build_guarantees
-    exact honest
+  apply Table.build_valid
+  exact honest
 
 /-- The generated table has exactly the private pull and public push, even when they have the same key. -/
 theorem tableFor_ledger (publicClock head allocated : ℕ) (clock : BitVec 48) (data : ProverData (ZMod p)) :

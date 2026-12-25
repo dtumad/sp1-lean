@@ -1,18 +1,21 @@
-import SP1Clean.Export.WriteAllocatedPayloads
-import SP1Clean.Export.WritePublicSlices
-import SP1Clean.Soundness.WriteStreamPrefixes
+module
+
+public import SP1Clean.Export.WriteAllocatedPayloads
+public import SP1Clean.Export.WritePublicSlices
+public import SP1Clean.Soundness.WriteStreamPrefixes
 
 /-! # Complete guest-to-host byte attribution on one raw chronological WRITE tape -/
 
+public section
+
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteEffects
-private abbrev F := ZMod SP1Prime
+open Clean.Air.Flat Semantics Semantics.HintQueue Soundness WriteEffects
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
 /-- Physical WRITE occurrences and their host observations, including empty input and
 output buffers and hooks with no returned buffers. Byte and reply prefixes use the semantic
 descriptor and original x12 length of every preceding instruction. -/
-structure ObservedWriteTape (w : EnsembleWitness (native image source target)) (store : Store) (path : List (Dispatch F)) : Prop where
+structure ObservedWriteTape (w : EnsembleWitness (native image source target)) (store : Store) (path : List (Dispatch SP1Field)) : Prop where
   /-- Every actual dispatcher appears exactly once. -/
   exhaustive : path.Perm (physicalDispatches (observed w))
   /-- The recovered sequence is sorted by the original CPU's incoming clock. -/
@@ -35,7 +38,7 @@ structure ObservedWriteTape (w : EnsembleWitness (native image source target)) (
   returned : ∀ d ∈ path, ∀ fd, d.route = .hook fd → ReturnedBatchAt w store d
 
 private theorem final_counts (w : EnsembleWitness (native image source target)) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
-    (prior : fields 3 F) :
+    (prior : fields 3 SP1Field) :
     let streams := WriteStreams.fromEndpoints source.host target.host
     StreamCounts.ofCursor ({finalCursor (p := SP1Prime) target.clock streams with clock := prior}) = StreamCounts.ofStreams streams := by
   let s := WriteStreams.fromEndpoints source.host target.host
@@ -59,8 +62,7 @@ theorem native_observed_write_tape (w : EnsembleWitness (native image source tar
   have valid (d) (m : d ∈ path) : d.Valid ∧ d.request.Valid :=
     ⟨(physical_dispatch_valid w ok fit raw d (all.mem_iff.mp m)).1,(each d m).1⟩
   have start : StreamCounts.ofCursor (initialCursor (p := SP1Prime) source.clock) = ⟨0,0,0,0⟩ := by
-    change StreamCounts.ofCursor (initialCursor (p := SP1Prime) 0) = _
-    decide
+    simp only [StreamCounts.ofCursor, initialCursor, Address.toNat_ofNat 0 (by decide)]
   obtain ⟨_,_,unique⟩ := native_persistent_queue_unique w ok fit raw
   refine ⟨store,⟨stored,path,all,sorted,(native_stream_boundary w fit raw).1,?_,each,?_,fun d md => native_public_slice w ok fit raw d (all.mem_iff.mp md),
     fun d md _ => native_hook_request w ok fit raw d (all.mem_iff.mp md),?_,?_⟩,

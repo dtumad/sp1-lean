@@ -14,7 +14,7 @@ their actual weights into Clean's tally, so a preallocated row counts weighted u
 
 @[expose] public section
 
-namespace Air.Flat.WeightedCounter
+namespace Clean.Air.Flat.WeightedCounter
 open Circuit WitnessGeneration
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 < p)]
@@ -135,4 +135,4 @@ theorem budget_iff (name : String) (bound : ℕ) {providers requests : List (Int
   · intro within
     exact ⟨_,counts ▸ within,(eq _).mpr rfl⟩
 
-end Air.Flat.WeightedCounter
+end Clean.Air.Flat.WeightedCounter

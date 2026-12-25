@@ -22,7 +22,7 @@ binding into an ensemble relation or claim certified AIR composition.
 
 namespace SP1Clean.Semantics
 
-open LeanRV64D SP1Clean.Soundness.Target
+open LeanRV64D SP1Clean.Semantics
 
 /-- All nontrivial fields of the official Sail state, with sparse native RAM. -/
 structure SailSnapshot where
@@ -156,20 +156,20 @@ theorem equivalent_iff (left right : ExecutionSnapshot) :
 
 /-- Even an empty segment must preserve the complete finite boundary, extensionally. -/
 theorem zero_iff (policy : HostPolicy) (program : GuestProgram) (source target : ExecutionSnapshot) :
-    ExecutionSegment policy program source.realize 0 target.realize ↔
+    (executionSystem policy program).ReachableIn 0 source.realize target.realize ↔
       source.equivalent target = true := by
-  rw [ExecutionSegment.zero_iff, equivalent_iff, eq_comm]
+  rw [PFunctor.DynSystem.reachableIn_zero_iff, equivalent_iff, eq_comm]
 
 /-- A successful finite comparison suffices to join semantic segments at the exact full state.
 The segments' AIR certification and resource bounds belong to the enclosing core theorem. -/
 theorem compose {policy : HostPolicy} {program : GuestProgram}
     {source left right target : ExecutionSnapshot} {m n : ℕ}
-    (first : ExecutionSegment policy program source.realize m left.realize)
-    (second : ExecutionSegment policy program right.realize n target.realize)
+    (first : (executionSystem policy program).ReachableIn m source.realize left.realize)
+    (second : (executionSystem policy program).ReachableIn n right.realize target.realize)
     (same : left.equivalent right = true) :
-    ExecutionSegment policy program source.realize (m + n) target.realize := by
+    (executionSystem policy program).ReachableIn (m + n) source.realize target.realize := by
   rw [← (equivalent_iff left right).mp same] at second
-  exact first.append second
+  exact first.add second
 
 end ExecutionSnapshot
 

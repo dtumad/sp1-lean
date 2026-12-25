@@ -1,5 +1,9 @@
-import SP1Clean.Soundness.CoreTables
+module
+
+public import SP1Clean.Soundness.CoreTables
 import SP1Clean.Soundness.TypedProgram
+import SP1Clean.Proofs.Chips.SyscallInstrsChip.Ledger
+import SP1Clean.Soundness.TypedSelectors
 
 /-! # Shared Program authentication for native core assemblies
 
@@ -8,16 +12,18 @@ silent or emit gated unit pulls. Clean's actual count-bounded balance therefore 
 active fetch, independently of table order and of State/Memory grounding.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.NativeCore
 
 open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
-
 /-- A structural Program consumer contributes only disabled interactions or unit pulls. -/
-def ProgramPulls (component : Component (ZMod p)) : Prop :=
+@[expose] def ProgramPulls (component : Component (ZMod p)) : Prop :=
   ∀ data physical, component.operations.ConstraintsHold (Environment.fromArray physical data) →
     ∀ interaction ∈ component.operations.interactionValuesWith programChannel.toRaw
       (Environment.fromArray physical data), interaction.mult = 0 ∨ interaction.Pull
@@ -68,11 +74,11 @@ private theorem programPulls_of_gated {Input Output : TypeMap}
   simp only [Channel.eval_pulledIf, Channel.pulledIfValue, Interaction.Pull, true_and]
   simpa only [CircuitType.eval_expr] using bound
 
-private theorem halt_programPulls : ProgramPulls ({ circuit := HaltChip.circuit, Assumptions := (HaltChip.circuit).Assumptions, generation := HaltChip.generation } : Component (ZMod p)) :=
+private theorem halt_programPulls : ProgramPulls (HaltChip.component (p := p)) :=
   programPulls_of_gated HaltChip.circuit HaltChip.generation (fun input => input.is_real) HaltChip.programMsg
     HaltChip.interactionsWith_program_eq HaltChip.selectorBinary_of_shallow
 
-private theorem syscall_programPulls : ProgramPulls ({ circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation } : Component (ZMod p)) :=
+private theorem syscall_programPulls : ProgramPulls (SyscallInstrsChip.component (p := p)) :=
   programPulls_of_gated SyscallInstrsChip.circuit SyscallInstrsChip.generation (fun input => input.is_real) SyscallInstrsChip.programMsg
     SyscallInstrsChip.Ledger.syscallInstrsInteractionsWith_program SyscallInstrsChip.selectorBinary_of_shallow
 
@@ -132,7 +138,7 @@ theorem program_pull_committed_of_sources {Public : TypeMap} [ProvableType Publi
     (member : interaction ∈ witness.interactionsWith programChannel.toRaw)
     (active : interaction.Pull)
     (payload : interaction.msg = (toElements message).toArray) :
-    Target.committedInROM (image.toGuestProgram valid) (rowOfMsg message) := by
+    Semantics.committedInROM (image.toGuestProgram valid) (rowOfMsg message) := by
   obtain ⟨source, sourceMem, samePayload, nonzero, notPull⟩ :=
     balance.exists_push_of_pull interaction member active
   rcases EnsembleWitness.mem_interactionsWith.mp sourceMem with verifierMem | ⟨table, tableMem, sourceMem⟩

@@ -1,7 +1,9 @@
-import SP1Clean.Export.InstalledExecutionResources
-import SP1Clean.Export.InstalledFixedPreset
+module
+
+public import SP1Clean.Export.InstalledExecutionResources
+public import SP1Clean.Export.InstalledFixedPreset
 import SP1Clean.Semantics.Resources.BoundaryGrowth
-import SP1Clean.Soundness.Shard.Contract
+public import SP1Clean.Soundness.Shard.Contract
 
 /-! # Complete release executions recovered with a public boundary-payload budget
 
@@ -10,10 +12,12 @@ profile. Each ordinary retirement consumes eight ticks and can add at most eight
 The fixed-provider preset reserves enough room for their total in the native semantic ceiling.
 -/
 
+public section
+
 namespace SP1Clean.Export.InstalledAssembly
 open Semantics Machine FormalModel.Shard
 
-variable {context : Context} {header : SP1PublicIO Fp} {events : List ExecutionEvent}
+variable {context : Context} {header : SP1PublicIO SP1Field} {events : List ExecutionEvent}
 
 /-- At each cut of the accepted tape, the actual reached state and the peak of the whole prefix
 fit the incoming payload plus eight bytes per ordinary instruction in that prefix. -/
@@ -26,7 +30,7 @@ theorem ExecutionFacts.prefix_boundary_growth (facts : ExecutionFacts context he
       middle.boundaryPayload ≤ budget ∧
       executionResources (policy SP1Prime context.image) context.image.program context.source.realize initialEvents
         .boundaryBytes ≤ budget := by
-  obtain ⟨middle, left, right⟩ := (trace_iff_executionPath.mp facts.path).split cut
+  obtain ⟨middle, left, right⟩ := facts.path.split cut
   refine ⟨middle, left, right, ?_⟩
   rw [context.image.program_eq valid.1.1] at left ⊢
   rw [← context.source.resources_realize]
@@ -48,7 +52,7 @@ private theorem native_release_of_budget (facts : ExecutionFacts context header 
   have targetFits := outgoing.mono smaller
   rw [← context.source.resources_realize] at sourceFits
   rw [← context.target.resources_realize] at targetFits
-  have path := trace_iff_executionPath.mp facts.path
+  have path := facts.path
   have charges := HostReceiptProfile.resourceFacts path facts.handlers sourceFits (facts.ticks.trans smaller.2.1)
   refine ⟨⟨⟨⟨valid, path⟩, facts.encoded, ?_, sourceFits, targetFits, time, pc⟩, facts.releaseLinks⟩,
     committed, facts.commitments⟩

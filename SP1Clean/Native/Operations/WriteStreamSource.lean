@@ -1,5 +1,7 @@
-import SP1Clean.Semantics.Host.WriteStreamMetadata
-import ToClean.Air.StaticProvider
+module
+
+public import SP1Clean.Semantics.Host.WriteStreamMetadata
+public import ToClean.Air.StaticProvider
 
 /-! # Fixed source of WRITE bytes and supplied hook reply records
 
@@ -8,18 +10,22 @@ lengths, hook descriptors and return counts, including metadata for empty lists.
 only multiplicities; every active source row admits an independently derived endpoint lookup.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.WriteEffects
 open Circuit Air.Flat Semantics
 
 variable {p : ℕ} [Fact p.Prime]
 
 /-- Multiplicities are determined by the physical demands for real metadata. -/
-def recordChannel : Channel (ZMod p) Record where
+@[expose] def recordChannel : Channel (ZMod p) Record where
   name := "sp1.native.write_fixed_stream"
   Guarantees _ _ := True
 
 /-- Verifier-fixed record inventory for this source and target host. -/
-def streamTable (source target : HostState) : StaticTable (ZMod p) Record :=
+@[expose] def streamTable (source target : HostState) : StaticTable (ZMod p) Record :=
   let streams := WriteStreams.fromEndpoints source target
   StaticTable.ofRows "sp1.native.write_fixed_streams" (if inventoryOK streams then metadataRows streams else [])
 
@@ -37,7 +43,7 @@ theorem streamTable_height_lt_uint64 (source target : HostState) : (streamTable 
   omega
 
 /-- An original fixed-prefix Clean table indexed solely by the public endpoints. -/
-def streamComponent (source target : HostState) : Component (ZMod p) :=
+@[expose] def streamComponent (source target : HostState) : Component (ZMod p) :=
   (streamTable source target).payloadComponent recordChannel (by intros; trivial) (streamTable_height_lt_uint64 source target)
 
 /-- Every active physical occurrence refers to the actual source reply or destination stream. -/

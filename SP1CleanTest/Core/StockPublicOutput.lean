@@ -1,5 +1,9 @@
+module
+
+meta import SP1Clean.FormalModel.Contracts.StockPublicOutput
+meta import SP1Clean.Math.SP1Field
 import SP1Clean.FormalModel.Contracts.StockPublicOutput
-import SP1Clean.Math.SP1Field
+public import SP1Clean.Math.SP1Field
 
 /-! # Released SDK public-output regressions
 
@@ -8,11 +12,13 @@ whose byte at offset `i` is `i % 251`. Cases straddle compression blocks, chunks
 balanced and left-heavy BLAKE3 trees.
 -/
 
+public section
+
 namespace SP1CleanTest.Core.StockPublicOutput
 
 open SP1Clean SP1Clean.FormalModel.StockPublicOutput
 
-private def vectors : List (Nat × String × String) := [
+def vectors : List (Nat × String × String) := [
   (0, "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
     "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"),
   (1, "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d",

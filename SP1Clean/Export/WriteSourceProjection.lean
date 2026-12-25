@@ -1,17 +1,19 @@
-import SP1Clean.Export.WriteSourceInstallation
-import ToClean.Air.EnsembleRelabel
+module
+
+public import SP1Clean.Export.WriteSourceInstallation
+public import ToClean.Air.EnsembleRelabel
 
 /-! # Projecting the supervisor's native WRITE publications onto original physical rows -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Export.WriteSourceRegistry
 
 open Circuit Air.Flat Semantics Soundness WriteProbe WriteProbe.AccessInventory
 
-private abbrev F := ZMod SP1Prime
-
-private abbrev retained (ch : RawChannel F) := ch ≠ readbackChannel.toRaw
-
-private abbrev Layout := Component.SameRows retained
+private abbrev Layout := Component.SameRows (fun ch : RawChannel SP1Field => ch ≠ readbackChannel.toRaw)
 
 private theorem ordinary_layout (id : InstructionChipId) :
     Layout (ProtectedOrdinaryReceipt.component id) (OrdinarySources.component id) := by
@@ -51,82 +53,79 @@ private theorem publisher_layout (id : Source) : Layout (original id) (publisher
 
 attribute [local irreducible] base withSources
 
-variable (image : ProgramImage) (source target : ExecutionSnapshot) (final : HostHintQueue.State F)
+variable (image : ProgramImage) (source target : ExecutionSnapshot) (final : HostHintQueue.State SP1Field)
 
-private abbrev old := base image source target final
-private abbrev extended := withSources image source target final
-
-private theorem layout_at (index : Fin (old image source target final).tables.length) :
-    Layout (old image source target final).tables[index.val]
-      (decorate index.val (old image source target final).tables[index.val]) := by
+private theorem layout_at (index : Fin (base image source target final).tables.length) :
+    Layout (base image source target final).tables[index.val]
+      (decorate index.val (base image source target final).tables[index.val]) := by
   unfold decorate
   cases found : sourceAt index.val with
   | none => exact ⟨rfl, rfl, rfl, rfl, rfl, fun _ _ => rfl⟩
   | some id =>
     have same := original_at image source target final id
-    have pos : position id = index.val := eq_of_beq (List.find?_some (p := fun x => position x == index.val) found)
+    have pos := position_of_sourceAt found
     rw [pos, List.getElem?_eq_getElem index.isLt, Option.some.injEq] at same
     rw [same]
     exact publisher_layout id
 
-private theorem size_eq : (extended image source target final).tables.length = (old image source target final).tables.length := by
-  rw [tables_eq, List.length_mapIdx]
-
-private theorem placement (index : Fin (old image source target final).tables.length) :
-    Layout (old image source target final).tables[index.val]
-      ((extended image source target final).tables[index.val]'(by rw [size_eq]; exact index.isLt)) := by
-  simp only [extended, tables_eq, List.getElem_mapIdx]
-  exact layout_at image source target final index
-
 /-- Read-back publication is a two-way relabeling on every other physical channel. -/
-theorem sameRows : Ensemble.SameRows retained (old image source target final) (extended image source target final) :=
-  Ensemble.SameRows.ofDecoration retained (base image source target final) (withSources image source target final)
-    (size_eq image source target final) (verifier_eq image source target final) (placement image source target final)
+theorem sameRows :
+    Ensemble.SameRows (fun ch => ch ≠ readbackChannel.toRaw)
+      (base image source target final) (withSources image source target final) := by
+  have size : (withSources image source target final).tables.length =
+      (base image source target final).tables.length := by
+    rw [tables_eq, List.length_mapIdx]
+  refine Ensemble.SameRows.ofDecoration _ _ _ size (verifier_eq image source target final) ?_
+  intro index
+  simp only [tables_eq, List.getElem_mapIdx]
+  exact layout_at image source target final index
 
 variable {image source target final}
 
 /-- Erase the additional publications, retaining all supervisor rows, headers and data. -/
-def project (witness : EnsembleWitness (extended image source target final)) : EnsembleWitness (old image source target final) :=
+@[expose] def project (witness : EnsembleWitness (withSources image source target final)) :
+    EnsembleWitness (base image source target final) :=
   (sameRows ..).transport witness
 
-theorem project_data (witness : EnsembleWitness (extended image source target final)) :
+theorem project_data (witness : EnsembleWitness (withSources image source target final)) :
     (project witness).data = witness.data := (sameRows ..).data witness
 
-theorem project_constraints (witness : EnsembleWitness (extended image source target final))
+theorem project_constraints (witness : EnsembleWitness (withSources image source target final))
     (checked : witness.Constraints) : (project witness).Constraints := (sameRows ..).constraints witness checked
 
 /-- The projection preserves each original signed ledger, including repeated and inactive occurrences. -/
-theorem project_ledger (witness : EnsembleWitness (extended image source target final))
-    (channel : RawChannel F) (other : channel ≠ readbackChannel.toRaw) :
+theorem project_ledger (witness : EnsembleWitness (withSources image source target final))
+    (channel : RawChannel SP1Field) (other : channel ≠ readbackChannel.toRaw) :
     (project witness).interactionsWith channel = witness.interactionsWith channel :=
   (sameRows ..).ledger witness channel other
 
 /-- Decorate an arbitrary original witness, reusing each original physical row and the header. -/
-def installSources (witness : EnsembleWitness (old image source target final)) : EnsembleWitness (extended image source target final) :=
+@[expose] def installSources (witness : EnsembleWitness (base image source target final)) :
+    EnsembleWitness (withSources image source target final) :=
   (sameRows ..).symm.transport witness
 
-theorem installSources_publicInput (witness : EnsembleWitness (old image source target final)) :
+theorem installSources_publicInput (witness : EnsembleWitness (base image source target final)) :
     (installSources witness).publicInput = witness.publicInput := (sameRows ..).symm.publicInput witness
 
-theorem installSources_data (witness : EnsembleWitness (old image source target final)) :
+theorem installSources_data (witness : EnsembleWitness (base image source target final)) :
     (installSources witness).data = witness.data := (sameRows ..).symm.data witness
 
-theorem installSources_constraints (witness : EnsembleWitness (old image source target final))
+theorem installSources_constraints (witness : EnsembleWitness (base image source target final))
     (checked : witness.Constraints) : (installSources witness).Constraints := (sameRows ..).symm.constraints witness checked
 
-theorem installSources_ledger (witness : EnsembleWitness (old image source target final))
-    (channel : RawChannel F) (other : channel ≠ readbackChannel.toRaw) :
+theorem installSources_ledger (witness : EnsembleWitness (base image source target final))
+    (channel : RawChannel SP1Field) (other : channel ≠ readbackChannel.toRaw) :
     (installSources witness).interactionsWith channel = witness.interactionsWith channel :=
   (sameRows ..).symm.ledger witness channel other
 
 variable (image source target final)
 
 /-- Position of a genuine old source, selected by the complete physical component identity. -/
-def originalSlot (id : Source) : TableSlot (old image source target final).tables (original id) :=
+@[expose] def originalSlot (id : Source) : TableSlot (base image source target final).tables (original id) :=
   TableSlot.ofGetElem? (original_at image source target final id)
 
 /-- The installed publisher occupies the very same slot as its original source. -/
-def publisherSlot (id : Source) : TableSlot (extended image source target final).tables (publisher id) :=
+def publisherSlot (id : Source) : TableSlot (withSources image source target final).tables (publisher id) :=
   TableSlot.ofGetElem? (publisher_at image source target final id)
 
 @[simp] theorem originalSlot_index (id : Source) :
@@ -144,46 +143,50 @@ private theorem slots_position (id : Source) :
 variable {image source target final}
 
 /-- Physical sources with their genuine canonical data, selected before read-back decoration. -/
-def raw (w : EnsembleWitness (base image source target final)) (id : Source) : Table F :=
+@[expose] def raw (w : EnsembleWitness (base image source target final)) (id : Source) : Table SP1Field :=
   (originalSlot image source target final id).table w
 
 theorem raw_registered (w : EnsembleWitness (base image source target final)) (id : Source) :
     (raw w id).component = original id := (originalSlot image source target final id).table_component w
 
-private theorem published_fields (id : Source) (t : Table F) (component : t.component = original id) :
+/-- The instruction block in the supervisor is the registered source list, in physical
+order, before any read-back decoration. This equality retains the complete tables. -/
+theorem ordinary_tables (w : EnsembleWitness (base image source target final)) :
+    (w.tables.drop 7).take 25 = InstructionChipId.all.map fun id => raw w (.ordinary id) := by
+  apply List.ext_getElem
+  · simp only [List.length_map, List.length_take, List.length_drop,
+      w.same_length.symm.trans (base_length ..), InstructionChipId.all_length]
+    decide
+  intro i _ right
+  have bound : i < InstructionChipId.all.length := by simpa only [List.length_map] using right
+  let id := InstructionChipId.all[i]
+  have located : (originalSlot image source target final (.ordinary id)).index.val = 7 + i :=
+    (originalSlot_index ..).trans (congrArg (7 + ·) (InstructionChipId.all_nodup.idxOf_getElem i bound))
+  simp only [List.getElem_map, List.getElem_take, List.getElem_drop]
+  exact getElem_congr_idx located.symm
+
+private theorem published_fields (id : Source) (t : Table SP1Field) (component : t.component = original id) :
     let extended := publish id t component
     extended.component = publisher id ∧ extended.table = t.table ∧ extended.data = t.data := by
   cases id <;> exact ⟨rfl, rfl, rfl⟩
 
 /-- Reattaching the receipt to an original projected table recovers the literal installed table,
 including the committed data used by its physical environments. -/
-theorem publish_project (w : EnsembleWitness (extended image source target final)) (id : Source) :
+theorem publish_project (w : EnsembleWitness (withSources image source target final)) (id : Source) :
     let oldSlot := originalSlot image source target final id
     publish id (oldSlot.table (project w)) (oldSlot.table_component _) =
-      (publisherSlot image source target final id).table w :=
-  by
-    dsimp only
-    let src := originalSlot image source target final id
-    let dest := publisherSlot image source target final id
-    let raw := src.table (project w)
-    have registered : raw.component = original id := src.table_component (project w)
-    have fields := published_fields id raw registered
-    apply (sameRows image source target final).reattach src dest (slots_position image source target final id) w (publish id raw registered)
-    exact fields
+      (publisherSlot image source target final id).table w := by
+  exact (sameRows image source target final).reattach
+    (originalSlot image source target final id) (publisherSlot image source target final id)
+    (slots_position image source target final id) w _ (published_fields id _ (raw_registered (project w) id))
 
 /-- Honest generation can also publish directly from every original physical source in its slot. -/
-theorem installSources_publish (w : EnsembleWitness (old image source target final)) (id : Source) :
+theorem installSources_publish (w : EnsembleWitness (base image source target final)) (id : Source) :
     let oldSlot := originalSlot image source target final id
     (publisherSlot image source target final id).table (installSources w) =
-      publish id (oldSlot.table w) (oldSlot.table_component _) :=
-  by
-    dsimp only
-    let src := originalSlot image source target final id
-    let dest := publisherSlot image source target final id
-    let raw := src.table w
-    have registered : raw.component = original id := src.table_component w
-    have fields := published_fields id raw registered
-    apply (sameRows image source target final).symm.attach dest src (slots_position image source target final id).symm w (publish id raw registered)
-    exact fields
+      publish id (oldSlot.table w) (oldSlot.table_component _) := by
+  exact (sameRows image source target final).symm.attach
+    (publisherSlot image source target final id) (originalSlot image source target final id)
+    (slots_position image source target final id).symm w _ (published_fields id _ (raw_registered w id))
 
 end SP1Clean.Export.WriteSourceRegistry

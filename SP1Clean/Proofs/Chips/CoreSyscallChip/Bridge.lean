@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Chips.CoreSyscallChip.Formal
-import Clean.Air.FlatComponent
+module
+
+public import SP1Clean.Proofs.Chips.CoreSyscallChip.Formal
+public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
 
 /-! # Full-register syscall authentication from raw native AIR
@@ -7,6 +9,10 @@ import ToClean.Circuit.SubcircuitProjection
 The code guard requires no channel currency. Its conclusion can therefore be recovered before
 Memory grounding, independently of the remaining host-effect obligations.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.CoreSyscallChip
 
@@ -29,7 +35,7 @@ theorem profile_of_constraints (input : Var SyscallInstrsChip.Inputs (ZMod p))
         SyscallCodeGuard.main_interactions, List.not_mem_nil, IsEmpty.forall_iff, implies_true])
   convert spec.1 using 1
   have memoryEval (memory : Circuits.Types.RegisterAccessCols (Expression (ZMod p))) :
-      (ProvableStruct.eval env memory).prev_value = memory.prev_value.map (Expression.eval env) := by
+      (ProvableStruct.Clean.eval env memory).prev_value = memory.prev_value.map (Expression.eval env) := by
     cases memory
     simp only [circuit_norm]
   cases input

@@ -1,26 +1,31 @@
-import SP1Clean.Export.CheckedLedger
-import SP1Clean.Export.WriteObserverSlotLedger
-import SP1Clean.Export.WriteOutgoingSnapshot
-import SP1Clean.Proofs.Completeness.HintQueueFixedReaders
+module
+
+public import SP1Clean.Export.CheckedLedger
+public import SP1Clean.Export.WriteObserverSlotLedger
+public import SP1Clean.Export.WriteOutgoingSnapshot
+public import SP1Clean.Proofs.Completeness.HintQueueFixedReaders
 import SP1Clean.Proofs.Completeness.WriteSlicePlans
 
 /-! # Exact physical ledgers for the WRITE slice plans and outgoing queue walk -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.WriteObservationAssembly
 
 open Air.Flat Circuit Semantics Machine TraceGen FormalModel.Shard WriteEffects.Witness WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
 
 /-- The state sealed by the actual last queue access on this tape. -/
-noncomputable def outgoingState : HostHintQueue.State F :=
+@[expose] noncomputable def outgoingState : HostHintQueue.State SP1Field :=
   let cursor := HintQueueReaders.finalCursor run
   HostHintQueue.State.encode (events.foldl WriteAllocation.advanceQueueClock 0) cursor.2 cursor.1.size
 
 /-- Ordered outgoing reader and singleton seal on the canonical final immutable cursor. -/
-noncomputable def outgoingTables (data : ProverData F) : List (Table F) :=
+@[expose] noncomputable def outgoingTables (data : ProverData SP1Field) : List (Table SP1Field) :=
   let cursor := HintQueueReaders.finalCursor run
   let hints := ctx.target.host.io.hints
   [HostHintSnapshot.tableFor cursor.1 cursor.2 hints (InstalledAssembly.admissible_hint_snapshot_fits run) data,
@@ -30,8 +35,8 @@ noncomputable def outgoingTables (data : ProverData F) : List (Table F) :=
 Their actual fixed and padded rows fund the complete private walk. -/
 theorem outgoingTables_checked {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (run : AdmissibleExecution ctx.limits SP1Prime ctx.image ctx.source ctx.target events)
-    (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) (data : ProverData F) :
-    let native := run.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
+    (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) (data : ProverData SP1Field) :
+    let native := run.mono (InstalledAssembly.nativeBounds preset)
     let tables := outgoingTables (ctx := ctx) native data
     (∀ t ∈ tables, t.Constraints ∧ t.Guarantees) ∧
       CheckedLedger (tables.flatMap (·.interactionsWith HostHintSnapshot.channel.toRaw))
@@ -50,9 +55,9 @@ theorem outgoingTables_checked {ctx : InstalledAssembly.Context} {events : List 
 
 /-- The group/plan and read/seal channels occur at precisely these four positions after
 all private tables and both public checks have been installed. -/
-theorem installed_endpoint_ledgers {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
-    (w : EnsembleWitness (base image source target final)) (suffix : List (Table F)) (reg : suffix.map Table.component = tables source target)
-    (groups plans reader terminal : Table F)
+theorem installed_endpoint_ledgers {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
+    (w : EnsembleWitness (base image source target final)) (suffix : List (Table SP1Field)) (reg : suffix.map Table.component = tables source target)
+    (groups plans reader terminal : Table SP1Field)
     (groupAt : suffix[9]? = some groups) (planAt : suffix[13]? = some plans)
     (readAt : suffix[10]? = some reader) (sealAt : suffix[11]? = some terminal) :
     let full := withPublicChecks (build w suffix reg)

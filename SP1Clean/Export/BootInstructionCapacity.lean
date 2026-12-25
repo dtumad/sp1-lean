@@ -1,5 +1,8 @@
-import SP1Clean.Export.BootInstructionRows
+module
+
+public import SP1Clean.Export.BootInstructionRows
 import SP1Clean.Export.BootSnapshotCapacity
+import ToClean.Air.DemandHeightInterval
 
 /-! # The release compiler's ordinary instruction row budget
 
@@ -8,10 +11,11 @@ native power-of-two padding. Resource and payload installations preserve these c
 so the release statement's event limit bounds every family before private input arrives.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootInstructionRows
-open Circuit Air.Flat Semantics Machine FormalModel FormalModel.Shard TraceGen BootExecution
+open Clean.Air.Flat Semantics Machine FormalModel FormalModel.Shard TraceGen BootExecution
 open NativeShard NativeShard.SpatialReads
-private abbrev Fp := ZMod SP1Prime
 attribute [local irreducible] Payload.assembly HintPeaks.assembly SpatialReads.assembly OrderedGaps.assembly
 
 /-- The executable compiler's installed rows fit the rounded event budget at every ordinary slot. -/
@@ -23,16 +27,16 @@ theorem compiled_rows_fit {ctx : InstalledAssembly.Context} {events : List Execu
   let i := WriteSourceRegistry.position (.ordinary id)
   have small : InstructionChipId.all.idxOf id < 25 := List.idxOf_lt_length_iff.mpr (InstructionChipId.mem_all id)
   have bounds : 7 ≤ i ∧ i < 32 := by change 7 ≤ 7 + _ ∧ 7 + _ < 32; omega
-  obtain ⟨mixed,route,_,_,base,_,computed,cert⟩ := SpatialReads.compiled (ctx := ctx) execution preset (.empty Fp) (.empty Fp)
+  obtain ⟨mixed,route,_,_,base,_,computed,cert⟩ := SpatialReads.compiled (ctx := ctx) execution preset (.empty SP1Field) (.empty SP1Field)
   have exactCells := (compiled_counted_cells execution preset (computed rfl rfl) built i
     (by omega) (Or.inl bounds.2)).trans (cert.placement.publisher_cells (.ordinary id))
   have inside : i < w.tables.length := by rw [← w.same_length,Payload.table_count]; omega
   rw [List.getElem?_map,List.getElem?_eq_getElem inside,Option.map_some] at exactCells
   have height := congrArg List.length (Option.some.inj exactCells)
   let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-    ⟨execution.1.1.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native), execution.1.2⟩
+    execution.1.mono (InstalledAssembly.nativeBounds preset)
   change ((slot ctx id).table w).length = (InstalledInstructionTables.table id (WriteMixedSourceTables.bucket mixed id)
-    (.empty Fp) (.empty Fp) ((WriteMixedSourceTables.heights run route).ordinary id)).length at height
+    (.empty SP1Field) (.empty SP1Field) ((WriteMixedSourceTables.heights run route).ordinary id)).length at height
   rw [height,InstalledInstructionTables.table_length]
   apply WitnessGeneration.demandHeight_mono
   obtain ⟨rows,same,count⟩ := admissibleExecution_routeMixedRows execution.1.1

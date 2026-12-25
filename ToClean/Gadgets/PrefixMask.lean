@@ -11,6 +11,8 @@ private witness, including the empty and fully occupied cases.
 
 @[expose] public section
 
+open Clean
+
 namespace Gadgets.PrefixMask
 open Circuit
 variable {F : Type} [FiniteField F]
@@ -73,9 +75,9 @@ def circuit (n : Nat) : FormalAssertion F (fields n) where
     obtain ⟨flags, steps⟩ := h_holds
     apply of_constraints
     · intro i
-      simpa only [circuit_norm, ProvableType.getElem_eval_fields, IsBool.iff_mul_sub_one] using flags i
+      simpa only [circuit_norm, ProvableType.Clean.getElem_eval_fields, IsBool.iff_mul_sub_one] using flags i
     · intro i
-      simpa only [circuit_norm, ProvableType.getElem_eval_fields] using steps i
+      simpa only [circuit_norm, ProvableType.Clean.getElem_eval_fields] using steps i
   completeness := by
     circuit_proof_start
     subst input

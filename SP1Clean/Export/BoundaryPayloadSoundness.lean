@@ -1,9 +1,13 @@
-import SP1Clean.Export.BoundaryPayloadSourceBound
+module
+
+public import SP1Clean.Export.BoundaryPayloadSourceBound
 import SP1Clean.Export.BoundaryPayloadCuts
 import SP1Clean.Export.BoundaryPayloadRamActivity
-import SP1Clean.Export.HintOccupancyCapstone
+public import SP1Clean.Export.HintOccupancyCapstone
 import SP1Clean.Semantics.Resources.BoundaryPayloadPeak
 import SP1Clean.Semantics.Execution.ClockDeterminacy
+import SP1Clean.Export.BoundaryPayloadHostPorts
+import SP1Clean.Export.SpatialExecutionFacts
 
 /-! # Complete release-execution soundness of the 130 native AIR tables
 
@@ -12,8 +16,10 @@ its public endpoints. All resource peaks, including the size of the full boundar
 at each intermediate retirement, belong to that same event tape.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
-open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard NativeCore WriteObservationAssembly HostHintReadCPU
+open Clean.Air.Flat Semantics Soundness Machine FormalModel.Shard NativeCore WriteObservationAssembly HostHintReadCPU
 variable (ctx : InstalledAssembly.Context)
 attribute [local irreducible] HostResources.assembly SpatialReads.assembly NativeShard.assembly
   WriteSourceRegistry.base WriteSourceRegistry.withSources WriteObservationAssembly.preprocessing

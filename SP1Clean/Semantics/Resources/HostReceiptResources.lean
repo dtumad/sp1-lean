@@ -15,7 +15,7 @@ observer, including both boundaries of a nonempty segment.
 
 namespace SP1Clean.Semantics.HostReceiptProfile
 
-open Machine Soundness.Target
+open Machine Semantics
 
 variable {includeVerify : Bool}
 variable {policy : HostPolicy} {program : GuestProgram}

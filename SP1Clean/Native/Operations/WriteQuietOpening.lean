@@ -1,6 +1,8 @@
-import SP1Clean.FormalModel.Contracts.OrderedMemoryGap
-import SP1Clean.Native.Operations.WriteQuietRange
-import ToClean.Air.StaticProvider
+module
+
+public import SP1Clean.FormalModel.Contracts.OrderedMemoryGap
+public import SP1Clean.Native.Operations.WriteQuietRange
+public import ToClean.Air.StaticProvider
 import ToClean.Circuit.EmittedInteraction
 
 /-! # Funding genuine WRITE versions from untouched memory
@@ -8,6 +10,10 @@ import ToClean.Circuit.EmittedInteraction
 A physical opening consumes both the fixed word and an edge from the ordered Memory
 inventory. It may supply repeated probes anywhere in their checked intersection.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.WriteProbe.QuietOpening
 
@@ -19,10 +25,10 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)]
 abbrev Inputs := ProvablePair QuietRange.Inputs field
 
 /-- The fixed source membership used only by the native read-only observer. -/
-def source (memory : ByteMemory) := memory.wordTable (p := p) (2^45) "sp1.native.write_source_words"
+@[expose] def source (memory : ByteMemory) := memory.wordTable (p := p) (2^45) "sp1.native.write_source_words"
 
 /-- Every active opening pays one fixed-source read and one ordered-gap read. -/
-def main (memory : ByteMemory) (r : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (memory : ByteMemory) (r : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   (source memory).channel.pull ⟨r.1.source, 1⟩
   OrderedMemoryGap.channel.pull (r.1.previous, r.1.current)
   assertion QuietRange.circuit r.1
@@ -32,7 +38,7 @@ instance elaborated (memory : ByteMemory) : ElaboratedCircuit (ZMod p) Inputs un
   elaborate_circuit
 
 /-- Both physical reads share their actual fields with the word version and the rank checks. -/
-def circuit (memory : ByteMemory) : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def circuit (memory : ByteMemory) : GeneralFormalCircuit (ZMod p) Inputs unit where
   name := "sp1.native.write_quiet_opening"
   main := main memory
   elaborated := elaborated memory

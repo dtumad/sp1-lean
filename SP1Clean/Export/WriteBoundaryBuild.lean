@@ -1,6 +1,8 @@
-import SP1Clean.Export.WriteSourceProjection
+module
+
+public import SP1Clean.Export.WriteSourceProjection
 import SP1Clean.Proofs.Completeness.WriteSparseMemory
-import SP1Clean.Proofs.Completeness.WriteSparseOrder
+public import SP1Clean.Proofs.Completeness.WriteSparseOrder
 import ToClean.Air.LookupFreeBuild
 
 /-! # Installing the compiled Memory boundary in the supervisor
@@ -10,16 +12,18 @@ two receipt-publishing finalizers and their terminal. They are installed before 
 rest of the genuine supervisor at one shared canonical prover environment.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.WriteBoundaryBuild
 
 open Circuit Air.Flat Semantics TraceGen Soundness WriteProbe WriteProbe.SparseBoundary
 open WriteSourceRegistry (base)
 
-private abbrev F := ZMod SP1Prime
-
 /-- The first six committed tables, in the supervisor's physical register/RAM/terminal order. -/
-def boundaryTables (snapshot : MemorySnapshot) (stream : List MemoryHistoryAccess) (requested : List ℕ)
-    (canonical : MemoryAddressesCanonical stream) (data : ProverData F) (hint : ProverHint F) : List (Table F) :=
+@[expose] def boundaryTables (snapshot : MemorySnapshot) (stream : List MemoryHistoryAccess) (requested : List ℕ)
+    (canonical : MemoryAddressesCanonical stream) (data : ProverData SP1Field) (hint : ProverHint SP1Field) : List (Table SP1Field) :=
   let rows := terminals snapshot stream requested data hint
   let initial := fun ram => initialTable snapshot ram rows data (terminal_count_fit ram snapshot stream requested canonical data hint)
   let final := fun ram => finalTable ram rows data (terminals_fit ram snapshot stream requested canonical data hint)
@@ -27,8 +31,8 @@ def boundaryTables (snapshot : MemorySnapshot) (stream : List MemoryHistoryAcces
     final false, final true, terminalTable OrderedFinalProvider.channelName (by decide) rows data]
 
 /-- Component identity includes the executable generation mode and the physical input layout. -/
-theorem boundaryTables_registered (image : ProgramImage) (source target : ExecutionSnapshot) (endQueue : HostHintQueue.State F)
-    (stream : List MemoryHistoryAccess) (requested : List ℕ) (canonical : MemoryAddressesCanonical stream) (data : ProverData F) (hint : ProverHint F) :
+theorem boundaryTables_registered (image : ProgramImage) (source target : ExecutionSnapshot) (endQueue : HostHintQueue.State SP1Field)
+    (stream : List MemoryHistoryAccess) (requested : List ℕ) (canonical : MemoryAddressesCanonical stream) (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
     (boundaryTables source.sail.memorySnapshot stream requested canonical data hint).map (·.component) =
       (base image source target endQueue).tables.take 6 := by
   rw [WriteSourceRegistry.boundary_prefix]
@@ -37,7 +41,7 @@ theorem boundaryTables_registered (image : ProgramImage) (source target : Execut
 /-- Every table in the six-slot prefix satisfies its original circuit and channel guarantees. -/
 theorem boundaryTables_valid (snapshot : MemorySnapshot) (stream : List MemoryHistoryAccess) (requested : List ℕ)
     (guest : MemoryAddressesInLayout stream)
-    (data : ProverData F) (hint : ProverHint F) :
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
     ∀ t ∈ boundaryTables snapshot stream requested guest.canonical data hint, t.Constraints ∧ t.Guarantees := by
   have reg := compiled_boundaries_valid snapshot stream requested guest data hint false
   have ram := compiled_boundaries_valid snapshot stream requested guest data hint true
@@ -56,9 +60,9 @@ theorem boundaryTables_valid (snapshot : MemorySnapshot) (stream : List MemoryHi
 
 /-- Install the six compiled providers ahead of the remaining supervisor slots using
 Clean's canonical derivation of data from the entire table list. -/
-def build (image : ProgramImage) (source target : ExecutionSnapshot) (endQueue : HostHintQueue.State F)
-    (stream : List MemoryHistoryAccess) (requested : List ℕ) (canonical : MemoryAddressesCanonical stream) (data : ProverData F)
-    (hint : ProverHint F) (header : SP1PublicIO F) (suffix : List (Table F))
+@[expose] def build (image : ProgramImage) (source target : ExecutionSnapshot) (endQueue : HostHintQueue.State SP1Field)
+    (stream : List MemoryHistoryAccess) (requested : List ℕ) (canonical : MemoryAddressesCanonical stream) (data : ProverData SP1Field)
+    (hint : ProverHint SP1Field) (header : SP1PublicIO SP1Field) (suffix : List (Table SP1Field))
     (registered : suffix.map (·.component) = (base image source target endQueue).tables.drop 6) :
     EnsembleWitness (base image source target endQueue) :=
   EnsembleWitness.ofTables _ (boundaryTables source.sail.memorySnapshot stream requested canonical data hint ++ suffix) header (by
@@ -66,9 +70,9 @@ def build (image : ProgramImage) (source target : ExecutionSnapshot) (endQueue :
 
 /-- The full supervisor's canonical private data preserves every raw occurrence on every
 channel in the generated boundary prefix, in the original table and row order. -/
-theorem build_prefix_ledger (image : ProgramImage) (source target : ExecutionSnapshot) (endQueue : HostHintQueue.State F)
-    (stream : List MemoryHistoryAccess) (requested : List ℕ) (canonical : MemoryAddressesCanonical stream) (data : ProverData F)
-    (hint : ProverHint F) (header : SP1PublicIO F) (suffix : List (Table F)) (registered) (ch : RawChannel F) :
+theorem build_prefix_ledger (image : ProgramImage) (source target : ExecutionSnapshot) (endQueue : HostHintQueue.State SP1Field)
+    (stream : List MemoryHistoryAccess) (requested : List ℕ) (canonical : MemoryAddressesCanonical stream) (data : ProverData SP1Field)
+    (hint : ProverHint SP1Field) (header : SP1PublicIO SP1Field) (suffix : List (Table SP1Field)) (registered) (ch : RawChannel SP1Field) :
     ((build image source target endQueue stream requested canonical data hint header suffix registered).tables.take 6).flatMap (·.interactionsWith ch) =
       (boundaryTables source.sail.memorySnapshot stream requested canonical data hint).flatMap (·.interactionsWith ch) := by
   rw [build, EnsembleWitness.ofTables_tables, withDerivedData_take_interactionsWith]
@@ -78,10 +82,10 @@ theorem build_prefix_ledger (image : ProgramImage) (source target : ExecutionSna
 
 /-- Installing the compiled boundary preserves all local constraints whenever the remaining
 physical table constructors supply theirs. -/
-theorem build_constraints (image : ProgramImage) (source target : ExecutionSnapshot) (endQueue : HostHintQueue.State F)
+theorem build_constraints (image : ProgramImage) (source target : ExecutionSnapshot) (endQueue : HostHintQueue.State SP1Field)
     (stream : List MemoryHistoryAccess) (requested : List ℕ)
     (guest : MemoryAddressesInLayout stream)
-    (data : ProverData F) (hint : ProverHint F) (header : SP1PublicIO F) (suffix : List (Table F)) (registered)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (header : SP1PublicIO SP1Field) (suffix : List (Table SP1Field)) (registered)
     (checked : ∀ t ∈ suffix, t.Constraints) :
     (build image source target endQueue stream requested guest.canonical data hint header suffix registered).Constraints := by
   apply EnsembleWitness.ofTables_constraints (HostObserved.lookupFree (image := image) (source := source) (target := target) (final := endQueue))
@@ -89,9 +93,9 @@ theorem build_constraints (image : ProgramImage) (source target : ExecutionSnaps
   exact (List.mem_append.mp member).elim (fun first => (boundaryTables_valid _ _ _ guest _ _ t first).1) (checked t)
 
 /-- The original boundary finalizers retain their exact generated row arrays under canonical installation. -/
-theorem finalizer_rows (image : ProgramImage) (source target : ExecutionSnapshot) (endQueue : HostHintQueue.State F)
+theorem finalizer_rows (image : ProgramImage) (source target : ExecutionSnapshot) (endQueue : HostHintQueue.State SP1Field)
     (stream : List MemoryHistoryAccess) (requested : List ℕ) (canonical : MemoryAddressesCanonical stream)
-    (data : ProverData F) (hint : ProverHint F) (header : SP1PublicIO F) (suffix : List (Table F)) (registered) (ram : Bool) :
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (header : SP1PublicIO SP1Field) (suffix : List (Table SP1Field)) (registered) (ram : Bool) :
     let w := build image source target endQueue stream requested canonical data hint header suffix registered
     let snapshot := source.sail.memorySnapshot
     (WriteSourceRegistry.raw w (.finalizer ram)).table =
@@ -103,29 +107,29 @@ theorem finalizer_rows (image : ProgramImage) (source target : ExecutionSnapshot
   let id := AccessInventory.Source.finalizer ram
   let slot := WriteSourceRegistry.originalSlot image source target endQueue id
   have got : w.tables[slot.index.val]? = some (WriteSourceRegistry.raw w id) :=
-    List.getElem?_eq_getElem (by rw [← w.same_length]; exact slot.index.isLt)
+    slot.table_lookup w
   have index : slot.index.val = WriteSourceRegistry.position id := WriteSourceRegistry.originalSlot_index ..
   rw [index] at got
-  have located := congrArg (fun xs : List (List (Array F)) => xs[WriteSourceRegistry.position id]?) arrays
+  have located := congrArg (fun xs : List (List (Array SP1Field)) => xs[WriteSourceRegistry.position id]?) arrays
   simp only [List.getElem?_map, got, Option.map_some] at located
   rw [List.getElem?_append_left (by change WriteSourceRegistry.position (.finalizer ram) < 6; cases ram <;> decide)] at located
   cases ram <;> exact Option.some.inj located
 
 /-- The concrete register and RAM finalizer arrays for this compiled history and demand set. -/
-def FinalRows (raw : AccessInventory.Source → Table F) (snapshot : MemorySnapshot) (stream : List MemoryHistoryAccess)
-    (requested : List ℕ) (canonical : MemoryAddressesCanonical stream) (data : ProverData F) (hint : ProverHint F) : Prop :=
+@[expose] def FinalRows (raw : AccessInventory.Source → Table SP1Field) (snapshot : MemorySnapshot) (stream : List MemoryHistoryAccess)
+    (requested : List ℕ) (canonical : MemoryAddressesCanonical stream) (data : ProverData SP1Field) (hint : ProverHint SP1Field) : Prop :=
   ∀ ram, (raw (.finalizer ram)).table = (finalTable ram (terminals snapshot stream requested data hint) data
     (terminals_fit ram snapshot stream requested canonical data hint)).table
 
 /-- Once a touched location has finished its last transfer, the genuine row of its installed
 register or RAM finalizer covers every remaining representable query clock with its posted word. -/
-theorem terminal_covers_of_rows (raw : AccessInventory.Source → Table F) (snapshot : MemorySnapshot)
+theorem terminal_covers_of_rows (raw : AccessInventory.Source → Table SP1Field) (snapshot : MemorySnapshot)
     (stream : List MemoryHistoryAccess) (requested : List ℕ) (canonical : MemoryAddressesCanonical stream)
-    (data : ProverData F) (hint : ProverHint F) (installed : FinalRows raw snapshot stream requested canonical data hint)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (installed : FinalRows raw snapshot stream requested canonical data hint)
     (history : MemoryLocationHistory) (listed : history ∈ memoryLocationHistories stream) (legal : ValidKey history.loc.busAddress)
     (time : ℕ) (exhausted : history.last.current ≤ time) (fits : time < 2 ^ 48) :
     ∃ r ∈ Counted.live (AccessInventory.records raw),
-      Counted.Covers r ⟨Address.ofNat history.loc.busAddress, Address.ofNat time, Target.bitVecToWord history.last.pushed⟩ := by
+      Counted.Covers r ⟨Address.ofNat history.loc.busAddress, Address.ofNat time, Word.ofBitVec64 history.last.pushed⟩ := by
   let row := terminalOfEntry (p := SP1Prime) history.finalEntry
   have terminal : row ∈ terminals snapshot stream requested data hint :=
     List.mem_mergeSort.mpr (List.mem_append_left _ (List.mem_map_of_mem (List.mem_map_of_mem listed)))
@@ -133,20 +137,20 @@ theorem terminal_covers_of_rows (raw : AccessInventory.Source → Table F) (snap
   refine ⟨finalReadback row.record, live, ?_⟩
   have covered := Counted.covers_compiled_entry (p := SP1Prime) history.finalEntry (2 ^ 48 - 1) time legal exhausted (by omega) (by decide)
   change Counted.Covers (finalReadback row.record)
-    ⟨Address.ofNat history.loc.busAddress, Address.ofNat time, Target.bitVecToWord (BitVec.ofNat 64 history.last.pushed.toNat)⟩ at covered
+    ⟨Address.ofNat history.loc.busAddress, Address.ofNat time, Word.ofBitVec64 (BitVec.ofNat 64 history.last.pushed.toNat)⟩ at covered
   simpa only [BitVec.ofNat_toNat, BitVec.setWidth_eq] using covered
 
 /-- Every valid untouched x12 or guest RAM request has a covering source on the actual
 supervisor witness, after canonicalizing all 98 tables and selecting the original physical
 finalizer by its registered slot. -/
-theorem build_sparse_covers (image : ProgramImage) (source target : ExecutionSnapshot) (endQueue : HostHintQueue.State F)
+theorem build_sparse_covers (image : ProgramImage) (source target : ExecutionSnapshot) (endQueue : HostHintQueue.State SP1Field)
     (stream : List MemoryHistoryAccess) (requested : List ℕ) (canonical : MemoryAddressesCanonical stream)
-    (data : ProverData F) (hint : ProverHint F) (header : SP1PublicIO F) (suffix : List (Table F)) (registered)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (header : SP1PublicIO SP1Field) (suffix : List (Table SP1Field)) (registered)
     (key : ℕ) (wanted : key ∈ requested) (legal : ValidKey key) (fresh : key ∉ (memoryInitialEntries stream).map MemRecordEntry.addr)
     (time : ℕ) (bound : time < 2 ^ 48) :
     let w := build image source target endQueue stream requested canonical data hint header suffix registered
     ∃ loc : MemLoc, loc.busAddress = key ∧ ∃ r ∈ Counted.live (AccessInventory.records (WriteSourceRegistry.raw w)),
-      Counted.Covers r ⟨Address.ofNat key, Address.ofNat time, Target.bitVecToWord (source.sail.memorySnapshot.read loc)⟩ :=
+      Counted.Covers r ⟨Address.ofNat key, Address.ofNat time, Word.ofBitVec64 (source.sail.memorySnapshot.read loc)⟩ :=
   sparse_live_covers_of_rows _ _ stream requested data hint _ (finalizer_rows image source target endQueue stream requested canonical data hint header suffix registered)
     key wanted legal fresh time bound
 

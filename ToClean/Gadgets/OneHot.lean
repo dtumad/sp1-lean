@@ -14,6 +14,8 @@ this gadget upstream when Clean supplies this interface.
 
 @[expose] public section
 
+open Clean
+
 namespace Gadgets.OneHot
 
 open Circuit

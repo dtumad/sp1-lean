@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.LocalCoreRows
-import SP1Clean.Soundness.CoreRowBalance
+module
+
+public import SP1Clean.Soundness.LocalCoreRows
+public import SP1Clean.Soundness.CoreRowBalance
 
 /-! # Memory balance through mixed-row alignment and refresh elimination
 
@@ -15,15 +17,15 @@ is the exact refresh-free Memory equation for the generic timed walk, without an
 semantic-boundary assumption.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.LocalCore
 
 open SP1Clean.Soundness.NativeCore (ExecutionRow RowMemoryPermutation rowAggregates_of_permutation rowTouches refresh_free_of_balance)
-open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics
+open Clean.Air.Flat SP1Clean.Channels SP1Clean.Semantics
 open TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
-
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
 
 /-- Reordering the exact mixed inventory and aligning each occurrence's Memory messages preserves
 the authenticated balance. No ordinary-row currency restriction is imposed on system rows. -/

@@ -1,6 +1,6 @@
 module
 
-public import ToClean.Air.EnsembleBuild
+public import ToClean.Air.EnsembleCheck
 
 /-! # Reindexing an ensemble's channel registry
 
@@ -8,11 +8,14 @@ Clean requires unique channel names and complete coverage. This addition reorder
 while preserving both invariants: physical tables, the public verifier, data,
 public inputs, and every interaction occurrence remain unchanged. Full `RawChannel` membership,
 including the channel predicate, is the required equivalence; matching names alone is insufficient.
+
+Remove this extension when Clean transports a witness and its constraint and balance
+proofs across a registry permutation and preserves the executable check.
 -/
 
 @[expose] public section
 
-namespace Air.Flat
+namespace Clean.Air.Flat
 
 variable {F : Type} [FiniteField F] {PublicIO : TypeMap} [ProvableType PublicIO]
 
@@ -44,4 +47,21 @@ theorem EnsembleWitness.withChannels_balanced {ens : Ensemble F PublicIO}
     ∀ channel ∈ ens.channels, witness.BalancedChannel channel
   simp only [same.mem_iff]
 
-end Air.Flat
+/-- Reordering the raw channels leaves the Boolean decision unchanged for every
+selection of channel balances. Both sides still check the capacity of every channel. -/
+theorem EnsembleCheck.checkWitnessOn_withChannels [ComputableRingChar F]
+    {ens : Ensemble F PublicIO} (w : EnsembleWitness ens)
+    (channels : List (RawChannel F)) (perm : channels.Perm ens.channels)
+    (before : EnsembleCheck ens) (after : EnsembleCheck (ens.withChannels channels perm))
+    (selected : String → Bool) :
+    after.checkWitnessOn (w.withChannels channels perm) selected = before.checkWitnessOn w selected := by
+  have ledger (ch : RawChannel F) : (w.withChannels channels perm).interactionsWith ch =
+      w.interactionsWith ch := rfl
+  apply Bool.eq_iff_iff.mpr
+  rw [EnsembleCheck.checkWitnessOn_iff, EnsembleCheck.checkWitnessOn_iff,
+    EnsembleWitness.withChannels_constraints, EnsembleWitness.interactionsFit_iff,
+    EnsembleWitness.interactionsFit_iff]
+  simp only [EnsembleWitness.InteractionsFit, show (ens.withChannels channels perm).channels = channels from rfl,
+    perm.mem_iff, ledger]
+
+end Clean.Air.Flat

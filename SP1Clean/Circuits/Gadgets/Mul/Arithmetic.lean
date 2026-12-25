@@ -3,6 +3,7 @@ module
 public import SP1Clean.Semantics.Specs.Mul
 public import SP1Clean.Semantics.Specs.U16toU8Safe
 public import SP1Clean.Math.Bitwise
+import SP1Clean.Math.Gate
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Data.Fin.VecNotation
@@ -18,23 +19,12 @@ contracts; circuit constraints, byte-channel implementation and witness generati
 
 namespace SP1Clean.MulOperation
 
-open Circuit
-
 -- The multiply column arithmetic needs a wider field than the rest of the project: a product
 -- column `colSum k` (≤ 16 byte×byte terms ≈ 2^20) plus the outgoing `carry k * 256` term reaches
 -- ≈ 2^24 before the ZMod→ℕ lift is valid, so the gadget requires `Fact (2 ^ 24 < p)`. This
 -- subsumes the project-wide `Fact (2 ^ 17 < p)`, which we re-derive as an instance below so the
 -- shared `Word`/`Gadgets` lemmas keep firing.
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
-
-
-instance : Fact (p > 2) :=
-  ⟨by have h := Fact.out (p := 2 ^ 24 < p); have : (2 : ℕ) < 2 ^ 24 := by norm_num
-      omega⟩
-
-instance : Fact (1 < p) :=
-  ⟨by have h := Fact.out (p := 2 ^ 24 < p); have : (1 : ℕ) < 2 ^ 24 := by norm_num
-      omega⟩
 
 -- Keep the convolution opaque with `obtain`, then clear spent column equations before `omega`.
 /-- **Low-half schoolbook reassembly** (the MUL keystone). Given the first eight columns of the
@@ -306,7 +296,6 @@ lemma colSum_15 (bb cc : Fin 16 → ZMod p) :
   simp [colSum, Finset.sum_range_succ]
 end ColSumExpand
 
-
 /-- Per-column `ℕ` lift (the `limb_lift` analogue for the multiply schoolbook). The `ZMod`-level
 column equation `prodk + cc · 256 = col + prev` — with `prodk` a byte, `cc` a 16-bit carry, `col`
 a `< 2^21` column sum and `prev` a 16-bit incoming carry — lifts to the `ℕ` equation. Every term
@@ -374,30 +363,32 @@ lemma colSum_val (bb cc : Fin 16 → ZMod p)
     omega
   rw [hcast, ZMod.val_natCast, Nat.mod_eq_of_lt hNlt]
 
-/-- A `{0,1}` field element has `.val ∈ {0,1}`. -/
-lemma bool_val {x : ZMod p} (h : x = 0 ∨ x = 1) : x.val = 0 ∨ x.val = 1 := by
-  rcases h with h | h <;> simp [h, ZMod.val_zero, ZMod.val_one]
+/-- A five-way selector has the same weight over the field and over the naturals. -/
+private lemma flagWeight {a b c d e : ZMod p}
+    (ha : a = 0 ∨ a = 1) (hb : b = 0 ∨ b = 1) (hc : c = 0 ∨ c = 1)
+    (hd : d = 0 ∨ d = 1) (he : e = 0 ∨ e = 1) :
+    (a + b + c + d + e).val = a.val + b.val + c.val + d.val + e.val := by
+  have hlt : a.val + b.val + c.val + d.val + e.val < p := by
+    have := Fact.out (p := 2 ^ 24 < p)
+    have := bool_val_le ha
+    have := bool_val_le hb
+    have := bool_val_le hc
+    have := bool_val_le hd
+    have := bool_val_le he
+    omega
+  rw [← ZMod.val_natCast_of_lt hlt]
+  simp only [Nat.cast_add, ZMod.natCast_zmod_val]
 
 /-- With exactly one of five booleans set and the first set, the other four are `0`. -/
 lemma rest_zero {a b c d e : ZMod p}
     (hb : b = 0 ∨ b = 1) (hc : c = 0 ∨ c = 1) (hd : d = 0 ∨ d = 1) (he : e = 0 ∨ e = 1)
     (ha1 : a = 1) (hsum : a + b + c + d + e = 1) : b = 0 ∧ c = 0 ∧ d = 0 ∧ e = 0 := by
-  have hp := Fact.out (p := 2 ^ 24 < p)
-  have hbv := bool_val hb; have hcv := bool_val hc; have hdv := bool_val hd; have hev := bool_val he
-  have hsum0 : b + c + d + e = 0 := by rw [ha1] at hsum; linear_combination hsum
-  have hcast : b + c + d + e = ((b.val + c.val + d.val + e.val : ℕ) : ZMod p) := by
-    push_cast [ZMod.natCast_zmod_val]; ring
-  rw [hcast] at hsum0
-  have hlt : b.val + c.val + d.val + e.val < p := by omega
-  have hz : b.val + c.val + d.val + e.val = 0 := by
-    have := congrArg ZMod.val hsum0
-    rwa [ZMod.val_natCast_of_lt hlt, ZMod.val_zero] at this
-  exact ⟨(ZMod.val_eq_zero b).mp (by omega), (ZMod.val_eq_zero c).mp (by omega),
-         (ZMod.val_eq_zero d).mp (by omega), (ZMod.val_eq_zero e).mp (by omega)⟩
+  have h := flagWeight (Or.inr ha1) hb hc hd he
+  rw [hsum, ha1, ZMod.val_one] at h
+  simp only [← ZMod.val_eq_zero]
+  omega
 
-/-- Five boolean selectors summing to one form exactly one of the five one-hot vectors.  This is
-the dispatch form consumed by the MUL chip's Sail bridge; it is derived from the same boolean and
-sum facts used by the arithmetic operation, with `rest_zero` providing the no-wrap argument. -/
+/-- The dispatch forms used by the MUL chip's Sail bridge. -/
 lemma oneHot_of_sum_one {a b c d e : ZMod p}
     (ha : a = 0 ∨ a = 1) (hb : b = 0 ∨ b = 1) (hc : c = 0 ∨ c = 1)
     (hd : d = 0 ∨ d = 1) (he : e = 0 ∨ e = 1)
@@ -407,34 +398,21 @@ lemma oneHot_of_sum_one {a b c d e : ZMod p}
     (c = 1 ∧ a = 0 ∧ b = 0 ∧ d = 0 ∧ e = 0) ∨
     (d = 1 ∧ a = 0 ∧ b = 0 ∧ c = 0 ∧ e = 0) ∨
     (e = 1 ∧ a = 0 ∧ b = 0 ∧ c = 0 ∧ d = 0) := by
-  have active : a = 1 ∨ b = 1 ∨ c = 1 ∨ d = 1 ∨ e = 1 := by
-    rcases ha with ha0 | ha1
-    · rcases hb with hb0 | hb1
-      · rcases hc with hc0 | hc1
-        · rcases hd with hd0 | hd1
-          · rcases he with he0 | he1
-            · exfalso
-              simp [ha0, hb0, hc0, hd0, he0] at hsum
-            · exact Or.inr (Or.inr (Or.inr (Or.inr he1)))
-          · exact Or.inr (Or.inr (Or.inr (Or.inl hd1)))
-        · exact Or.inr (Or.inr (Or.inl hc1))
-      · exact Or.inr (Or.inl hb1)
-    · exact Or.inl ha1
-  rcases active with ha1 | hb1 | hc1 | hd1 | he1
-  · obtain ⟨hb0, hc0, hd0, he0⟩ := rest_zero hb hc hd he ha1 hsum
-    exact Or.inl ⟨ha1, hb0, hc0, hd0, he0⟩
-  · have reordered : b + a + c + d + e = 1 := by linear_combination hsum
-    obtain ⟨ha0, hc0, hd0, he0⟩ := rest_zero ha hc hd he hb1 reordered
-    exact Or.inr (Or.inl ⟨hb1, ha0, hc0, hd0, he0⟩)
-  · have reordered : c + a + b + d + e = 1 := by linear_combination hsum
-    obtain ⟨ha0, hb0, hd0, he0⟩ := rest_zero ha hb hd he hc1 reordered
-    exact Or.inr (Or.inr (Or.inl ⟨hc1, ha0, hb0, hd0, he0⟩))
-  · have reordered : d + a + b + c + e = 1 := by linear_combination hsum
-    obtain ⟨ha0, hb0, hc0, he0⟩ := rest_zero ha hb hc he hd1 reordered
-    exact Or.inr (Or.inr (Or.inr (Or.inl ⟨hd1, ha0, hb0, hc0, he0⟩)))
-  · have reordered : e + a + b + c + d = 1 := by linear_combination hsum
-    obtain ⟨ha0, hb0, hc0, hd0⟩ := rest_zero ha hb hc hd he1 reordered
-    exact Or.inr (Or.inr (Or.inr (Or.inr ⟨he1, ha0, hb0, hc0, hd0⟩)))
+  have h := flagWeight ha hb hc hd he
+  rw [hsum, ZMod.val_one] at h
+  simp only [← ZMod.val_eq_zero, ← ZMod.val_eq_one (Fact.out : p.Prime).one_lt]
+  have active : a.val = 1 ∨ b.val = 1 ∨ c.val = 1 ∨ d.val = 1 ∨ e.val = 1 := by omega
+  rcases active with h | h | h | h | h
+  · left
+    omega
+  · right; left
+    omega
+  · right; right; left
+    omega
+  · right; right; right; left
+    omega
+  · right; right; right; right
+    omega
 
 /-- With five booleans whose sum is `{0,1}`-bounded and at least one set, the sum is exactly `1`. (The
 chip's `is_real = 1` row commits one active variant flag; this turns the sum-bound gate into `sum = 1`,
@@ -445,23 +423,10 @@ lemma sum_eq_one {a b c d e : ZMod p}
     (hsum01 : a + b + c + d + e = 0 ∨ a + b + c + d + e = 1)
     (hone : a = 1 ∨ b = 1 ∨ c = 1 ∨ d = 1 ∨ e = 1) :
     a + b + c + d + e = 1 := by
-  have hp := Fact.out (p := 2 ^ 24 < p)
   rcases hsum01 with h0 | h1
-  · exfalso
-    have hcast : a + b + c + d + e = ((a.val + b.val + c.val + d.val + e.val : ℕ) : ZMod p) := by
-      push_cast [ZMod.natCast_zmod_val]; ring
-    rw [hcast] at h0
-    have hlt : a.val + b.val + c.val + d.val + e.val < p := by
-      have va : a.val ≤ 1 := by rcases ha with h | h <;> simp [h, ZMod.val_one]
-      have vb : b.val ≤ 1 := by rcases hb with h | h <;> simp [h, ZMod.val_one]
-      have vc : c.val ≤ 1 := by rcases hc with h | h <;> simp [h, ZMod.val_one]
-      have vd : d.val ≤ 1 := by rcases hd with h | h <;> simp [h, ZMod.val_one]
-      have ve : e.val ≤ 1 := by rcases he with h | h <;> simp [h, ZMod.val_one]
-      omega
-    have hz : a.val + b.val + c.val + d.val + e.val = 0 := by
-      have := congrArg ZMod.val h0
-      rwa [ZMod.val_natCast_of_lt hlt, ZMod.val_zero] at this
-    rcases hone with h | h | h | h | h <;> (rw [h] at hz; simp [ZMod.val_one] at hz)
+  · have h := flagWeight ha hb hc hd he
+    rw [h0, ZMod.val_zero] at h
+    rcases hone with hs | hs | hs | hs | hs <;> rw [hs, ZMod.val_one] at h <;> omega
   · exact h1
 
 /-- Flag-weighted reconstruction of the 64-bit result word from the witnessed `product` columns. The
@@ -485,7 +450,6 @@ def aSelector (cols : Circuits.Types.MulOperation (ZMod p))
         + (is_mulh + is_mulhu + is_mulhsu) * (productVal cols 14 + productVal cols 15 * 256)
         + is_mulw * (msb * 65535) ]
 
-set_option linter.unusedSimpArgs false in
 /-- With the five variant flags boolean and exactly one set, the flag-weighted `aSelector` collapses to
 the variant's `resultWord` slice. (`resultWord` ignores `input.b`/`input.c`, so only the flags matter.) -/
 lemma aSelector_eq_resultWord (input : Inputs (ZMod p)) (cols : Circuits.Types.MulOperation (ZMod p))
@@ -504,28 +468,26 @@ lemma aSelector_eq_resultWord (input : Inputs (ZMod p)) (cols : Circuits.Types.M
         · -- is_mulw = 1 (the other four are 0)
           have hw : input.is_mulw = 1 := by linear_combination hsum - h - hh - hu - hs
           rw [h, hh, hu, hs, hw]
-          simp only [ite_eq_left, ite_eq_right h01, one_mul, zero_mul, add_zero, zero_add, true_or, or_true,
-            or_self, ite_true]
+          simp only [ite_eq_left, ite_eq_right h01, one_mul, zero_mul, add_zero, zero_add,
+            or_self]
         · -- is_mulhsu = 1
           have hw : input.is_mulw = 0 := by linear_combination hsum - h - hh - hu - hs
           rw [h, hh, hu, hs, hw]
-          simp only [ite_eq_left, ite_eq_right h01, one_mul, zero_mul, add_zero, zero_add, true_or, or_true,
-            or_self, ite_true]
+          simp only [ite_eq_left, ite_eq_right h01, one_mul, zero_mul, add_zero, zero_add, or_true]
       · -- is_mulhu = 1
         obtain ⟨_, _, emhsu, emw⟩ := rest_zero (Or.inl h) (Or.inl hh) hmhsu hmw hu (by linear_combination hsum)
         rw [h, hh, hu, emhsu, emw]
-        simp only [ite_eq_left, ite_eq_right h01, one_mul, zero_mul, add_zero, zero_add, true_or, or_true,
-          or_self, ite_true]
+        simp only [ite_eq_left, ite_eq_right h01, one_mul, zero_mul, add_zero, zero_add, true_or, or_true]
     · -- is_mulh = 1
       obtain ⟨_, emhu, emhsu, emw⟩ := rest_zero (Or.inl h) hmhu hmhsu hmw hh (by linear_combination hsum)
       rw [h, hh, emhu, emhsu, emw]
-      simp only [ite_eq_left, ite_eq_right h01, one_mul, zero_mul, add_zero, zero_add, true_or, or_true,
-        or_self, ite_true]
+      simp only [ite_eq_left, ite_eq_right h01, one_mul, zero_mul, add_zero, zero_add, true_or,
+        or_self]
   · -- is_mul = 1
     obtain ⟨emh, emhu, emhsu, emw⟩ := rest_zero hmh hmhu hmhsu hmw h hsum
     rw [h, emh, emhu, emhsu, emw]
-    simp only [ite_eq_left, ite_eq_right h01, one_mul, zero_mul, add_zero, zero_add, true_or, or_true,
-      or_self, ite_true]
+    simp only [ite_eq_right h01, one_mul, zero_mul, add_zero,
+      or_self]
 
 /-- Compose a 16-bit limb from its two bytes at the `ℕ`-value level. -/
 lemma byte_compose_val {x lo hi : ZMod p} (hlo : lo.val < 256) (hhi : hi.val < 256)
@@ -747,7 +709,6 @@ def RawSpec (input : Inputs (ZMod p)) (cols : Circuits.Types.MulOperation (ZMod 
   (cols.b_sign_extend = 0 ∨ cols.b_sign_extend = 1) ∧
   (cols.c_sign_extend = 0 ∨ cols.c_sign_extend = 1)
 
-
 /-- The full 16-byte sign/zero-extended operand value: the low eight bytes reassemble to
 `w.toNat` (via `lower_toNat`); the high eight bytes are all the sign fill `s * 255`. -/
 lemma extendedBytes_toNat (w : Word (ZMod p)) (lower : Circuits.Types.U16toU8Operation (ZMod p))
@@ -766,14 +727,14 @@ lemma extendedBytes_toNat (w : Word (ZMod p)) (lower : Circuits.Types.U16toU8Ope
   rw [e8, e9, e10, e11, e12, e13, e14, e15]
   omega
 
-set_option linter.unusedSectionVars false in
+omit [Fact (2 ^ 24 < p)] in
 /-- `BitVec.ofNat 128 (w.toNat)` is the 128-bit zero-extension `setWidth 128` of the word. -/
 lemma ofNat128_eq_setWidth (w : Word (ZMod p)) (hw : w.isU64) :
     BitVec.ofNat 128 (Word.toNat w) = (Word.toBitVec64 w).setWidth 128 := by
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_ofNat, BitVec.toNat_setWidth, Word.toBitVec64_toNat hw]
 
-set_option linter.unusedSectionVars false in
+omit [Fact (2 ^ 24 < p)] in
 /-- A 128-bit value is its own `BitVec.ofNat` round-trip. -/
 lemma ofNat128_signExtend (w : Word (ZMod p)) :
     BitVec.ofNat 128 ((Word.toBitVec64 w).signExtend 128).toNat
@@ -865,8 +826,7 @@ lemma high_half_eq (cols : Circuits.Types.MulOperation (ZMod p)) (bb cc : Fin 16
 **All five conjuncts are proved here** — `MUL` (low-64, unsigned) via the native `low_half`
 reassembly, and the four high-half / `MULW` variants off further slices of the full 128-bit
 `product_reassembly`. The `U16toU8`/`U16MSB` sub-op `Spec`s are threaded in (they are discharged by
-the composed subcircuits in `soundness`). This theorem is `[propext, Classical.choice, Quot.sound]`;
-it carries no `sorryAx` and no `bv_decide` axiom. -/
+the composed subcircuits in `soundness`). -/
 theorem mulSemantics_of_raw {input : Inputs (ZMod p)} {cols : Circuits.Types.MulOperation (ZMod p)}
     (hbU : Word.isU64 input.b) (hcU : Word.isU64 input.c)
     (hmul_b : input.is_mul = 0 ∨ input.is_mul = 1) (hmh_b : input.is_mulh = 0 ∨ input.is_mulh = 1)

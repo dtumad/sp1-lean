@@ -1,4 +1,6 @@
-import SP1Clean.FormalModel.Shard
+module
+
+public import SP1Clean.FormalModel.Shard
 import SP1Clean.Semantics.Execution.ExecutionFrame
 import SP1Clean.Semantics.Execution.ExecutionMemory
 
@@ -10,8 +12,10 @@ AIR witness or extra intermediate-state invariant is required. The final boundar
 ROM, and an empty identity, including a stopped one, needs no fetch.
 -/
 
+public section
+
 namespace SP1Clean.FormalModel.Shard.Executes
-open Semantics Machine Soundness.Target LeanRV64D LeanRV64D.Functions
+open Semantics Machine LeanRV64D LeanRV64D.Functions
 
 variable {characteristic : ℕ} {image : ProgramImage}
   {source target : ExecutionSnapshot} {events : List ExecutionEvent}

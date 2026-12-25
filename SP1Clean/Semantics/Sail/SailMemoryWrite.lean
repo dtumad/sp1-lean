@@ -12,7 +12,7 @@ proved for Sail's byte writes and composed through its actual bounded physical-a
 
 namespace SP1Clean.SailMem
 open Sail Sail.ArchSem LeanRV64D LeanRV64D LeanRV64D.Functions
-open SP1Clean.SailEarlyReturn SP1Clean.Soundness.Target SP1Clean.TryStepReduction SP1Clean.Advance
+open SP1Clean.SailEarlyReturn SP1Clean.Semantics SP1Clean.TryStepReduction SP1Clean.Advance
 
 /-- Register identity and byte-level preservation on a specified selected region. -/
 structure ProtectedMemoryFrame (readOnly : ℕ → Bool) (source target : SailState) : Prop where

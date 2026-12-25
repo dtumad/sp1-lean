@@ -1,15 +1,17 @@
-import SP1Clean.FormalModel.Contracts.Chips
-import SP1Clean.Proofs.Operations.AddOperation.Formal
-import SP1Clean.Native.Readers.CPUState
-import SP1Clean.Native.Readers.JTypeReader
-import SP1Clean.Native.Readers.RegisterWrite
-import SP1Clean.Circuits.Channels.Channels
-import SP1Clean.Circuits.Channels.ByteTable
-import ToClean.Circuit.WitnessCombinator
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
-import Clean.Utils.Tactics.ProvableStructDeriving
+module
+
+public import SP1Clean.Semantics.Specs.Chips.Jal
+public import SP1Clean.Proofs.Operations.AddOperation.Formal
+public import SP1Clean.Native.Readers.CPUState
+public import SP1Clean.Native.Readers.JTypeReader
+public import SP1Clean.Native.Readers.RegisterWrite
+public import SP1Clean.Circuits.Channels.Channels
+public import SP1Clean.Circuits.Channels.ByteTable
+public import ToClean.Circuit.WitnessCombinator
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
+public import SP1Clean.Native.Operations.AddOperation.Populate
 
 /-! # The JAL chip row as a `GeneralFormalCircuit`
 
@@ -18,6 +20,10 @@ import Clean.Utils.Tactics.ProvableStructDeriving
 and a 4-byte alignment range check (`Range(add_operation.value[0] / 4, 14)`). The link-address gate is
 `is_real - op_a_0` (not enforced when `rd = x0`). Implements SP1's `Jal` `air.rs:eval`. -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.JalChip
 
 open Circuit
@@ -25,14 +31,10 @@ open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-omit [Fact p.Prime] in
-/-- `14 < p`, so the alignment `Range` byte-row width column `14` round-trips through `byteRowSpec_range`. -/
-lemma h14p : (14 : ℕ) < p := by have := Fact.out (p := 2 ^ 17 < p); omega
-
 /-- Witness the two add results (`add_operation.value` = jump target, `op_a_operation.value` = link
 address) via `AddOperation.populateIR`, then compose as Clean `assertion`s. The `CPUState` reader is fed
 the data-dependent `next_pc = add_operation.value`; the link add's gate is `is_real - op_a_0`. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
   let add_value ← witnessVectorIR 4 (AddOperation.populateIR
     #v[input.state.pc[0], input.state.pc[1], input.state.pc[2], 0]
     input.adapter.op_b_imm)
@@ -54,13 +56,13 @@ def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p))
   -- (`subcircuitWithAssertion`), discarding its `unit` output. Its `Spec` (Contracts) is unchanged.
   let _ ← Readers.JTypeReader.circuit
     ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
-     input.state.clk_0_16 + input.state.clk_16_24 * 65536, input.state.pc, 46,
+     input.state.clkLow, input.state.pc, 46,
      op_a_value[0], op_a_value[1], op_a_value[2], op_a_value[3]⟩
   -- Option B: the op_a (`rd`) write Memory **push** is composed here (factored OUT of the reader), *after*
   -- the link `AddOperation`, so `isU64 op_a_value` (the link result `pc + 4` / zeroing-gate range-check)
   -- discharges its requirement. The write access clock is the recombined low clock `+ 4` (matching the reader).
   assertion Readers.RegisterWrite.circuit
-    ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+    ⟨input.state.clk_high, input.state.clkLow + 4,
      input.adapter.op_a, op_a_value, input.is_real⟩
   byteChannel.pullIf input.is_real
     (⟨6, (add_value[0] * (4 : ZMod p)⁻¹), Expression.const ((14 : ℕ) : ZMod p), 0⟩ :
@@ -88,26 +90,14 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs Columns main := by
         Var Columns (ZMod p)) := rfl
 
 /-- Component-wise evaluation of the independent JAL input prefix. -/
-theorem eval_inputs {F : Type} [FiniteField F]
+private theorem eval_inputs {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
     Eval.eval env input =
       ({ is_real := Eval.eval env input.is_real,
          state := Eval.eval env input.state,
          adapter := Eval.eval env input.adapter } :
         Inputs F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
-
-/-- Component-wise evaluation of the completed JAL row. -/
-theorem eval_columns {F : Type} [FiniteField F]
-    (env : Environment F) (cols : Columns (Expression F)) :
-    Eval.eval env cols =
-      ({ is_real := Eval.eval env cols.is_real,
-         state := Eval.eval env cols.state,
-         adapter := Eval.eval env cols.adapter,
-         add_operation := Eval.eval env cols.add_operation,
-         op_a_operation := Eval.eval env cols.op_a_operation } :
-        Columns F) := by
-  rw [ProvableStruct.eval_eq_eval]; rfl
+  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 /-! ### Operand evaluation for witness input agreement
 
@@ -119,24 +109,24 @@ constant limbs need nothing at all. -/
 
 @[circuit_norm ←] theorem eval_statePc {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).state.pc
+    (ProvableStruct.Clean.eval env input).state.pc
       = Eval.eval env input.state.pc := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [eval_inputs, Readers.CPUState.eval_cols]
 
 @[circuit_norm ←] theorem eval_opBImm {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).adapter.op_b_imm
+    (ProvableStruct.Clean.eval env input).adapter.op_b_imm
       = Eval.eval env input.adapter.op_b_imm := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [eval_inputs, Readers.JTypeReader.eval_cols]
 
 theorem eval_opA0 {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).adapter.op_a_0
+    (ProvableStruct.Clean.eval env input).adapter.op_a_0
       = Expression.eval env input.adapter.op_a_0 := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [eval_inputs, Readers.JTypeReader.eval_cols]
-  exact ProvableType.eval_field env _
+  exact ProvableType.Clean.eval_field env _
 
 end SP1Clean.JalChip

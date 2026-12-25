@@ -1,4 +1,6 @@
-import SP1Clean.Export.InstalledAssembly
+module
+
+public import SP1Clean.Export.InstalledAssembly
 
 /-! # Composing raw native shard statements
 
@@ -6,6 +8,8 @@ An ordered list supplies each local verifier input and its physical table height
 is checked with its own limits. Matching complete snapshots connect the resulting paths, and
 one immutable commitment statement authenticates declarations throughout the run.
 -/
+
+public section
 
 namespace SP1Clean.Export.InstalledAssembly
 
@@ -16,13 +20,13 @@ structure LocalStatement where
   /-- Assembly for this shard's image, limits and complete boundary states. -/
   context : Context
   /-- Public input checked by this shard's verifier. -/
-  header : SP1PublicIO Fp
+  header : SP1PublicIO SP1Field
   /-- Physical height in the installed order for each table. -/
   heights : List ℕ
 
 /-- Join local claims on complete realized snapshots under one image and immutable commitment statement.
 The local predicate may describe a verifier statement or the tape that builds its witness. -/
-def LinkedShards {Piece : Type*} (context : Piece → Context) (check : Piece → Prop)
+@[expose] def LinkedShards {Piece : Type*} (context : Piece → Context) (check : Piece → Prop)
     (image : ProgramImage) (commitments : CommitmentStatement) (source : ExecutionSnapshot) : List Piece → ExecutionSnapshot → Prop
   | [], target => source.equivalent target = true
   | piece :: rest, target =>
@@ -32,7 +36,7 @@ def LinkedShards {Piece : Type*} (context : Piece → Context) (check : Piece �
 
 /-- Check each raw statement and join complete boundaries. Distinct finite representations
 of the same Sail memory can meet at a boundary. -/
-def AcceptedChain :=
+@[expose] def AcceptedChain :=
   LinkedShards LocalStatement.context (fun shard => (assembly shard.context).Statement .logUp shard.header shard.heights)
 
 /-- Acceptance of any finite chain gives one execution over the same program and commitment
@@ -45,7 +49,7 @@ theorem AcceptedChain.soundness {image : ProgramImage} {commitments : Commitment
   induction shards generalizing source with
   | nil =>
     have same := (ExecutionSnapshot.equivalent_iff source target).mp accepted
-    exact ⟨[], trace_iff_executionPath.mpr (ExecutionPath.nil_iff.mpr same.symm),
+    exact ⟨[], ExecutionPath.nil_iff.mpr same.symm,
       commitments.matches_nil, fun _ member => False.elim (List.not_mem_nil member)⟩
   | cons shard rest ih =>
     obtain ⟨imageEq, commitmentsEq, joined, raw, remaining⟩ := accepted
@@ -53,8 +57,7 @@ theorem AcceptedChain.soundness {image : ProgramImage} {commitments : Commitment
     obtain ⟨ys, right, tailDeclared, tailHandlers⟩ := ih remaining
     rw [imageEq, ← (ExecutionSnapshot.equivalent_iff ..).mp joined] at left
     rw [commitmentsEq] at declared
-    refine ⟨xs ++ ys, trace_iff_executionPath.mpr
-      ((trace_iff_executionPath.mp left).append (trace_iff_executionPath.mp right)),
+    refine ⟨xs ++ ys, left.append right,
       (commitments.matches_append xs ys).mpr ⟨declared, tailDeclared⟩, fun event member => ?_⟩
     exact (List.mem_append.mp member).elim (handlers event) (tailHandlers event)
 
@@ -71,10 +74,9 @@ theorem AcceptedChain.boot_to_halt {image : ProgramImage} {commitments : Commitm
         halt.rawCode = 0 ∧ halt.arg1.setWidth 32 = exit ∧ commitments.Matches events ∧
         ∀ event ∈ events, HostReceiptProfile.event true event := by
   obtain ⟨events, trace, declared, handlers⟩ := accepted.soundness
-  have path := trace_iff_executionPath.mp trace
-  rw [image.executionBootSnapshot_realize] at path
+  rw [image.executionBootSnapshot_realize] at trace
   obtain ⟨beforeHalt, _, halt, rfl, _, _, code, operand⟩ :=
-    path.ends_in_halt (image.executionBoot_running input) stopped
+    ExecutionPath.ends_in_halt trace (image.executionBoot_running input) stopped
   have valid : image.Valid := by
     cases shards with
     | nil =>
@@ -87,8 +89,7 @@ theorem AcceptedChain.boot_to_halt {image : ProgramImage} {commitments : Commitm
       obtain ⟨sameImage, _, _, raw, _⟩ := accepted
       obtain ⟨sourceValid, _⟩ := execution_of_statement first.context raw
       exact sameImage ▸ sourceValid.1.1
-  refine ⟨valid, beforeHalt, halt, ⟨⟨_, rfl, ?_⟩, stopped⟩, trace_iff_executionPath.mpr path,
+  exact ⟨valid, beforeHalt, halt, BootToHalt.of_path valid trace stopped, trace,
     code, operand, declared, handlers⟩
-  rwa [← image.program_eq valid]
 
 end SP1Clean.Export.InstalledAssembly

@@ -1,13 +1,20 @@
+module
+
+import SP1Clean.Circuits.Gadgets.DivRem.Selection
 import SP1Clean.Proofs.Chips.DivRemChip.Evidence.Signed64
-import SP1Clean.Proofs.Chips.DivRemChip.Evidence.Unsigned64
+public import SP1Clean.Proofs.Chips.DivRemChip.Evidence.Unsigned64
 import SP1Clean.Proofs.Chips.DivRemChip.Evidence.Signed32
 import SP1Clean.Proofs.Chips.DivRemChip.Evidence.Unsigned32
+import SP1Clean.Proofs.Chips.DivRemChip.Extract
+import SP1Clean.Proofs.Chips.DivRemChip.Soundness
 
 /-! # `DivRemChip` — uniform row evidence assembly
 
 The four family proofs deliberately stop at quotient/remainder evidence. This file is the small,
 auditable top layer that identifies the row's selected case, invokes exactly one family proof, and
 uses the Rust row's output-routing constraints to produce `Cases.RowEvidence`. -/
+
+public section
 
 namespace SP1Clean.DivRemChip
 
@@ -129,7 +136,8 @@ theorem compareAssumptionsOfCore {input : Inputs (ZMod p)} {cols : Columns (ZMod
   obtain ⟨bIr, bIrnw, bDiv, bDivu, bRem, bRemu, bDivw, bRemw, bDivuw, bRemuw,
     hsum, hselected⟩ := hselection
   have hvals := flags_val_sum bDivu bRemu bDiv bRem bDivw bRemw bDivuw bRemuw hsum
-  have bE2 := group_binary4 bDivw bRemw bDivuw bRemuw (by omega)
+  have bE2 := bool_add_four_of_val_le_one (a := cols.is_divw) (b := cols.is_remw)
+    (c := cols.is_divuw) (d := cols.is_remuw) (by omega)
   have bAce := bool_of_mul_pred e357
   have bAre := bool_of_mul_pred e359
   have bCneg := bool_of_mul_pred e353

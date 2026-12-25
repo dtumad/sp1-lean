@@ -1,12 +1,18 @@
-import SP1Clean.Native.Operations.WriteProbeReadback
-import ToClean.Air.Authentication
-import ToClean.Circuit.EmittedInteraction
+module
+
+public import SP1Clean.Native.Operations.WriteProbeReadback
+public import ToClean.Air.Authentication
+public import ToClean.Circuit.EmittedInteraction
 
 /-! # Authentication of counted WRITE versions on a physical read-back ledger
 
 A nonzero version row consumes one complete receipt. Count-bounded balance forces that
 receipt to originate in the original physical provider, including its two timestamps.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.WriteProbe.ReadbackSupply
 
@@ -24,13 +30,13 @@ private theorem occurrences (input : Var Inputs (ZMod p)) (offset : ℕ) :
 
 omit [Fact (2 ^ 24 < p)] in
 private theorem eval_receipt (env : Environment (ZMod p)) (input : Var Inputs (ZMod p)) :
-    eval env input.receipt = (ProvableStruct.eval env input).receipt := by
+    eval env input.receipt = (ProvableStruct.Clean.eval env input).receipt := by
   cases input
   simp only [Inputs.receipt, ClockParts.high24, ClockParts.low24, circuit_norm]
 
 omit [Fact (2 ^ 24 < p)] in
 private theorem eval_version (env : Environment (ZMod p)) (input : Var Inputs (ZMod p)) :
-    eval env input.version = (ProvableStruct.eval env input).version := by
+    eval env input.version = (ProvableStruct.Clean.eval env input).version := by
   cases input
   simp only [Inputs.version, Version.atKey, ClockParts.address, circuit_norm]
 
@@ -47,7 +53,7 @@ theorem receipt_values (env : Environment (ZMod p)) :
     simp [readbackChannel, versionChannel, circuit_norm]
   rw [Operations.interactionValuesWith, raw]
   simp only [List.map_cons, List.map_nil, Channel.eval_pulledIf, eval_receipt]
-  change [readbackChannel.pulledIfValue (eval env input.active) (ProvableStruct.eval env input).receipt] =
+  change [readbackChannel.pulledIfValue (eval env input.active) (ProvableStruct.Clean.eval env input).receipt] =
     [readbackChannel.pulledIfValue (valueFromOffset Inputs 0 env).active (valueFromOffset Inputs 0 env).receipt]
   rw [← eval_varFromOffset_valueFromOffset]
   simp only [input, circuit_norm]
@@ -65,7 +71,7 @@ theorem version_values (env : Environment (ZMod p)) :
     simp [readbackChannel, versionChannel, circuit_norm]
   rw [Operations.interactionValuesWith, raw]
   simp only [List.map_cons, List.map_nil, Channel.eval_emitted, eval_version]
-  change [versionChannel.emittedValue (env input.count) (ProvableStruct.eval env input).version] =
+  change [versionChannel.emittedValue (env input.count) (ProvableStruct.Clean.eval env input).version] =
     [versionChannel.emittedValue (valueFromOffset Inputs 0 env).count (valueFromOffset Inputs 0 env).version]
   rw [← eval_varFromOffset_valueFromOffset]
   simp only [input, circuit_norm]

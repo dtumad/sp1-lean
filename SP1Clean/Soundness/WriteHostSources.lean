@@ -1,15 +1,21 @@
+module
+
 import SP1Clean.Proofs.Chips.SyscallInstrsChip.Ledger
-import SP1Clean.Soundness.HostCallProjection
-import SP1Clean.Soundness.HintReadWriteLedger
-import SP1Clean.Native.Operations.WriteProbeAccess
-import ToClean.Air.Authentication
-import ToClean.Air.ComponentReplacement
+public import SP1Clean.Soundness.HostCallProjection
+public import SP1Clean.Soundness.HintReadWriteLedger
+public import SP1Clean.Native.Operations.WriteProbeAccess
+public import ToClean.Air.Authentication
+public import ToClean.Air.ComponentReplacement
 
 /-! # WRITE predecessor versions from ECALL and both HINT_READ word transfers
 
 The ECALL sites are the three original register pulls. Both HINT_READ word components
 publish the old aligned RAM word. The upper clock comes from the call or word transfer itself.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.WriteProbe.HostSources
 
@@ -23,15 +29,13 @@ deriving DecidableEq
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 /-- Current installed producer of the original Memory transitions. -/
-def original : Family → Component (ZMod p)
+@[expose] def original : Family → Component (ZMod p)
   | .ecall => HostCallLedger.producer
   | .word last => HintReadCoverage.component last
 
 /-- Each key is the typed Memory message emitted by the actual registered access. -/
-def sites : (family : Family) → List (Receipt.Projection (ZMod p) (original (p := p) family).Input MemoryMsg)
+@[expose] def sites : (family : Family) → List (Receipt.Projection (ZMod p) (original (p := p) family).Input MemoryMsg)
   | .ecall =>
     [⟨fun r _ => r.is_real, fun r _ => SyscallInstrsChip.memPullMsg r r.op_a_memory r.op_a⟩,
      ⟨fun r _ => r.is_real, fun r _ => SyscallInstrsChip.memPullMsg r r.op_b_memory r.op_b⟩,
@@ -39,17 +43,18 @@ def sites : (family : Family) → List (Receipt.Projection (ZMod p) (original (p
   | .word _ => [⟨fun r _ => r.2, fun r _ => r.1.ram.prior⟩]
 
 /-- Incoming released bus time as the original high/low pair; HINT_READ words retain their call clock. -/
-def clock : (family : Family) → Var (original (p := p) family).Input (ZMod p) →
+@[expose] def clock : (family : Family) → Var (original (p := p) family).Input (ZMod p) →
     Expression (ZMod p) × Expression (ZMod p)
   | .ecall, r => ((HostCallChip.message r).clk_high, (HostCallChip.message r).clk_low)
   | .word _, r => (r.1.ram.clk_high, r.1.ram.clockLow)
 
-private def project (family : Family) (site : Receipt.Projection (ZMod p) (original (p := p) family).Input MemoryMsg) :
+/-- Attach the host clock to the physical access and its original gate. -/
+def project (family : Family) (site : Receipt.Projection (ZMod p) (original (p := p) family).Input MemoryMsg) :
     Receipt.Projection (ZMod p) (original (p := p) family).Input Readback :=
   ⟨site.gate, fun input offset => atClock (clock family input) (site.message input offset)⟩
 
 /-- Original component and generation mode with only the additional private publications. -/
-def component (family : Family) : Component (ZMod p) where
+@[expose] def component (family : Family) : Component (ZMod p) where
   circuit := Receipt.many (original family).circuit readbackChannel (fun _ _ => trivial) ((sites family).map (project family))
   generation := (original family).generation
   Assumptions := (original family).Assumptions
@@ -84,14 +89,14 @@ theorem row_receipts (family : Family) (env : Environment (ZMod p)) :
   simp only [Operations.interactionValuesWith, Component.interactionsWith_eq, Component.rowOperations]
   change ((((component family).circuit.main input).operations offset).interactionsWith readbackChannel.toRaw).map (AbstractInteraction.eval env) = _
   rw [show (((component family).circuit.main input).operations offset).interactionsWith readbackChannel.toRaw = _ from added]
-  simp only [List.map_map, Function.comp_def, project, Channel.eval_pushedIf, ProvableType.eval_field, input, offset]
+  simp only [List.map_map, Function.comp_def, project, Channel.eval_pushedIf, ProvableType.Clean.eval_field, input, offset]
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem eval_pulled (env : Environment (ZMod p)) (gate : Expression (ZMod p)) (msg : Var MemoryMsg (ZMod p)) :
     memoryChannel.pulledIfValue (env gate) (eval env msg) =
       ((⟨.pull, gate, msg⟩ : ChannelInteraction (memoryChannel (p := p))).toRaw.eval env) := by
   exact ((Channel.eval_pulledIf (channel := memoryChannel) (enabled := gate) (msg := msg) (env := env)).trans
-    (congrArg (fun weight => memoryChannel.pulledIfValue weight (eval env msg)) (ProvableType.eval_field env gate))).symm
+    (congrArg (fun weight => memoryChannel.pulledIfValue weight (eval env msg)) (ProvableType.Clean.eval_field env gate))).symm
 
 /-- Every host publication site is a genuine pull on its registered original Memory ledger. -/
 theorem actual_pull (family : Family) (env : Environment (ZMod p))
@@ -121,7 +126,7 @@ theorem actual_pull (family : Family) (env : Environment (ZMod p))
     exact List.mem_cons_self ..
 
 /-- Install the new sources on an existing table without changing its rows or original generation. -/
-def publish (family : Family) (table : Table (ZMod p)) (registered : table.component = original family) :
+@[expose] def publish (family : Family) (table : Table (ZMod p)) (registered : table.component = original family) :
     Table (ZMod p) :=
   table.withComponent (component family) (by rw [registered]; exact Receipt.many_width _ _ (fun _ _ => trivial) _) (by
       rw [registered]
@@ -147,7 +152,7 @@ theorem publish_interactions (family : Family) (table : Table (ZMod p))
   exact Receipt.many_interactions _ _ (fun _ _ => trivial) _ channel other
 
 /-- A host source's upper bound is the original physical call clock at the row. -/
-def upper (family : Family) (env : Environment (ZMod p)) : ZMod p × ZMod p :=
+@[expose] def upper (family : Family) (env : Environment (ZMod p)) : ZMod p × ZMod p :=
   let time := clock (p := p) family (varFromOffset _ 0)
   (env time.1, env time.2)
 

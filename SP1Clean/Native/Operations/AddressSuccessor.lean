@@ -1,8 +1,10 @@
-import SP1Clean.FormalModel.Contracts.AddressSuccessor
-import Clean.Gadgets.IsZeroField
+module
+
+public import SP1Clean.FormalModel.Contracts.AddressSuccessor
+public import Clean.Gadgets.IsZeroField
 import ToClean.Circuit.EmptyChannelInterface
 import ToClean.Circuit.SubcircuitProjection
-import Clean.Air.Circuit
+public import Clean.Air.Circuit
 
 /-! # A local successor for three bounded address limbs
 
@@ -11,17 +13,21 @@ The linear result expressions advance the address using four generated witness c
 No table or interaction is required.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.AddressSuccessor
 open Circuit
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)]
 
 /-- Propagate the two carries into the three output expressions. -/
-def advance {R : Type} [Add R] [Sub R] [Mul R] [One R] [OfNat R 65536]
+@[expose] def advance {R : Type} [Add R] [Sub R] [Mul R] [One R] [OfNat R 65536]
     (a : fields 3 R) (low both : R) : fields 3 R :=
   #v[a[0]+1-65536*low,a[1]+low-65536*both,a[2]+both]
 
 /-- Compare the low digit and then the sum of both lower digits with their maxima. -/
-def main (a : Var (fields 3) (ZMod p)) : Circuit (ZMod p) (Var (fields 3) (ZMod p)) := do
+@[expose] def main (a : Var (fields 3) (ZMod p)) : Circuit (ZMod p) (Var (fields 3) (ZMod p)) := do
   let low ← Gadgets.IsZeroField.circuit (a[0]-65535)
   let both ← Gadgets.IsZeroField.circuit (a[0]+a[1]-131070)
   return advance a low both
@@ -94,7 +100,7 @@ private theorem of_tests (a : fields 3 (ZMod p)) (low both : ZMod p) (ba : Addre
     all_goals omega
 
 /-- Given three bounded input limbs, the circuit returns their exact natural successor. -/
-def circuit : FormalCircuit (ZMod p) (fields 3) (fields 3) where
+@[expose] def circuit : FormalCircuit (ZMod p) (fields 3) (fields 3) where
   main
   elaborated
   computableWitnesses := by computable_witnesses [advance]

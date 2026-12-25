@@ -1,10 +1,12 @@
-import Clean.Air.WitnessGeneration.Generation
-import SP1Clean.Circuits.Channels.Channels
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
-import Clean.Gadgets.Bits
-import Clean.Gadgets.Boolean
+module
+
+public import Clean.Air.FlatComponent
+public import SP1Clean.Circuits.Channels.Channels
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
+public import Clean.Gadgets.Bits
+public import Clean.Gadgets.Boolean
 import Clean.Utils.Tactics
 import Clean.Utils.Tactics.ProvableStructDeriving
 import ToClean.Circuit.InteractionRecovery
@@ -29,16 +31,16 @@ fetches put immediates in those slots), so they are pushed through unchecked.
 
 The byte-bus sibling is `Proofs/Chips/ByteChip/ByteChip.lean` (`U8Range.circuit`). -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.ProgramProviderChip
 
 open Circuit
 open SP1Clean.Channels (programChannel ProgramMsg)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-
-/-- `p > 2`, needed by `Gadgets.ToBits.rangeCheck`'s `Fact (p > 2)`. `local` so it does not leak to
-importing files (cf. `ByteChip`). -/
-local instance : Fact (p > 2) := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
 
 omit [Fact p.Prime] in
 /-- `2^5 < p` — the width bound `rangeCheck 5` needs for the register index. -/
@@ -68,7 +70,7 @@ deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
 
 /-- Forget the provider-only multiplicity column and recover the Program-bus payload. -/
-def Inputs.toMessage {R : Type} (input : Inputs R) : ProgramMsg R where
+@[expose] def Inputs.toMessage {R : Type} (input : Inputs R) : ProgramMsg R where
   pc0 := input.pc0
   pc1 := input.pc1
   pc2 := input.pc2
@@ -83,13 +85,13 @@ def Inputs.toMessage {R : Type} (input : Inputs R) : ProgramMsg R where
 omit [Fact (2 ^ 17 < p)] in
 theorem Inputs.eval_toMessage (env : Environment (ZMod p)) (input : Var Inputs (ZMod p)) :
     eval env input.toMessage = (eval env input).toMessage := by
-  simp only [ProvableStruct.eval_eq_eval]
+  simp only [ProvableStruct.Clean.eval_eq_eval]
   rfl
 
 /-- Range-checks the write-register index `op_a` (5-bit) and the three pc limbs (16-bit), asserts `op_a_0`
 boolean, and pushes the committed instruction fetch `input.toMessage` onto
 `programChannel` with multiplicity `m`. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertion (Gadgets.ToBits.rangeCheck 5 two_pow_five_lt) input.op_a
   assertion (Gadgets.ToBits.rangeCheck 16 two_pow_sixteen_lt) input.pc0
   assertion (Gadgets.ToBits.rangeCheck 16 two_pow_sixteen_lt) input.pc1
@@ -117,7 +119,7 @@ theorem main_program_interactions (input : Var Inputs (ZMod p)) (offset : ℕ) :
 /-- The Program-ROM provider: pushes a committed instruction fetch whose decode fields it range-checks
 in-circuit. `Spec` is `ProgramMsg.RowSpec` (the rich membership facts the consumers pull-and-derive);
 soundness discharges the push's `RowSpec` requirement from the range checks. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
   name := "sp1.native.program"
   main
   Spec input _ _ := ProgramMsg.RowSpec input.toMessage
@@ -138,7 +140,7 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
 
 /-- Count full Program requests. The authenticated assembly replaces this unconstrained
 inventory with `FixedProgramProvider` and its verifier-known image. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
+@[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
   .demand {
     channel := programChannel
     trigger := .pull
@@ -150,5 +152,11 @@ def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
       multiplicity := .multiplicity
     }
   }
+
+/-- The Program-ROM provider as a flat-AIR component. -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
 
 end SP1Clean.ProgramProviderChip

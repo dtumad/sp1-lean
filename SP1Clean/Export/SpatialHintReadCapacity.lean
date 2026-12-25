@@ -1,5 +1,10 @@
-import SP1Clean.Export.SpatialOriginalSlots
+module
+
+public import SP1Clean.Export.SpatialOriginalSlots
 import SP1Clean.Proofs.Completeness.HintHandlerTransfers
+public import SP1Clean.Export.NativeShardCompilation
+public import SP1Clean.Export.OrderedSnapshotCompilation
+import SP1Clean.Export.OrderedSnapshotSources
 
 /-! # HINT_READ funding on the generated spatial resource witness
 
@@ -8,15 +13,17 @@ arrays through both counter installations. Their combined Byte demand is paid by
 execution's HINT_READ bytes and number of calls.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteSourceRegistry WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
-private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
 
 /-- Exact original HINT_READ row arrays at the three physical indices, including all padding. -/
-structure HintReadRows (cells : List (List (Array F)))
-    (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events) (data : ProverData F) : Prop where
+structure HintReadRows (cells : List (List (Array SP1Field)))
+    (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events) (data : ProverData SP1Field) : Prop where
   handler : cells[63]? = some (HintHandlers.readTable run data).table
   transfer : ∀ last, cells[(publisherIndex (.host (.word last))).val]? = some (HintHandlers.transferTable run last data).table
 
@@ -24,16 +31,13 @@ variable (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitme
     (bounds : ctx.limits.LE (.native SP1Prime))
     {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table SP1Field)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
-
-private abbrev release : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-  ⟨execution.1.1.mono bounds,execution.1.2⟩
 
 /-- Original generated control rows survive funding, source publication, public checks and declarations. -/
 theorem funded_control_cells (k : WriteMixedControlTables.Index) :
-    let run := release (ctx := ctx) execution bounds
+    let run := execution.1.mono bounds
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     (initial.tables.map Table.table)[WriteMixedControlTables.position k]? = some (WriteMixedControlTables.table run routed data k).table := by
   intro run initial
@@ -44,7 +48,7 @@ theorem funded_control_cells (k : WriteMixedControlTables.Index) :
 
 /-- Commitment lanes and ordinary observation retain their generated arrays through the original funding pass. -/
 theorem funded_host_cells (k : WriteMixedHostTables.Index) :
-    let run := release (ctx := ctx) execution bounds
+    let run := execution.1.mono bounds
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     (initial.tables.map Table.table)[WriteMixedHostTables.position k]? = some (WriteMixedHostTables.table run.1 data k).table := by
   intro run initial
@@ -53,13 +57,13 @@ theorem funded_host_cells (k : WriteMixedHostTables.Index) :
   unfold supervisorFromReads WriteGeneratedByteClients.supervisor
   apply WriteMixedHostTables.original_arrays
 
-attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly
-  ProgramCounterInstallation.compile install OrderedGaps.withSnapshots fundedWitness
+attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly install
+  OrderedGaps.withSnapshots fundedWitness
 
 /-- The same event-counted base used by the packet compiler contains the actual handler and
 the two original transfer arrays generated from its native execution. -/
-theorem compiled_hint_read_rows (block added : List (Table F)) (roles extra) :
-    let run := release (ctx := ctx) execution bounds
+theorem compiled_hint_read_rows (block added : List (Table SP1Field)) (roles extra) :
+    let run := execution.1.mono bounds
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx run.1 routed data hint packets initial
     let spatial := install ctx ordered block added roles extra
@@ -87,14 +91,14 @@ theorem HintReadRows.cumulative {w : EnsembleWitness (withEventCounter ctx)} {ru
 
 /-- Physical HINT_READ heights are the three separately rounded semantic demands. This
 accessor applies before and after the cumulative installation. -/
-theorem HintReadRows.heights {ens : Ensemble F SP1PublicIO} {w : EnsembleWitness ens} {run data}
+theorem HintReadRows.heights {ens : Ensemble SP1Field SP1PublicIO} {w : EnsembleWitness ens} {run data}
     (h : HintReadRows (ctx := ctx) (events := events) (w.tables.map Table.table) run data) :
     let lengths := events.filterMap HintReadDemand.length?
     w.heights[63]? = some (WitnessGeneration.demandHeight lengths.length) ∧ ∀ last,
       w.heights[(publisherIndex (.host (.word last))).val]? = some (WitnessGeneration.demandHeight
         (if last then lengths.length else HintReadDemand.continuing lengths)) := by
   intro lengths
-  have height {i : ℕ} {t : Table F} (found : (w.tables.map Table.table)[i]? = some t.table) :
+  have height {i : ℕ} {t : Table SP1Field} (found : (w.tables.map Table.table)[i]? = some t.table) :
       w.heights[i]? = some t.length := by
     have size := congrArg (Option.map List.length) found
     simpa only [EnsembleWitness.heights,List.getElem?_map,Option.map_map,Option.map_some,Function.comp_def,Table.length] using size
@@ -106,17 +110,17 @@ theorem HintReadRows.heights {ens : Ensemble F SP1PublicIO} {w : EnsembleWitness
     (congrArg WitnessGeneration.demandHeight (HintReadTransfers.selected_length run last))))
 
 /-- The three genuine physical tables in call, continuing-transfer and final-transfer order. -/
-def hintReadTables (w : EnsembleWitness (withCumulativeResources ctx)) : List (Table F) :=
+@[expose] def hintReadTables (w : EnsembleWitness (withCumulativeResources ctx)) : List (Table SP1Field) :=
   [originalTable ctx w 63,originalTable ctx w 84,originalTable ctx w 85]
 
 /-- Every retained channel has the literal ledger of the three generated HINT_READ tables. -/
 theorem HintReadRows.ledger {w : EnsembleWitness (withCumulativeResources ctx)} {run data}
     (h : HintReadRows (ctx := ctx) (events := events) (w.tables.map Table.table) run data)
-    (ch : RawChannel F) (keep : ch ≠ WriteProbe.readbackChannel.toRaw) :
+    (ch : RawChannel SP1Field) (keep : ch ≠ WriteProbe.readbackChannel.toRaw) :
     ((hintReadTables w).flatMap (·.interactionsWith ch)) =
       ([HintHandlers.readTable run data,HintHandlers.transferTable run false data,HintHandlers.transferTable run true data].flatMap
         (·.interactionsWith ch)) := by
-  let finish := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let finish := ctx.rebasedHintQueue
   have handler := original_table_ledger ctx w 63 (by decide) (by decide) (HintHandlers.readTable run data)
     (WriteMixedControlTables.registered_at ctx.image ctx.source ctx.target finish .hintRead) h.handler ch keep
   have word (last : Bool) : (originalTable ctx w (publisherIndex (.host (.word last)))).interactionsWith ch = (HintHandlers.transferTable run last data).interactionsWith ch := by
@@ -131,10 +135,10 @@ theorem HintReadRows.byte_reservation {w : EnsembleWitness (withCumulativeResour
     (execution : AdmissibleExecution ctx.limits SP1Prime ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) {data}
     (h : HintReadRows (ctx := ctx) (events := events) (w.tables.map Table.table)
-      (execution.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)) data) :
-    let n := ((hintReadTables w).flatMap (·.interactionsWith byte)).length
+      (execution.mono (InstalledAssembly.nativeBounds preset)) data) :
+    let n := ((hintReadTables w).flatMap (·.interactionsWith Channels.byteChannel.toRaw)).length
     n ≤ 3 * ctx.limits.writeBytes + 24 * (events.filterMap HintReadDemand.length?).length ∧ n ≤ 51904512 := by
-  let run := execution.mono (preset.trans InstalledAssembly.fixedProviderPreset_le_native)
+  let run := execution.mono (InstalledAssembly.nativeBounds preset)
   obtain ⟨header,small,_,words⟩ := HintHandlers.tables_heights run data
   rw [HintHandlers.readRows_length run] at header
   have cont := (words false).1.trans (congrArg WitnessGeneration.demandHeight (HintReadTransfers.selected_length run false))
@@ -144,7 +148,7 @@ theorem HintReadRows.byte_reservation {w : EnsembleWitness (withCumulativeResour
   have calls := (WitnessGeneration.demandHeight_bounds (events.filterMap HintReadDemand.length?).length).1.trans (header.symm.le.trans small)
   have paid : ctx.limits.writeBytes ≤ 2^24 := preset.2.2.2.1
   dsimp only
-  rw [h.ledger byte (fun eq => Bool.noConfusion (congrArg (fun c => c.name == "SP1Byte") eq))]
+  rw [h.ledger Channels.byteChannel.toRaw (fun eq => Bool.noConfusion (congrArg (fun c => c.name == "SP1Byte") eq))]
   exact ⟨bound.2.2.2.1,bound.2.2.2.1.trans (by omega)⟩
 
 end SP1Clean.Export.NativeShard.SpatialReads

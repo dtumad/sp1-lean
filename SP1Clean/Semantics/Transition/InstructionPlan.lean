@@ -1,8 +1,9 @@
 module
 
+public import SP1Clean.Semantics.Memory.SailMemory
 public import SP1Clean.Semantics.Transition.AccessPlan
 public import SP1Clean.Semantics.Sail.ExecutionFootprint
-public import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Semantics.ISA.ProgramProjection
 
 /-!
 # Semantic instruction access-plan extraction
@@ -31,7 +32,7 @@ open LeanRV64D
 namespace SP1Clean.Semantics
 
 open Sail LeanRV64D LeanRV64D.Functions
-open SP1Clean.Soundness.Target (instructionRouteId instructionRouteKey)
+open SP1Clean.Semantics (instructionRouteId instructionRouteKey)
 
 /-! ## Field-free operand projections -/
 
@@ -283,7 +284,7 @@ theorem instructionAccessPlan_slots {decoded : instruction} {source target : Sai
   simpa only [instructionAccessSlots, List.map_map, Function.comp_def, PlannedTouch.operand] using congrArg (List.map Prod.fst) (instructionAccessPlan_operands generated)
 
 private theorem get_reg?_of_x0 (source : SailState) {rd : regidx}
-    (zero : SP1Clean.Soundness.Target.regidxIsX0 rd = true) :
+    (zero : SP1Clean.Semantics.regidxIsX0 rd = true) :
     source.get_reg? (regidxBits rd) = some 0 := by
   cases rd with
   | Regidx idx =>
@@ -293,7 +294,7 @@ private theorem get_reg?_of_x0 (source : SailState) {rd : regidx}
 /-- On every canonical adapter shape, the A role named by a zero route key pulls the architectural
 zero. This also applies to the immutable A-role source register of branch and store instructions. -/
 theorem instructionAccessPlan_opA_x0 {decoded : instruction} {source target : SailState}
-    {plan : InstructionAccessPlan} {key : SP1Clean.Soundness.Target.InstructionRouteKey}
+    {plan : InstructionAccessPlan} {key : SP1Clean.Semantics.InstructionRouteKey}
     (generated : instructionAccessPlan? decoded source target = some plan)
     (keyEq : instructionRouteKey decoded = some key) (zero : key.opAIsX0 = true)
     {touch : PlannedTouch} (member : touch ∈ plan) (slot : touch.slot = .opA) : touch.pulled = 0 := by
@@ -394,7 +395,7 @@ theorem instructionAccessPlan?_isSome {decoded : instruction} {source target : S
   have keySome : (instructionRouteKey decoded).isSome := by
     exact Option.isSome_of_isSome_bind routed
   obtain ⟨key, keyEq⟩ := Option.isSome_iff_exists.mp keySome
-  simp only [SP1Clean.Soundness.Target.instructionRouteKey] at keyEq
+  simp only [SP1Clean.Semantics.instructionRouteKey] at keyEq
   split at keyEq
   all_goals try first
     | contradiction

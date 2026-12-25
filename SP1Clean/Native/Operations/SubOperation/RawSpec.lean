@@ -1,4 +1,6 @@
-import SP1Clean.Math.Word
+module
+
+public import SP1Clean.Math.Word
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.IntervalCases
 
@@ -18,6 +20,8 @@ The arithmetic routes the 16-bit complement `bbar := 65535 - b[i]` (a genuine 16
 `BitVec.eq_sub_iff_add_eq`. The witnessed circuit (`populate` + `main`/`elaborated`) and its `FormalAssertion`
 contract live in the sibling `Defs`/`Formal` modules. -/
 
+public section
+
 namespace SP1Clean.SubOperation
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
@@ -25,7 +29,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 /-- The borrow-bool + limb-range form used by the local subtraction gadget
 (carry initialized to `1`, `a[i] + 65535 - b[i] - value[i] + c_in`), stated against the
 result word `value`. -/
-def RawSpec (a b value : Word (ZMod p)) : Prop :=
+@[expose] def RawSpec (a b value : Word (ZMod p)) : Prop :=
   let c0 : ZMod p := (a[0] + 65535 - b[0] - value[0] + 1) * 65536⁻¹
   let c1 : ZMod p := (a[1] + 65535 - b[1] - value[1] + c0) * 65536⁻¹
   let c2 : ZMod p := (a[2] + 65535 - b[2] - value[2] + c1) * 65536⁻¹

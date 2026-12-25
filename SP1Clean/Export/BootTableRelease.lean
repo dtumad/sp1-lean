@@ -1,6 +1,8 @@
-import SP1Clean.Export.BootTableRows
-import SP1Clean.Export.BootReaderRelease
-import SP1Clean.Export.BootSnapshotCounts
+module
+
+public import SP1Clean.Export.BootTableRows
+public import SP1Clean.Export.BootReaderRelease
+public import SP1Clean.Export.BootSnapshotCounts
 
 /-! # Physical table rows in the bounded boot verifier
 
@@ -10,9 +12,12 @@ at a public height. Its local equations run in Clean while all physical occurren
 remain in the native channel ledgers.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.BootTableRelease
 open Circuit Air.Flat Semantics FormalModel Machine BootExecution NativeShard.SpatialReads BootTableRows
-private abbrev Fp := ZMod SP1Prime
 attribute [local irreducible] Payload.assembly
 
 /-- The private provider and reader fields followed by the physical blocks in registry order. -/
@@ -22,23 +27,23 @@ abbrev Input (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacit
     (TableRegistry.Input BootTableRows.component capacity families)
 
 /-- Check the providers, both outgoing readers and every registered instruction, control and lookup-provider table. -/
-def circuit (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity)
+@[expose] def circuit (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity)
     (r : BootProviders.RamCapacity) (regs rows : Nat) (capacity : Family → Nat) :
-    FormalAssertion Fp (Input c hc r regs rows capacity) :=
+    FormalAssertion SP1Field (Input c hc r regs rows capacity) :=
   ((BootReaderRelease.circuit c hc r regs rows).contramap (J := Input c hc r regs rows capacity)
     Prod.fst Prod.fst (fun _ _ => by simp only [circuit_norm])).conjunction
     ((TableRegistry.circuit component capacity families).contramap Prod.snd Prod.snd (fun _ _ => by simp only [circuit_norm]))
 
 /-- The combined arithmetic verifier accepts arbitrary submitted fields as inputs. -/
 theorem assumptions (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity)
-    (r : BootProviders.RamCapacity) (regs rows : Nat) (capacity : Family → Nat) (x : Input c hc r regs rows capacity Fp) :
+    (r : BootProviders.RamCapacity) (regs rows : Nat) (capacity : Family → Nat) (x : Input c hc r regs rows capacity SP1Field) :
     (circuit c hc r regs rows capacity).Assumptions x :=
   ⟨BootReaderRelease.assumptions c hc r regs rows x.1,TableRegistry.assumptions _ _ _ x.2⟩
 
 variable {n b k : Nat}
 
 /-- Retrieve each whole registered table from the native submission, including its padding. -/
-def cells (h : HintOpening n b k) (id : Family) : List (Array Fp) :=
+@[expose] def cells (h : HintOpening n b k) (id : Family) : List (Array SP1Field) :=
   h.remaining[(position id).val]'(by have := (position id).isLt; omega)
 
 private def pack (capacity : Family → Nat) (h : HintOpening n b k) :=
@@ -55,20 +60,20 @@ private theorem fits_iff (capacity : Family → Nat) (h : HintOpening n b k) :
 family before constructing any truncated block. -/
 def input? (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat)
     (capacity : Family → Nat) (s : BootProviders.Submission c n b k r) :
-    Option (Input c (hintCapacity n b k) r regs rows capacity Fp) :=
+    Option (Input c (hintCapacity n b k) r regs rows capacity SP1Field) :=
   if fits capacity s.opening then
     (BootReaderRelease.input? c r regs rows s.opening s.bank).map fun y => (y,pack capacity s.opening)
   else none
 
 /-- Restore the submitted cells and check the remaining local predicates and channel ledgers. -/
-def residualRows (c : BootClaim) (h : HintOpening n b k) (ts : HostHintQueue.PrivateSource.Providers.Tables)
-    (rs : PrivateRegisterProvider.Rows Fp) (ram : Table Fp) : Bool :=
+@[expose] def residualRows (c : BootClaim) (h : HintOpening n b k) (ts : HostHintQueue.PrivateSource.Providers.Tables)
+    (rs : PrivateRegisterProvider.Rows SP1Field) (ram : Table SP1Field) : Bool :=
   h.checkRestoredWith c ts rs ram fun w =>
     let ctx := context c (h.suffix c) (h.endpoint.snapshot c)
     BootSnapshotRelease.checkRows c (h.suffix c) (h.endpoint.snapshot c) w (BootTableRows.remaining ctx w)
 
 private theorem restored_iff (c : BootClaim) (h : HintOpening n b k) (ts : HostHintQueue.PrivateSource.Providers.Tables)
-    (rs : PrivateRegisterProvider.Rows Fp) (ram : Table Fp) (capacity : Family → Nat) (room : fits capacity h = true) :
+    (rs : PrivateRegisterProvider.Rows SP1Field) (ram : Table SP1Field) (capacity : Family → Nat) (room : fits capacity h = true) :
     BootReaderRelease.residualRows c h ts rs ram = true ↔ residualRows c h ts rs ram = true ∧
       (TableRegistry.circuit component capacity families).Spec (pack capacity h) := by
   let ctx := context c (h.suffix c) (h.endpoint.snapshot c)
@@ -102,37 +107,35 @@ private theorem native_iff (c : BootClaim) (r : BootProviders.RamCapacity) (s : 
 
 /-- Native opening for one decoded arithmetic assignment. All 67 remaining local
 predicates, 68 balances and 70 occurrence bounds apply to the same restored tables. -/
-def Opens (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat) (capacity : Family → Nat)
-    (x : Input c (hintCapacity n b k) r regs rows capacity Fp) : Prop :=
+@[expose] def Opens (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat) (capacity : Family → Nat)
+    (x : Input c (hintCapacity n b k) r regs rows capacity SP1Field) : Prop :=
   ∃ s : BootProviders.Submission c n b k r,
     input? c r regs rows capacity s = some x ∧ BootProviders.AcceptsWith c r s.opening s.bank (residualRows c s.opening)
 
 private theorem packed_provider {c : BootClaim} {r : BootProviders.RamCapacity} {regs rows : Nat}
     {capacity : Family → Nat} {s : BootProviders.Submission c n b k r}
-    {x : Input c (hintCapacity n b k) r regs rows capacity Fp} (packed : input? c r regs rows capacity s = some x)
+    {x : Input c (hintCapacity n b k) r regs rows capacity SP1Field} (packed : input? c r regs rows capacity s = some x)
     (ok : (circuit c (hintCapacity n b k) r regs rows capacity).Spec x) :
     (BootProviders.circuit c (hintCapacity n b k) r).Spec (BootProviders.input c r s.opening s.bank) := by
   unfold input? at packed
   split at packed <;> try contradiction
   obtain ⟨y,reader,rfl⟩ := Option.map_eq_some_iff.mp packed
-  unfold BootReaderRelease.input? at reader
-  split at reader <;> try contradiction
-  cases Option.some.inj reader
-  exact ok.1.1.1.1
+  obtain rfl := BootReaderRelease.input?_value reader
+  exact BootReaderRelease.provider_spec ok.1
 
 /-- Compare every decoded arithmetic field with the packed native opening, then
 check the remaining physical predicates and complete occurrence lists. -/
-def checkOpening (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat) (capacity : Family → Nat)
-    (s : BootProviders.Submission c n b k r) (x : Input c (hintCapacity n b k) r regs rows capacity Fp)
+@[expose] def checkOpening (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat) (capacity : Family → Nat)
+    (s : BootProviders.Submission c n b k r) (x : Input c (hintCapacity n b k) r regs rows capacity SP1Field)
     (ok : (circuit c (hintCapacity n b k) r regs rows capacity).Spec x) : Bool :=
-  letI : DecidableEq (Input c (hintCapacity n b k) r regs rows capacity Fp) :=
+  letI : DecidableEq (Input c (hintCapacity n b k) r regs rows capacity SP1Field) :=
     fun a b => decidable_of_iff (toElements a = toElements b) ProvableType.toElements_inj_iff
   if packed : input? c r regs rows capacity s = some x then
-    BootProviders.checkWith c r s.opening s.bank (packed_provider packed ok) (residualRows c s.opening)
+    BootProviders.checkWith c r s.opening s.bank (by exact packed_provider packed ok) (residualRows c s.opening)
   else false
 
 theorem checkOpening_iff (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat) (capacity : Family → Nat)
-    (s : BootProviders.Submission c n b k r) (x : Input c (hintCapacity n b k) r regs rows capacity Fp)
+    (s : BootProviders.Submission c n b k r) (x : Input c (hintCapacity n b k) r regs rows capacity SP1Field)
     (ok : (circuit c (hintCapacity n b k) r regs rows capacity).Spec x) :
     checkOpening c r regs rows capacity s x ok = true ↔ input? c r regs rows capacity s = some x ∧
       BootProviders.AcceptsWith c r s.opening s.bank (residualRows c s.opening) := by

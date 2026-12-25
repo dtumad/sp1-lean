@@ -1,5 +1,7 @@
-import SP1Clean.Math.Word
-import SP1Clean.Circuits.Types.LtOperationUnsigned
+module
+
+public import SP1Clean.Math.Word
+public import SP1Clean.Circuits.Types.LtOperationUnsigned
 
 /-! # Strictly ordered boundary keys
 
@@ -7,6 +9,8 @@ Boundary providers use a separate structural channel to connect their keys. The 
 strict integer ordering; balance then forces an exhaustive chain with unique keys. Neither
 reachability nor uniqueness is a channel guarantee.
 -/
+
+public section
 
 namespace SP1Clean.OrderedBoundary
 
@@ -27,11 +31,11 @@ provable_struct_eval_lemmas TerminalInputs
 
 variable {p : ℕ} [Fact p.Prime]
 
-def Spec (input : Inputs (ZMod p)) : Prop :=
+@[expose] def Spec (input : Inputs (ZMod p)) : Prop :=
   Word.isU64 input.previous ∧ Word.isU64 input.current ∧
     Word.toNat input.previous < Word.toNat input.current
 
-def TerminalSpec (final : Word (ZMod p)) (input : TerminalInputs (ZMod p)) : Prop :=
+@[expose] def TerminalSpec (final : Word (ZMod p)) (input : TerminalInputs (ZMod p)) : Prop :=
   Word.isU64 input.previous ∧ Word.toNat input.previous < Word.toNat final
 
 end SP1Clean.OrderedBoundary

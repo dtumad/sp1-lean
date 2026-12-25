@@ -1,13 +1,20 @@
-import SP1Clean.Proofs.Chips.BranchChip.Contracts
+module
+
+public import SP1Clean.Proofs.Chips.BranchChip.Contracts
 import SP1Clean.Proofs.Chips.BranchChip.Populate
-import SP1Clean.Proofs.CircuitProofStart
-import SP1Clean.Native.Operations.AddOperation.Carries
+meta import SP1Clean.Proofs.CircuitProofStart
+public import SP1Clean.Native.Operations.AddOperation.Carries
+import SP1Clean.Proofs.Chips.BranchChip.Decision
 
 /-! # Exact Branch circuit proof
 
 Soundness and honest-witness completeness for the native Branch circuit whose local columns,
 constraints, and interactions match pinned SP1 v6.10.0.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.BranchChip
 
@@ -182,7 +189,7 @@ theorem soundness :
   · and_intros <;> first | exact h_bin | exact h_clk
 
 /-- The selected target cells computed by this row's native witness generator. -/
-def GeneratedTarget (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) : Prop :=
+@[expose] def GeneratedTarget (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) : Prop :=
   ∀ k : Fin 3, cols.next_pc[k] = populateBranching input * (branchTargetWord input)[k.val] +
     (input.is_real - populateBranching input) * (fallThroughWord input)[k.val]
 
@@ -228,7 +235,7 @@ theorem completeness :
         input_state_pc[i] := by
     intro i hi
     rw [← hpc]
-    simp only [ProvableType.getElem_eval_fields]
+    simp only [ProvableType.Clean.getElem_eval_fields]
   have ep0 := ep 0 (by omega)
   have ep1 := ep 1 (by omega)
   have ep2 := ep 2 (by omega)
@@ -271,14 +278,14 @@ theorem completeness :
     rw [← hcimm]
     apply Vector.ext
     intro i hi
-    simp only [ProvableType.getElem_eval_fields]
+    simp only [ProvableType.Clean.getElem_eval_fields]
     interval_cases i <;> rfl
   have ec : ∀ i (hi : i < 4),
       Expression.eval env.toEnvironment input_var_adapter_op_c_imm[i] =
         input_adapter_op_c_imm[i] := by
     intro i hi
     rw [← hcimm]
-    simp only [ProvableType.getElem_eval_fields]
+    simp only [ProvableType.Clean.getElem_eval_fields]
   have ec0 := ec 0 (by omega)
   have ec1 := ec 1 (by omega)
   have ec2 := ec 2 (by omega)
@@ -298,7 +305,7 @@ theorem completeness :
           input_adapter_op_a_memory_prev_value[2],
           input_adapter_op_a_memory_prev_value[3]] := by
     rw [← hapv_map]
-    simp only [ProvableType.getElem_eval_fields]
+    simp only [ProvableType.Clean.getElem_eval_fields]
   have hrs2eq :
       (#v[Expression.eval env.toEnvironment
             input_var_adapter_op_b_memory_prev_value[0],
@@ -314,7 +321,7 @@ theorem completeness :
           input_adapter_op_b_memory_prev_value[2],
           input_adapter_op_b_memory_prev_value[3]] := by
     rw [← hbpv_map]
-    simp only [ProvableType.getElem_eval_fields]
+    simp only [ProvableType.Clean.getElem_eval_fields]
   have hrs1U :
       Word.isU64
         (#v[Expression.eval env.toEnvironment

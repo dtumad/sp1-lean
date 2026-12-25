@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.HostLocalCoreLedger
-import ToClean.Air.ReceiverView
+module
+
+public import SP1Clean.Soundness.HostLocalCoreLedger
+public import ToClean.Air.ReceiverView
 
 /-! # Complete instruction-to-handler accounting in the installed local AIR
 
@@ -9,6 +11,10 @@ then determines every consumed call. Constraints and the ensemble's own balance 
 permutation with active instruction calls, and CPU chronology gives each handler unique clocks.
 No independent witness projection, ledger equation, or handler inventory is a caller premise.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Soundness.HostLocalHandoff
 
@@ -35,10 +41,10 @@ variable {image : ProgramImage} {source : ExecutionSnapshot}
   {tableChannels : ∀ component ∈ receivers.map (·.component) ++ resources,
     component.circuit.channels ⊆ HostLocalCore.registry image source channels}
 
-def receiverTables (witness : EnsembleWitness (ensemble image source receivers resources channels names channelNames tableChannels)) :=
+@[expose] def receiverTables (witness : EnsembleWitness (ensemble image source receivers resources channels names channelNames tableChannels)) :=
   (HostLocalCore.auxiliaryTables witness).take receivers.length
 
-def resourceTables (witness : EnsembleWitness (ensemble image source receivers resources channels names channelNames tableChannels)) :=
+@[expose] def resourceTables (witness : EnsembleWitness (ensemble image source receivers resources channels names channelNames tableChannels)) :=
   (HostLocalCore.auxiliaryTables witness).drop receivers.length
 
 theorem receiverTables_components (witness : EnsembleWitness (ensemble image source receivers resources channels names channelNames tableChannels)) :
@@ -56,7 +62,7 @@ theorem receiverTables_aligned (witness : EnsembleWitness (ensemble image source
   ReceiverView.aligned_of_map_eq _ _ (receiverTables_components witness).symm
 
 /-- A registered handler's actual physical table. -/
-def receiverTable (witness : EnsembleWitness (ensemble image source receivers resources channels names channelNames tableChannels))
+@[expose] def receiverTable (witness : EnsembleWitness (ensemble image source receivers resources channels names channelNames tableChannels))
     (index : Fin receivers.length) : Table (ZMod p) :=
   (receiverTables witness)[index.val]'(by rw [← (receiverTables_aligned witness).length_eq]; exact index.isLt)
 
@@ -72,7 +78,7 @@ theorem receiverTable_component (witness : EnsembleWitness (ensemble image sourc
   exact Option.some.inj same
 
 /-- The complete typed receiver inventory is read from the actual witness, in registration order. -/
-def calls (witness : EnsembleWitness (ensemble image source receivers resources channels names channelNames tableChannels)) :=
+@[expose] def calls (witness : EnsembleWitness (ensemble image source receivers resources channels names channelNames tableChannels)) :=
   ReceiverView.messages receivers (receiverTables witness)
 
 /-- All installed physical tables are accounted for, including instruction padding. -/

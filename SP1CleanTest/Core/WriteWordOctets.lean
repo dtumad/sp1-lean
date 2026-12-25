@@ -1,6 +1,11 @@
-import SP1Clean.Proofs.Operations.WriteEffects
-import SP1CleanTest.Core.ComponentExport
-import Clean.Circuit.WitnessExport
+module
+
+meta import Clean.Circuit.WitnessExport
+meta import SP1Clean.Proofs.Operations.WriteEffects
+meta import SP1CleanTest.Core.ComponentExport
+public import SP1Clean.Proofs.Operations.WriteEffects
+public import SP1CleanTest.Core.ComponentExport
+public import Clean.Circuit.WitnessExport
 
 /-! # Executable native WRITE decoder
 
@@ -8,10 +13,12 @@ Run the exported witness recipe on four distinguishable little-endian limb pairs
 a limb just outside the admissible range. Check the generated local assertions directly.
 -/
 
+public section
+
+open Clean
+
 namespace SP1CleanTest.Core.WriteWordOctets
 open Circuit SP1Clean
-
-private abbrev Fp := ZMod SP1Prime
 
 /-- info: exportable ✓ (64 witness cells) -/
 #guard_msgs in
@@ -26,7 +33,7 @@ theorem lowersToRust : (ComponentExport.exportRust (WriteEffects.WordOctets.circ
     (ComponentExport.exportRust (WriteEffects.wordComponent (p := SP1Prime)).circuit).isOk = true := by
   native_decide
 
-private def evaluate (input : Word Fp) : Bool × Vector Fp 8 :=
+def evaluate (input : Word SP1Field) : Bool × Vector SP1Field 8 :=
   let program := WriteEffects.WordOctets.main (varFromOffset Word 0)
   let env := (program.proverEnvironment (.empty _) (.empty _) input.toList).toEnvironment
   let ops := (program.operations 4).toFlat

@@ -1,5 +1,7 @@
+module
+
 import SP1Clean.Math.Word
-import SP1Clean.Semantics.ISA.JumpLink
+public import SP1Clean.Semantics.ISA.ProgramCounter
 
 /-! # Trace generation — the semantic events of the register-adapter families
 
@@ -57,6 +59,8 @@ pinned semantic revision): `crates/core/executor/src/lib.rs` — `pub const CLK_
 accesses are timestamped. `Semantics/Transition/MicroTime.lean` names the same two constants for the
 grounding engine (`ordinaryClkInc`, `regEffectOffset`); this layer keeps the offsets as literals
 so that it does not have to import the Sail-dependent semantics substrate. -/
+
+public section
 
 namespace SP1Clean.TraceGen
 
@@ -179,14 +183,14 @@ fetch. -/
 /-- **Which multiply instruction.** `Opcode::{MUL, MULH, MULHU, MULHSU, MULW} = 11, 12, 13, 14,
 24` — the `Mul` chip's routing condition (its reader opcode is
 `is_mul·11 + is_mulh·12 + is_mulhu·13 + is_mulhsu·14 + is_mulw·24`). -/
-def IsMul (e : RTypeEvent) : Prop :=
+@[expose] def IsMul (e : RTypeEvent) : Prop :=
   e.opcode = 11 ∨ e.opcode = 12 ∨ e.opcode = 13 ∨ e.opcode = 14 ∨ e.opcode = 24
 
 /-- **Which divide/remainder instruction.** `Opcode::{DIV, DIVU, REM, REMU} = 15, 16, 17, 18` and
 their word forms `{DIVW, DIVUW, REMW, REMUW} = 25, 26, 27, 28` — the `DivRem` chip's routing
 condition (its reader opcode is `DivRemContract.encodedOpcode`, the same eight numbers weighted by
 the eight committed selectors). -/
-def IsDivRem (e : RTypeEvent) : Prop :=
+@[expose] def IsDivRem (e : RTypeEvent) : Prop :=
   e.opcode = 15 ∨ e.opcode = 16 ∨ e.opcode = 17 ∨ e.opcode = 18 ∨
     e.opcode = 25 ∨ e.opcode = 26 ∨ e.opcode = 27 ∨ e.opcode = 28
 
@@ -489,22 +493,22 @@ readable off the chip's own `cpu_opcode` expression: Bitwise threads
 
 /-- **Which bitwise instruction.** `Opcode::{XOR, OR, AND} = 3, 4, 5` — the `Bitwise` chip's
 routing condition. -/
-def IsBitwise (e : ALUTypeEvent) : Prop :=
+@[expose] def IsBitwise (e : ALUTypeEvent) : Prop :=
   e.opcode = 3 ∨ e.opcode = 4 ∨ e.opcode = 5
 
 /-- **Which set-less-than instruction.** `Opcode::{SLT, SLTU} = 9, 10` — the `Lt` chip's routing
 condition. -/
-def IsLt (e : ALUTypeEvent) : Prop :=
+@[expose] def IsLt (e : ALUTypeEvent) : Prop :=
   e.opcode = 9 ∨ e.opcode = 10
 
 /-- **Which left shift.** `Opcode::{SLL, SLLW} = 6, 21` — the `ShiftLeft` chip's routing condition
 (its reader opcode is `is_sll·6 + is_sllw·21`). -/
-def IsShiftLeft (e : ALUTypeEvent) : Prop :=
+@[expose] def IsShiftLeft (e : ALUTypeEvent) : Prop :=
   e.opcode = 6 ∨ e.opcode = 21
 
 /-- **Which right shift.** `Opcode::{SRL, SRA, SRLW, SRAW} = 7, 8, 22, 23` — the `ShiftRight` chip's
 routing condition (its reader opcode is `is_srl·7 + is_sra·8 + is_srlw·22 + is_sraw·23`). -/
-def IsShiftRight (e : ALUTypeEvent) : Prop :=
+@[expose] def IsShiftRight (e : ALUTypeEvent) : Prop :=
   e.opcode = 7 ∨ e.opcode = 8 ∨ e.opcode = 22 ∨ e.opcode = 23
 
 end ALUTypeEvent
@@ -636,7 +640,7 @@ its own event predicate. -/
 namespace JTypeEvent
 
 /-- The two executor opcodes served by the UType chip (`AUIPC = 48`, `LUI = 49`). -/
-def IsUType (e : JTypeEvent) : Prop := e.opcode = 48 ∨ e.opcode = 49
+@[expose] def IsUType (e : JTypeEvent) : Prop := e.opcode = 48 ∨ e.opcode = 49
 
 /-- Well-formed execution data for a UType row, including the `rd = x0` form. The x0 branch records
 the architectural zero-register fact used by the global memory argument; local row population also
@@ -691,13 +695,13 @@ checks on the way back out (`OPCODE_AUIPC | OPCODE_LUI`: `sign_extended_imm = op
 the `u64::MAX - 2^52 + 1` correction when `op_b ≥ 2^32`, then
 `validate_sign_extension(sign_extended_imm, 20)`), so a U-type `op_b` that is *not* of this shape
 does not round-trip through the encoder and cannot come from a decoded program. -/
-def luiImmNat (imm : ℕ) : ℕ :=
+@[expose] def luiImmNat (imm : ℕ) : ℕ :=
   if imm < 2 ^ 19 then imm * 4096 else imm * 4096 + (2 ^ 64 - 2 ^ 32)
 
 /-- **The U-type row's decode shape.** The event's `op_b` immediate is `luiImmNat` of a genuine
 20-bit U-immediate. Separate from `WellFormed` because it is *not* a J-type fact: `Jal` shares the
 adapter and its `op_b` is a jump offset, not a shifted U-immediate. -/
-def JTypeEvent.UTypeImm (e : JTypeEvent) : Prop :=
+@[expose] def JTypeEvent.UTypeImm (e : JTypeEvent) : Prop :=
   ∃ imm < 2 ^ 20, e.immB = luiImmNat imm
 
 /-! ## The jump targets
@@ -713,7 +717,7 @@ They are stated here, beside `UTypeImm`, for the same reason it is. -/
 /-- The address a `JAL` row jumps to: `pc + op_b`, truncated to 64 bits — SP1's executor's
 `pc.wrapping_add(imm_b)`, and what the chip's `AddOperation` computes from the committed pc word and
 `op_b_imm`. -/
-def JTypeEvent.jalTarget (e : JTypeEvent) : ℕ := (e.pc + e.immB) % 2 ^ 64
+@[expose] def JTypeEvent.jalTarget (e : JTypeEvent) : ℕ := (e.pc + e.immB) % 2 ^ 64
 
 /--
 **A `JAL` row's jump and link addresses.** The three facts SP1's `Jal` AIR records about them:
@@ -727,14 +731,14 @@ def JTypeEvent.jalTarget (e : JTypeEvent) : ℕ := (e.pc + e.immB) % 2 ^ 64
   row. This is exactly the content of the chip's `Range(add_operation.value[0] / 4, 14)` byte pull.
 * A nonzero destination receives the 48-bit link `pc + 4`. A discarded link has zero witness limbs.
 -/
-def JTypeEvent.JalTargets (e : JTypeEvent) : Prop :=
+@[expose] def JTypeEvent.JalTargets (e : JTypeEvent) : Prop :=
   e.jalTarget < 2 ^ 48 ∧ e.jalTarget % 4 = 0 ∧ Semantics.JumpLinkFits e.pc (e.opA ≠ 0)
 
 /-- The **uncleared** address a `JALR` row computes: `rs1 + op_c`, truncated to 64 bits. The row
 jumps to this value with its low bit cleared (`next_pc = target - target % 2`, SP1's `& !1`), but
 the AIR's `AddOperation` and its `value[3] = 0` gate see the raw sum, so the event's fact is stated
 about it. -/
-def ITypeEvent.jalrTarget (e : ITypeEvent) : ℕ := (e.b + e.imm) % 2 ^ 64
+@[expose] def ITypeEvent.jalrTarget (e : ITypeEvent) : ℕ := (e.b + e.imm) % 2 ^ 64
 
 /--
 **A `JALR` row's jump and link addresses.** The `JAL` facts, with the alignment taken *after* the
@@ -747,7 +751,7 @@ low bit is cleared — which is the whole difference between the two chips:
   `Range((add_operation.value[0] - lsb) / 4, 14)` byte pull.
 * A nonzero destination receives `pc + 4` in three limbs. With x0 the link word is zero.
 -/
-def ITypeEvent.JalrTargets (e : ITypeEvent) : Prop :=
+@[expose] def ITypeEvent.JalrTargets (e : ITypeEvent) : Prop :=
   e.jalrTarget < 2 ^ 48 ∧ (e.jalrTarget - e.jalrTarget % 2) % 4 = 0 ∧ Semantics.JumpLinkFits e.pc (e.opA ≠ 0)
 
 /-! ## The branch family
@@ -814,19 +818,19 @@ structure ITypeEvent.WellFormedBranch (e : ITypeEvent) : Prop where
 (`Opcode::{BEQ, BNE, BLT, BGE, BLTU, BGEU} = 40 … 45`), committing one selector per variant with
 `is_real = Σ is_b*`; so this is its **routing** condition, the sibling of `MemoryEvent.IsLoad`. The
 same numbers are what the chip's `branchOpcode = Σ is_b* · k` sends to the Program bus. -/
-def ITypeEvent.IsBranch (e : ITypeEvent) : Prop :=
+@[expose] def ITypeEvent.IsBranch (e : ITypeEvent) : Prop :=
   e.opcode = 40 ∨ e.opcode = 41 ∨ e.opcode = 42 ∨ e.opcode = 43 ∨ e.opcode = 44 ∨ e.opcode = 45
 
 /-- The `rs1` operand of a branch row as a 64-bit value — the `op_a` source read (`prevA`). -/
-def ITypeEvent.rs1BV (e : ITypeEvent) : BitVec 64 := BitVec.ofNat 64 e.prevA
+@[expose] def ITypeEvent.rs1BV (e : ITypeEvent) : BitVec 64 := BitVec.ofNat 64 e.prevA
 
 /-- The `rs2` operand of a branch row as a 64-bit value — the `op_b` source read (`b`). -/
-def ITypeEvent.rs2BV (e : ITypeEvent) : BitVec 64 := BitVec.ofNat 64 e.b
+@[expose] def ITypeEvent.rs2BV (e : ITypeEvent) : BitVec 64 := BitVec.ofNat 64 e.b
 
 /-- The executor's RV64 branch condition. Signed variants use `BitVec 64` comparison.
 The circuit computes its committed branch bit from the operand comparison witness;
 `populateBranching_toBranchInputs` proves agreement with this event decision. -/
-def ITypeEvent.branchTaken (e : ITypeEvent) : Bool :=
+@[expose] def ITypeEvent.branchTaken (e : ITypeEvent) : Bool :=
   if e.opcode = 40 then e.rs1BV = e.rs2BV
   else if e.opcode = 41 then e.rs1BV ≠ e.rs2BV
   else if e.opcode = 42 then e.rs1BV.slt e.rs2BV
@@ -838,16 +842,16 @@ def ITypeEvent.branchTaken (e : ITypeEvent) : Bool :=
 /-- The address a taken branch jumps to: `pc + imm`, truncated to 64 bits — SP1's executor's
 `pc.wrapping_add(imm)`, and what the chip's taken-side carry chain computes from the committed pc
 limbs and `op_c_imm`. -/
-def ITypeEvent.branchTarget (e : ITypeEvent) : ℕ := (e.pc + e.imm) % 2 ^ 64
+@[expose] def ITypeEvent.branchTarget (e : ITypeEvent) : ℕ := (e.pc + e.imm) % 2 ^ 64
 
 /-- The address the row actually continues at: the target when the branch is taken, the
 fall-through `pc + 4` when it is not. This is the value the chip commits as `next_pc`. -/
-def ITypeEvent.branchNextPc (e : ITypeEvent) : ℕ :=
+@[expose] def ITypeEvent.branchNextPc (e : ITypeEvent) : ℕ :=
   if e.branchTaken then e.branchTarget else (e.pc + 4) % 2 ^ 64
 
 /-- The destination actually selected by a branch fits the three-limb, four-byte-aligned native
 PC. The released `control_flow/branch/air.rs` gates each carry chain by its own branch decision. -/
-def ITypeEvent.BranchTargets (e : ITypeEvent) : Prop :=
+@[expose] def ITypeEvent.BranchTargets (e : ITypeEvent) : Prop :=
   e.branchNextPc < 2 ^ 48 ∧ e.branchNextPc % 4 = 0
 
 /-! ## The memory family
@@ -895,7 +899,7 @@ namespace MemoryEvent
 forms before it looks the cell up (`b.wrapping_add(c)`). The chips see it through the
 `AddressOperation` gadget as `(Word.toNat op_b_val + Word.toNat op_c_imm) % 2 ^ 64`, which
 `TraceGen.addr_eq` identifies with this. -/
-def addr (e : MemoryEvent) : ℕ := (e.b + e.imm) % 2 ^ 64
+@[expose] def addr (e : MemoryEvent) : ℕ := (e.b + e.imm) % 2 ^ 64
 
 /--
 **What makes an event a real memory trace event.** The I-type conjuncts verbatim, plus five facts
@@ -1048,7 +1052,7 @@ zero, `LW`/`LWU` the low two, `LH`/`LHU` the lowest, and `LB`/`LBU` none. So the
 halves of that fact — *which* of the seven it is, and the alignment RISC-V requires of it — and
 they are naturally one predicate. (The single-variant chips take the alignment alone, as
 `Aligned`; there the opcode is fixed by the chip.) -/
-def IsLoad (e : MemoryEvent) : Prop :=
+@[expose] def IsLoad (e : MemoryEvent) : Prop :=
   (e.opcode = 29 ∨ e.opcode = 32)
     ∨ ((e.opcode = 30 ∨ e.opcode = 33) ∧ e.addr % 2 = 0)
     ∨ ((e.opcode = 31 ∨ e.opcode = 34) ∧ e.addr % 4 = 0)
@@ -1059,7 +1063,7 @@ def IsLoad (e : MemoryEvent) : Prop :=
 stated separately for the same reason `JTypeEvent.UTypeImm` is: `MemoryEvent.WellFormed` is shared
 by chips for which it is false. RISC-V requires naturally-aligned accesses and SP1's executor traps
 a misaligned one instead of emitting a row, so a real row of a given width satisfies it. -/
-def Aligned (e : MemoryEvent) (width : ℕ) : Prop := e.addr % width = 0
+@[expose] def Aligned (e : MemoryEvent) (width : ℕ) : Prop := e.addr % width = 0
 
 end MemoryEvent
 

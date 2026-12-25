@@ -1,4 +1,8 @@
-import SP1Clean.Proofs.Operations.CumulativeFunding
+module
+
+public import SP1Clean.Proofs.Operations.CumulativeFunding
+import Mathlib.Tactic.IntervalCases
+import ToClean.Air.MessageFilter
 
 /-! # Independent resource totals in a shared cumulative ledger
 
@@ -6,6 +10,10 @@ Restricting the full charge and state multisets by their typed key retains every
 and padding occurrence at that key. Each selected terminal consequently funds exactly
 its own source work. The fixed terminal table supplies its actual keys and ceilings.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.CumulativeBudget
 open Circuit Air.Flat

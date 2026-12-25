@@ -1,7 +1,11 @@
-import SP1Clean.Export.ProgramCounterProjection
-import SP1Clean.Math.SP1Field
+module
+
+public import SP1Clean.Export.ProgramCounterProjection
+public import SP1Clean.Math.SP1Field
 import ToClean.Air.TableEvaluation
+import ToClean.Air.TableLedgerSlices
 import ToClean.Circuit.SubcircuitProjection
+public import ToClean.Air.WeightedCounterTable
 
 /-! # Extending a compiled public witness with the independent Program count
 
@@ -9,20 +13,23 @@ The existing verifier's physical ROM supplies every scalar weight. Decorate thos
 rows and append the single bounded counter through Clean's canonical data rebinding.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.ProgramCounterInstallation
 open Circuit Air.Flat Channels Semantics FixedProgramProvider
-private abbrev F := ZMod SP1Prime
 local instance : Fact (2 < SP1Prime) := ⟨by decide⟩
 
-variable {P : TypeMap} [ProvableType P] (base : Ensemble F P) (image : ProgramImage)
+variable {P : TypeMap} [ProvableType P] (base : Ensemble SP1Field P) (image : ProgramImage)
   (slot : TableSlot base.tables (Preprocessed.component image)) (w : EnsembleWitness base)
 
 /-- All weighted fetch occurrences of the actual compiler-selected physical ROM, in order. -/
-def weights : List F :=
+@[expose] def weights : List SP1Field :=
   let rom := slot.table w
   rom.table.map (fun row => (valueFromOffset Preprocessed.Input 0 (rom.environment row)).2)
 
-private theorem row_weight (env : Environment F) :
+private theorem row_weight (env : Environment SP1Field) :
     ((Preprocessed.component image).operations.interactionValuesWith programChannel.toRaw env).map Interaction.signedMult =
       [(valueFromOffset Preprocessed.Input 0 env).2] := by
   rw [Preprocessed.program_emission]
@@ -33,7 +40,7 @@ private theorem row_weight (env : Environment F) :
 theorem weights_eq : weights base image slot w = ((slot.table w).interactionsWith programChannel.toRaw).map Interaction.signedMult := by
   let rom := slot.table w
   have same : rom.component = Preprocessed.component image := slot.table_component w
-  let read (r : Array F) := (valueFromOffset Preprocessed.Input 0 (rom.environment r)).2
+  let read (r : Array SP1Field) := (valueFromOffset Preprocessed.Input 0 (rom.environment r)).2
   change rom.table.map read = (rom.table.flatMap (fun r => rom.component.operations.interactionValuesWith
     programChannel.toRaw (rom.environment r))).map Interaction.signedMult
   rw [List.map_flatMap,List.map_eq_flatMap]
@@ -60,7 +67,7 @@ private theorem capacity (fit : w.InteractionsFit .logUp) : (weights base image 
   have inside : ((slot.table w).interactionsWith ch).Sublist (w.interactionsWith ch) := by
     apply List.Sublist.trans _ (List.sublist_append_right _ _)
     apply List.sublist_flatten_of_mem
-    exact List.mem_map_of_mem (f := fun t : Table F => t.interactionsWith ch) (slot.table_mem w)
+    exact List.mem_map_of_mem (f := fun t : Table SP1Field => t.interactionsWith ch) (slot.table_mem w)
   have full : (w.interactionsWith ch).length < SP1Prime := of_decide_eq_true (fit ch available)
   have small : (weights base image slot w).length < SP1Prime := by
     rw [weights_eq,List.length_map]
@@ -80,7 +87,7 @@ private theorem capacity (fit : w.InteractionsFit .logUp) : (weights base image 
 private def marked := (decoration base image slot).symm.transport w
 
 private theorem marked_ledger :
-    (marked base image slot w).interactionsWith (WeightedCounter.channel F (name base)) =
+    (marked base image slot w).interactionsWith (WeightedCounter.channel SP1Field (name base)) =
       (weights base image slot w).map (WeightedCounter.occurrence (name base) .push) := by
   rw [recorded_ledger base image slot]
   let same := decoration base image slot
@@ -103,6 +110,14 @@ def compile (limit : ℕ) : EnsembleWitness (assembly base image slot limit) :=
   (appended base image slot limit).extend (marked base image slot w)
     [WeightedCounter.table (name base) limit (weights base image slot w).sum w.data] (budget_registered base image slot w limit)
 
+/-- Every old channel keeps its ordered interaction list from any table index onward. -/
+theorem compile_tail (limit : ℕ) (ch : RawChannel SP1Field) (prior : ch ∈ base.channels) (start : ℕ) :
+    ((compile base image slot w limit).tables.drop start).flatMap (·.interactionsWith ch) =
+      (w.tables.drop start).flatMap (·.interactionsWith ch) := by
+  exact (appended base image slot limit).extend_drop_of_silent (decoration base image slot).symm w
+    [WeightedCounter.table (name base) limit (weights base image slot w).sum w.data]
+    (budget_registered base image slot w limit) ch prior (suffix_silent base limit ch prior) start
+
 /-- The event-counter attachment reuses the original public input. -/
 theorem compile_publicInput (limit : ℕ) : (compile base image slot w limit).publicInput = w.publicInput := by
   rw [compile,Ensemble.AppendedTables.extend_publicInput,marked,Ensemble.SameRows.publicInput]
@@ -120,7 +135,7 @@ theorem compile_heights (limit : ℕ) : (compile base image slot w limit).height
   rw [compile,Ensemble.AppendedTables.extend_heights,marked,(decoration base image slot).symm.heights]
   rfl
 
-private theorem compiler_ledger (limit : ℕ) (ch : RawChannel F) :
+private theorem compiler_ledger (limit : ℕ) (ch : RawChannel SP1Field) :
     (compile base image slot w limit).interactionsWith ch = (marked base image slot w).interactionsWith ch ++
       (WeightedCounter.table (name base) limit (weights base image slot w).sum w.data).interactionsWith ch := by
   unfold compile
@@ -129,23 +144,17 @@ private theorem compiler_ledger (limit : ℕ) (ch : RawChannel F) :
 
 /-- The generated counter ledger contains each addition in ROM order and the exact balancing debit. -/
 theorem own_ledger (limit : ℕ) :
-    (compile base image slot w limit).interactionsWith (WeightedCounter.channel F (name base)) =
+    (compile base image slot w limit).interactionsWith (WeightedCounter.channel SP1Field (name base)) =
       (weights base image slot w).map (WeightedCounter.occurrence (name base) .push) ++
         [WeightedCounter.occurrence (name base) .pull (weights base image slot w).sum] := by
   rw [compiler_ledger,marked_ledger,WeightedCounter.table_ledger]
 
 /-- Every old signed ledger survives on these same compiled rows. -/
-theorem prior_ledger (limit : ℕ) (ch : RawChannel F) (reg : ch ∈ base.channels) :
-    (compile base image slot w limit).interactionsWith ch = w.interactionsWith ch := by
-  rw [compiler_ledger,show (marked base image slot w).interactionsWith ch = _ from
-    (decoration base image slot).symm.ledger w ch reg]
-  rw [Table.interactionsWith_nil_of_channel_not_mem, List.append_nil]
-  change ch ∉ [WeightedCounter.channel F (name base)]
-  intro used
-  have same := List.mem_singleton.mp used
-  have existing : name base ∈ base.channels.map (·.name) := by
-    exact List.mem_map_of_mem (f := RawChannel.name) (same ▸ reg)
-  exact VerifierChannel.freshName_not_mem _ _ (List.mem_append_left _ existing)
+theorem prior_ledger (limit : ℕ) (ch : RawChannel SP1Field) (reg : ch ∈ base.channels) :
+    (compile base image slot w limit).interactionsWith ch = w.interactionsWith ch :=
+  (stage base image slot (limit := limit)).extend_ledger w
+    [WeightedCounter.table (name base) limit (weights base image slot w).sum w.data]
+    (budget_registered base image slot w limit) ch reg
 
 /-- The bounded counter and its ROM decoration preserve a lookup-free package. -/
 theorem assembly_lookupFree (limit : ℕ) (free : LookupFree base.tables) :
@@ -153,7 +162,7 @@ theorem assembly_lookupFree (limit : ℕ) (free : LookupFree base.tables) :
   apply ((decoration base image slot).lookupFree free).append
   apply LookupFree.cons _ LookupFree.nil
   apply Component.lookups_eq_nil_of_main
-  change ∀ (value : Expression F) (offset : ℕ), (((WeightedCounter.circuit (p := SP1Prime) (name base) limit).main value).operations offset).lookups = []
+  change ∀ (value : Expression SP1Field) (offset : ℕ), (((WeightedCounter.circuit (p := SP1Prime) (name base) limit).main value).operations offset).lookups = []
   intro value offset
   simp only [WeightedCounter.circuit,WeightedCounter.contribute,Gadgets.BoundedNatural.circuit,
     Gadgets.BoundedNatural.main,Gadgets.ToBits.rangeCheck,Gadgets.toBits,Gadgets.ToBits.main,Gadgets.Equality.main,
@@ -172,7 +181,7 @@ theorem compile_constraints (limit : ℕ) (free : LookupFree base.tables) (ok : 
 
 /-- The freshly installed scalar ledger is genuinely balanced at every generated total. -/
 theorem compile_counter_balance (limit : ℕ) :
-    LogUpBalanced ((compile base image slot w limit).interactionsWith (WeightedCounter.channel F (name base))) := by
+    LogUpBalanced ((compile base image slot w limit).interactionsWith (WeightedCounter.channel SP1Field (name base))) := by
   rw [own_ledger,WeightedCounter.balanced_iff]
 
 /-- A constrained, balanced original witness with a permitted natural ROM total lifts

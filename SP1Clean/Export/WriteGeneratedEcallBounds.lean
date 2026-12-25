@@ -1,6 +1,9 @@
+module
+
 import SP1Clean.Proofs.Completeness.MixedSyscallMemoryLedger
-import SP1Clean.Export.WriteGeneratedHostSources
+public import SP1Clean.Export.WriteGeneratedHostSources
 import SP1Clean.Proofs.Completeness.WriteFinalSourceBounds
+import SP1Clean.Export.WriteHostSourceGrounding
 
 /-! # The clock limbs of every physical ECALL read-back
 
@@ -9,12 +12,14 @@ Its previous timestamp comes from the original mixed Memory tape, and its closin
 that syscall's real CPU position. Disabled rows have no unit receipt.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteSourceRegistry
 
 open Circuit Air.Flat Channels Soundness Machine Semantics TraceGen FormalModel.Shard
 open WriteProbe WriteProbe.AccessInventory
-
-private abbrev F := ZMod SP1Prime
 
 private theorem operand_bound {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : AdmissibleExecution (ResourceLimits.native SP1Prime) SP1Prime image source target events)
@@ -37,10 +42,10 @@ theorem generated_ecall_bounded {image : ProgramImage} {source target : Executio
     (run : AdmissibleExecution (ResourceLimits.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (data evaluation : ProverData F) (hint : ProverHint F) (fit)
-    {cells : Array F} (present : cells ∈ (MixedSyscallTable.table rows data hint fit).table) {r : Readback F}
+    (data evaluation : ProverData SP1Field) (hint : ProverHint SP1Field) (fit)
+    {cells : Array SP1Field} (present : cells ∈ (MixedSyscallTable.table rows data hint fit).table) {r : Readback SP1Field}
     (unit : (1,r) ∈ rowRecords (.host .ecall) (Environment.fromArray cells evaluation)) : Counted.Bounded r := by
-  let : DecidableEq F := FiniteField.instDecidableEq
+  let : DecidableEq SP1Field := FiniteField.instDecidableEq
   let original := MixedSyscallTable.table rows data hint fit
   let env := Environment.fromArray cells evaluation
   rw [ecall_records] at unit

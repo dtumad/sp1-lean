@@ -1,4 +1,6 @@
-import SP1Clean.Export.BootHintOpening
+module
+
+public import SP1Clean.Export.BootHintOpening
 import SP1Clean.Export.BoundaryPayloadCompiledCells
 
 /-! # Recovering retained physical rows from a compiled boot opening
@@ -8,29 +10,21 @@ The final payload pass appends its own rows and preserves the original physical 
 These equalities let each table use the capacity proof for its own generator.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.BootExecution
 open Circuit Air.Flat Semantics Machine FormalModel FormalModel.Shard TraceGen
 open NativeShard NativeShard.SpatialReads
-private abbrev Fp := ZMod SP1Prime
+
 attribute [local irreducible] Payload.assembly HintPeaks.assembly SpatialReads.assembly OrderedGaps.assembly
 
 /-- Recover the very same sparse compiler run from the opening returned to the prover. -/
 theorem compileOpened?_rows {c : BootClaim} {hs : List Bytes} {w : OpenedWitness c}
     (built : compileOpened? c hs = some w) :
-    SparseTape.compileBoundary? (context c w.hints w.native.target) w.events = some w.rows := by
-  unfold compileOpened? at built
-  split at built
-  next => contradiction
-  next =>
-    split at built
-    next =>
-      obtain ⟨rows,made,rfl⟩ := Option.map_eq_some_iff.mp built
-      unfold Payload.checkedCompiler at made
-      obtain ⟨_,generated,test⟩ := Option.bind_eq_some_iff.mp made
-      split at test
-      next => cases Option.some.inj test; exact generated
-      next => contradiction
-    next => contradiction
+    SparseTape.compileBoundary? (context c w.hints w.native.target) w.events = some w.rows :=
+  ((Payload.checkedCompiler_eq_some_iff _).mp (compileOpened?_source built).2.2).1
 
 /-- Physical rows at every prior slot survive payload installation, including padding. -/
 theorem compiled_prior_cells {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}

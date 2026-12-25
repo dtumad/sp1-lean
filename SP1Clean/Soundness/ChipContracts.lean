@@ -1,3 +1,5 @@
+module
+
 import SP1Clean.Alignment.Chips.LoadByteChip.Grounding
 import SP1Clean.Alignment.Chips.LoadHalfChip.Grounding
 import SP1Clean.Alignment.Chips.LoadWordChip.Grounding
@@ -20,11 +22,20 @@ import SP1Clean.Alignment.Chips.SubwChip.Grounding
 import SP1Clean.Alignment.Chips.MulChip.Grounding
 import SP1Clean.Alignment.Chips.DivRemChip.Grounding
 import SP1Clean.Alignment.Chips.JalChip.Grounding
-import SP1Clean.Alignment.Chips.UTypeChip.Grounding
+public import SP1Clean.Alignment.Chips.UTypeChip.Grounding
 import SP1Clean.Alignment.Chips.JalrChip.Grounding
 import SP1Clean.Alignment.Chips.BranchChip.Grounding
+public import SP1Clean.Soundness.RefreshElimination
+import SP1Clean.Soundness.StatePcClass
+public import SP1Clean.Soundness.SystemMemoryRows
+import SP1Clean.Soundness.TypedSelectors
+import ToClean.Air.TableBuild
 
 /-! # Registered instruction grounding and refresh elimination -/
+
+public section
+
+open Clean hiding Table
 
 open LeanRV64D
 
@@ -32,7 +43,6 @@ namespace SP1Clean.Soundness
 
 open Sail LeanRV64D LeanRV64D.Functions
 open Air.Flat Circuit
-open SP1Clean.Soundness.Target
 open SP1Clean.Soundness.TimedGrounding
 open SP1Clean.Semantics
 open SP1Clean.Channels (StateMsg MemoryMsg)
@@ -65,7 +75,7 @@ theorem memoryBump_producedMessages_eq
         (fun row => MemoryBumpChip.pushedMessage (memoryBumpRow witness.data row)) := by
   have projection := memoryBumpRows_projection (memoryBumpTable witness) witness.data
     (memoryBumpTable_component witness)
-    (constraints _ (List.getElem_mem (memoryBumpIndex_lt_tablesLength witness)))
+    (memoryBumpTableSlot.table_constraints witness constraints)
   simpa only [activeSystemRows, realMemoryBumpRows, MemoryBumpChip.memoryPairs, List.filter_map,
     List.flatMap_map, List.map_cons, List.map_nil, Function.comp_def, ← List.map_eq_flatMap] using projection.1
 
@@ -78,7 +88,7 @@ theorem memoryBump_consumedMessages_eq
         (fun row => MemoryBumpChip.pulledMessage (memoryBumpRow witness.data row)) := by
   have projection := memoryBumpRows_projection (memoryBumpTable witness) witness.data
     (memoryBumpTable_component witness)
-    (constraints _ (List.getElem_mem (memoryBumpIndex_lt_tablesLength witness)))
+    (memoryBumpTableSlot.table_constraints witness constraints)
   simpa only [activeSystemRows, realMemoryBumpRows, MemoryBumpChip.memoryPairs, List.filter_map,
     List.flatMap_map, List.map_cons, List.map_nil, Function.comp_def, ← List.map_eq_flatMap] using projection.2
 
@@ -96,7 +106,7 @@ theorem halt_producedMessages_eq
            (haltRow witness.data row).x11_memory 11 2]) := by
   have projection := haltRows_projection (haltTable witness) witness.data
     (haltTable_component witness)
-    (constraints _ (List.getElem_mem (haltIndex_lt_tablesLength witness)))
+    (haltTableSlot.table_constraints witness constraints)
   simpa only [activeSystemRows, realHaltRows, HaltChip.memoryPairs, List.filter_map,
     List.flatMap_map, List.map_cons, List.map_nil, Function.comp_def] using projection.1
 
@@ -114,7 +124,7 @@ theorem halt_consumedMessages_eq
            (haltRow witness.data row).x11_memory 11]) := by
   have projection := haltRows_projection (haltTable witness) witness.data
     (haltTable_component witness)
-    (constraints _ (List.getElem_mem (haltIndex_lt_tablesLength witness)))
+    (haltTableSlot.table_constraints witness constraints)
   simpa only [activeSystemRows, realHaltRows, HaltChip.memoryPairs, List.filter_map,
     List.flatMap_map, List.map_cons, List.map_nil, Function.comp_def] using projection.2
 
@@ -132,7 +142,7 @@ theorem syscallInstrs_producedMessages_eq
            (syscallInstrsRow witness.data row).op_c 2 (syscallInstrsRow witness.data row).op_c_memory.prev_value]) := by
   have projection := syscallRows_projection (syscallInstrsTable witness) witness.data
     (syscallInstrsTable_component witness)
-    (constraints _ (List.getElem_mem (syscallInstrsIndex_lt_tablesLength witness)))
+    (syscallInstrsTableSlot.table_constraints witness constraints)
   simpa only [activeSystemRows, realSyscallInstrsRows, SyscallInstrsChip.memoryPairs, List.filter_map,
     List.flatMap_map, List.map_cons, List.map_nil, Function.comp_def] using projection.1
 
@@ -150,7 +160,7 @@ theorem syscallInstrs_consumedMessages_eq
            (syscallInstrsRow witness.data row).op_c_memory (syscallInstrsRow witness.data row).op_c]) := by
   have projection := syscallRows_projection (syscallInstrsTable witness) witness.data
     (syscallInstrsTable_component witness)
-    (constraints _ (List.getElem_mem (syscallInstrsIndex_lt_tablesLength witness)))
+    (syscallInstrsTableSlot.table_constraints witness constraints)
   simpa only [activeSystemRows, realSyscallInstrsRows, SyscallInstrsChip.memoryPairs, List.filter_map,
     List.flatMap_map, List.map_cons, List.map_nil, Function.comp_def] using projection.2
 
@@ -207,7 +217,7 @@ private theorem val_lt_of_byteU8PairPull_guarantee
       (⟨3, 0, b, c⟩ : ByteRow (Expression (ZMod p)))).msg =
       (⟨3, 0, Expression.eval env b, Expression.eval env c⟩ : ByteRow (ZMod p)) := by
     dsimp only [Channel.pulledIf, pulledIf]
-    simp only [ProvableStruct.eval_eq_eval, ProvableStruct.structEvalLiteralProc, Expression.eval]
+    simp only [ProvableStruct.Clean.eval_eq_eval, ProvableStruct.structEvalLiteralProc, Expression.eval]
   rw [msgEq] at spec
   exact (byteRowSpec_u8range_pair _ _).mp spec
 
@@ -347,7 +357,7 @@ closed form `memoryBumpRow_closedForm` of `Soundness/BumpDecode.lean` — a rewr
 unification, so the decoded row's `valueFromOffset` body is never normalised. -/
 theorem memoryBump_evidence_of_component
     (table : Table (ZMod p)) (data : ProverData (ZMod p))
-    (component : table.component = { circuit := MemoryBumpChip.circuit, Assumptions := (MemoryBumpChip.circuit).Assumptions, generation := MemoryBumpChip.generation })
+    (component : table.component = MemoryBumpChip.component)
     (constraints : table.Constraints) (byte : table.ChannelGuarantees byteChannel.toRaw)
     {row : Array (ZMod p)} (tableMem : row ∈ table.table)
     (real : (memoryBumpRow data row).is_real = 1) :
@@ -446,7 +456,7 @@ theorem memoryBump_evidence
       < 2 ^ 16 ∧
     (memoryBumpRow witness.data row).access.access_timestamp.diff_high_limb.val
       < 2 ^ 8 := by
-  have member := List.getElem_mem (memoryBumpIndex_lt_tablesLength witness)
+  have member := memoryBumpTableSlot.table_mem witness
   exact memoryBump_evidence_of_component _ witness.data (memoryBumpTable_component witness)
     (constraints _ member) ((sp1_finishedChannel_guarantees witness constraints balanced).2 _ member).1 tableMem real
 
@@ -470,7 +480,7 @@ private lemma bump_val65536 : ((65536 : ZMod p)).val = 65536 := by
 recombined low clock (`ClkBound`) and the recombined high clock are genuine 24-bit values. -/
 theorem memoryBump_pushedMessage_clkFacts_of_component
     (table : Table (ZMod p)) (data : ProverData (ZMod p))
-    (component : table.component = { circuit := MemoryBumpChip.circuit, Assumptions := (MemoryBumpChip.circuit).Assumptions, generation := MemoryBumpChip.generation })
+    (component : table.component = MemoryBumpChip.component)
     (constraints : table.Constraints) (byte : table.ChannelGuarantees byteChannel.toRaw)
     {row : Array (ZMod p)} (tableMem : row ∈ table.table)
     (real : (memoryBumpRow data row).is_real = 1) :
@@ -505,7 +515,7 @@ theorem memoryBump_pushedMessage_clkFacts
         (memoryBumpRow witness.data row)).clk_high.val < 2 ^ 24 := by
   intro row rowMem
   obtain ⟨tableMem, real⟩ := mem_realMemoryBumpRows witness rowMem
-  have member := List.getElem_mem (memoryBumpIndex_lt_tablesLength witness)
+  have member := memoryBumpTableSlot.table_mem witness
   exact memoryBump_pushedMessage_clkFacts_of_component _ witness.data (memoryBumpTable_component witness)
     (constraints _ member) ((sp1_finishedChannel_guarantees witness constraints balanced).2 _ member).1 tableMem real
 
@@ -569,7 +579,7 @@ produced side of the widened memory balance — the row's pulled and pushed reco
 `compare_low`-selected difference evidence (`bump_clkNat_lt`). -/
 theorem memoryBump_isRefresh_of_component
     (table : Table (ZMod p)) (data : ProverData (ZMod p))
-    (component : table.component = { circuit := MemoryBumpChip.circuit, Assumptions := (MemoryBumpChip.circuit).Assumptions, generation := MemoryBumpChip.generation })
+    (component : table.component = MemoryBumpChip.component)
     (constraints : table.Constraints) (byte : table.ChannelGuarantees byteChannel.toRaw)
     {row : Array (ZMod p)} (tableMem : row ∈ table.table)
     (real : (memoryBumpRow data row).is_real = 1) :
@@ -616,7 +626,7 @@ theorem memoryBump_isRefresh
          MemoryBumpChip.pushedMessage (memoryBumpRow witness.data row)) := by
   intro row rowMem
   obtain ⟨tableMem, real⟩ := mem_realMemoryBumpRows witness rowMem
-  have member := List.getElem_mem (memoryBumpIndex_lt_tablesLength witness)
+  have member := memoryBumpTableSlot.table_mem witness
   exact memoryBump_isRefresh_of_component _ witness.data (memoryBumpTable_component witness)
     (constraints _ member) ((sp1_finishedChannel_guarantees witness constraints balanced).2 _ member).1 tableMem real
 

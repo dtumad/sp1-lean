@@ -15,7 +15,7 @@ and arbitrary field weights.
 
 @[expose] public section
 
-namespace Air.Flat.LogUpCircuit.Fingerprint
+namespace Clean.Air.Flat.LogUpCircuit.Fingerprint
 open Finset MvPolynomial
 
 variable {ι K R : Type*} [DecidableEq ι] [DecidableEq K] [CommRing R]
@@ -193,4 +193,4 @@ theorem false_acceptance_le [Fintype F] {x : Input width slots F} (bad : ¬ Bala
   simpa only [check_eq_eval] using bound.trans (div_le_div_of_nonneg_right
     (Nat.cast_le.mpr (degree_polynomial x)) (by positivity))
 
-end Air.Flat.LogUpCircuit.Fingerprint
+end Clean.Air.Flat.LogUpCircuit.Fingerprint

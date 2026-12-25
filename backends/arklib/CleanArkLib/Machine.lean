@@ -1,6 +1,6 @@
 module
 
-public import CleanArkLib.Table
+public import CleanArkLib.Slots
 public import ToClean.Air.Realizes
 
 /-! # From a realized machine to exact ArkLib tables
@@ -11,6 +11,8 @@ forgets the heights.
 -/
 
 public section
+
+open Clean hiding Table
 
 namespace CleanArkLib.TableSystem
 open Air.Flat EnsembleWiring PFunctor PFunctor.DynSystem
@@ -64,5 +66,36 @@ theorem language_iff {p : PFunctor.{uA, uB}} {m : Labeled.{0, uA, uB, 0} p}
   · rintro ⟨events, run⟩
     obtain ⟨w, compiled⟩ := r.compiler.complete header events run
     exact ⟨_, _, (compiled_satisfies d r.compiler compiled).2⟩
+
+namespace Slots
+open SlotEnsemble
+
+/-- A compiler covers a public budget if every returned witness for that header
+fits. This is a property of the implementation. It never restricts admissibility. -/
+@[expose] def Covers {E : Type} {executes : P F → E → Prop}
+    (compiler : EnsembleCompiler ens .logUp E executes) (caps : Vector Nat ens.tables.length)
+    (header : P F) : Prop :=
+  ∀ events w, compiler.compile header events = some w → Fits w caps
+
+/-- Private heights can be hidden inside a verifier-chosen allocation. Unlike
+the public-height theorem, the capacity vector is fixed on both sides. -/
+theorem language_iff {p : PFunctor.{uA, uB}} {m : Labeled.{0, uA, uB, 0} p}
+    {boundary : P F → m.State × m.State} {admissible : P F → List m.Event → Prop}
+    (r : Realizes m ens .logUp boundary admissible) (free : LookupFree ens.tables)
+    (caps : Vector Nat ens.tables.length) (bounded : ∀ n ∈ caps.toList, n ≤ UInt64.size)
+    (header : P F) (coverage : Covers r.compiler caps header) :
+    (∃ cells, (system ens).satisfies caps header () cells) ↔
+      ∃ events, Interpretation m boundary admissible header events := by
+  constructor
+  · rintro ⟨cells, accepted⟩
+    obtain ⟨_, statement⟩ := statement_of_satisfies ens caps accepted
+    exact r.sound header _ trivial statement
+  · rintro ⟨events, run⟩
+    obtain ⟨w, compiled⟩ := r.compiler.complete header events run
+    obtain ⟨counts, input, rows, channels⟩ := (r.compiler.sound header events w compiled).2
+    exact ⟨_, (packed_iff ens caps free bounded w (coverage events w compiled) header).mpr
+      ⟨input, (EnsembleCheck.checkWitness_iff ..).mpr ⟨counts, rows, channels⟩⟩⟩
+
+end Slots
 
 end CleanArkLib.TableSystem

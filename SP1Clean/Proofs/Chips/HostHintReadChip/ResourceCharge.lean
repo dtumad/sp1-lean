@@ -1,7 +1,9 @@
-import SP1Clean.Native.Operations.CumulativeTables
-import SP1Clean.Proofs.Chips.HostHintReadChip.Guarded
-import ToClean.Air.EnsembleRelabel
-import ToClean.Circuit.Receipt
+module
+
+public import SP1Clean.Native.Operations.CumulativeTables
+public import SP1Clean.Proofs.Chips.HostHintReadChip.Guarded
+public import ToClean.Air.EnsembleRelabel
+public import ToClean.Circuit.Receipt
 
 /-! # An authenticated padded-write charge at the native HINT_READ handler
 
@@ -9,6 +11,10 @@ The handler publishes its already constrained span count in words, with the sour
 clock cells. An inactive header issues one zero-multiplicity receipt using its actual
 cells. The shared addition table indexes all clock cells together with the resource key.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.CumulativeBudget.HintSource
 open Circuit Air.Flat
@@ -18,17 +24,19 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2^25 < p)] (names : Names)
 abbrev Input := HostHintReadChip.RowInput
 
 /-- Key one meters padded guest writes in units of eight bytes. -/
-def receipt {T : Type} [Zero T] [One T] (r : HostHintReadChip.Inputs T) : Charge T :=
+@[expose] def receipt {T : Type} [Zero T] [One T] (r : HostHintReadChip.Inputs T) : Charge T :=
   ((1,#v[r.call.clk_low,r.call.clk_high,0]),r.span.count)
 
-private abbrev old : GeneralFormalCircuit (ZMod p) Input unit := HostHintReadChip.guardedCircuit
+/-- The guarded provider before publishing its work receipt. -/
+abbrev old : GeneralFormalCircuit (ZMod p) Input unit := HostHintReadChip.guardedCircuit
 
-private def projection : Receipt.Projection (ZMod p) Input Charge where
+/-- Publish the actual guarded row activity and its charge. -/
+def projection : Receipt.Projection (ZMod p) Input Charge where
   gate r _ := r.2
   message r _ := receipt r.1
 
 /-- Keep the original HINT_READ generation policy and assumptions without another table key. -/
-def component : Component (ZMod p) where
+@[expose] def component : Component (ZMod p) where
   circuit := Receipt.circuit old (chargeChannel names) (fun _ _ => trivial) projection
   generation := HostHintReadChip.component.generation
   Assumptions := (HostHintReadChip.component (p := p)).Assumptions

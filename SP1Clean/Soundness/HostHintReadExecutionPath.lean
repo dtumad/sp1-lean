@@ -1,10 +1,17 @@
-import SP1Clean.Semantics.Execution.ExecutionReplay
-import SP1Clean.Semantics.Memory.InstructionWrite
+module
+
+public import SP1Clean.Semantics.Execution.ExecutionReplay
+public import SP1Clean.Semantics.Memory.InstructionWrite
 import SP1Clean.Semantics.Host.HostHalt
-import SP1Clean.Semantics.Execution.EventExecution
-import SP1Clean.Semantics.Transition.MicroTime
-import SP1Clean.Semantics.Transition.EventTime
-import SP1Clean.Soundness.HostHintReadExecution
+public import SP1Clean.Semantics.Execution.EventExecution
+public import SP1Clean.Semantics.Transition.MicroTime
+public import SP1Clean.Semantics.Transition.EventTime
+public import SP1Clean.Soundness.HostHintReadExecution
+import SP1Clean.Soundness.HostHintReadInstructionExecution
+import SP1Clean.Soundness.HostHintReadLocalPermissions
+import SP1Clean.Soundness.HostLocalCoreRom
+import SP1Clean.Soundness.HostQueueCurrent
+public import SP1Clean.Soundness.RomWriteProtection
 
 /-! # Local execution soundness for the installed instruction, control, and hint AIR
 
@@ -17,6 +24,10 @@ This is the installed source-hint assembly's soundness theorem. Complete outgoin
 Exit-bus binding, the WRITE handler, and constructive completeness remain separate obligations.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.HostHintReadCPU
 
 open Circuit Air.Flat Channels Semantics NativeCore HostHintReadLocal TimedGrounding
@@ -25,12 +36,8 @@ open LeanRV64D (Register)
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))} [GroundingResources extra]
 
-local instance pathLt24 : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance pathLt17 : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
 variable {image : ProgramImage} {source : ExecutionSnapshot}
   {final : HostHintQueue.State (ZMod p)} {bankFinal : HostState} {channels : List (RawChannel (ZMod p))}
-
 
 variable [sourceRegistration : HostFinalMemory.Registration image source extra HostCallReceivers.available
     (HostHintReadLocal.sourceResources source.host.io.hints) channels]
@@ -46,13 +53,13 @@ theorem GroundingCarrier.instruction_step_at (valid : image.Valid)
     (prefixReplay : replayEvents? ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid)
       source.realize (carrier.events.take n) = some current) :
     ∃ next, ExecutionStep ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid) current .ordinary next ∧
-      Target.RowEffect (image.toGuestProgram valid) (row.toChipRow witness.data).view current.sail next.sail ∧
+      Soundness.RowEffect (image.toGuestProgram valid) (row.toChipRow witness.data).view current.sail next.sail ∧
       InstructionWrite.PermittedAt image.readOnly (image.toGuestProgram valid) current.sail ∧
       DecodedRowStaticInputs row witness.data ∧ DecodedRowDynamicInputs row witness.data (image.toGuestProgram valid) current.sail ∧
       (row.toChipRow witness.data).is_real = 1 ∧
-      Target.decodedInROM (image.toGuestProgram valid) (programAccess (row.toChipRow witness.data).view).toRow ∧
-      current.sail.regs.get? LeanRV64D.Register.PC = some (Target.pcBitsOfRow (programAccess (row.toChipRow witness.data).view).toRow) ∧
-      Target.SailConfigured current.sail := by
+      Semantics.decodedInROM (image.toGuestProgram valid) (programAccess (row.toChipRow witness.data).view).toRow ∧
+      current.sail.regs.get? LeanRV64D.Register.PC = some (Semantics.pcBitsOfRow (programAccess (row.toChipRow witness.data).view).toRow) ∧
+      Semantics.SailConfigured current.sail := by
   have member := carrier.exhaustive.mem_iff.mp (List.mem_of_getElem? atRow)
   have grounded := (carrier.ground valid constraints balanced).1 _ member
   have time := carrier.time_of_ordered_at atRow
@@ -69,7 +76,7 @@ theorem GroundingCarrier.instruction_step_at (valid : image.Valid)
 
 /-- Per-occurrence ordinary retirement, registered chip effect and write authorization on
 a fixed CPU tape. All host events are justified by their concrete host replay. -/
-def GroundingCarrier.OrdinarySteps (valid : image.Valid)
+@[expose] def GroundingCarrier.OrdinarySteps (valid : image.Valid)
     {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness) : Prop :=
   ∀ {n : ℕ} {current next : ExecutionState} {row : DecodedInstructionRow p},
     carrier.ordered[n]? = some (.instruction row) →
@@ -77,8 +84,8 @@ def GroundingCarrier.OrdinarySteps (valid : image.Valid)
       source.realize (carrier.events.take n) = some current →
     replayStep? ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid) current .ordinary = some next →
     ExecutionStep ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid) current .ordinary next ∧
-      Target.RowEffect (image.toGuestProgram valid) (row.toChipRow witness.data).view current.sail next.sail ∧
-      Target.RowWriteAuthorized image (row.toChipRow witness.data).view
+      Soundness.RowEffect (image.toGuestProgram valid) (row.toChipRow witness.data).view current.sail next.sail ∧
+      Soundness.RowWriteAuthorized image (row.toChipRow witness.data).view
 
 /-- The source-hint registry derives every ordinary step and permission from its own physical rows. -/
 theorem GroundingCarrier.ordinarySteps (valid : image.Valid)

@@ -1,6 +1,9 @@
-import SP1Clean.Export.SpatialResidualByteCost
-import SP1Clean.Export.SpatialBumpObservationCapacity
+module
+
+public import SP1Clean.Export.SpatialResidualByteCost
+public import SP1Clean.Export.SpatialBumpObservationCapacity
 import SP1Clean.Proofs.Completeness.MixedCommitDeclarations
+import SP1Clean.Export.OrderedSnapshotSources
 
 /-! # Byte capacity of the residual original tables on the constructed spatial witness
 
@@ -8,11 +11,13 @@ The two commitment banks share one ECALL clock budget. Each selected event occup
 one lane, whose complete padded height contributes to the physical ledger.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WitnessGeneration
 open WriteObservationAssembly WriteProbe WriteProbe.AccessInventory
-private abbrev F := ZMod SP1Prime
-private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
 variable {ctx : InstalledAssembly.Context}
 
 private theorem retained_height {w : EnsembleWitness (withCumulativeResources ctx)}
@@ -36,27 +41,26 @@ theorem originalResidualByteSites_after_funding (w : EnsembleWitness (withCumula
   apply congrArg List.sum
   apply List.map_congr_left
   intro i member
-  have allOutside : originalResidualSlots.all (fun j => decide (j.val < 32 ∨ 55 ≤ j.val)) = true := by decide +kernel
-  have outside := of_decide_eq_true (List.all_eq_true.mp allOutside i member)
-  have same := ByteFunding.slot_ledger ctx w typed i.val outside byte
-  have inside (v : EnsembleWitness (withCumulativeResources ctx)) : i.val < v.tables.length := by
-    rw [← v.same_length,withCumulativeResources_count]; omega
-  rw [List.getElem?_eq_getElem (inside _),List.getElem?_eq_getElem (inside w),Option.map_some,Option.map_some] at same
+  have present (v : EnsembleWitness (withCumulativeResources ctx)) :
+      v.tables[i.val]? = some (originalTable ctx v i) :=
+    List.getElem?_eq_getElem (by rw [← v.same_length,withCumulativeResources_count]; omega)
+  have same := ByteFunding.slot_ledger ctx w typed i.val (residualSlot_outside member) Channels.byteChannel.toRaw
+  rw [present,present,Option.map_some,Option.map_some] at same
   exact congrArg List.length (Option.some.inj same)
 
 variable {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table SP1Field)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
 /-- The remaining 43 original clients fit their joint bound at the compiler's actual heights. -/
-theorem compiled_residual_byte_sites (block added : List (Table F)) (roles extra) :
-    let bounds := preset.trans InstalledAssembly.fixedProviderPreset_le_native
+theorem compiled_residual_byte_sites (block added : List (Table SP1Field)) (roles extra) :
+    let bounds := InstalledAssembly.nativeBounds preset
     let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
-      ⟨execution.1.1.mono bounds,execution.1.2⟩
+      execution.1.mono bounds
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx run.1 routed data hint packets initial
     let spatial := install ctx ordered block added roles extra

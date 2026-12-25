@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.SyscallGrounding
+module
+
+public import SP1Clean.Soundness.SyscallGrounding
 
 /-! # The architectural word committed by an ordinary Memory push
 
@@ -7,8 +9,10 @@ A genuine store uses its read-modify-write theorem. A register write uses the ch
 effect. All immutable operands use their physically bound prior, including aliases and x0.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.RowWiring
-open Channels Semantics Target
+open Channels Semantics
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- A full post on an original instruction agrees with the architectural word at its own

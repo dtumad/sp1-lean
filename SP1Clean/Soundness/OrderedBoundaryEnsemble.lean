@@ -1,6 +1,8 @@
-import SP1Clean.Native.Operations.OrderedBoundaryVerifier
-import SP1ToMathlib.RankedGrounding
-import ToClean.Air.TransitionView
+module
+
+public import SP1Clean.Native.Operations.OrderedBoundaryVerifier
+public import SP1ToMathlib.RankedGrounding
+public import ToClean.Air.TransitionView
 import ToClean.Air.TableBuild
 
 /-! # Ordered inventories from the actual Clean ensemble ledger
@@ -15,6 +17,10 @@ are supplied by the enclosing ensemble's table-soundness phase; no provider uniq
 endpoint-permutation premise is accepted here.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.OrderedBoundaryEnsemble
 
 open Circuit Air.Flat Multiset.RankedGrounding
@@ -23,7 +29,7 @@ variable {PublicIO : TypeMap} [ProvableType PublicIO]
 
 variable {p : ℕ} [Fact p.Prime]
 
-def ensemble {PublicIO : TypeMap} [ProvableType PublicIO] (name : String) (initial final : Word (ZMod p))
+@[expose] def ensemble {PublicIO : TypeMap} [ProvableType PublicIO] (name : String) (initial final : Word (ZMod p))
     (views : List (TransitionView (OrderedBoundary.channel (p := p) name)))
     (auxiliary : List (Component (ZMod p))) (channels : List (RawChannel (ZMod p)))
     (names : ((views.map (·.component) ++ auxiliary).map (·.circuit.name)).Nodup)
@@ -66,11 +72,11 @@ variable (witness : Witness (PublicIO := PublicIO) (name := name) (initial := in
   (channelNames := channelNames) (registered := registered))
 
 /-- Every physical row, including disabled padding and its original data context. -/
-def physicalRows :=
+@[expose] def physicalRows :=
   TransitionView.readRows views (witness.tables.take views.length)
 
 /-- Active semantic transitions selected from the complete physical inventory. -/
-def rows :=
+@[expose] def rows :=
   TransitionView.readActiveRows views (witness.tables.take views.length)
 
 theorem tables_aligned :
@@ -80,7 +86,7 @@ theorem tables_aligned :
   have same := congrArg (List.take views.length) witness.tables_map_component
   simpa only [← List.map_take, ensemble, List.take_left', List.length_map] using same.symm
 
-theorem auxiliary_silent
+private theorem auxiliary_silent
     (privateChannel : ∀ component ∈ auxiliary,
       (OrderedBoundary.channel name).toRaw ∉ component.circuit.channels) :
     (witness.tables.drop views.length).flatMap

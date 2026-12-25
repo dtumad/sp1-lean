@@ -1,6 +1,9 @@
-import SP1Clean.Export.BoundaryPayloadCuts
-import SP1Clean.FormalModel.ShardRelease
+module
+
+public import SP1Clean.Export.BoundaryPayloadCuts
+public import SP1Clean.FormalModel.ShardRelease
 import SP1Clean.Semantics.Execution.ClockDeterminacy
+import SP1Clean.Export.SpatialExecutionEndpoint
 
 /-! # The resource bounds at the CPU cuts of a compiled local segment
 
@@ -9,8 +12,10 @@ the supplied release execution. Its bounded prefix ends at the very Sail/host
 snapshot whose payload is determined by the thirteen physical publishers.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
-open Circuit Air.Flat Semantics Machine Soundness NativeCore WriteObservationAssembly HostHintReadCPU FormalModel.Shard
+open Clean.Air.Flat Semantics Machine Soundness NativeCore WriteObservationAssembly HostHintReadCPU FormalModel.Shard
 variable (ctx : InstalledAssembly.Context)
 attribute [local irreducible] HostResources.assembly SpatialReads.assembly NativeShard.assembly
   WriteSourceRegistry.base WriteSourceRegistry.withSources WriteObservationAssembly.preprocessing

@@ -18,6 +18,8 @@ completeness and DivRem composition.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.MulOperation
 
 open Circuit
@@ -52,7 +54,6 @@ private lemma op5_iff_of_msb_eq {x lo msb : ZMod p}
 
 -- The gadget composes the 8×8 limb product's carry chain plus four sub-gadget boundaries;
 -- soundness normalizes all 45 witnessed columns' constraints in one `circuit_proof_start` pass.
-set_option linter.unusedSimpArgs false in
 theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := by
   circuit_proof_start [ProductSpec]
   obtain ⟨hir_bin, hmw_real, hmul_b, hmh_b, hmhu_b, hmhsu_b, hmw_b, hsum⟩ := h_assumptions
@@ -121,7 +122,7 @@ theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := 
       have pb13 : input_cols_product[13].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG6 hneg)).2
       have pb14 : input_cols_product[14].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG7 hneg)).1
       have pb15 : input_cols_product[15].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG7 hneg)).2
-      simp only [hr, one_mul, id_eq] at hch0 hch1 hch2 hch3 hch4 hch5 hch6 hch7 hch8 hch9 hch10 hch11 hch12 hch13 hch14 hch15
+      simp only [hr, one_mul] at hch0 hch1 hch2 hch3 hch4 hch5 hch6 hch7 hch8 hch9 hch10 hch11 hch12 hch13 hch14 hch15
       have hpmspec := hpm ⟨fun hmw => by rw [ha1 hmw, byte_compose_val pb2 pb3 rfl]; omega, hmw_b⟩
       have hmsb_bool : input_cols_product_msb_msb = 0 ∨ input_cols_product_msb_msb = 1 := hpmspec.1
       have hmsb : input_is_mulw = 1 → input_cols_product_msb_msb =
@@ -142,68 +143,52 @@ theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := 
       · intro k hk
         interval_cases k
         · rw [colSum_0]
-          simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map,
-            Vector.getElem_mapRange]
+          simp [productVal, carryVal, byteAt, extendedBytes]
           linear_combination hch0
         · rw [colSum_1]
-          simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map,
-            Vector.getElem_mapRange]
+          simp [productVal, carryVal, byteAt, extendedBytes]
           linear_combination hch1
         · rw [colSum_2]
-          simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map,
-            Vector.getElem_mapRange]
+          simp [productVal, carryVal, byteAt, extendedBytes]
           linear_combination hch2
         · rw [colSum_3]
-          simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map,
-            Vector.getElem_mapRange]
+          simp [productVal, carryVal, byteAt, extendedBytes]
           linear_combination hch3
         · rw [colSum_4]
-          simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map,
-            Vector.getElem_mapRange]
+          simp [productVal, carryVal, byteAt, extendedBytes]
           linear_combination hch4
         · rw [colSum_5]
-          simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map,
-            Vector.getElem_mapRange]
+          simp [productVal, carryVal, byteAt, extendedBytes]
           linear_combination hch5
         · rw [colSum_6]
-          simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map,
-            Vector.getElem_mapRange]
+          simp [productVal, carryVal, byteAt, extendedBytes]
           linear_combination hch6
         · rw [colSum_7]
-          simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map,
-            Vector.getElem_mapRange]
+          simp [productVal, carryVal, byteAt, extendedBytes]
           linear_combination hch7
         · rw [colSum_8]
-          simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map,
-            Vector.getElem_mapRange]
+          simp [productVal, carryVal, byteAt, extendedBytes]
           linear_combination hch8
         · rw [colSum_9]
-          simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map,
-            Vector.getElem_mapRange]
+          simp [productVal, carryVal, byteAt, extendedBytes]
           linear_combination hch9
         · rw [colSum_10]
-          simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map,
-            Vector.getElem_mapRange]
+          simp [productVal, carryVal, byteAt, extendedBytes]
           linear_combination hch10
         · rw [colSum_11]
-          simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map,
-            Vector.getElem_mapRange]
+          simp [productVal, carryVal, byteAt, extendedBytes]
           linear_combination hch11
         · rw [colSum_12]
-          simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map,
-            Vector.getElem_mapRange]
+          simp [productVal, carryVal, byteAt, extendedBytes]
           linear_combination hch12
         · rw [colSum_13]
-          simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map,
-            Vector.getElem_mapRange]
+          simp [productVal, carryVal, byteAt, extendedBytes]
           linear_combination hch13
         · rw [colSum_14]
-          simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map,
-            Vector.getElem_mapRange]
+          simp [productVal, carryVal, byteAt, extendedBytes]
           linear_combination hch14
         · rw [colSum_15]
-          simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map,
-            Vector.getElem_mapRange]
+          simp [productVal, carryVal, byteAt, extendedBytes]
           linear_combination hch15
       · intro k hk
         interval_cases k <;> simp only [productVal, Nat.reduceLT, dite_eq_left] <;> assumption
@@ -532,7 +517,6 @@ theorem productSpec_populate {b c a : Word (ZMod p)} (hb : b.isU64) (hc : c.isU6
 
 -- Completeness re-runs the same 45-column carry-chain normalization as soundness above, with the
 -- `populate` witness closure substituted cell-by-cell.
-set_option linter.unusedSimpArgs false in
 theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Spec := by
   circuit_proof_start [ProductSpec]
   obtain ⟨hir_bin, hmw_real, hmul_b, hmh_b, hmhu_b, hmhsu_b, hmw_b, hsum⟩ := h_assumptions
@@ -650,97 +634,97 @@ theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Sp
     · simp [h]
     · have hchain := (h_gated h).1.1 0 (by norm_num)
       rw [colSum_0] at hchain
-      simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map, Vector.getElem_mapRange] at hchain
+      simp [productVal, carryVal, byteAt, extendedBytes] at hchain
       rw [h, one_mul]; linear_combination hchain
   · rcases hir_bin with h | h
     · simp [h]
     · have hchain := (h_gated h).1.1 1 (by norm_num)
       rw [colSum_1] at hchain
-      simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map, Vector.getElem_mapRange] at hchain
+      simp [productVal, carryVal, byteAt, extendedBytes] at hchain
       rw [h, one_mul]; linear_combination hchain
   · rcases hir_bin with h | h
     · simp [h]
     · have hchain := (h_gated h).1.1 2 (by norm_num)
       rw [colSum_2] at hchain
-      simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map, Vector.getElem_mapRange] at hchain
+      simp [productVal, carryVal, byteAt, extendedBytes] at hchain
       rw [h, one_mul]; linear_combination hchain
   · rcases hir_bin with h | h
     · simp [h]
     · have hchain := (h_gated h).1.1 3 (by norm_num)
       rw [colSum_3] at hchain
-      simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map, Vector.getElem_mapRange] at hchain
+      simp [productVal, carryVal, byteAt, extendedBytes] at hchain
       rw [h, one_mul]; linear_combination hchain
   · rcases hir_bin with h | h
     · simp [h]
     · have hchain := (h_gated h).1.1 4 (by norm_num)
       rw [colSum_4] at hchain
-      simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map, Vector.getElem_mapRange] at hchain
+      simp [productVal, carryVal, byteAt, extendedBytes] at hchain
       rw [h, one_mul]; linear_combination hchain
   · rcases hir_bin with h | h
     · simp [h]
     · have hchain := (h_gated h).1.1 5 (by norm_num)
       rw [colSum_5] at hchain
-      simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map, Vector.getElem_mapRange] at hchain
+      simp [productVal, carryVal, byteAt, extendedBytes] at hchain
       rw [h, one_mul]; linear_combination hchain
   · rcases hir_bin with h | h
     · simp [h]
     · have hchain := (h_gated h).1.1 6 (by norm_num)
       rw [colSum_6] at hchain
-      simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map, Vector.getElem_mapRange] at hchain
+      simp [productVal, carryVal, byteAt, extendedBytes] at hchain
       rw [h, one_mul]; linear_combination hchain
   · rcases hir_bin with h | h
     · simp [h]
     · have hchain := (h_gated h).1.1 7 (by norm_num)
       rw [colSum_7] at hchain
-      simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map, Vector.getElem_mapRange] at hchain
+      simp [productVal, carryVal, byteAt, extendedBytes] at hchain
       rw [h, one_mul]; linear_combination hchain
   · rcases hir_bin with h | h
     · simp [h]
     · have hchain := (h_gated h).1.1 8 (by norm_num)
       rw [colSum_8] at hchain
-      simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map, Vector.getElem_mapRange] at hchain
+      simp [productVal, carryVal, byteAt, extendedBytes] at hchain
       rw [h, one_mul]; linear_combination hchain
   · rcases hir_bin with h | h
     · simp [h]
     · have hchain := (h_gated h).1.1 9 (by norm_num)
       rw [colSum_9] at hchain
-      simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map, Vector.getElem_mapRange] at hchain
+      simp [productVal, carryVal, byteAt, extendedBytes] at hchain
       rw [h, one_mul]; linear_combination hchain
   · rcases hir_bin with h | h
     · simp [h]
     · have hchain := (h_gated h).1.1 10 (by norm_num)
       rw [colSum_10] at hchain
-      simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map, Vector.getElem_mapRange] at hchain
+      simp [productVal, carryVal, byteAt, extendedBytes] at hchain
       rw [h, one_mul]; linear_combination hchain
   · rcases hir_bin with h | h
     · simp [h]
     · have hchain := (h_gated h).1.1 11 (by norm_num)
       rw [colSum_11] at hchain
-      simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map, Vector.getElem_mapRange] at hchain
+      simp [productVal, carryVal, byteAt, extendedBytes] at hchain
       rw [h, one_mul]; linear_combination hchain
   · rcases hir_bin with h | h
     · simp [h]
     · have hchain := (h_gated h).1.1 12 (by norm_num)
       rw [colSum_12] at hchain
-      simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map, Vector.getElem_mapRange] at hchain
+      simp [productVal, carryVal, byteAt, extendedBytes] at hchain
       rw [h, one_mul]; linear_combination hchain
   · rcases hir_bin with h | h
     · simp [h]
     · have hchain := (h_gated h).1.1 13 (by norm_num)
       rw [colSum_13] at hchain
-      simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map, Vector.getElem_mapRange] at hchain
+      simp [productVal, carryVal, byteAt, extendedBytes] at hchain
       rw [h, one_mul]; linear_combination hchain
   · rcases hir_bin with h | h
     · simp [h]
     · have hchain := (h_gated h).1.1 14 (by norm_num)
       rw [colSum_14] at hchain
-      simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map, Vector.getElem_mapRange] at hchain
+      simp [productVal, carryVal, byteAt, extendedBytes] at hchain
       rw [h, one_mul]; linear_combination hchain
   · rcases hir_bin with h | h
     · simp [h]
     · have hchain := (h_gated h).1.1 15 (by norm_num)
       rw [colSum_15] at hchain
-      simp [productVal, carryVal, byteAt, extendedBytes, Vector.getElem_map, Vector.getElem_mapRange] at hchain
+      simp [productVal, carryVal, byteAt, extendedBytes] at hchain
       rw [h, one_mul]; linear_combination hchain
   · rcases hmw_b with h | h
     · simp [h]
@@ -791,7 +775,7 @@ theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Sp
       have hs : input_is_mulhsu = 0 := hmhsu_b.resolve_right (fun h => hh (Or.inr (Or.inr h)))
       simp [hm, hu, hs]
 
-set_option linter.unusedSectionVars false in
+omit [Fact (2 ^ 24 < p)] in
 /-- `ProductSpec` holds at the all-zero column struct whenever the gate is off (`is_real = 0`) — the
 inactive-row discharge for composing chips whose populate leaves the struct zero (`DivRemChip`'s
 `c_times_quotient_upper` on word rows and padding rows). The variant flags are arbitrary. -/
@@ -836,12 +820,10 @@ def circuit : FormalAssertion (ZMod p) Inputs :=
       simp only [circuit_norm, seval, main, ← IsBool.iff_mul_sub_one, IsBool]
       tauto }
 
-set_option linter.unusedSectionVars false in
 /-- Since Lean 4.32, class projections through `ProvableType`-derived instances no longer whnf-reduce
 at `.reducible` transparency (Clean `088a9287`), so `circuit_norm` can no longer cross
 `circuit.Spec` ↔ `Spec` on its own. Supply the bridge as a rewrite. -/
 @[circuit_norm] lemma circuit_Spec_eq : (circuit (p := p)).Spec = Spec := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     circuit.localLength x = 0 := rfl
 

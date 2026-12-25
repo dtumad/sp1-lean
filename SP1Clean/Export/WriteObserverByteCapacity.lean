@@ -1,5 +1,7 @@
-import SP1Clean.Export.WriteObserverByteReaders
-import SP1Clean.Export.WriteObserverRows
+module
+
+public import SP1Clean.Export.WriteObserverByteReaders
+public import SP1Clean.Export.WriteObserverRows
 import SP1Clean.Proofs.Completeness.HintQueuePublishedHistory
 import SP1Clean.Proofs.Completeness.HintQueueSnapshot
 import ToClean.Air.DemandHeightInterval
@@ -11,13 +13,16 @@ aligned-read height. The allocation step uses the padded number of fresh nodes, 
 nodes subsequently consumed by the same execution.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.WriteObservationAssembly
 
 open Circuit Air.Flat Semantics Machine TraceGen FormalModel.Shard WriteAllocation WriteEffects.Witness WitnessGeneration
-private abbrev F := ZMod SP1Prime
 
 /-- Physical Byte occurrences computed from the chronological observer inputs. -/
-def observerByteSites (entries : List Entry) : Nat :=
+@[expose] def observerByteSites (entries : List Entry) : Nat :=
   observerByteCost (demandHeight (inputs entries).packets.length)
     (demandHeight (WriteObservations.wordProbes (inputs entries).packets))
     (demandHeight (inputs entries).nodes.length)
@@ -25,10 +30,10 @@ def observerByteSites (entries : List Entry) : Nat :=
 /-- The actual generated rows attain the count, including the complete zero-weight padding
 of each demand bucket. Unused fixed tables contribute zero at every physical height. -/
 theorem compiled_observer_byte_count (image : ProgramImage) {source target : ExecutionSnapshot}
-    (final : HostHintQueue.State F) {events : List ExecutionEvent} {entries : List Entry}
+    (final : HostHintQueue.State SP1Field) {events : List ExecutionEvent} {entries : List Entry}
     (cap : EffectFits events entries (.fromEndpoints source.host target.host)) (s : SixTables entries source.host target.host)
-    (metadata : Table F) (data : ProverData F) (realized : cap.Realized data)
-    (front hints plans : List (Table F)) {a b c : Nat}
+    (metadata : Table SP1Field) (data : ProverData SP1Field) (realized : cap.Realized data)
+    (front hints plans : List (Table SP1Field)) {a b c : Nat}
     (heights : front.map Table.length = [a, b, c, demandHeight (inputs entries).packets.length,
       demandHeight (WriteObservations.wordProbes (inputs entries).packets)])
     (queue : hints.length = 2) (last : plans.length = 2)
@@ -61,7 +66,7 @@ theorem observer_allocation_count {image : ProgramImage} {source target : Execut
 
 /-- Preset reservation from real event, tick, byte, allocation and historical queue ceilings.
 Each of the three independent demands is rounded with the installed scheduler. -/
-def observerByteBudget (limits : ResourceLimits) : Nat :=
+@[expose] def observerByteBudget (limits : ResourceLimits) : Nat :=
   let calls := min limits.events (limits.ticks / 264)
   let words := (limits.readBytes + 14 * calls) / 8
   let nodes := min limits.allocatedHints ((limits.boundaryBytes + limits.writeBytes - 125) / 8)

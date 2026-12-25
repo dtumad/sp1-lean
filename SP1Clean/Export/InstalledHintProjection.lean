@@ -1,6 +1,12 @@
-import SP1Clean.Export.InstalledHintAssembly
+module
+
+public import SP1Clean.Export.InstalledHintAssembly
 
 /-! # Projection of the physical private-cursor table -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Export.InstalledAssembly
 
@@ -17,8 +23,8 @@ private theorem prefix_components (witness : EnsembleWitness (assembly context))
   rw [← FixedHintAssembly.tables_length (context.withClock 0), List.take_left, fixed_tables context 0 clock]
 
 /-- Retain the actual arrays in all old slots, reconstructing Clean's canonical prover data. -/
-def project (witness : EnsembleWitness (assembly context)) (clock : BitVec 48) : EnsembleWitness (base context clock) :=
-  EnsembleWitness.ofTables _ (witness.tables.take 99) witness.publicInput (prefix_components witness clock)
+@[expose] def project (witness : EnsembleWitness (assembly context)) (clock : BitVec 48) : EnsembleWitness (base context clock) :=
+  EnsembleWitness.ofTables _ (witness.tables.take 99) witness.publicInput (by exact prefix_components witness clock)
 
 theorem project_header (witness : EnsembleWitness (assembly context)) (clock : BitVec 48) :
     (project witness clock).publicInput = witness.publicInput := rfl
@@ -36,23 +42,12 @@ theorem drop_eq_terminal (witness : EnsembleWitness (assembly context)) :
 
 theorem project_constraints (witness : EnsembleWitness (assembly context)) (clock : BitVec 48)
     (checked : witness.Constraints) : (project witness clock).Constraints := by
-  intro table member row used
-  have lookup := FixedHintAssembly.component_lookups (context.withClock clock) table.component
-    (EnsembleWitness.component_mem_tables_of_mem member)
-  rw [project, EnsembleWitness.ofTables_tables] at member
-  have mapped := List.mem_map_of_mem (f := fun t : Table Fp => (t.component, t.table)) member
-  rw [withDerivedData_map] at mapped
-  obtain ⟨old, retained, same⟩ := List.mem_map.mp mapped
-  have component := congrArg Prod.fst same
-  have rows := congrArg Prod.snd same
-  change old.component = table.component at component
-  change old.table = table.table at rows
-  have valid := checked old (List.mem_of_mem_take retained) row (rows ▸ used)
-  rw [component] at valid
-  exact table.component.constraintsHold_setData lookup valid
+  unfold project
+  refine EnsembleWitness.ofTables_constraints (FixedHintAssembly.component_lookups (context.withClock clock)) ?_
+  exact fun table member => checked table (List.mem_of_mem_take member)
 
 /-- All retained physical ledger entries are evaluated at their original row values. -/
-theorem project_tables_ledger (witness : EnsembleWitness (assembly context)) (clock : BitVec 48) (channel : RawChannel Fp) :
+theorem project_tables_ledger (witness : EnsembleWitness (assembly context)) (clock : BitVec 48) (channel : RawChannel SP1Field) :
     (project witness clock).tables.flatMap (·.interactionsWith channel) ++
       ((terminalSlot context).table witness).interactionsWith channel =
         witness.tables.flatMap (·.interactionsWith channel) := by
@@ -67,7 +62,7 @@ theorem private_clock (witness : EnsembleWitness (assembly context)) (checked : 
   HostHintQueueTerminal.physical_projection 0 _ _ _ ((terminalSlot context).table_component witness)
     ((terminalSlot context).table_constraints witness checked)
 
-theorem terminal_silent (witness : EnsembleWitness (assembly context)) {channel : RawChannel Fp}
+theorem terminal_silent (witness : EnsembleWitness (assembly context)) {channel : RawChannel SP1Field}
     (other : channel ≠ HostHintQueue.stateChannel.toRaw) :
     ((terminalSlot context).table witness).interactionsWith channel = [] := by
   apply Table.interactionsWith_nil_of_channel_not_mem

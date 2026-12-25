@@ -1,5 +1,7 @@
-import SP1Clean.Export.WriteMixedHostAssembly
-import SP1Clean.Export.WriteOriginalInstallation
+module
+
+public import SP1Clean.Export.WriteMixedHostAssembly
+public import SP1Clean.Export.WriteOriginalInstallation
 
 /-! # Authenticated bank and ordinary observation tables at the complete observer's data
 
@@ -8,21 +10,23 @@ and canonicalization against the complete public header. Local checks at those p
 do not require any facts about the residual generators.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.WriteMixedHostTables
 
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard
 open WriteSourceRegistry
 
-private abbrev F := ZMod SP1Prime
-
 private theorem after_boundary (id : Index) : 6 ≤ position id := by
   cases id <;> simp only [position] <;> omega
 
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State SP1Field}
     {events : List ExecutionEvent} (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F) (header : SP1PublicIO F) (remaining : Remaining image source target finish)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (header : SP1PublicIO SP1Field) (remaining : Remaining image source target finish)
     (packets : List WriteObservations.Packet)
 
 /-- The original precursor to the WRITE observer has the same generated cells at every protocol slot. -/
@@ -41,9 +45,9 @@ theorem original_arrays (id : Index) :
       (WriteMixedSourceTables.heights run routed) data hint (install run.1 data remaining) _ _ _ header i absent
   rwa [install_at run.1 data remaining i absent found, offset] at physical
 
-private theorem channel_transfer (id : Index) (i : Interaction F) (member : i.channel ∈ (component id).circuit.channels)
-    {old fresh : ProverData F} (accepted : i.Guarantees old) : i.Guarantees fresh := by
-  have every : ∀ ch ∈ (component id).circuit.channels, ∀ (item : Interaction F),
+private theorem channel_transfer (id : Index) (i : Interaction SP1Field) (member : i.channel ∈ (component id).circuit.channels)
+    {old fresh : ProverData SP1Field} (accepted : i.Guarantees old) : i.Guarantees fresh := by
+  have every : ∀ ch ∈ (component id).circuit.channels, ∀ (item : Interaction SP1Field),
       item.channel = ch → item.Guarantees old → item.Guarantees fresh := by
     rcases id with ⟨d, idx⟩ | k
     all_goals first | cases idx <;> cases d | fin_cases k
@@ -58,8 +62,8 @@ private theorem channel_transfer (id : Index) (i : Interaction F) (member : i.ch
 
 /-- A generated provider occupies its original position at the full witness's shared data.
 Its committed cells and all signed channel occurrences are exactly the generator's. -/
-def InstalledAt (full : EnsembleWitness (WriteObservationAssembly.preprocessing image source target finish))
-    (id : Index) (original : Table F) : Prop :=
+@[expose] def InstalledAt (full : EnsembleWitness (WriteObservationAssembly.preprocessing image source target finish))
+    (id : Index) (original : Table SP1Field) : Prop :=
   ∃ actual, full.tables[position id]? = some actual ∧ actual.component = component id ∧ actual.table = original.table ∧
     actual.data = full.data ∧ actual.Constraints ∧ actual.Guarantees ∧
     ∀ ch, actual.interactionsWith ch = original.interactionsWith ch
@@ -67,7 +71,7 @@ def InstalledAt (full : EnsembleWitness (WriteObservationAssembly.preprocessing 
 /-- Each of the 22 generated original tables is checked at its actual slot and canonical
 prover data in the native observer. Every original signed occurrence has the same payload,
 multiplicity and order, independently of all other generators' validity. -/
-theorem installed_at (suffix : List (Table F)) (registeredSuffix : suffix.map Table.component = WriteObservationAssembly.tables source target)
+theorem installed_at (suffix : List (Table SP1Field)) (registeredSuffix : suffix.map Table.component = WriteObservationAssembly.tables source target)
     (id : Index) :
     let original := table run.1 data id
     let w := WriteMixedSourceTables.ofExecution run routed finish data hint header (install run.1 data remaining) packets

@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 SCRIPTS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SCRIPTS))
@@ -36,15 +37,34 @@ class LeanOnly(unittest.TestCase):
             with self.subTest(body=body), self.assertRaises(ValueError):
                 list(check_lean_default.indices({**self.sources, "SP1Clean.Bad": body}))
 
-    def test_standalone_counter_imports(self):
-        sources = {"CleanArkLibTest.Counter": "import CleanArkLib.Counter",
-                   "CleanArkLib.Counter": "public import ToClean.Counter",
-                   "ToClean.Counter": "import Clean.Air.FlatEnsemble"}
-        check_lean_default.check_counter(sources)
-        for body in ("import SP1Clean.Core", "import Clean.Backends.Circom", "import Sail",
-                     "import ToClean.Missing", 'def x := include_bytes "elf"'):
-            with self.subTest(body=body), self.assertRaises(ValueError):
-                check_lean_default.check_counter({**sources, "ToClean.Counter": body})
+    def test_focused_public_imports(self):
+        sources = {"SP1Clean.Semantics": "public import Sail",
+                   "SP1Clean.Circuits": "public import SP1Clean.Proofs.Chips.Add",
+                   "SP1Clean.Proofs.Chips.Add": "import Clean.Circuit.Basic",
+                   "SP1Clean.Machine": "import SP1Clean.Circuits",
+                   "SP1Clean.FormalModel.Contracts.PublicValues": "module",
+                   "SP1Clean.Export": ("import SP1Clean.Machine\nimport Clean.Backends.Program\n"
+                                       "import SP1Clean.FormalModel.Contracts.PublicValues")}
+        check_lean_default.check_entry_points(sources)
+        for area, dep in (("Semantics", "SP1Clean.Circuits"), ("Proofs.Chips.Add", "Sail"),
+                          ("Circuits", "LeanRV64D.Basic"), ("Machine", "Clean.Backends.Program"),
+                          ("Machine", "SP1Clean.Export"), ("Export", "SP1CleanTest.Core"),
+                          ("Proofs.Chips.Add", "SP1Clean.FormalModel.Contracts.PublicValues"),
+                          ("Export", "SP1Clean.Core"), ("Export", "SP1Clean.Missing")):
+            with self.subTest(area=area, dep=dep), self.assertRaises(ValueError):
+                check_lean_default.check_entry_points({**sources, f"SP1Clean.{area}": f"import {dep}"})
+
+    def test_standalone_example_imports(self):
+        for example in ("Counter", "Memory"):
+            root = f"CleanArkLibTest.{example}"
+            sources = {root: f"import CleanArkLib.{example}",
+                       f"CleanArkLib.{example}": "public import ToClean.Example",
+                       "ToClean.Example": "import Clean.Air.FlatEnsemble"}
+            check_lean_default.check_example(sources, root)
+            for body in ("import SP1Clean.Core", "import Clean.Backends.Circom", "import Sail",
+                         "import ToClean.Missing", 'def x := include_bytes "elf"'):
+                with self.subTest(root=root, body=body), self.assertRaises(ValueError):
+                    check_lean_default.check_example({**sources, "ToClean.Example": body}, root)
 
 
 class Changes(unittest.TestCase):
@@ -61,6 +81,20 @@ class Changes(unittest.TestCase):
         with self.assertRaises(ValueError):
             list(validation.imports("import «A».B"))
 
+    def test_comments_between_import_tokens(self):
+        header = """module
+          public /- note /- import Fake -/ -/ import A
+          meta -- a private dependency
+            import B
+          import all/- read private declarations -/ C
+          public/- no space -/meta import D
+          public section
+          def text := "import Wrong" """
+        self.assertEqual(list(validation.imports(header)), ["A", "B", "C", "D"])
+        for fragment in ("import /- open", "import all/- note -/", "meta /- note -/ import «C»"):
+            with self.subTest(fragment=fragment), self.assertRaises(ValueError):
+                list(validation.imports(fragment))
+
     def test_deletion_and_rename(self):
         old, new = "SP1Clean/Old.lean", "SP1Clean/New.lean"
         p = validation.classify({old, new}, [{"stock": {old}}, {"export": {new}}])
@@ -74,6 +108,11 @@ class Changes(unittest.TestCase):
         for path in ("lakefile.toml", "lean-toolchain", "scripts/ci/validation.py",
                      "new.file", ".github/workflows/lean_action_ci.yml"):
             self.assertEqual(validation.classify({path}, []), validation.exhaustive())
+
+    def test_inventory_maintenance_keeps_the_full_lean_audit(self):
+        for path in ("scripts/update_nolints.sh", "scripts/check_nolints.py",
+                     "scripts/tests/test_check_nolints.py", "scripts/tests/test_capstone_contract.py"):
+            self.assertEqual(validation.classify({path}, []), validation.scope("lean", "full"))
 
     def test_proof_with_index_and_contract_edits(self):
         proof = "SP1Clean/Export/ElfBootCore.lean"
@@ -89,7 +128,7 @@ class Changes(unittest.TestCase):
                             ("scripts/check_backend_gadgets.py", ["gadgets", "ark"]),
                             ("scripts/examples/Add.lean", ["examples"]),
                             ("scripts/ensembleExportFixture.lean", ["export", "rust"]),
-                            ("scripts/exportBootHint.lean", ["fixtures", "ark"])]:
+                            ("scripts/exportBootFixtures.lean", ["fixtures", "ark"])]:
             self.assertEqual(validation.classify({path}, []), validation.scope("lean", "full", *lanes))
 
     def test_events(self):
@@ -115,8 +154,33 @@ class Native(unittest.TestCase):
                 check_native.validate_results(lines, ["x"])
 
 
+class ReleaseKey(unittest.TestCase):
+    @patch("builtins.print")
+    @patch("check_native.invoke")
+    def test_only_a_complete_full_key_run_counts(self, invoke, _print):
+        message = f"PASS {check_native.FULL_KEY}"
+        self.assertNotIn(check_native.FULL_KEY, {case for _, case in check_native.cases()})
+        for lines in ([], ["FAIL"], ["PASS wrong_key"], [message, message], [message, "truncated"]):
+            invoke.return_value = lines
+            with self.assertRaises(ValueError):
+                check_native.check_full_key()
+        invoke.return_value = [message]
+        with patch("check_native.time.monotonic_ns", side_effect=[500, 42_000_500]):
+            self.assertEqual(check_native.check_full_key(), 42)
+        invoke.assert_called_with(["--full-elf-key"])
+
+
 @unittest.skipUnless(sys.platform in ("darwin", "linux"), "requires a supported group counter")
 class Guard(unittest.TestCase):
+    def test_physical_footprint_limits(self):
+        self.assertEqual(run_bounded.memory_limits("scratch", "darwin"), (4, 12))
+        self.assertEqual(run_bounded.memory_limits("build", "darwin"), (4, 18))
+        self.assertEqual(run_bounded.memory_limits("run", "darwin"), (12, 18))
+
+    def test_linux_counts_shared_mappings(self):
+        for mode, cap in (("scratch", 12), ("build", 18), ("run", 18)):
+            self.assertEqual(run_bounded.memory_limits(mode, "linux"), (cap, cap))
+
     def test_exclusive_lock(self):
         with tempfile.TemporaryDirectory() as folder:
             with run_bounded.exclusive(Path(folder)):
@@ -138,10 +202,9 @@ class Guard(unittest.TestCase):
         check("raise SystemExit(2)", lambda pid: [(pid, 10)], "exited")
         check("pass", lambda pid: [(pid, 10)], "missing output")
 
-    def test_crash_with_success_exit(self):
-        code = "import sys; sys.stdout.write('stack overflow')"
+    def assert_failed_run(self, code, mode, diagnostic):
         with tempfile.TemporaryDirectory() as directory:
-            stats = "dict(peak_bytes=0, peak_process_bytes=0)"
+            stats = f"dict(mode={mode!r}, peak_bytes=0, peak_process_bytes=0)"
             # Exercise output accounting against an actual pipe without competing for the project lock.
             probe = ("import os,sys,run_bounded as r; "
                      f"r.execute([sys.executable, '-c', {code!r}], os.environ, r.monitor(), "
@@ -149,7 +212,15 @@ class Guard(unittest.TestCase):
             result = subprocess.run([sys.executable, "-c", probe], cwd=directory, capture_output=True,
                                     env={**os.environ, "PYTHONPATH": str(SCRIPTS)})
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn(b"fatal runtime diagnostic", result.stderr)
+            self.assertIn(diagnostic, result.stderr)
+
+    def test_crash_with_success_exit(self):
+        code = "import sys; sys.stdout.write('stack overflow')"
+        self.assert_failed_run(code, "run", b"fatal runtime diagnostic")
+
+    def test_build_needs_a_final_lake_result(self):
+        code = "print('Build completed successfully (2 jobs).\\nStarting another target')"
+        self.assert_failed_run(code, "build", b"incomplete Lake build")
 
 
 if __name__ == "__main__":

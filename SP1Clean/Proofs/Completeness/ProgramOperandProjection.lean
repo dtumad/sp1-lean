@@ -1,6 +1,8 @@
+module
+
 import SP1Clean.Proofs.Completeness.ProgramImmediateOperands
-import SP1Clean.Proofs.Completeness.ProgramRegisterOperands
-import SP1Clean.Proofs.Completeness.MixedProgramFetches
+public import SP1Clean.Proofs.Completeness.ProgramRegisterOperands
+public import SP1Clean.Proofs.Completeness.MixedProgramFetches
 
 /-! # From the chronological operand compiler to the official fetched Program message
 
@@ -8,14 +10,15 @@ The dispatch key identifies the opcode and each native reader family accounts fo
 operand packing. The resulting fetch agrees with the verifier-fixed ROM at the same PC.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen
-open Circuit Semantics Soundness.Target Machine LeanRV64D
-private abbrev F := ZMod SP1Prime
+open Semantics Machine LeanRV64D
 
 private theorem event_program {id : InstructionChipId} {decoded : instruction} {stamped : List StampedTouch}
-    {clock opcode : ℕ} {pc : BitVec 64} {e : id.Event} {row : ProgramChip.ProgramRow F}
+    {clock opcode : ℕ} {pc : BitVec 64} {e : id.Event} {row : ProgramChip.ProgramRow SP1Field}
     (built : InstructionEvent.instructionEventFor? id decoded stamped clock pc.toNat opcode = some e)
-    (rom : instrToProgramRow (ProgramTable.pcLimbs pc) decoded = some row) (code : row.opcode = (opcode : F)) :
+    (rom : instrToProgramRow (ProgramTable.pcLimbs pc) decoded = some row) (code : row.opcode = (opcode : SP1Field)) :
     InstructionProgram.message id e = ProgramTable.message row := by
   cases id with
   | add | sub | subw | mul | divRem => exact InstructionEvent.rtype_program built rom code

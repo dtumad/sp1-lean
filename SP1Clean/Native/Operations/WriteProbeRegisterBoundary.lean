@@ -1,8 +1,10 @@
-import SP1Clean.FormalModel.Contracts.WriteProbe
-import SP1Clean.Semantics.Memory.MemorySnapshot
-import SP1Clean.Semantics.ISA.Decode
-import ToClean.Air.StaticProvider
-import ToClean.Circuit.StaticTable
+module
+
+public import SP1Clean.FormalModel.Contracts.WriteProbe
+public import SP1Clean.Semantics.Memory.MemorySnapshot
+public import SP1Clean.Math.WordEncoding
+public import ToClean.Air.StaticProvider
+public import ToClean.Circuit.StaticTable
 
 /-! # Verifier-fixed x12 versions at both complete shard boundaries
 
@@ -11,30 +13,35 @@ At or after the final clock it can use the target register. The two physical row
 prover-owned multiplicities; both version endpoints and both words come from the verifier.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.WriteProbe
 
-open Circuit Air.Flat Semantics Soundness.Target
+open Circuit Air.Flat Semantics
 
 variable {p : ℕ} [Fact p.Prime]
 
 /-- x12 at the first cut, including an empty segment. -/
-def incomingX12 (source : MemorySnapshot) (clock : ℕ) : Version (ZMod p) :=
-  Version.atKey (Address.ofNat 12) (Address.ofNat 0) (Address.ofNat clock) (bitVecToWord (source.read (.reg 12)))
+@[expose] def incomingX12 (source : MemorySnapshot) (clock : ℕ) : Version (ZMod p) :=
+  Version.atKey (Address.ofNat 12) (Address.ofNat 0) (Address.ofNat clock) (Word.ofBitVec64 (source.read (.reg 12)))
 
 /-- x12 at the last cut. The represented time domain ends at the maximal 48-bit timestamp. -/
-def outgoingX12 (target : MemorySnapshot) (clock : ℕ) : Version (ZMod p) :=
-  Version.atKey (Address.ofNat 12) (Address.ofNat clock) (Address.ofNat (2 ^ 48 - 1)) (bitVecToWord (target.read (.reg 12)))
+@[expose] def outgoingX12 (target : MemorySnapshot) (clock : ℕ) : Version (ZMod p) :=
+  Version.atKey (Address.ofNat 12) (Address.ofNat clock) (Address.ofNat (2 ^ 48 - 1)) (Word.ofBitVec64 (target.read (.reg 12)))
 
 /-- The immutable pair retains both occurrences, including when the boundary values agree. -/
-def registerBoundaries (source target : MemorySnapshot) (first last : ℕ) : StaticTable (ZMod p) Version :=
+@[expose] def registerBoundaries (source target : MemorySnapshot) (first last : ℕ) : StaticTable (ZMod p) Version :=
   StaticTable.ofRows "sp1.native.write_x12_boundaries" [incomingX12 source first, outgoingX12 target last]
 
-theorem registerBoundaries_height (source target : MemorySnapshot) (first last : ℕ) :
+omit [Fact p.Prime] in
+private theorem registerBoundaries_height (source target : MemorySnapshot) (first last : ℕ) :
     (registerBoundaries (p := p) source target first last).height = 2 := by
   rfl
 
 /-- The fixed-provider scheduler resolves demand on the actual version bus. -/
-def registerBoundaryComponent (source target : MemorySnapshot) (first last : ℕ) : Component (ZMod p) :=
+@[expose] def registerBoundaryComponent (source target : MemorySnapshot) (first last : ℕ) : Component (ZMod p) :=
   (registerBoundaries source target first last).payloadComponent versionChannel (fun _ _ _ => trivial)
     (by rw [registerBoundaries_height]; decide)
 
@@ -59,7 +66,7 @@ theorem incomingX12_at_cut (source : MemorySnapshot) (timeline : Timeline) (cut 
     cut = 0 ∧ Word.toBitVec64 (incomingX12 (p := p) source (timeline.start 0)).value = source.read (.reg 12) := by
   change timeline.start cut ≤ Address.toNat (Address.ofNat (p := p) (timeline.start 0)) at covered
   rw [Address.toNat_ofNat _ representable] at covered
-  refine ⟨?_, toBitVec64_bitVecToWord _⟩
+  refine ⟨?_, Word.toBitVec64_ofBitVec64 _⟩
   by_contra other
   exact (Nat.not_lt_of_le covered) (timeline.start_lt_of_lt (Nat.pos_of_ne_zero other))
 
@@ -71,7 +78,7 @@ theorem outgoingX12_at_cut (target : MemorySnapshot) (timeline : Timeline) {cut 
     cut = last ∧ Word.toBitVec64 (outgoingX12 (p := p) target (timeline.start last)).value = target.read (.reg 12) := by
   change Address.toNat (Address.ofNat (p := p) (timeline.start last)) ≤ timeline.start cut at covered
   rw [Address.toNat_ofNat _ representable] at covered
-  refine ⟨?_, toBitVec64_bitVecToWord _⟩
+  refine ⟨?_, Word.toBitVec64_ofBitVec64 _⟩
   by_contra other
   exact (Nat.not_lt_of_le covered) (timeline.start_lt_of_lt (lt_of_le_of_ne inside other))
 

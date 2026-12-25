@@ -1,17 +1,19 @@
+module
+
 import ToClean.Circuit.WitgenEval
-import SP1Clean.Semantics.Specs.Chips.Branch
-import SP1Clean.Native.Operations.AddOperation.Populate
-import SP1Clean.Circuits.Gadgets.LtSigned
-import ToClean.Circuit.WitnessCombinator
+public import SP1Clean.Semantics.Specs.Chips.Branch
+public import SP1Clean.Native.Operations.AddOperation.Populate
+public import SP1Clean.Circuits.Gadgets.LtSigned
+public import ToClean.Circuit.WitnessCombinator
 import SP1Clean.Native.Readers.RTypeReader
 import SP1Clean.Native.Readers.ITypeReader
-import SP1Clean.Native.Readers.CPUState
-import SP1Clean.Native.Readers.ITypeReaderImmutable
-import SP1Clean.Circuits.Channels.Channels
-import SP1Clean.Circuits.Channels.ByteTable
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
+public import SP1Clean.Native.Readers.CPUState
+public import SP1Clean.Native.Readers.ITypeReaderImmutable
+public import SP1Clean.Circuits.Channels.Channels
+public import SP1Clean.Circuits.Channels.ByteTable
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # The BRANCH chip row as a `GeneralFormalCircuit`
@@ -24,6 +26,10 @@ is used only as proof-oriented witness-generation mathematics; it is not a Branc
 does not contribute interactions. The six opcode flags sum to `is_real` (one-hot); the branch opcode
 is threaded via `ProverHint`. Implements pinned SP1 v6.10.0's `Branch` `air.rs::eval`. -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.BranchChip
 
 open Circuit
@@ -31,23 +37,19 @@ open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-omit [Fact p.Prime] in
-/-- `14 < p`, so the alignment `Range` byte-row width column `14` round-trips through `byteRowSpec_range`. -/
-lemma h14p : (14 : ℕ) < p := by have := Fact.out (p := 2 ^ 17 < p); omega
-
 /-- The `next_pc` witness as exportable IR: the `is_branching`-selected blend of the two
 `AddOperation`-style carry chains (branch target `pc + imm`, fall-through `pc + 4`), limbs 0–2.
 Deliberately **not** `@[circuit_norm]`; `nextPcIR_eval` is the boundary. -/
-def nextPcIR (pc : Vector (Expression (ZMod p)) 3) (imm : Word (Expression (ZMod p)))
-    (is_branching is_real : Expression (ZMod p)) : Witgen.WitgenIR (ZMod p) 3 :=
-  let bs0 : Witgen.U64Expr (ZMod p) := pc[0].val + imm[0].val
-  let bs1 : Witgen.U64Expr (ZMod p) := pc[1].val + imm[1].val + bs0 / 65536
-  let bs2 : Witgen.U64Expr (ZMod p) := pc[2].val + imm[2].val + bs1 / 65536
-  let fs0 : Witgen.U64Expr (ZMod p) := pc[0].val + (4 : Witgen.U64Expr (ZMod p))
-  let fs1 : Witgen.U64Expr (ZMod p) := pc[1].val + fs0 / 65536
-  let fs2 : Witgen.U64Expr (ZMod p) := pc[2].val + fs1 / 65536
-  let br : Witgen.FExpr (ZMod p) := .expr is_branching
-  let rl : Witgen.FExpr (ZMod p) := .expr is_real
+@[expose] def nextPcIR (pc : Vector (Expression (ZMod p)) 3) (imm : Word (Expression (ZMod p)))
+    (is_branching is_real : Expression (ZMod p)) : Clean.WitgenIR (ZMod p) 3 :=
+  let bs0 : Clean.U64Expr (ZMod p) := pc[0].val + imm[0].val
+  let bs1 : Clean.U64Expr (ZMod p) := pc[1].val + imm[1].val + bs0 / 65536
+  let bs2 : Clean.U64Expr (ZMod p) := pc[2].val + imm[2].val + bs1 / 65536
+  let fs0 : Clean.U64Expr (ZMod p) := pc[0].val + (4 : Clean.U64Expr (ZMod p))
+  let fs1 : Clean.U64Expr (ZMod p) := pc[1].val + fs0 / 65536
+  let fs2 : Clean.U64Expr (ZMod p) := pc[2].val + fs1 / 65536
+  let br : Clean.FExpr (ZMod p) := .expr is_branching
+  let rl : Clean.FExpr (ZMod p) := .expr is_real
   .ofCompositeFExpr (value := fields _) #v[br * (bs0 % 65536).toField + (rl - br) * (fs0 % 65536).toField,
                br * (bs1 % 65536).toField + (rl - br) * (fs1 % 65536).toField,
                br * (bs2 % 65536).toField + (rl - br) * (fs2 % 65536).toField]
@@ -120,12 +122,12 @@ omit [Fact (2 ^ 17 < p)] in
       hI 0 (by omega), hI 1 (by omega), hI 2 (by omega), hBr, hRl]
 
 /-- The rs1 register value (the `op_a` source read's prior value) as a 4-limb word, from the inputs. -/
-def rs1WordInput (input : Inputs (ZMod p)) : Word (ZMod p) :=
+@[expose] def rs1WordInput (input : Inputs (ZMod p)) : Word (ZMod p) :=
   #v[input.adapter.op_a_memory.prev_value[0], input.adapter.op_a_memory.prev_value[1],
      input.adapter.op_a_memory.prev_value[2], input.adapter.op_a_memory.prev_value[3]]
 
 /-- The rs2 register value (the `op_b` source read's prior value) as a 4-limb word, from the inputs. -/
-def rs2WordInput (input : Inputs (ZMod p)) : Word (ZMod p) :=
+@[expose] def rs2WordInput (input : Inputs (ZMod p)) : Word (ZMod p) :=
   #v[input.adapter.op_b_memory.prev_value[0], input.adapter.op_b_memory.prev_value[1],
      input.adapter.op_b_memory.prev_value[2], input.adapter.op_b_memory.prev_value[3]]
 
@@ -133,7 +135,7 @@ def rs2WordInput (input : Inputs (ZMod p)) : Word (ZMod p) :=
 
 Selectors are ordinary inputs. Clean witnesses the comparison first, then computes
 the decision from those cells and feeds it to the existing next-PC witness IR. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
   let rs1WordV : Word (Expression (ZMod p)) :=
     #v[input.adapter.op_a_memory.prev_value[0], input.adapter.op_a_memory.prev_value[1],
        input.adapter.op_a_memory.prev_value[2], input.adapter.op_a_memory.prev_value[3]]
@@ -199,7 +201,7 @@ def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p))
   -- (`subcircuitWithAssertion`), discarding its `unit` output. Its `Spec` (Contracts) is unchanged.
   let _ ← Readers.ITypeReaderImmutable.circuit
     ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
-     input.state.clk_0_16 + input.state.clk_16_24 * 65536, input.state.pc, opcode⟩
+     input.state.clkLow, input.state.pc, opcode⟩
   byteChannel.pullIf input.is_real
     (⟨6, (next_pc[0] * (4 : ZMod p)⁻¹), Expression.const ((14 : ℕ) : ZMod p), 0⟩ :
       ByteRow (Expression (ZMod p)))
@@ -227,7 +229,6 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs Columns main := by
         varFromOffset Circuits.Types.LtOperationSigned offset⟩ :
         Var Columns (ZMod p)) := rfl
 
-set_option linter.unusedSectionVars false in
 
 @[circuit_norm] lemma localLength_eq (input : Var Inputs (ZMod p)) :
     (elaborated (p := p)).localLength input = 14 := rfl
@@ -236,26 +237,26 @@ set_option linter.unusedSectionVars false in
 level (the lift simprocs move projections inside `eval` before an input-level lemma could match;
 the `ComputableWitnesses` proof projects the struct-level agreement onto these). Not
 `@[circuit_norm]`: on Clean `main` the indexing lift (`Expression.eval env cols.pc[i] ~~>
-(ProvableStruct.eval env cols).pc[i]`) undoes `Vector.getElem_map` on their right-hand sides, and
+(ProvableStruct.Clean.eval env cols).pc[i]`) undoes `Vector.getElem_map` on their right-hand sides, and
 the pair loops. -/
 
 theorem eval_statePc {F : Type} [FiniteField F]
     (env : Environment F) (cols : Circuits.Types.CPUState (Expression F)) :
-    (ProvableStruct.eval env cols).pc = Eval.eval env cols.pc := by
-  rw [← ProvableStruct.eval_eq_eval]
+    (ProvableStruct.Clean.eval env cols).pc = Eval.eval env cols.pc := by
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [Readers.CPUState.eval_cols]
 
 theorem eval_opCImm {F : Type} [FiniteField F]
     (env : Environment F) (cols : Circuits.Types.ITypeReader (Expression F)) :
-    (ProvableStruct.eval env cols).op_c_imm = Eval.eval env cols.op_c_imm := by
-  rw [← ProvableStruct.eval_eq_eval]
+    (ProvableStruct.Clean.eval env cols).op_c_imm = Eval.eval env cols.op_c_imm := by
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [Readers.ITypeReader.eval_cols]
 
 theorem eval_prevValue {F : Type} [FiniteField F]
     (env : Environment F) (cols : Circuits.Types.RegisterAccessCols (Expression F)) :
-    (ProvableStruct.eval env cols).prev_value
+    (ProvableStruct.Clean.eval env cols).prev_value
       = Eval.eval env cols.prev_value := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [Readers.RTypeReader.eval_registerAccessCols]
 
 /-! Input-level operand projections (plain lemmas, applied by `rw` in the `ComputableWitnesses`
@@ -263,41 +264,41 @@ proof — deliberately NOT `@[circuit_norm]`, so no simp set ever renormalizes t
 
 theorem eval_statePcIn {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).state.pc
+    (ProvableStruct.Clean.eval env input).state.pc
       = Eval.eval env input.state.pc := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [eval_inputs, Readers.CPUState.eval_cols]
 
 theorem eval_opCImmIn {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).adapter.op_c_imm
+    (ProvableStruct.Clean.eval env input).adapter.op_c_imm
       = Eval.eval env input.adapter.op_c_imm := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [eval_inputs, Readers.ITypeReader.eval_cols]
 
 theorem eval_rs1In {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).adapter.op_a_memory.prev_value
+    (ProvableStruct.Clean.eval env input).adapter.op_a_memory.prev_value
       = Eval.eval env input.adapter.op_a_memory.prev_value := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [eval_inputs, Readers.ITypeReader.eval_cols,
     Readers.RTypeReader.eval_registerAccessCols]
 
 theorem eval_rs2In {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
-    (ProvableStruct.eval env input).adapter.op_b_memory.prev_value
+    (ProvableStruct.Clean.eval env input).adapter.op_b_memory.prev_value
       = Eval.eval env input.adapter.op_b_memory.prev_value := by
-  rw [← ProvableStruct.eval_eq_eval]
+  rw [← ProvableStruct.Clean.eval_eq_eval]
   simp only [eval_inputs, Readers.ITypeReader.eval_cols,
     Readers.RTypeReader.eval_registerAccessCols]
 
 /-- Value interpretation of the comparison witness used to compute the branch decision. -/
-def populateComparison (input : Inputs (ZMod p)) : Circuits.Types.LtOperationSigned (ZMod p) :=
+@[expose] def populateComparison (input : Inputs (ZMod p)) : Circuits.Types.LtOperationSigned (ZMod p) :=
   LtOperationSigned.populate (rs1WordInput input) (rs2WordInput input)
     (input.isBlt + input.isBge) input.is_real
 
 /-- Value interpretation of the generated taken-branch bit. -/
-def populateBranching (input : Inputs (ZMod p)) : ZMod p :=
+@[expose] def populateBranching (input : Inputs (ZMod p)) : ZMod p :=
   let cmp := populateComparison input
   branchDecision input.isBeq input.isBne input.isBlt input.isBge input.isBltu input.isBgeu
     cmp.result.u16_compare_operation.bit
@@ -305,18 +306,18 @@ def populateBranching (input : Inputs (ZMod p)) : ZMod p :=
       + cmp.result.u16_flags[2] + cmp.result.u16_flags[3])
 
 /-- The taken target word the chip witnesses for `branch_value` (`pc + op_c_imm`, base-2^16). -/
-def branchTargetWord (input : Inputs (ZMod p)) : Word (ZMod p) :=
+@[expose] def branchTargetWord (input : Inputs (ZMod p)) : Word (ZMod p) :=
   AddOperation.populate
     #v[input.state.pc[0], input.state.pc[1], input.state.pc[2], 0] input.adapter.op_c_imm
 
 /-- The fall-through word the chip witnesses for `fall_value` (`pc + 4`, base-2^16). -/
-def fallThroughWord (input : Inputs (ZMod p)) : Word (ZMod p) :=
+@[expose] def fallThroughWord (input : Inputs (ZMod p)) : Word (ZMod p) :=
   AddOperation.populate
     #v[input.state.pc[0], input.state.pc[1], input.state.pc[2], 0] #v[4, 0, 0, 0]
 
 /-- The committed `next_pc` limbs the chip selects: the `is_branching`-mux of the taken/​fall targets,
 as a pure function of the inputs and the prover's `is_branching` value (matches the `main` witness). -/
-def committedNextPc (input : Inputs (ZMod p)) (br : ZMod p) : Vector (ZMod p) 3 :=
+@[expose] def committedNextPc (input : Inputs (ZMod p)) (br : ZMod p) : Vector (ZMod p) 3 :=
   let b := branchTargetWord input
   let f := fallThroughWord input
   #v[br * b[0] + (input.is_real - br) * f[0],

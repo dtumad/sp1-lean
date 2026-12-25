@@ -1,9 +1,11 @@
-import ToClean.Circuit.Guarded
+module
+
+public import ToClean.Circuit.Guarded
 import ToClean.Gadgets.LookupProjection
-import SP1Clean.FormalModel.Contracts.MemoryBoundary
+public import SP1Clean.FormalModel.Contracts.MemoryBoundary
 import ToClean.Circuit.InteractionRecovery
-import SP1Clean.Circuits.Channels.Channels
-import Clean.Gadgets.Bits
+public import SP1Clean.Circuits.Channels.Channels
+public import Clean.Gadgets.Bits
 import Clean.Utils.Tactics
 
 /-! # Canonical register finalization
@@ -13,18 +15,15 @@ the higher address limbs must vanish. The bundled address check establishes cano
 without Memory guarantees; the finalizer additionally pulls the complete record.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.FinalRegisterProvider
 
 open Circuit SP1Clean.Semantics SP1Clean.Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-
-local instance : Fact (p > 2) := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
-
-omit [Fact p.Prime] in
-private theorem indexBound : 2 ^ 5 < p := by
-  have := Fact.out (p := 2 ^ 17 < p)
-  omega
 
 omit [Fact (2 ^ 17 < p)] in
 theorem canonical (record : MemoryMsg (ZMod p)) (small : record.addr0.val < 32)
@@ -40,7 +39,7 @@ theorem canonical (record : MemoryMsg (ZMod p)) (small : record.addr0.val < 32)
       Nat.mod_eq_of_lt small]
 
 /-- The semantic domain of a register finalization row. -/
-def Domain (record : MemoryMsg (ZMod p)) : Prop :=
+@[expose] def Domain (record : MemoryMsg (ZMod p)) : Prop :=
   record.addr0.val < 32 ∧ record.addr1 = 0 ∧ record.addr2 = 0
 
 instance (record : MemoryMsg (ZMod p)) : Decidable (Domain record) := by
@@ -48,15 +47,14 @@ instance (record : MemoryMsg (ZMod p)) : Decidable (Domain record) := by
   infer_instance
 
 /-- Validate the register index and preserve the complete Memory message. -/
-@[circuit_norm]
-def addressMain (input : Var MemoryMsg (ZMod p)) : Circuit (ZMod p) (Var MemoryMsg (ZMod p)) := do
-  assertion (Gadgets.ToBits.rangeCheck 5 indexBound) input.addr0
+@[expose, circuit_norm] def addressMain (input : Var MemoryMsg (ZMod p)) : Circuit (ZMod p) (Var MemoryMsg (ZMod p)) := do
+  assertion (Gadgets.ToBits.rangeCheck 5 (pow_lt_of_limb_bound (by decide))) input.addr0
   assertZero input.addr1
   assertZero input.addr2
   return input
 
 /-- Canonical register addressing needs no value or timestamp authentication. -/
-def addressCircuit : GeneralFormalCircuit (ZMod p) MemoryMsg MemoryMsg where
+@[expose] def addressCircuit : GeneralFormalCircuit (ZMod p) MemoryMsg MemoryMsg where
   name := "sp1.native.memory.final.registers.address"
   main := addressMain
   Spec input output _ := MemoryBoundary.FinalAtSpec (Word.toNat (MemoryBoundary.address input)) output
@@ -76,7 +74,7 @@ instance addressSupported : Guarded.Supported (addressCircuit (p := p)) :=
     (by intro selected member; simp [addressCircuit, circuit_norm] at member)
     (by simp [addressCircuit])
 
-def main (input : Var MemoryMsg (ZMod p)) : Circuit (ZMod p) (Var MemoryMsg (ZMod p)) := do
+@[expose] def main (input : Var MemoryMsg (ZMod p)) : Circuit (ZMod p) (Var MemoryMsg (ZMod p)) := do
   let record ← addressCircuit input
   memoryChannel.pull record
   return record
@@ -96,7 +94,7 @@ instance elaborated : ElaboratedCircuit (ZMod p) MemoryMsg MemoryMsg main := by
     channelsWithGuarantees := [memoryChannel.toRaw]
   }
 
-def circuit : GeneralFormalCircuit (ZMod p) MemoryMsg MemoryMsg where
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) MemoryMsg MemoryMsg where
   name := "sp1.native.memory.final.registers"
   main
   elaborated := elaborated

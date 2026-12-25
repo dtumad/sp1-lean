@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.HostHintReadLocalRecords
-import SP1Clean.Soundness.HostHintReadLocalPermissions
+module
+
+public import SP1Clean.Soundness.HostHintReadLocalRecords
+public import SP1Clean.Soundness.HostHintReadLocalPermissions
 
 /-! # HINT_READ execution from authenticated installed records
 
@@ -10,13 +12,15 @@ current queue history, immutable allocation authentication, Memory representatio
 and current register observations remain explicit inputs to mixed grounding.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.HostHintReadLocal
 
 open Circuit Air.Flat Semantics Semantics.HintQueue HostHintReadCoverage HostHintQueue
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-
-local instance executionLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem eval_records (env : Environment (ZMod p)) (row : Var HostHintReadChip.Inputs (ZMod p)) :

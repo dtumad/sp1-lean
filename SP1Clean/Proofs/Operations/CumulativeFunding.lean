@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Operations.CumulativePhysicalRows
+module
+
+public import SP1Clean.Proofs.Operations.CumulativePhysicalRows
 import ToClean.Air.UnitBalance
 import ToClean.Air.MessageFilter
 
@@ -9,6 +11,10 @@ total. Actual stamps and repeated values survive the matching step. Dropping key
 stamps after matching is sufficient to recover the sole registered terminal's value.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.CumulativeBudget
 open Circuit Air.Flat
 attribute [local instance 2000] FiniteField.instDecidableEq
@@ -18,20 +24,20 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)] (names : Names)
 abbrev Source (p : ℕ) := Charge (ZMod p) × ZMod p
 
 /-- Sum the unsigned lengths of all enabled WRITE charges in physical order. -/
-def activeReads (work : List (Source p)) : ℕ :=
+@[expose] def activeReads (work : List (Source p)) : ℕ :=
   ((work.filter fun r => decide (r.2 = 1)).map fun r => Address.toNat r.1.2).sum
 
 /-- All source charge publications and addition-row debits, including padding. -/
-def charged (work : List (Source p)) (adds : List (Addition (ZMod p))) : List (Interaction (ZMod p)) :=
+@[expose] def charged (work : List (Source p)) (adds : List (Addition (ZMod p))) : List (Interaction (ZMod p)) :=
   work.map (fun r => (chargeChannel names).pushedIfValue r.2 r.1) ++
   adds.map (fun r => (chargeChannel names).pulledIfValue r.active r.receipt)
 
 /-- The previous and next running totals of every addition row. -/
-def steps (adds : List (Addition (ZMod p))) : List (Interaction (ZMod p)) :=
+@[expose] def steps (adds : List (Addition (ZMod p))) : List (Interaction (ZMod p)) :=
   adds.flatMap fun a => [(stateChannel names).pulledIfValue a.active a.prior,(stateChannel names).pushedIfValue a.active a.next]
 
 /-- Boundary occurrences at zero and the claimed final value for one resource. -/
-def ends (key : ZMod p) (last : fields 3 (ZMod p)) : List (Interaction (ZMod p)) :=
+@[expose] def ends (key : ZMod p) (last : fields 3 (ZMod p)) : List (Interaction (ZMod p)) :=
   [(stateChannel names).pushedValue (key,Address.ofNat 0),(stateChannel names).pulledValue (key,last)]
 
 /-- Every genuine balanced inventory recovers the exact natural value in its final limbs.

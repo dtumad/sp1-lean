@@ -15,7 +15,7 @@ open LeanRV64D
 namespace SP1Clean.Advance
 
 open SP1Clean Sail Sail.ArchSem LeanRV64D LeanRV64D.Functions
-open SP1Clean.Soundness.Target SP1Clean.TryStepReduction SP1Clean.SailMem
+open SP1Clean.Semantics SP1Clean.TryStepReduction SP1Clean.SailMem
 
 /-! ## The generic composition -/
 

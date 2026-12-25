@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Operations.AddrAddOperation.Address
-import SP1Clean.Native.Operations.WordRangeCheck
+module
+
+public import SP1Clean.Proofs.Operations.AddrAddOperation.Address
+public import SP1Clean.Native.Operations.WordRangeCheck
 
 /-! # Self-contained, nonwrapping addition on three-limb addresses
 
@@ -7,6 +9,10 @@ The operands and result are locally bit-decomposed. The four carry equations use
 address adder's existing soundness and completeness proof, with no shared Byte lookups. This interface is suitable for packet addresses and chronological positions
 whose previous values come from a private channel.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.AddressSum
 open Circuit
@@ -25,7 +31,7 @@ provable_struct_eval_lemmas Inputs
 variable {p : Nat} [Fact p.Prime] [Fact (2^17 < p)]
 
 /-- Both operands and the result represent addresses whose natural values add exactly. -/
-def Spec (x : Inputs (ZMod p)) : Prop := Address.Bounded x.left ∧ Address.Bounded x.right ∧
+@[expose] def Spec (x : Inputs (ZMod p)) : Prop := Address.Bounded x.left ∧ Address.Bounded x.right ∧
   Address.Bounded x.result ∧ Address.toNat x.result = Address.toNat x.left + Address.toNat x.right
 
 /-- Canonical encodings of an exact natural sum satisfy the address adder. -/
@@ -36,7 +42,7 @@ theorem spec_ofNat (a b : Nat) (bound : a+b < 2^48) :
     Address.toNat_ofNat _ bound]
 
 /-- Range-check the operands and constrain the result with the SP1 address adder. -/
-def main (x : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (x : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertion WordRangeCheck.circuit (Address.asWord x.left)
   assertion WordRangeCheck.circuit (Address.asWord x.right)
   assertion WordRangeCheck.circuit (Address.asWord x.result)
@@ -77,7 +83,7 @@ private theorem to_carries (r : Inputs (ZMod p)) (valid : Spec r) :
     AddrAddOperation.carries_of_addrAddSemantics (Address.isU64_asWord a) (Address.isU64_asWord b) fit low middle high value⟩
 
 /-- Bundled assertion for exact addition in the 48-bit address domain. -/
-def circuit : FormalAssertion (ZMod p) Inputs where
+@[expose] def circuit : FormalAssertion (ZMod p) Inputs where
   main
   elaborated
   computableWitnesses := by computable_witnesses [Address.asWord]

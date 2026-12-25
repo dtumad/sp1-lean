@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.HostFinalMemory
+module
+
+public import SP1Clean.Soundness.HostFinalMemory
 
 /-! # Byte closure of the actual host/target assembly
 
@@ -7,13 +9,15 @@ before projecting to the earlier host proof views. The only interface parameter 
 the installed resource circuits; no witness validity, target agreement or grounding is assumed.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.HostFinalMemory
 
 open Circuit Air.Flat Channels Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-local instance finalByteLimbBound : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance finalByteClockBound : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 variable {image : ProgramImage} {source : ExecutionSnapshot} {target : MemorySnapshot}
   {final : HostHintQueue.State (ZMod p)} {bankFinal : HostState}

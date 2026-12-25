@@ -1,5 +1,10 @@
-import SP1Clean.Alignment.Chips.LtChip.Bridge
+module
+
+import ToClean.Gadgets.Equality
+public import SP1Clean.Alignment.Chips.LtChip.Bridge
+public import SP1Clean.Proofs.Chips.LtChip.Formal
 import SP1Clean.Soundness.TypedMemory
+import ToClean.Circuit.SubcircuitProjection
 
 /-! # Lt — circuit-grounding contracts
 
@@ -8,16 +13,15 @@ Folded structural facts used by whole-machine grounding. Arithmetic meaning rema
 chip-owned selector/routing constraints from the physical circuit.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness
 
 open Air.Flat Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem equalityConstraint_mem (x y : Expression (ZMod p)) (offset : ℕ) :
-    x - y ∈ ((Gadgets.Equality.main (M := field) (x, y)).operations offset).constraints := by
-  simp [Gadgets.Equality.main, Circuit.forEach.operations_eq, circuit_norm]
 
 omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
 private def LtChip.controlExpressions
@@ -33,7 +37,7 @@ structure LtChip.ControlFacts (isSlt isSltu opA0 : ZMod p) : Prop where
   opA0Zero : opA0 = 0
 
 /-- The exact one-hot selector proposition consumed by Lt's `advanceReady`. -/
-def LtChip.ActiveSelector (cols : LtChip.Columns (ZMod p)) : Prop :=
+@[expose] def LtChip.ActiveSelector (cols : LtChip.Columns (ZMod p)) : Prop :=
   (cols.is_slt = 1 ∧ cols.is_sltu = 0) ∨ (cols.is_slt = 0 ∧ cols.is_sltu = 1)
 
 private theorem LtChip.controlExpressions_subset_constraints
@@ -47,17 +51,17 @@ private theorem LtChip.controlExpressions_subset_constraints
     right; right; right; right; right; left
     simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
       Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-      equalityConstraint_mem (input.isSlt * (input.isSlt - 1)) (0 : Expression (ZMod p)) _
+      Gadgets.Equality.sub_mem_constraints (input.isSlt * (input.isSlt - 1)) (0 : Expression (ZMod p)) _
   · simp only [LtChip.main, circuit_norm]
     right; right; right; right; right; right; left
     simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
       Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-      equalityConstraint_mem (input.isSltu * (input.isSltu - 1)) (0 : Expression (ZMod p)) _
+      Gadgets.Equality.sub_mem_constraints (input.isSltu * (input.isSltu - 1)) (0 : Expression (ZMod p)) _
   · simp only [LtChip.main, circuit_norm]
     right; right; right; right; right; right; right
     simpa only [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
       Operations.constraints_toFlat, Gadgets.Equality.circuit] using
-      equalityConstraint_mem input.adapter.op_a_0 (0 : Expression (ZMod p)) _
+      Gadgets.Equality.sub_mem_constraints input.adapter.op_a_0 (0 : Expression (ZMod p)) _
 
 /-- Physical Lt assertions make each explicit selector binary and enforce a non-`x0`
 destination. Activity is their sum by construction. -/
@@ -97,16 +101,15 @@ theorem LtChip.selectorActive_of_mainConstraints
 
 /-- Lt passes its independent state input through to the completed row. -/
 theorem LtChip.inputOutputState (env : Environment (ZMod p)) :
-    (({ circuit := LtChip.circuit (p := p), Assumptions := (LtChip.circuit (p := p)).Assumptions, generation := LtChip.generation } : Component (ZMod p)).rowInput env).state =
-      (({ circuit := LtChip.circuit (p := p), Assumptions := (LtChip.circuit (p := p)).Assumptions, generation := LtChip.generation } : Component (ZMod p)).rowOutput env).state := by
+    ((LtChip.component (p := p)).rowInput env).state =
+      ((LtChip.component (p := p)).rowOutput env).state := by
   let input : Var LtChip.Inputs (ZMod p) := varFromOffset LtChip.Inputs 0
   let offset := size LtChip.Inputs
   have inputEq : Eval.eval env input =
-      (({ circuit := LtChip.circuit (p := p), Assumptions := (LtChip.circuit (p := p)).Assumptions, generation := LtChip.generation } : Component (ZMod p)).rowInput env) :=
+      ((LtChip.component (p := p)).rowInput env) :=
     eval_varFromOffset_valueFromOffset LtChip.Inputs 0 env
   have outputEq : Eval.eval env ((LtChip.circuit (p := p)).output input offset) =
-      (({ circuit := LtChip.circuit (p := p), Assumptions := (LtChip.circuit (p := p)).Assumptions, generation := LtChip.generation } : Component (ZMod p)).rowOutput env) := by
-    simp only [input, offset, Component.rowOutput, circuit_norm]
+      ((LtChip.component (p := p)).rowOutput env) := rfl
   rw [← inputEq, ← outputEq]
   change (Eval.eval env input).state =
     (Eval.eval env ((LtChip.elaborated (p := p)).output input offset)).state
@@ -114,46 +117,42 @@ theorem LtChip.inputOutputState (env : Environment (ZMod p)) :
 
 /-- Lt passes its independent ALU adapter input through to the completed row. -/
 theorem LtChip.inputOutputAdapter (env : Environment (ZMod p)) :
-    (({ circuit := LtChip.circuit (p := p), Assumptions := (LtChip.circuit (p := p)).Assumptions, generation := LtChip.generation } : Component (ZMod p)).rowInput env).adapter =
-      (({ circuit := LtChip.circuit (p := p), Assumptions := (LtChip.circuit (p := p)).Assumptions, generation := LtChip.generation } : Component (ZMod p)).rowOutput env).adapter := by
+    ((LtChip.component (p := p)).rowInput env).adapter =
+      ((LtChip.component (p := p)).rowOutput env).adapter := by
   let input : Var LtChip.Inputs (ZMod p) := varFromOffset LtChip.Inputs 0
   let offset := size LtChip.Inputs
   have inputEq : Eval.eval env input =
-      (({ circuit := LtChip.circuit (p := p), Assumptions := (LtChip.circuit (p := p)).Assumptions, generation := LtChip.generation } : Component (ZMod p)).rowInput env) :=
+      ((LtChip.component (p := p)).rowInput env) :=
     eval_varFromOffset_valueFromOffset LtChip.Inputs 0 env
   have outputEq : Eval.eval env ((LtChip.circuit (p := p)).output input offset) =
-      (({ circuit := LtChip.circuit (p := p), Assumptions := (LtChip.circuit (p := p)).Assumptions, generation := LtChip.generation } : Component (ZMod p)).rowOutput env) := by
-    simp only [input, offset, Component.rowOutput, circuit_norm]
+      ((LtChip.component (p := p)).rowOutput env) := rfl
   rw [← inputEq, ← outputEq]
   change (Eval.eval env input).adapter =
     (Eval.eval env ((LtChip.elaborated (p := p)).output input offset)).adapter
   rw [LtChip.directOutput_eq, LtChip.eval_inputs, LtChip.eval_columns]
 
 /-- The completed Lt columns at one physical component row. -/
-noncomputable def LtChip.physicalCols (env : Environment (ZMod p)) :
+@[expose] noncomputable def LtChip.physicalCols (env : Environment (ZMod p)) :
     LtChip.Columns (ZMod p) :=
-  ({ circuit := LtChip.circuit (p := p), Assumptions := (LtChip.circuit (p := p)).Assumptions, generation := LtChip.generation } : Component (ZMod p)).rowOutput env
+  (LtChip.component (p := p)).rowOutput env
 
 /-- The completed Lt row view at one physical component row. -/
-noncomputable def LtChip.physicalView (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] noncomputable def LtChip.physicalView (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
   LtChip.rowView
-    (({ circuit := LtChip.circuit (p := p), Assumptions := (LtChip.circuit (p := p)).Assumptions, generation := LtChip.generation } : Component (ZMod p)).rowInput env)
+    ((LtChip.component (p := p)).rowInput env)
     (LtChip.physicalCols env)
 
 /-- The folded physical view's selector is exactly the evaluated typed input selector. -/
 theorem LtChip.physicalView_isReal (env : Environment (ZMod p)) :
     (LtChip.physicalView env).is_real =
       (Eval.eval env (varFromOffset (F := ZMod p) LtChip.Inputs 0)).is_real := by
-  have inputEq : Eval.eval env (varFromOffset LtChip.Inputs 0) =
-      ({ circuit := LtChip.circuit (p := p), Assumptions := (LtChip.circuit (p := p)).Assumptions, generation := LtChip.generation } : Component (ZMod p)).rowInput env :=
-    eval_varFromOffset_valueFromOffset LtChip.Inputs 0 env
-  simpa only [LtChip.physicalView, LtChip.rowView] using
-    congrArg (fun input : LtChip.Inputs (ZMod p) => input.is_real) inputEq.symm
+  exact congrArg (fun input : LtChip.Inputs (ZMod p) => input.is_real)
+    (eval_varFromOffset_valueFromOffset LtChip.Inputs 0 env).symm
 
 /-- Component-level form of Lt's physical non-`x0` route. -/
 theorem LtChip.rowViewOpA0_eq_zero_of_constraints (env : Environment (ZMod p))
     (constraints :
-      ({ circuit := LtChip.circuit (p := p), Assumptions := (LtChip.circuit (p := p)).Assumptions, generation := LtChip.generation } : Component (ZMod p)).operations.ConstraintsHold env) :
+      (LtChip.component (p := p)).operations.ConstraintsHold env) :
     (LtChip.physicalView env).adapter.op_a_0 = 0 := by
   let input : Var LtChip.Inputs (ZMod p) := varFromOffset LtChip.Inputs 0
   let offset := size LtChip.Inputs
@@ -161,9 +160,9 @@ theorem LtChip.rowViewOpA0_eq_zero_of_constraints (env : Environment (ZMod p))
     (Component.constraintsHold_iff env).mp constraints
   have route := (LtChip.controlFacts_of_mainConstraints input offset env mainConstraints).opA0Zero
   have inputEq : Eval.eval env input =
-      ({ circuit := LtChip.circuit (p := p), Assumptions := (LtChip.circuit (p := p)).Assumptions, generation := LtChip.generation } : Component (ZMod p)).rowInput env :=
+      (LtChip.component (p := p)).rowInput env :=
     eval_varFromOffset_valueFromOffset LtChip.Inputs 0 env
-  change (({ circuit := LtChip.circuit (p := p), Assumptions := (LtChip.circuit (p := p)).Assumptions, generation := LtChip.generation } : Component (ZMod p)).rowOutput env).adapter.op_a_0 = 0
+  change ((LtChip.component (p := p)).rowOutput env).adapter.op_a_0 = 0
   rw [← LtChip.inputOutputAdapter env, ← inputEq, LtChip.eval_inputAdapter,
     Readers.ALUTypeReader.eval_opA0]
   exact route
@@ -171,7 +170,7 @@ theorem LtChip.rowViewOpA0_eq_zero_of_constraints (env : Environment (ZMod p))
 /-- Component-level exact opcode partition used by `advanceReady`. -/
 theorem LtChip.rowViewSelectorActive_of_constraints (env : Environment (ZMod p))
     (constraints :
-      ({ circuit := LtChip.circuit (p := p), Assumptions := (LtChip.circuit (p := p)).Assumptions, generation := LtChip.generation } : Component (ZMod p)).operations.ConstraintsHold env)
+      (LtChip.component (p := p)).operations.ConstraintsHold env)
     (real : (LtChip.physicalView env).is_real = 1) :
     LtChip.ActiveSelector (LtChip.physicalCols env) := by
   let input : Var LtChip.Inputs (ZMod p) := varFromOffset LtChip.Inputs 0
@@ -184,15 +183,14 @@ theorem LtChip.rowViewSelectorActive_of_constraints (env : Environment (ZMod p))
     exact (LtChip.eval_inputIsReal env input).symm.trans realValue
   have active := LtChip.selectorActive_of_mainConstraints input offset env mainConstraints realInput
   have outputEq : Eval.eval env ((LtChip.circuit (p := p)).output input offset) =
-      LtChip.physicalCols env := by
-    simp only [input, offset, LtChip.physicalCols, Component.rowOutput, circuit_norm]
+      LtChip.physicalCols env := rfl
   rw [LtChip.ActiveSelector, ← outputEq]
   change LtChip.ActiveSelector (Eval.eval env ((LtChip.elaborated (p := p)).output input offset))
   rw [LtChip.ActiveSelector, LtChip.directOutput_eq, LtChip.eval_columns]
   simpa only [offset, circuit_norm] using active
 
 /-- The exact ALU reader input retained after Lt's ten comparison witness cells. -/
-def LtChip.aluTypeReaderInput (input : Var LtChip.Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def LtChip.aluTypeReaderInput (input : Var LtChip.Inputs (ZMod p)) (offset : ℕ) :
     Var Readers.ALUTypeReader.Inputs (ZMod p) :=
   ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
     input.state.clk_0_16 + input.state.clk_16_24 * 65536, input.state.pc,
@@ -209,7 +207,7 @@ theorem LtChip.aluTypeReader_mem (input : Var LtChip.Inputs (ZMod p)) (offset : 
 /-- The retained ALU reader binds source C to the decoded immediate on immediate rows. -/
 theorem LtChip.rowViewOpCBinding_of_constraints (env : Environment (ZMod p))
     (constraints :
-      ({ circuit := LtChip.circuit (p := p), Assumptions := (LtChip.circuit (p := p)).Assumptions, generation := LtChip.generation } : Component (ZMod p)).operations.ConstraintsHold env)
+      (LtChip.component (p := p)).operations.ConstraintsHold env)
     (immediate : (LtChip.physicalView env).adapter.imm_c = 1) :
     (LtChip.physicalView env).adapter.op_c_memory.prev_value =
       (LtChip.physicalView env).adapter.op_c := by
@@ -218,23 +216,23 @@ theorem LtChip.rowViewOpCBinding_of_constraints (env : Environment (ZMod p))
   let readerInput := LtChip.aluTypeReaderInput input offset
   have mainConstraints : ((LtChip.main input).operations offset).ConstraintsHold env :=
     (Component.constraintsHold_iff env).mp constraints
-  have readerConstraints := constraintsHold_generalSubcircuit_of_mem env
+  have readerConstraints := Operations.constraintsHold_generalSubcircuit_of_mem env
     ((LtChip.main input).operations offset) Readers.ALUTypeReader.circuit readerInput
     (offset + 10) (LtChip.aluTypeReader_mem input offset) mainConstraints
   have inputEq : Eval.eval env input =
-      ({ circuit := LtChip.circuit (p := p), Assumptions := (LtChip.circuit (p := p)).Assumptions, generation := LtChip.generation } : Component (ZMod p)).rowInput env :=
+      (LtChip.component (p := p)).rowInput env :=
     eval_varFromOffset_valueFromOffset LtChip.Inputs 0 env
   have immediateInput : Expression.eval env readerInput.cols.imm_c = 1 := by
     change Expression.eval env input.adapter.imm_c = 1
-    change (({ circuit := LtChip.circuit (p := p), Assumptions := (LtChip.circuit (p := p)).Assumptions, generation := LtChip.generation } : Component (ZMod p)).rowOutput env).adapter.imm_c = 1
+    change ((LtChip.component (p := p)).rowOutput env).adapter.imm_c = 1
       at immediate
     rw [← LtChip.inputOutputAdapter env, ← inputEq, LtChip.eval_inputs,
       Readers.ALUTypeReader.eval_immC] at immediate
     exact immediate
   have binding := Readers.ALUTypeReader.eval_opCPrev_eq_opC_of_mainConstraints
     readerInput (offset + 10) env readerConstraints immediateInput
-  change (({ circuit := LtChip.circuit (p := p), Assumptions := (LtChip.circuit (p := p)).Assumptions, generation := LtChip.generation } : Component (ZMod p)).rowOutput env).adapter.op_c_memory.prev_value =
-    (({ circuit := LtChip.circuit (p := p), Assumptions := (LtChip.circuit (p := p)).Assumptions, generation := LtChip.generation } : Component (ZMod p)).rowOutput env).adapter.op_c
+  change ((LtChip.component (p := p)).rowOutput env).adapter.op_c_memory.prev_value =
+    ((LtChip.component (p := p)).rowOutput env).adapter.op_c
   rw [← LtChip.inputOutputAdapter env, ← inputEq, LtChip.eval_inputs,
     Readers.ALUTypeReader.eval_opCPrev, Readers.ALUTypeReader.eval_opC]
   simpa only [readerInput, LtChip.aluTypeReaderInput] using binding
@@ -266,7 +264,7 @@ private theorem LtChip.flagCombo_ne_ecall {x y : ZMod p}
 (the committed-fragment re-base's per-chip strengthening fact). -/
 theorem LtChip.physicalViewOpcode_ne_ecall (env : Environment (ZMod p))
     (constraints :
-      ({ circuit := LtChip.circuit (p := p), Assumptions := (LtChip.circuit (p := p)).Assumptions, generation := LtChip.generation } : Component (ZMod p)).operations.ConstraintsHold env)
+      (LtChip.component (p := p)).operations.ConstraintsHold env)
     (real : (LtChip.physicalView env).is_real = 1) :
     (LtChip.physicalView env).opcode ≠ (50 : ZMod p) := by
   have active := LtChip.rowViewSelectorActive_of_constraints env constraints real

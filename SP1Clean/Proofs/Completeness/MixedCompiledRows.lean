@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.MixedAccessFrontier
+module
+
+public import SP1Clean.Proofs.Completeness.MixedAccessFrontier
 
 /-! # Compiled instruction and syscall rows in tape order
 
@@ -6,8 +8,10 @@ Each entry retains the data produced at its own mixed execution cut. Physical ta
 can select their rows from this list while using the same register-access frontier.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen
-open Semantics Machine FormalModel.Shard Soundness.Target
+open Semantics Machine FormalModel.Shard
 
 /-- The ordinary compiler output or the inputs to the ECALL compiler at a single tape cut. -/
 inductive MixedCompiledRow where
@@ -17,7 +21,7 @@ inductive MixedCompiledRow where
   | syscall (frontier : AccessFrontier) (base : ℕ) (call : CoreSyscallEvent)
 
 /-- Compile each event using the frontier produced by its immediate predecessor. -/
-noncomputable def routeMixedRows? (host : HostPolicy) (program : GuestProgram) :
+@[expose] noncomputable def routeMixedRows? (host : HostPolicy) (program : GuestProgram) :
     AccessFrontier → ExecutionState → List ExecutionEvent → Option (List MixedCompiledRow)
   | _, _, [] => some []
   | frontier, current, event :: later =>

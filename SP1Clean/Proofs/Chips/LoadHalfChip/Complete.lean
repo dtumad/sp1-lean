@@ -1,22 +1,18 @@
-import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+module
+
+public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
+public import SP1Clean.FormalModel.TraceGen.Memory
+public import SP1Clean.Proofs.Chips.LoadHalfChip.Formal
 import SP1Clean.Proofs.Chips.MemoryPadding
-import SP1Clean.FormalModel.TraceGen.Memory
-import SP1Clean.Proofs.Chips.LoadHalfChip.Formal
-import SP1Clean.Native.Operations.AddressOperation
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
-import ToClean.Air.TableBuild
 
-/-! # `SP1Clean.LoadHalfChip` — from trace events to a valid AIR table
+/-! # LoadHalf instruction inputs
 
-`LH`/`LHU` through the trace-generation chain (see `LoadWordChip/Complete.lean` for the
-memory-family programme and padding-contract note).
+Address bits 1 and 2 select one of four 16-bit limbs in the memory cell.
+`memLimb_cases` supplies the four selection equations for LH and LHU.
+-/
 
-The only thing new against LoadWord is the width of the selection. A half-word load picks one of
-the RAM cell's **four** u16 limbs, so the row commits two offset bits (address bits 1 and 2) and
-the four selection gates carry a two-factor guard each. All of that is the family's shared
-`memLimb_cases` (`FormalModel/TraceGen/Memory.lean`) — the byte load selects the same limb with the
-same two bits — so the whole selection is one citation and four `simp only`s. -/
+public section
 
 namespace SP1Clean.TraceGen
 
@@ -24,7 +20,7 @@ variable {p : ℕ}
 
 /-- The `LoadHalf` chip's committed input row for one event — a **real** row. The two selectors are
 read off the event's opcode discriminant (`Opcode::LH = 30`, `Opcode::LHU = 33`). -/
-def MemoryEvent.toLoadHalfInputs (e : MemoryEvent) : LoadHalfChip.Inputs (ZMod p) where
+@[expose] def MemoryEvent.toLoadHalfInputs (e : MemoryEvent) : LoadHalfChip.Inputs (ZMod p) where
   is_lh := if e.opcode = 30 then 1 else 0
   is_lhu := if e.opcode = 30 then 0 else 1
   state := cpuStateCols e.clk e.pc
@@ -35,28 +31,28 @@ def MemoryEvent.toLoadHalfInputs (e : MemoryEvent) : LoadHalfChip.Inputs (ZMod p
   selected_half := ((memLimb e.prevMem e.addr : ℕ) : ZMod p)
   msb := if e.opcode = 30 ∧ 32768 ≤ memLimb e.prevMem e.addr then 1 else 0
 
-lemma MemoryEvent.toLoadHalfInputs_offset_bit_zero (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadHalfInputs_offset_bit_zero (e : MemoryEvent) :
     (e.toLoadHalfInputs (p := p)).offset_bit[0]
       = ((memLimbIndex e.addr % 2 : ℕ) : ZMod p) := rfl
 
-lemma MemoryEvent.toLoadHalfInputs_offset_bit_one (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadHalfInputs_offset_bit_one (e : MemoryEvent) :
     (e.toLoadHalfInputs (p := p)).offset_bit[1]
       = ((memLimbIndex e.addr / 2 : ℕ) : ZMod p) := rfl
 
-lemma MemoryEvent.toLoadHalfInputs_selected_half (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadHalfInputs_selected_half (e : MemoryEvent) :
     (e.toLoadHalfInputs (p := p)).selected_half
       = ((memLimb e.prevMem e.addr : ℕ) : ZMod p) := rfl
 
-lemma MemoryEvent.toLoadHalfInputs_prev_value (e : MemoryEvent) :
-    (e.toLoadHalfInputs (p := p)).memory_access.prev_value = wordOfNat e.prevMem := rfl
+private lemma MemoryEvent.toLoadHalfInputs_prev_value (e : MemoryEvent) :
+    (e.toLoadHalfInputs (p := p)).memory_access.prev_value = Word.ofNat e.prevMem := rfl
 
-lemma MemoryEvent.toLoadHalfInputs_is_lh (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadHalfInputs_is_lh (e : MemoryEvent) :
     (e.toLoadHalfInputs (p := p)).is_lh = if e.opcode = 30 then 1 else 0 := rfl
 
-lemma MemoryEvent.toLoadHalfInputs_is_lhu (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadHalfInputs_is_lhu (e : MemoryEvent) :
     (e.toLoadHalfInputs (p := p)).is_lhu = if e.opcode = 30 then 0 else 1 := rfl
 
-lemma MemoryEvent.toLoadHalfInputs_msb (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadHalfInputs_msb (e : MemoryEvent) :
     (e.toLoadHalfInputs (p := p)).msb
       = if e.opcode = 30 ∧ 32768 ≤ memLimb e.prevMem e.addr then 1 else 0 := rfl
 
@@ -89,12 +85,12 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormed) (halign 
     ZMod.val_natCast_of_lt (by omega)
   have hval1 : (((memLimbIndex e.addr / 2 : ℕ) : ZMod p)).val = memLimbIndex e.addr / 2 :=
     ZMod.val_natCast_of_lt (by omega)
-  have hlimbs := Word.lt_cases_of_isU64 (wordOfNat_isU64 (p := p) e.prevMem)
+  have hlimbs := Word.lt_cases_of_isU64 (Word.isU64_ofNat (p := p) e.prevMem)
   have hselHigh_lt : memLimb e.prevMem e.addr < 2 ^ 16 := by
     rw [memLimb]; omega
   -- the four address branches: the two committed offset bits, and which limb they select
   have hsel := memLimb_cases (p := p) e.prevMem e.addr
-  refine ⟨wordOfNat_isU64 _, wordOfNat_isU64 _, ?_, ?_, ?_, ?_, ?_, ?_,
+  refine ⟨Word.isU64_ofNat _, Word.isU64_ofNat _, ?_, ?_, ?_, ?_, ?_, ?_,
     hlimbs.1, hlimbs.2.1, hlimbs.2.2.1, hlimbs.2.2.2, ?_, ?_, ?_,
     iTypeReaderCols_op_a_0_eq_zero hi.opA_ne_zero, ⟨?_, ?_, ?_, ?_⟩, ?_, ⟨?_, ?_⟩,
     cpuState_spec e.clk e.pc hi.clk_mod _ _ _,
@@ -176,75 +172,23 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormed) (halign 
     · rw [ite_eq_left ⟨hop, hb⟩, ite_eq_left hb]
     · rw [ite_eq_right (by tauto), ite_eq_right hb]
 
-/-! ## The built table -/
-
-/-- The LoadHalf chip as a flat-AIR component: one circuit, checked independently on each row.
-
-A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
-def component : Air.Flat.Component (ZMod p) where
-  circuit := circuit
-  Assumptions := circuit.Assumptions
-  generation := generation
-
-/-- The event rows, before ensemble-level zero padding (see `LoadWordChip/Complete.lean`). -/
-def traceInputs (events : List MemoryEvent) : List (Inputs (ZMod p)) :=
-  events.map MemoryEvent.toLoadHalfInputs
-
-/-- Every row of a built trace satisfies the chip's honest-prover contract. -/
-theorem proverAssumptions_of_mem_traceInputs {events : List MemoryEvent}
-    (h : ∀ e ∈ events, e.WellFormed ∧ e.Aligned 2) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) :
-    ∀ input ∈ traceInputs (p := p) events, ProverAssumptions input data hint := by
-  intro input hin
-  obtain ⟨e, he, rfl⟩ := List.mem_map.mp hin
-  exact proverAssumptions_of_event (h e he).1 (h e he).2 data hint
-
-/-- **A real trace builds a valid LoadHalf table.** -/
-theorem traceTable_constraints (events : List MemoryEvent) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) (h : ∀ e ∈ events, e.WellFormed ∧ e.Aligned 2)
-    (bounded : (traceInputs (p := p) events).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events) data hint bounded (by trivial) consistent).Constraints :=
-  Air.Flat.Table.build_constraints _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data hint)
-
-/-- The same table satisfies its **channel guarantees**. -/
-theorem traceTable_guarantees (events : List MemoryEvent) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) (h : ∀ e ∈ events, e.WellFormed ∧ e.Aligned 2)
-    (bounded : (traceInputs (p := p) events).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events) data hint bounded (by trivial) consistent).Guarantees :=
-  Air.Flat.Table.build_guarantees _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data hint)
-
-/-- The table's interaction list on a channel, in closed form. -/
-theorem traceTable_interactionsWith (events : List MemoryEvent) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) (channel : RawChannel (ZMod p))
-    (bounded : (traceInputs (p := p) events).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events) data
-        hint bounded (by trivial) consistent).interactionsWith channel =
-      (traceInputs (p := p) events).flatMap fun input =>
-        (component (p := p)).operations.interactionValuesWith channel
-          (Environment.fromArray ((component (p := p)).buildRow input data hint) data) :=
-  Air.Flat.Table.build_interactions _ _ _ _ bounded (by trivial) consistent channel
-
-end SP1Clean.LoadHalfChip
-
-namespace SP1Clean.LoadHalfChip
-open TraceGen
-
-/-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .loadHalf) (ProverAssumptions (p := SP1Prime)) where
+/-- The registered event encoder and padding row satisfy the chip's prover contract. -/
+@[expose, reducible] def compiler :
+    InstructionCompiler (InstructionChipId.Valid .loadHalf) (ProverAssumptions (p := p)) where
   active := MemoryEvent.toLoadHalfInputs
-  padding := (0 : LoadHalfChip.Inputs (ZMod SP1Prime))
-  active_valid := fun _ valid data hint => proverAssumptions_of_event valid.1 valid.2 data hint
+  padding :=
+    { is_lh := 0
+      is_lhu := 0
+      state := zeroCPUStateCols
+      adapter := zeroITypeReaderCols
+      memory_access := zeroMemoryAccessCols
+      offset_bit := #v[0, 0]
+      selected_half := 0
+      msb := 0 }
+  active_valid _ valid := proverAssumptions_of_event valid.1 valid.2
   padding_valid := by
     intro data hint
-    unfold ProverAssumptions
+    unfold ProverAssumptions Inputs.op_b_val Inputs.op_c_imm isReal U16MSBOperation.Spec
     memory_padding
 
 end SP1Clean.LoadHalfChip

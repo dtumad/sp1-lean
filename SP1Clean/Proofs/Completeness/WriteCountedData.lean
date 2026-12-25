@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.WriteCountedRouting
+module
+
+public import SP1Clean.Proofs.Completeness.WriteCountedRouting
 import ToClean.Air.LookupFree
 
 /-! # Shared canonical prover data for the counted WRITE tables
@@ -7,12 +9,14 @@ The circuit inputs come from the exact committed row prefixes. Changing the tabl
 public input does not affect their polynomial constraints or their structural channels.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.WriteProbe.Counted
 open Circuit Air.Flat
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-local instance : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 theorem supply_lookupFree : (ReadbackSupply.component (p := p)).operations.lookups = [] := by
   apply Component.lookups_eq_nil_of_main

@@ -1,13 +1,20 @@
-import SP1Clean.Proofs.Chips.HostCommitChip.Ledger
+module
+
+public import SP1Clean.Proofs.Chips.HostCommitChip.Ledger
+import Mathlib.Tactic.IntervalCases
 
 /-! # Historical PublicValues supplied by each original commitment bank row -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.HostCommitChip
 open Circuit Channels
 variable {p : ℕ} [Fact p.Prime]
 
 /-- The historical flag and digest payloads at the original physical bank slot. -/
-def publicMessages (deferred : Bool) (slot : Fin 8) (input : Inputs (ZMod p)) : List (PublicValueMsg (ZMod p)) :=
+@[expose] def publicMessages (deferred : Bool) (slot : Fin 8) (input : Inputs (ZMod p)) : List (PublicValueMsg (ZMod p)) :=
   if deferred then
     [PublicValueMsg.scalar 147 1,PublicValueMsg.atSlot 72 1 slot (input.call.arg2[0] + input.call.arg2[1] * 65536)]
   else PublicValueMsg.scalar 145 1 :: List.ofFn (fun i : Fin 4 =>
@@ -31,7 +38,6 @@ private theorem eval_digest (env : Environment (ZMod p)) (r : Var Inputs (ZMod p
   interval_cases i <;> simp [Inputs.digest,circuit_norm]
 
 variable [Fact (2^25 < p)]
-local instance : Fact (2^17 < p) := ⟨by have := Fact.out (p := 2^25 < p); omega⟩
 
 private theorem active_public (deferred : Bool) (slot : Fin 8) (r : Var Inputs (ZMod p)) (env : Environment (ZMod p)) (offset : ℕ) :
     ((main deferred slot r).operations offset).interactionValuesWith publicValuesChannel.toRaw env =

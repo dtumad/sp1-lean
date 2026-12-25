@@ -1,18 +1,21 @@
-import SP1Clean.Soundness.AllocationWordWalk
+module
+
+public import SP1Clean.Soundness.AllocationWordWalk
 
 /-! # Recovering a stored buffer from its complete set of physical allocation words -/
 
-namespace SP1Clean.WriteAllocation
-open Semantics Semantics.HintQueue Soundness
-private abbrev F := ZMod SP1Prime
+public section
 
-private theorem low_length (w : Word F) (hi : w[3] = 0) :
-    Word.toNat w = Address.toNat (#v[w[0],w[1],w[2]] : fields 3 F) := by
+namespace SP1Clean.WriteAllocation
+open Semantics Semantics.HintQueue
+
+private theorem low_length (w : Word SP1Field) (hi : w[3] = 0) :
+    Word.toNat w = Address.toNat (#v[w[0],w[1],w[2]] : fields 3 SP1Field) := by
   rw [Word.toNat_def,hi]
   simp [Address.toNat]
 
 /-- Physical byte lanes at a named word index determine its exact natural padded value. -/
-theorem Words.Row.value_of_lanes {r : Words.Row F} (v : r.Valid) (bytes : Bytes) (i : Nat)
+theorem Words.Row.value_of_lanes {r : Words.Row SP1Field} (v : r.Valid) (bytes : Bytes) (i : Nat)
     (lanes : ∀ j : Fin 8, r.payload.bytes[j].val = (bytes[i*8+j.val]?.getD 0).toNat) :
     Word.toBitVec64 r.word.value = wordValue bytes i := by
   change Word.toBitVec64 (Word.ofBytes r.payload.bytes) = Word.bytesValue _
@@ -26,7 +29,7 @@ theorem Words.Row.value_of_lanes {r : Words.Row F} (v : r.Valid) (bytes : Bytes)
   exact BitVec.ofNat_toNat 8 _
 
 /-- The explicit last physical word fixes the stored natural length at its allocating node. -/
-theorem stored_length {store : Store} {n : Step F} (nv : n.Valid) {last : Words.Row F}
+theorem stored_length {store : Store} {n : Step SP1Field} (nv : n.Valid) {last : Words.Row SP1Field}
     (binding : n.node.node.Binds store) (lv : last.Valid) (word : last.word.Binds store)
     (owner : last.word.pointer = n.node.node.pointer) (ends : last.word.isLast = 1)
     {node : HintQueue.Node} (found : node? store (Address.toNat n.node.node.pointer) = some node) :
@@ -35,7 +38,7 @@ theorem stored_length {store : Store} {n : Step F} (nv : n.Valid) {last : Words.
     (low_length n.node.node.length nv.2.2.1)
 
 /-- The exact byte extracted from an authenticated physical word of the persistent store. -/
-theorem Words.Row.stored_lane {r : Words.Row F} (v : r.Valid) {store : Store} (bound : r.word.Binds store)
+theorem Words.Row.stored_lane {r : Words.Row SP1Field} (v : r.Valid) {store : Store} (bound : r.word.Binds store)
     {node : HintQueue.Node} (found : node? store (Address.toNat r.word.pointer) = some node) (j : Fin 8) :
     BitVec.ofNat 8 r.payload.bytes[j].val = (node.bytes[Address.toNat r.word.index * 8 + j.val]?.getD 0) := by
   have equal := (bound.value found).2
@@ -46,7 +49,7 @@ theorem Words.Row.stored_lane {r : Words.Row F} (v : r.Valid) {store : Store} (b
 
 /-- A complete physical buffer walk authenticates the full natural byte list at its fresh
 pointer. The final word discharges the length bound even for an unused or empty buffer. -/
-theorem read_payload (store : Store) (n : Step F) (nv : n.Valid) {rows : List (Words.Row F)}
+theorem read_payload (store : Store) (n : Step SP1Field) (nv : n.Valid) {rows : List (Words.Row SP1Field)}
     (walk : Multiset.Walk.IsWalk Words.wordEdge (some (Words.start n.contents)) none rows)
     (binding : n.node.node.Binds store) (valid : ∀ r ∈ rows,r.Valid) (words : ∀ r ∈ rows,r.word.Binds store)
     (claimed : Bytes) (count : claimed.length = Address.toNat n.length)

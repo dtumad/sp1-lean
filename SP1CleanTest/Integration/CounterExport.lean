@@ -1,9 +1,15 @@
+module
+
+meta import Clean.Circuit.WitnessExport
+meta import ToClean.Examples.Counter
 import ToClean.Examples.Counter
-import Clean.Circuit.WitnessExport
+public import Clean.Circuit.WitnessExport
 
 /-! # Clean witness export checks for the counter example -/
 
-open Air.Flat.CounterExample
+public section
+
+open Clean.Air.Flat.CounterExample
 
 /-- info: exportable ✓ (0 witness cells) -/
 #guard_msgs in

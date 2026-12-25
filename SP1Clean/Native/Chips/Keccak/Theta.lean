@@ -11,6 +11,8 @@ The parity cells and the packed input limbs determine the 1,600 output bits of Î
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.Native.Keccak.Theta
 open Specs.Keccak256 Gadgets Utils.Bits
 

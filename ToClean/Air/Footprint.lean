@@ -10,11 +10,14 @@ to physical table heights and static circuit interaction widths. This addition c
 ledger: zero multiplicities, duplicate keys, padding and every verifier interaction all count. The
 native compiler and installed resource verifier consume these equations; no semantic execution
 model or conservative admission predicate is introduced.
+
+Use Clean's accounting directly once it computes the same channel lengths from
+physical heights and static widths, including verifier traffic and zero multiplicities.
 -/
 
 @[expose] public section
 
-namespace Air.Flat
+namespace Clean.Air.Flat
 open Circuit
 
 variable {F : Type} [FiniteField F] {PublicIO : TypeMap} [ProvableType PublicIO]
@@ -214,4 +217,4 @@ theorem installed_channelOccurrences {registered : closed.circuit.channels ⊆ e
 
 end ClosedVerifier
 
-end Air.Flat
+end Clean.Air.Flat

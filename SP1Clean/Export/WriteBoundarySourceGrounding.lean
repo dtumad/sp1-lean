@@ -1,4 +1,6 @@
-import SP1Clean.Export.WriteSourceGrounding
+module
+
+public import SP1Clean.Export.WriteSourceGrounding
 
 /-! # Physical register refreshes and final Memory sources for WRITE
 
@@ -7,16 +9,19 @@ publisher registry. Each genuine register refresh funds its closed read-back int
 each active register or RAM finalizer funds the suffix beginning at its record timestamp.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteSourceRegistry
 
 open Circuit Air.Flat Semantics Soundness Channels WriteProbe WriteProbe.AccessInventory
 
-private abbrev Fp := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State Fp}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
 private theorem refresh_rows (witness : EnsembleWitness (HostObserved.ensemble image source target final)) :
-    (LocalCore.systemTable (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)) 0).table = (raw witness .refresh).table := by
-  let core := HostFinalMemory.coreWitness (HostObserved.baseWitness witness)
+    (LocalCore.systemTable (HostObserved.coreWitness witness) 0).table = (raw witness .refresh).table := by
+  let core := HostObserved.coreWitness witness
   have total := witness.same_length.symm.trans (HostObserved.tables_length (image := image)
     (source := source) (target := target) (final := final))
   have count := core.same_length.symm.trans (LocalCore.tables_length image source)
@@ -26,10 +31,10 @@ private theorem refresh_rows (witness : EnsembleWitness (HostObserved.ensemble i
 
 /-- The physical MemoryBump table publishes its genuine old word at its new timestamp. -/
 theorem refresh_predecessor (witness : EnsembleWitness (HostObserved.ensemble image source target final))
-    {prior next : MemoryMsg Fp}
-    (member : (prior, next) ∈ LocalCore.memoryRefreshes (HostFinalMemory.coreWitness (HostObserved.baseWitness witness))) :
+    {prior next : MemoryMsg SP1Field}
+    (member : (prior, next) ∈ LocalCore.memoryRefreshes (HostObserved.coreWitness witness)) :
     (1, AccessSupply.atClock (next.clk_high, next.clk_low) prior) ∈ records (raw witness) := by
-  let core := HostFinalMemory.coreWitness (HostObserved.baseWitness witness)
+  let core := HostObserved.coreWitness witness
   obtain ⟨row, active, pair⟩ := List.mem_flatMap.mp member
   obtain ⟨cells, present, rfl, enabled⟩ := NativeCore.activeSystemRows_member _ _ _ active
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (List.mem_singleton.mp pair).symm
@@ -41,7 +46,7 @@ theorem refresh_predecessor (witness : EnsembleWitness (HostObserved.ensemble im
   apply List.mem_singleton.mpr
   exact Prod.ext enabled.symm rfl
 
-private theorem final_row (ram : Bool) (cells : Array Fp) (data data' : ProverData Fp)
+private theorem final_row (ram : Bool) (cells : Array SP1Field) (data data' : ProverData SP1Field)
     (active : Environment.fromArray cells data FinalMemoryEnsemble.activity = 1) :
     (1, finalReadback (FinalMemoryEnsemble.rowRecord (Environment.fromArray cells data))) ∈
       rowRecords (.finalizer ram) (Environment.fromArray cells data') := by
@@ -51,19 +56,19 @@ private theorem final_row (ram : Bool) (cells : Array Fp) (data data' : ProverDa
   exact active.symm
 
 private theorem final_record (witness : EnsembleWitness (HostObserved.ensemble image source target final))
-    (ram : Bool) (cells : Array Fp) (data : ProverData Fp) (present : cells ∈ (raw witness (.finalizer ram)).table)
+    (ram : Bool) (cells : Array SP1Field) (data : ProverData SP1Field) (present : cells ∈ (raw witness (.finalizer ram)).table)
     (active : Environment.fromArray cells data FinalMemoryEnsemble.activity = 1) :
     (1, finalReadback (FinalMemoryEnsemble.rowRecord (Environment.fromArray cells data))) ∈ records (raw witness) := by
   apply List.mem_flatMap.mpr
   exact ⟨.finalizer ram, sources_complete _, List.mem_flatMap.mpr ⟨cells, present, final_row ram cells _ _ active⟩⟩
 
 private abbrev finalWitness (witness : EnsembleWitness (HostObserved.ensemble image source target final)) :=
-  LocalCore.finalWitness (HostFinalMemory.coreWitness (HostObserved.baseWitness witness))
+  LocalCore.finalWitness (HostObserved.coreWitness witness)
 
 private theorem final_arrays (witness : EnsembleWitness (HostObserved.ensemble image source target final)) (ram : Bool)
     (bound : (if ram then 1 else 0) < (finalWitness witness).tables.length) :
     ((finalWitness witness).tables[if ram then 1 else 0]'bound).table = (raw witness (.finalizer ram)).table := by
-  let core := HostFinalMemory.coreWitness (HostObserved.baseWitness witness)
+  let core := HostObserved.coreWitness witness
   let boundary := LocalCore.finalWitness core
   have rows : boundary.tables.map (·.table) = (core.tables.drop 3).map (·.table) := by
     simp only [boundary, LocalCore.finalWitness, EnsembleWitness.ofTables_tables, withDerivedData, List.map_map, Function.comp_def]
@@ -83,7 +88,7 @@ private theorem final_arrays (witness : EnsembleWitness (HostObserved.ensemble i
 
 /-- A final Memory record is present precisely when the registered register or RAM row has
 an active finalizer gate and decodes to that record. -/
-private theorem final_member (witness : EnsembleWitness (HostObserved.ensemble image source target final)) {record : MemoryMsg Fp} :
+private theorem final_member (witness : EnsembleWitness (HostObserved.ensemble image source target final)) {record : MemoryMsg SP1Field} :
     record ∈ FinalMemoryEnsemble.records (finalWitness witness) ↔ ∃ (ram : Bool), ∃ cells ∈ (raw witness (.finalizer ram)).table,
       let env := Environment.fromArray cells (finalWitness witness).data
       env FinalMemoryEnsemble.activity = 1 ∧ FinalMemoryEnsemble.rowRecord env = record := by
@@ -93,7 +98,7 @@ private theorem final_member (witness : EnsembleWitness (HostObserved.ensemble i
   simp only [Bool.false_eq_true, ↓reduceIte] at registers ram
   have room : 1 < (finalWitness witness).tables.length := by
     rw [← (finalWitness witness).same_length]
-    change 1 < (_ ++ _ : List (Component Fp)).length
+    change 1 < (_ ++ _ : List (Component SP1Field)).length
     rw [List.length_append]
     change 1 < 3 + _
     omega
@@ -110,8 +115,8 @@ private theorem final_member (witness : EnsembleWitness (HostObserved.ensemble i
 /-- The complete execution core's two ordered finalizers contribute their actual consumed
 records, including a location remaining at its genesis value. -/
 theorem final_predecessor (witness : EnsembleWitness (HostObserved.ensemble image source target final))
-    {record : MemoryMsg Fp}
-    (member : record ∈ FinalMemoryEnsemble.records (LocalCore.finalWitness (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)))) :
+    {record : MemoryMsg SP1Field}
+    (member : record ∈ FinalMemoryEnsemble.records (LocalCore.finalWitness (HostObserved.coreWitness witness))) :
     (1, finalReadback record) ∈ records (raw witness) := by
   obtain ⟨ram, cells, present, gate, rfl⟩ := (final_member witness).mp member
   exact final_record witness ram cells _ present gate
@@ -119,8 +124,8 @@ theorem final_predecessor (witness : EnsembleWitness (HostObserved.ensemble imag
 /-- A positive refresh receipt reconstructs one genuine administrative old/new pair in the
 core Memory history. Its endpoint is the physical refreshed timestamp. -/
 theorem refresh_of_origin (witness : EnsembleWitness (HostObserved.ensemble image source target final)) (checked : witness.Constraints)
-    {record : Readback Fp} (origin : Origin (raw witness) .refresh record) :
-    ∃ prior next, (prior, next) ∈ LocalCore.memoryRefreshes (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)) ∧
+    {record : Readback SP1Field} (origin : Origin (raw witness) .refresh record) :
+    ∃ prior next, (prior, next) ∈ LocalCore.memoryRefreshes (HostObserved.coreWitness witness) ∧
       record = AccessSupply.atClock (next.clk_high, next.clk_low) prior := by
   obtain ⟨cells, present, positive, rfl⟩ := origin
   let table := raw witness .refresh
@@ -128,7 +133,7 @@ theorem refresh_of_origin (witness : EnsembleWitness (HostObserved.ensemble imag
   have occurrence : (row.is_real, refreshReadback row) ∈ records (raw witness) :=
     List.mem_flatMap.mpr ⟨.refresh, sources_complete _, List.mem_flatMap.mpr ⟨cells, present, List.mem_singleton_self _⟩⟩
   have gate := positive_record_unit witness checked occurrence positive
-  let core := HostFinalMemory.coreWitness (HostObserved.baseWitness witness)
+  let core := HostObserved.coreWitness witness
   have real : memoryBumpRow core.data cells ∈ activeSystemRows (LocalCore.systemTable core 0) (memoryBumpRow core.data) (·.is_real) := by
     apply List.mem_filter.mpr
     refine ⟨List.mem_map.mpr ⟨cells, ?_, rfl⟩, ?_⟩
@@ -139,8 +144,8 @@ theorem refresh_of_origin (witness : EnsembleWitness (HostObserved.ensemble imag
 /-- The suffix behind a positive finalizer receipt begins at a genuine finalized Memory
 record. Both the gate and the value come from the original ordered row. -/
 theorem final_of_origin (witness : EnsembleWitness (HostObserved.ensemble image source target final)) (checked : witness.Constraints)
-    (ram : Bool) {record : Readback Fp} (origin : Origin (raw witness) (.finalizer ram) record) :
-    ∃ prior ∈ FinalMemoryEnsemble.records (LocalCore.finalWitness (HostFinalMemory.coreWitness (HostObserved.baseWitness witness))),
+    (ram : Bool) {record : Readback SP1Field} (origin : Origin (raw witness) (.finalizer ram) record) :
+    ∃ prior ∈ FinalMemoryEnsemble.records (LocalCore.finalWitness (HostObserved.coreWitness witness)),
       record = finalReadback prior := by
   obtain ⟨cells, present, positive, rfl⟩ := origin
   let table := raw witness (.finalizer ram)

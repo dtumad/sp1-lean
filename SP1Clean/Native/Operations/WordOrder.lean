@@ -1,4 +1,6 @@
-import SP1Clean.Native.Operations.AddressOrder
+module
+
+public import SP1Clean.Native.Operations.AddressOrder
 import ToClean.Circuit.EmptyChannelInterface
 import ToClean.Circuit.SubcircuitProjection
 
@@ -8,13 +10,17 @@ The highest unequal limb determines unsigned order. One top-limb equality test r
 the two four-limb words to a pair of three-limb addresses, preserving strict and inclusive order. The native address comparator checks the remaining difference.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.WordOrder
 open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)]
 
 /-- Collapse the high pair to limb two if the top limbs agree, and to limb three otherwise. -/
-private def compress {F : Type} [One F] [Sub F] [Mul F] [Add F] (equalTop : F) (word : Word F) : fields 3 F :=
+@[expose] def compress {F : Type} [One F] [Sub F] [Mul F] [Add F] (equalTop : F) (word : Word F) : fields 3 F :=
   #v[word[0],word[1],((1 : F) - equalTop) * word[3] + equalTop * word[2]]
 
 private def flag (lo hi : Word (ZMod p)) : ZMod p := if lo[3] = hi[3] then 1 else 0
@@ -46,7 +52,7 @@ private theorem eval_compress (env : Environment (ZMod p)) (same : Expression (Z
   simp [compress,circuit_norm]
 
 /-- A top-limb zero test followed by the native three-limb comparison. -/
-def main (strict : Bool) (pair : Var (ProvablePair Word Word) (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (strict : Bool) (pair : Var (ProvablePair Word Word) (ZMod p)) : Circuit (ZMod p) Unit := do
   let same ← Gadgets.IsZeroField.circuit (pair.1[3] - pair.2[3])
   assertion (AddressOrder.orderCircuit strict) ⟨compress same pair.1,compress same pair.2⟩
 
@@ -56,7 +62,7 @@ instance elaborated (strict : Bool) :
   elaborate_circuit
 
 /-- Assert true unsigned order of the two input words from their canonical limb bounds. -/
-def circuit (strict : Bool) : FormalAssertion (ZMod p) (ProvablePair Word Word) where
+@[expose] def circuit (strict : Bool) : FormalAssertion (ZMod p) (ProvablePair Word Word) where
   main := main strict
   elaborated := elaborated strict
   Assumptions pair := Word.isU64 pair.1 ∧ Word.isU64 pair.2

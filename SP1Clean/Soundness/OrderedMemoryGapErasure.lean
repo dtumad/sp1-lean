@@ -1,6 +1,9 @@
-import SP1Clean.Soundness.OrderedMemoryGapLedger
+module
+
+public import SP1Clean.Soundness.OrderedMemoryGapLedger
 import SP1Clean.Soundness.SnapshotMemoryRamConstraintScope
-import ToClean.Air.EnsembleProjection
+public import ToClean.Air.EnsembleProjection
+import ToClean.Air.ExpressionScope
 
 /-! # Erasing the gap count from an arbitrary spatial Memory table
 
@@ -9,11 +12,14 @@ Projecting its original prefix keeps the order, every inactive row, and every oc
 on the original channels, regardless of the value in the final cell.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.OrderedMemoryGapProviders
 
 open Circuit Air.Flat Semantics Channels SnapshotMemoryEnsemble
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-private abbrev F := ZMod p
 
 private theorem old_width (s : MemorySnapshot) (id : TableId) :
     (viewFor (p := p) s id).component.width ≤ (component (p := p) s id).width := by
@@ -25,8 +31,8 @@ private theorem fixed (s : MemorySnapshot) (id : TableId) :
   cases id <;> rfl
 
 /-- Erase exactly the last physical cell on every row of the widened incoming Memory table. -/
-def eraseCount (s : MemorySnapshot) (id : TableId) (t : Table (ZMod p)) (selected : t.component = component s id) : Table (ZMod p) :=
-  t.projectPrefix (viewFor s id).component (selected ▸ old_width s id) (selected ▸ fixed s id)
+@[expose] def eraseCount (s : MemorySnapshot) (id : TableId) (t : Table (ZMod p)) (selected : t.component = component s id) : Table (ZMod p) :=
+  t.projectPrefix (viewFor s id).component (by exact selected ▸ old_width s id) (by exact selected ▸ fixed s id)
 
 /-- The erasure maps the same physical list, retaining duplicates, padding and table height. -/
 theorem eraseCount_rows (s : MemorySnapshot) (id : TableId) (t : Table (ZMod p)) (selected) :

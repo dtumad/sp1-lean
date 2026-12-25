@@ -31,6 +31,8 @@ distinct from SP1's direct public-value assertions. -/
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.Channels
 
 open Circuit
@@ -99,37 +101,11 @@ def byteChannel : Channel (ZMod p) ByteRow where
   name := "SP1Byte"
   Guarantees msg _ := ByteRowSpec msg
 
-/-- The Exit channel — the native halt table's exit-code bus. It has no SP1 `InteractionKind`
-counterpart: SP1's syscall chip constrains `public_values.exit_code` by direct chip-level
-public-values access, which Clean's flat-AIR reserves to the designated verifier — so the native
-ensemble factors that binding through one channel. The verifier pulls `⟨exit_code⟩` **ungated**
-(its row is exactly the public input and can witness no gate cell); a real halt row pushes its
-reduced `x10` word, a padding halt row pushes `⟨0⟩`, and balance alone forces the exit semantics
-(see `ExitMsg`). `Guarantees := True` — like the State bus, the channel is purely structural: the
-binding is a multiset fact, not a per-message predicate. -/
+/-- The verifier pulls the public code once. The complete collection of Halt and syscall
+pushes must balance that singleton. The contract lives in the ledger, so there is no
+additional per-message guarantee. See `ExitMsg` and `Soundness/ExitAccounting.lean`. -/
 def exitChannel : Channel (ZMod p) ExitMsg where
   name := "SP1Exit"
-  Guarantees _ _ := True
-
-/-- The **halt hand-off** channel — native-only, and the mechanism that makes the exit code honest.
-
-The verifier's `⟨exit_code⟩` pull is ungated, so its counterparty must be a one-row table; that is
-`HaltChip` today, and its trick is a *gated pair* — a real row pushes the reduced `x10`, a padding
-row pushes `⟨0⟩` — which forces `exit_code = 0` on every halt-free shard. **SP1 makes no such
-restriction.** Upstream leaves `exit_code` free on a non-halting execution shard whose previous code
-is zero; it is sticky once set and chained across shards by the verifier, never pinned within one
-(`record.rs:1172-1193`, `prover/src/verify.rs:269-293`).
-
-So the exit accounting is refactored across two tables and this channel. The successor table keeps
-the ungated `⟨code⟩` push — so the one-row count is still forced — but the `code` it pushes is a
-**witness cell**, constrained only by a gated pull on this channel. The `SyscallInstrs` table's
-`is_halt` rows push here with their reduced `op_b`. Balance then says exactly what SP1 says: on a
-halting shard the committed exit code is `a0`, and on a halt-free shard nothing constrains it.
-
-Like `exitChannel`, `Guarantees := True`: the binding is a multiset fact, not a per-message
-predicate. -/
-def haltHandoffChannel : Channel (ZMod p) ExitMsg where
-  name := "SP1HaltHandoff"
   Guarantees _ _ := True
 
 /-- SP1's Syscall channel, with the nine-field SyscallMsg carrier and no local semantic
@@ -403,16 +379,16 @@ open Circuit
 env value at `off + i` — via `eval_varFromOffset` (`= fromElements (mapRange (env.get ·))`) +
 `toElements_fromElements` + `getElem_mapRange`, sidestepping the per-field `toElements` concatenation.
 
-`ProvableType.witness` emits its output column var as `ProvableStruct.varFromOffset α off`, so this
+`ProvableType.witness` emits its output column var as `ProvableStruct.Clean.varFromOffset α off`, so this
 matches a `populate`-witnessed column struct after `circuit_norm` normalisation: in a chip completeness
 proof, `ext_iff` reduces `<witnessed cols> = populate …` to per-cell equalities, each of which this lemma
 turns into `env.get (off + i)`, which the witness hint (`UsesLocalWitnessesCompleteness`) pins to
 `(toElements (populate …))[i]`. Used by `BitwiseChip`; reusable for `MulChip`/`DivRemChip`. -/
 lemma getElem_toElements_eval_varFromOffset {F : Type} [FiniteField F] {α : TypeMap} [ProvableStruct α]
     (e : Environment F) (off i : ℕ) (hi : i < size α) :
-    (toElements (Eval.eval e (ProvableStruct.varFromOffset α off : α (Expression F))))[i]
+    (toElements (Eval.eval e (ProvableStruct.Clean.varFromOffset α off : α (Expression F))))[i]
       = e.get (off + i) := by
-  rw [← ProvableStruct.varFromOffset_eq_varFromOffset, ProvableType.eval_varFromOffset,
+  rw [← ProvableStruct.Clean.varFromOffset_eq_varFromOffset, ProvableType.Clean.eval_varFromOffset,
     ProvableType.toElements_fromElements, Vector.getElem_mapRange]
 
 end SP1Clean

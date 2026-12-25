@@ -1,6 +1,8 @@
-import SP1Clean.Native.Chips.HintReadWordChip.Defs
-import ToClean.Circuit.Guarded
-import ToClean.Air.HintIndex
+module
+
+public import SP1Clean.Native.Chips.HintReadWordChip.Defs
+public import ToClean.Circuit.Guarded
+public import ToClean.Air.HintIndex
 
 /-! # Soundness and completeness of physical hint word transfers
 
@@ -8,26 +10,28 @@ The complete row means a bounded physical RAM transfer and one successive immuta
 word. Permission and content authenticity remain balance-derived facts, never channel guarantees.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.HintReadWordChip
 
 open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-
-def ProverAssumptions (last : Bool) (input : Inputs (ZMod p)) : Prop :=
+@[expose] def ProverAssumptions (last : Bool) (input : Inputs (ZMod p)) : Prop :=
   HostRamAccessChip.ProverAssumptions input.ram ∧ HintReadStep.Spec last (input.step last)
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem eval_step (env : Environment (ZMod p)) (last : Bool) (input : Var Inputs (ZMod p)) :
-    ProvableStruct.eval env (input.step last) = (ProvableStruct.eval env input).step last := by
+    ProvableStruct.Clean.eval env (input.step last) = (ProvableStruct.Clean.eval env input).step last := by
   rcases input with ⟨ram, pointer, index, nextIndex, nextAddress⟩
   rcases ram with ⟨access, high, low0, low1, addr0, addr1, addr2, value⟩
   cases last <;> simp only [Inputs.step, Inputs.address, circuit_norm]
 
 /-- One active RAM transfer and its successive authenticated hint-word cursor step. -/
-def activeCircuit (last : Bool) : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def activeCircuit (last : Bool) : GeneralFormalCircuit (ZMod p) Inputs unit where
   computableWitnesses := by computable_witnesses [Inputs.step, Inputs.address]
   name := if last then "sp1.native.hint_read_word.last" else "sp1.native.hint_read_word.next"
   main := main last
@@ -75,12 +79,12 @@ instance guardSupported (last : Bool) : Guarded.Supported (activeCircuit (p := p
       cases last <;> simp_all [activeCircuit, elaborated, circuit_norm])
 
 /-- Disabled padding retains its physical row while requesting no word, Memory or permissions. -/
-def circuit (last : Bool) : GeneralFormalCircuit (ZMod p) RowInput unit :=
+@[expose] def circuit (last : Bool) : GeneralFormalCircuit (ZMod p) RowInput unit :=
   Guarded.circuit (activeCircuit last) inferInstance
 
 /-- A cursor occurrence selects its full private row by the call clock and the 48-bit word
 index. The guard checks the entire previous cursor, including its node and RAM address. -/
-def generation (last : Bool) : Air.Flat.WitnessGeneration.Generation (ZMod p) RowInput :=
+@[expose] def generation (last : Bool) : Air.Flat.WitnessGeneration.Generation (ZMod p) RowInput :=
   Witgen.HintIndex.unitDemandKeys (circuit (p := p) last).name stateChannel .push
     (fun message => [message.clk_high.val * 16777216 + message.clk_low.val,
       message.index[0].val + message.index[1].val * 65536 + message.index[2].val * 4294967296])

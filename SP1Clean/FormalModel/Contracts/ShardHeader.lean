@@ -1,5 +1,7 @@
-import SP1Clean.FormalModel.Contracts.CommitmentBoundary
-import SP1Clean.FormalModel.Contracts.SailBoundary
+module
+
+public import SP1Clean.FormalModel.Contracts.CommitmentBoundary
+public import SP1Clean.FormalModel.Contracts.SailBoundary
 
 /-! # Public header of a local execution
 
@@ -7,29 +9,31 @@ The public clock and PC describe the two complete endpoints. Exit records a HALT
 segment, while the commitment fields encode the verifier's immutable statement.
 -/
 
+public section
+
 namespace SP1Clean.SP1StateBoundary
-open Semantics Soundness.Target
+open Semantics
 
 variable {p : ℕ} [Fact p.Prime]
 
 /-- Encode the two clocks in SP1's (16, 8, 8, 16) layout, the two PCs in 16-bit limbs,
 and the segment exit and commitment statement in their released public formats. -/
-def ofEndpoints (initClk : ℕ) (initPc : BitVec 64) (finalClk : ℕ) (finalPc : BitVec 64)
+@[expose] def ofEndpoints (initClk : ℕ) (initPc : BitVec 64) (finalClk : ℕ) (finalPc : BitVec 64)
     (exit : ℕ) (statement : CommitmentStatement) : SP1StateBoundary (ZMod p) where
   init_clk_0_16 := (initClk % 2 ^ 16 : ℕ)
   init_clk_16_24 := (initClk / 2 ^ 16 % 2 ^ 8 : ℕ)
   init_clk_24_32 := (initClk / 2 ^ 24 % 2 ^ 8 : ℕ)
   init_clk_32_48 := (initClk / 2 ^ 32 % 2 ^ 16 : ℕ)
-  init_pc0 := (bitVecToWord initPc)[0]
-  init_pc1 := (bitVecToWord initPc)[1]
-  init_pc2 := (bitVecToWord initPc)[2]
+  init_pc0 := (Word.ofBitVec64 initPc)[0]
+  init_pc1 := (Word.ofBitVec64 initPc)[1]
+  init_pc2 := (Word.ofBitVec64 initPc)[2]
   final_clk_0_16 := (finalClk % 2 ^ 16 : ℕ)
   final_clk_16_24 := (finalClk / 2 ^ 16 % 2 ^ 8 : ℕ)
   final_clk_24_32 := (finalClk / 2 ^ 24 % 2 ^ 8 : ℕ)
   final_clk_32_48 := (finalClk / 2 ^ 32 % 2 ^ 16 : ℕ)
-  final_pc0 := (bitVecToWord finalPc)[0]
-  final_pc1 := (bitVecToWord finalPc)[1]
-  final_pc2 := (bitVecToWord finalPc)[2]
+  final_pc0 := (Word.ofBitVec64 finalPc)[0]
+  final_pc1 := (Word.ofBitVec64 finalPc)[1]
+  final_pc2 := (Word.ofBitVec64 finalPc)[2]
   exit_code := exit
   is_execution_shard := if initClk = finalClk then 0 else 1
   committed_value_digest := CommitmentBoundary.committed statement
@@ -38,11 +42,11 @@ def ofEndpoints (initClk : ℕ) (initPc : BitVec 64) (finalClk : ℕ) (finalPc :
   commitDeferredSyscall := if statement.commitDeferred then 1 else 0
 
 /-- The new exit receipt for this segment, including a real HALT with code zero. -/
-def haltCode (source target : ExecutionSnapshot) : Option (BitVec 32) :=
+@[expose] def haltCode (source target : ExecutionSnapshot) : Option (BitVec 32) :=
   if source.host.exitCode = none then target.host.exitCode else none
 
 /-- The public header constructed from exactly the complete endpoints and statement. -/
-def ofExecution (source target : ExecutionSnapshot) (statement : CommitmentStatement) :
+@[expose] def ofExecution (source target : ExecutionSnapshot) (statement : CommitmentStatement) :
     SP1StateBoundary (ZMod p) :=
   ofEndpoints source.clock source.pc target.clock target.pc ((haltCode source target).getD 0).toNat statement
 
@@ -79,6 +83,6 @@ theorem ofExecution_limbBounds : (ofExecution (p := p) source target statement).
   unfold LimbBounds
   repeat' apply And.intro
   all_goals apply limb
-  all_goals first | exact BitVec.isLt _ | exact Nat.mod_lt _ (by decide)
+  all_goals exact Nat.mod_lt _ (by decide)
 
 end SP1Clean.SP1StateBoundary

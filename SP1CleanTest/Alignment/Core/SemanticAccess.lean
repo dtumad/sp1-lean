@@ -1,4 +1,8 @@
-import SP1Clean.Proofs.Completeness.SemanticAccess
+module
+
+meta import SP1Clean.Proofs.Completeness.SemanticAccess
+meta import SP1Clean.Proofs.Sail.InstructionDecode
+public import SP1Clean.Proofs.Completeness.SemanticAccess
 import SP1Clean.Semantics.Execution.ConfiguredState
 import SP1Clean.Proofs.Sail.InstructionDecode
 
@@ -9,24 +13,26 @@ the extractor/scheduler, not a second execution relation; the existing active Sa
 separately consumes the universal compiler-totality theorem.
 -/
 
-namespace SP1CleanTest.Core.SemanticAccess
-open SP1Clean SP1Clean.Semantics SP1Clean.Soundness.Target SP1Clean.TraceGen LeanRV64D
+public section
 
-private def source : SailState :=
+namespace SP1CleanTest.Core.SemanticAccess
+open SP1Clean SP1Clean.Semantics SP1Clean.TraceGen LeanRV64D
+
+def source : SailState :=
   { configuredState 65536 with
     regs := (configuredState 65536).regs.insert Register.x1 70000
     mem := (∅ : Std.ExtHashMap ℕ (BitVec 8)).insertMany
       [(70000, 7), (70001, 0), (70002, 0), (70003, 0),
         (70004, 0), (70005, 0), (70006, 0), (70007, 0)] }
 
-private def compiled (decoded : instruction) (target : SailState) : Option CompiledInstructionEvent := do
+def compiled (decoded : instruction) (target : SailState) : Option CompiledInstructionEvent := do
   let key ← instructionRouteKey decoded
   let id ← instructionRouteId decoded
   compileInstructionEvent?
     ⟨65536, 0, decoded, key, id, instructionAccessPlan? decoded source target⟩
     AccessFrontier.initial (2 ^ 24 + 1)
 
-private def summary (result : Option CompiledInstructionEvent) :
+def summary (result : Option CompiledInstructionEvent) :
     Option (InstructionChipId × List ℕ × List (ℕ × ℕ) × List ℕ) := do
   let result ← result
   pure (result.routed.id, result.stamped.map StampedTouch.previous,
@@ -67,7 +73,7 @@ private def addProgram : GuestProgram where
 
 private def addState : SailState := configuredState 65536
 
-private def addView : SP1TransitionView :=
+def addView : SP1TransitionView :=
   ⟨65536, 0x003100B3, .RTYPE (.Regidx 3, .Regidx 2, .Regidx 1, .ADD),
     ⟨.ADD, false⟩, .add,
     instructionAccessPlan? (.RTYPE (.Regidx 3, .Regidx 2, .Regidx 1, .ADD)) addState addState⟩
@@ -108,7 +114,7 @@ theorem rtypeAlias : summary (compiled (.RTYPE (.Regidx 1, .Regidx 1, .Regidx 1,
         [70000, 70000, 140000]) := by
   native_decide
 
-private def divOperands (word unsigned remainder : Bool) (left right : BitVec 64) :
+def divOperands (word unsigned remainder : Bool) (left right : BitVec 64) :
     Option (ℕ × ℕ × ℕ) := do
   let state := { configuredState 65536 with
     regs := ((configuredState 65536).regs.insert Register.x2 left).insert Register.x3 right }
@@ -141,7 +147,7 @@ theorem divSignedOverflowOperands :
       (some (2 ^ 63, 2 ^ 64 - 1, 15), some (2 ^ 31, 2 ^ 64 - 1, 25)) := by
   native_decide
 
-private def branchImmediate (immediate : BitVec 13) : Option (ℕ × ℕ) := do
+def branchImmediate (immediate : BitVec 13) : Option (ℕ × ℕ) := do
   let result ← compiled (.BTYPE (immediate, .Regidx 0, .Regidx 0, .BEQ)) source
   let event ← result.routed.forId? .branch
   pure (event.imm, event.branchTarget)

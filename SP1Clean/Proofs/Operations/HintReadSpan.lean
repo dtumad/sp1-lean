@@ -1,4 +1,6 @@
-import SP1Clean.Native.Operations.HintReadSpan
+module
+
+public import SP1Clean.Native.Operations.HintReadSpan
 
 /-! # Sound and complete padded HINT_READ endpoints
 
@@ -6,6 +8,10 @@ The final carry forbids address wrap while permitting a mathematical one-past en
 to `2^48`. Alignment makes the last bounded address a complete in-window word. The exact
 positive count includes final padding; actual row coverage is the consumer ledger's next task.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.HintReadSpan
 
@@ -22,7 +28,7 @@ private theorem one_value : Word.toNat (#v[1, 0, 0, 0] : Word (ZMod p)) = 1 := b
   simp only [Word.toNat_def, circuit_norm, ZMod.val_one, ZMod.val_zero]
   norm_num
 
-theorem spec_of_parts (input : Inputs (ZMod p)) (start length : AddressDiv8.Output (ZMod p))
+private theorem spec_of_parts (input : Inputs (ZMod p)) (start length : AddressDiv8.Output (ZMod p))
     (startSpec : AddressDiv8.Spec input.startDivision start)
     (lengthSpec : AddressDiv8.Spec input.length length) (aligned : start.remainder = 0)
     (lower : AddressOrder.Spec ⟨minimum, input.start⟩)
@@ -51,10 +57,10 @@ theorem spec_of_parts (input : Inputs (ZMod p)) (start length : AddressDiv8.Outp
     lastExact.1, lastExact.2.1, countExact.1, countExact.2.1⟩
   omega
 
-def ProverAssumptions (input : Inputs (ZMod p)) : Prop :=
+@[expose] def ProverAssumptions (input : Inputs (ZMod p)) : Prop :=
   AddressDiv8.ProverAssumptions input.startDivision ∧ AddressDiv8.ProverAssumptions input.length ∧ Spec input
 
-theorem part_checks (input : Inputs (ZMod p)) (valid : Spec input)
+private theorem part_checks (input : Inputs (ZMod p)) (valid : Spec input)
     (start length : AddressDiv8.Output (ZMod p))
     (startSpec : AddressDiv8.Spec input.startDivision start)
     (lengthSpec : AddressDiv8.Spec input.length length) :
@@ -82,7 +88,7 @@ theorem part_checks (input : Inputs (ZMod p)) (valid : Spec input)
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem eval_startDivision (env : Environment (ZMod p)) (input : Var Inputs (ZMod p)) :
-    ProvableStruct.eval env input.startDivision = (ProvableStruct.eval env input).startDivision := by
+    ProvableStruct.Clean.eval env input.startDivision = (ProvableStruct.Clean.eval env input).startDivision := by
   rcases input with ⟨start, startQuotients, length, last, count⟩
   simp only [Inputs.startDivision, Address.asWord, circuit_norm]
 
@@ -99,17 +105,17 @@ private theorem eval_minimum (env : Environment (ZMod p)) :
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem eval_rounded (env : Environment (ZMod p)) (output : Var AddressDiv8.Output (ZMod p)) :
-    Eval.eval env output.rounded = (ProvableStruct.eval env output).rounded := by
+    Eval.eval env output.rounded = (ProvableStruct.Clean.eval env output).rounded := by
   rcases output with ⟨quotient, remainder, rounded⟩
   simp only [circuit_norm]
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem eval_quotient (env : Environment (ZMod p)) (output : Var AddressDiv8.Output (ZMod p)) :
-    Eval.eval env output.quotient = (ProvableStruct.eval env output).quotient := by
+    Eval.eval env output.quotient = (ProvableStruct.Clean.eval env output).quotient := by
   rcases output with ⟨quotient, remainder, rounded⟩
   simp only [circuit_norm]
 
-def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
   main
   computableWitnesses := by computable_witnesses [Inputs.startDivision, Address.asWord]
   elaborated

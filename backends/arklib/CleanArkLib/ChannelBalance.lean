@@ -14,7 +14,7 @@ that vector, so its choice does not affect the verifier's error probability.
 public section
 
 namespace CleanArkLib
-open Air.Flat.LogUpCircuit Air.Flat.LogUpCircuit.Fingerprint
+open Clean.Air.Flat.LogUpCircuit Clean.Air.Flat.LogUpCircuit.Fingerprint
 open scoped ENNReal ProbabilityTheory
 open OracleComp
 

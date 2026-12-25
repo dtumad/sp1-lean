@@ -1,4 +1,6 @@
-import SP1ToMathlib.RankedGrounding
+module
+
+public import SP1ToMathlib.RankedGrounding
 
 /-! # Refresh elimination: a balanced touch multiset can drop its refresh edges (W3 D3)
 
@@ -27,6 +29,8 @@ The exported `∃ m', … time m' ≤ time m …` shape is exactly the form W2 b
 (the per-location filtered memory balance, the MemoryBump rows as `R`) is W3 phase-5 wiring;
 nothing here mentions messages, chips, or fields. -/
 
+public section
+
 namespace SP1Clean.Soundness.RefreshElimination
 
 universe u v
@@ -39,15 +43,15 @@ variable (value : α → β) (time : α → ℕ)
 
 /-- A touch survives elimination with its push unchanged and its pull rewritten to a value-equal
 record at a no-later time. -/
-def EdgeRewrite (orig rewr : α × α) : Prop :=
+@[expose] def EdgeRewrite (orig rewr : α × α) : Prop :=
   rewr.2 = orig.2 ∧ value rewr.1 = value orig.1 ∧ time rewr.1 ≤ time orig.1
 
 /-- A boundary pull survives elimination rewritten to a value-equal record at a no-later time. -/
-def RecordRewrite (orig rewr : α) : Prop :=
+@[expose] def RecordRewrite (orig rewr : α) : Prop :=
   value rewr = value orig ∧ time rewr ≤ time orig
 
 /-- A refresh touch: the pushed record has the pulled record's value at a strictly later time. -/
-def IsRefresh (r : α × α) : Prop :=
+@[expose] def IsRefresh (r : α × α) : Prop :=
   value r.1 = value r.2 ∧ time r.1 < time r.2
 
 end Defs

@@ -1,6 +1,12 @@
-import SP1Clean.Native.Operations.WriteCellEndpoint
+module
+
+public import SP1Clean.Native.Operations.WriteCellEndpoint
 
 /-! # Exact floor and ceiling cell indices at both ends of guest memory -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.WriteBuffer.Endpoint
 open Circuit
@@ -108,7 +114,7 @@ private theorem checks (ceil : Bool) (i : Endpoint (ZMod p)) (d : AddressDiv8.Ou
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem eval_div (env : Environment (ZMod p)) (i : Var Endpoint (ZMod p)) :
-    ProvableStruct.eval env (division i) = division (ProvableStruct.eval env i) := by
+    ProvableStruct.Clean.eval env (division i) = division (ProvableStruct.Clean.eval env i) := by
   rcases i with ⟨_, _, _⟩
   simp only [division, low, circuit_norm]
 
@@ -122,7 +128,7 @@ private theorem eval_asWord (env : Environment (ZMod p)) (a : fields 3 (Expressi
     Eval.eval env (Address.asWord a) = Address.asWord (Eval.eval env a) := by simp only [Address.asWord, circuit_norm]
 
 /-- Checked inclusive-domain endpoint division with selectable round direction. -/
-def circuit (ceil : Bool) : GeneralFormalCircuit (ZMod p) Endpoint unit where
+@[expose] def circuit (ceil : Bool) : GeneralFormalCircuit (ZMod p) Endpoint unit where
   main := main ceil
   elaborated := elaborated ceil
   computableWitnesses := by computable_witnesses [division, low, adjustment, Address.asWord]

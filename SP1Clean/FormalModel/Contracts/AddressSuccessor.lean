@@ -1,4 +1,6 @@
-import SP1Clean.FormalModel.Contracts.AddressDiv8
+module
+
+public import SP1Clean.FormalModel.Contracts.AddressDiv8
 
 /-! # Natural succession of a canonical three-limb address
 
@@ -6,12 +8,14 @@ The successor of the maximal guest address is the one-past endpoint. Its high
 limb is 65536. Every smaller input has a canonical successor in three limbs.
 -/
 
+public section
+
 namespace SP1Clean.AddressSuccessor
 
 variable {p : ℕ} [Fact p.Prime]
 
 /-- The exact one-past endpoint, represented using the extra value of the high limb. -/
-def onePast : fields 3 (ZMod p) := #v[0,0,65536]
+@[expose] def onePast : fields 3 (ZMod p) := #v[0,0,65536]
 
 /-- Exact natural succession, including the only noncanonical result. -/
 structure Spec (input output : fields 3 (ZMod p)) : Prop where

@@ -1,4 +1,9 @@
-import SP1Clean.Export.PrivateRamEndpoints
+module
+
+public import SP1Clean.Export.PrivateRamEndpoints
+import SP1Clean.Math.WordEquality
+import SP1Clean.Native.Operations.MemoryRank
+import SP1Clean.Native.Operations.WordRangeCheck
 
 /-! # Candidate addresses contributed by one private word slot
 
@@ -7,8 +12,12 @@ empty slots use the same nine-wire layout. Repeated or redundant candidates are 
 The last link can carry into the one-past-RAM endpoint.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.PrivateRamByte
-open Circuit Semantics Soundness.Target
+open Circuit Semantics
 
 variable {p : Nat} [Fact p.Prime] [Fact (2^17 < p)]
 
@@ -86,8 +95,14 @@ theorem window_point {x : Window (ZMod p)} (ok : windowCircuit.Spec x) (i : Fin 
   walk (fun j => Word.toNat x.2[j.val]) _ (congrArg Word.toNat ((window_spec x).mp ok).1.symm)
     (fun j => (((window_spec x).mp ok).2 j).2.2.2) i
 
+/-- Both ends of a lane have canonical limbs, including the one-past-RAM sentinel. -/
+theorem window_canonical {x : Window (ZMod p)} (ok : windowCircuit.Spec x) (i : Fin 8) :
+    Word.isU64 x.2[i.val] ∧ Word.isU64 x.2[i.val+1] :=
+  let step := ((window_spec x).mp ok).2 i
+  ⟨step.1, step.2.2.1⟩
+
 /-- Populate every point, including candidates for keys shared by several slots. -/
-def populateWindow (a : Nat) : ProvableVector Word 9 (ZMod p) := Vector.ofFn (fun i : Fin 9 => pointWord (a + i.val))
+@[expose] def populateWindow (a : Nat) : ProvableVector Word 9 (ZMod p) := Vector.ofFn (fun i : Fin 9 => pointWord (a + i.val))
 
 /-- The genuine nine addresses satisfy the assertion whenever all eight bytes fit in RAM. -/
 theorem window_complete (a : Nat) (room : a+8 ≤ 2^48) :
@@ -98,11 +113,11 @@ theorem window_complete (a : Nat) (room : a+8 ≤ 2^48) :
   have hi := i.isLt
   change Step ((Vector.ofFn _)[i.val]) ((Vector.ofFn _)[i.val+1])
   simp only [Vector.getElem_ofFn]
-  refine ⟨isU64_bitVecToWord _,?_,isU64_bitVecToWord _,?_⟩
-  · change Word.toNat (bitVecToWord (p := p) (BitVec.ofNat 64 (a + i.val))) < 2^48
+  refine ⟨Word.isU64_ofBitVec64 _,?_,Word.isU64_ofBitVec64 _,?_⟩
+  · change Word.toNat (Word.ofBitVec64 (p := p) (BitVec.ofNat 64 (a + i.val))) < 2^48
     rw [endpoint_toNat _ (by omega)]
     omega
-  · change Word.toNat (bitVecToWord (p := p) (BitVec.ofNat 64 (a + (i.val+1)))) = Word.toNat (bitVecToWord (BitVec.ofNat 64 (a + i.val)))+1
+  · change Word.toNat (Word.ofBitVec64 (p := p) (BitVec.ofNat 64 (a + (i.val+1)))) = Word.toNat (Word.ofBitVec64 (BitVec.ofNat 64 (a + i.val)))+1
     rw [endpoint_toNat _ (by omega),endpoint_toNat _ (by omega)]
     omega
 

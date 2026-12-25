@@ -1,5 +1,8 @@
-import SP1Clean.FormalModel.ShardPreservation
-import SP1Clean.Semantics.Execution.SailBookkeeping
+module
+
+public import SP1Clean.FormalModel.ShardPreservation
+public import SP1Clean.Semantics.Execution.SailBookkeeping
+import SP1Clean.Semantics.Sail.SailInstructionFrame
 
 /-! # The semantic nextPC at a local segment boundary
 
@@ -8,8 +11,10 @@ the incoming PC of their own event. Together these observations recover the enti
 nextPC from its endpoints, including HALT and a trailing suffix of host calls.
 -/
 
+public section
+
 namespace SP1Clean.FormalModel.Shard.Executes
-open Semantics Machine Soundness.Target LeanRV64D
+open Semantics Machine LeanRV64D
 
 /-- The outgoing register entry follows the actual ordinary and host labels of the execution. -/
 theorem nextPC {characteristic : ℕ} {image : ProgramImage}

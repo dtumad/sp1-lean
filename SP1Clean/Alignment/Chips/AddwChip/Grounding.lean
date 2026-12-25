@@ -1,6 +1,13 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
+import SP1Clean.Alignment.Chips.AddwChip.Contracts
 
 /-! # Addw instruction grounding -/
+
+public section
+
+open Clean
 
 open LeanRV64D
 
@@ -8,7 +15,6 @@ namespace SP1Clean.Soundness
 
 open Sail LeanRV64D LeanRV64D.Functions
 open Air.Flat Circuit
-open SP1Clean.Soundness.Target
 open SP1Clean.Soundness.TimedGrounding
 open SP1Clean.Semantics
 open SP1Clean.Channels (StateMsg MemoryMsg)
@@ -20,7 +26,6 @@ variable [Fact (2 ^ 25 < p)]
 /-- Addw's residue for the shared immediate-capable ALU constructor. -/
 theorem addwChip_aluTypeGroundingData :
     ALUTypeChipGroundingData (addwChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := addwChip_aluTypeMemoryInteractionShape.constrained
   viewClockBounds := addwChip_viewClockBounds
   timestampBounds := addwChip_activeTimestampBounds
@@ -43,7 +48,7 @@ theorem addwChip_aluTypeGroundingData :
     chip_subst addwChipDescriptor (p := p)
     let env := Environment.fromArray physical proverData
     change Word.isU64
-      (({ circuit := AddwChip.circuit (p := p), Assumptions := (AddwChip.circuit (p := p)).Assumptions, generation := AddwChip.generation } : Component (ZMod p)).rowInput env).adapter.op_c_memory.prev_value
+      ((AddwChip.component (p := p)).rowInput env).adapter.op_c_memory.prev_value
     rw [AddwChip.inputOutputAdapter env]
     simpa only [DecodedInstructionRow.toChipRow, addwViewOf_decodeRow, addwViewOf,
       AddwChip.rowView, Circuits.Types.ALUTypeReader.toAdapterView, env] using opCU64
@@ -82,6 +87,5 @@ theorem addwChip_aluTypeGroundingData :
 theorem addwChip_groundingContracts :
     ChipGroundingContracts (addwChipDescriptor (p := p)) :=
   addwChip_aluTypeGroundingData.toContracts
-
 
 end SP1Clean.Soundness

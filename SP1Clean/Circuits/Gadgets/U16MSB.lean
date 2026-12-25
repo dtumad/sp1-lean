@@ -5,6 +5,7 @@ public import SP1Clean.Circuits.Channels.Channels
 public import Clean.Gadgets.Equality
 import Clean.Utils.Tactics.CircuitProofStart
 import Clean.Gadgets.Boolean
+import ToClean.Circuit.InteractionRecovery
 
 /-! # Native 16-bit high-bit gadget
 
@@ -15,6 +16,8 @@ evidence used by the local proof.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.U16MSBOperation
 
 open Circuit
@@ -22,8 +25,6 @@ open SP1Clean.Channels (byteChannel)
 open SP1Clean.Circuits.Types
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-
-instance : Fact (p > 2) := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
 
 /-- The booleanness + range form of the msb constraint (the literal meaning of the extracted
 constraint list at `is_real = 1`), stated against the result column `cols.msb`. The range term
@@ -91,14 +92,14 @@ beside their own `populateIR` (the opacity doctrine, see `AddOperation/Populate.
 
 /-- The `FExpr` twin of `populate_msb`: the high bit of a 16-bit operand, as the u64-sort division
 `x.val / 2^15`. -/
-def populate_msbF (x : Witgen.FExpr (ZMod p)) : Witgen.FExpr (ZMod p) :=
+def populate_msbF (x : Clean.FExpr (ZMod p)) : Clean.FExpr (ZMod p) :=
   (x.val / 32768).toField
 
 omit [Fact (2 ^ 17 < p)] in
 /-- Evaluating the `FExpr` twin is exactly `populate_msb` on the evaluated operand. The 16-bit
 bound keeps the u64-sorted `val` from wrapping, so the IR's division agrees with `populate_msb`'s
 ℕ division. -/
-theorem populate_msbF_eval (ctx : Witgen.Ctx (ZMod p)) (x : Witgen.FExpr (ZMod p))
+theorem populate_msbF_eval (ctx : Clean.Ctx (ZMod p)) (x : Clean.FExpr (ZMod p))
     (hx : (x.eval ctx).val < 2 ^ 16) :
     (populate_msbF x).eval ctx = populate_msb (x.eval ctx) := by
   simp only [populate_msbF, populate_msb, circuit_norm, FiniteField.fromNat]
@@ -106,7 +107,7 @@ theorem populate_msbF_eval (ctx : Witgen.Ctx (ZMod p)) (x : Witgen.FExpr (ZMod p
 omit [Fact (2 ^ 17 < p)] in
 /-- Environment-locality of the `FExpr` twin (the `ComputableWitnesses` counterpart of
 `populate_msbF_eval` — a congruence, so it needs no bounds). -/
-theorem populate_msbF_congr (ctx ctx' : Witgen.Ctx (ZMod p)) (x : Witgen.FExpr (ZMod p))
+theorem populate_msbF_congr (ctx ctx' : Clean.Ctx (ZMod p)) (x : Clean.FExpr (ZMod p))
     (hx : x.eval ctx = x.eval ctx') :
     (populate_msbF x).eval ctx = (populate_msbF x).eval ctx' := by
   simp only [populate_msbF, circuit_norm, -Witgen.u64Wrap, hx]
@@ -199,5 +200,29 @@ def circuit : FormalAssertion (ZMod p) Inputs :=
 
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     circuit.localLength x = 0 := rfl
+
+/-- The gated range check for the doubled limb after removing its sign bit. -/
+def byteInteractions (input : Var Inputs (ZMod p)) :
+    List (ChannelInteraction (byteChannel (p := p))) :=
+  [ byteChannel.pulledIf input.is_real
+      ⟨6, (2 : Expression (ZMod p)) * input.a - input.cols.msb * 65536,
+        Expression.const ((16 : ℕ) : ZMod p), 0⟩ ]
+
+/-- An MSB assertion adds one Byte occurrence even when its selector vanishes. -/
+theorem interactionsWith_byte_subcircuit (input : Var Inputs (ZMod p))
+    (offset : ℕ) (ops : Operations (ZMod p)) :
+    Operations.interactionsWith byteChannel.toRaw
+        (.subcircuit ((circuit (p := p)).toSubcircuit offset input) :: ops) =
+      (byteInteractions input).map ChannelInteraction.toRaw ++
+        Operations.interactionsWith byteChannel.toRaw ops := by
+  refine InteractionRecovery.interactionsWith_assertionSubcircuit_of_main_exact
+    circuit byteChannel.toRaw input offset ops _ ?_
+  change ((main input).operations offset).interactionsWith byteChannel.toRaw = _
+  have heq := fun (n : ℕ) (inp : Var (ProvablePair field field) (ZMod p)) =>
+    @InteractionRecovery.filter_interactions_formalAssertion_eq_nil
+      (ZMod p) _ (ProvablePair field field) ProvablePair.instance
+      (Gadgets.Equality.circuit field) byteChannel.toRaw n inp
+      List.not_mem_nil List.not_mem_nil
+  simp [main, byteInteractions, circuit_norm, heq]
 
 end SP1Clean.U16MSBOperation

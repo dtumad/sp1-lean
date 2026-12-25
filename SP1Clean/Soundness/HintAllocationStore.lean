@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Operations.HintRecordPublications
+module
+
+public import SP1Clean.Proofs.Operations.HintRecordPublications
 
 /-! # Persistent storage from a contiguous allocation history
 
@@ -6,17 +8,18 @@ Every fresh node appends its actual buffer and physical tail. Readback covers th
 store extension, including nodes which a later HINT_READ has already popped.
 -/
 
+public section
+
 namespace SP1Clean.WriteAllocation
 open Semantics HintQueue
-private abbrev F := ZMod SP1Prime
 
 /-- Materialize physically ordered fresh nodes, preserving the permanent incoming identities. -/
-def extendStore (base : Store) (rows : List (Step F)) (bytes : Step F → Bytes) : Store :=
+@[expose] def extendStore (base : Store) (rows : List (Step SP1Field)) (bytes : Step SP1Field → Bytes) : Store :=
   rows.foldl (fun store r => store.push ⟨bytes r,Address.toNat r.node.node.tail⟩) base
 
 /-- At the end of a contiguous allocation history, every row's physical identity names its
 exact immutable node. Local allocator checks also preserve well-formedness of every tail. -/
-theorem extendStore_records (base : Store) (rows : List (Step F)) (bytes : Step F → Bytes)
+theorem extendStore_records (base : Store) (rows : List (Step SP1Field)) (bytes : Step SP1Field → Bytes)
     (wf : WellFormed base) (checked : ∀ r ∈ rows, r.Valid)
     (identities : rows.map (fun r => Address.toNat r.node.node.pointer) = List.range' (base.size + 1) rows.length) :
     Extends base (extendStore base rows bytes) ∧ WellFormed (extendStore base rows bytes) ∧
@@ -50,7 +53,7 @@ theorem extendStore_records (base : Store) (rows : List (Step F)) (bytes : Step 
 
 /-- A store extending the fixed incoming memory is uniquely determined by the complete
 contiguous set of new nodes and its permanent frontier. -/
-theorem store_unique (base : Store) (rows : List (Step F)) (bytes : Step F → Bytes) {left right : Store}
+theorem store_unique (base : Store) (rows : List (Step SP1Field)) (bytes : Step SP1Field → Bytes) {left right : Store}
     (identities : rows.map (fun r => Address.toNat r.node.node.pointer) = List.range' (base.size + 1) rows.length)
     (leftExt : Extends base left) (rightExt : Extends base right)
     (leftSize : left.size = base.size + rows.length) (rightSize : right.size = base.size + rows.length)
@@ -74,7 +77,7 @@ theorem store_unique (base : Store) (rows : List (Step F)) (bytes : Step F → B
       Array.getElem?_eq_none_iff.mpr (by omega : right.size ≤ i)]
 
 /-- The allocator's actual four-limb length represents its three-limb contents authorization. -/
-theorem length_bits {r : Step F} (valid : r.Valid) :
+theorem length_bits {r : Step SP1Field} (valid : r.Valid) :
     Word.toBitVec64 r.node.node.length = BitVec.ofNat 64 (Address.toNat r.length) := by
   rw [Word.toBitVec64, Word.toNat_def, valid.2.2.1]
   simp [Address.toNat,Step.length]

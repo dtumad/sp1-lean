@@ -1,6 +1,12 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
 
 /-! # Bitwise instruction grounding -/
+
+public section
+
+open Clean
 
 open LeanRV64D
 
@@ -8,7 +14,6 @@ namespace SP1Clean.Soundness
 
 open Sail LeanRV64D LeanRV64D.Functions
 open Air.Flat Circuit
-open SP1Clean.Soundness.Target
 open SP1Clean.Soundness.TimedGrounding
 open SP1Clean.Semantics
 open SP1Clean.Channels (StateMsg MemoryMsg)
@@ -20,7 +25,6 @@ variable [Fact (2 ^ 25 < p)]
 /-- Bitwise's residue for the shared immediate-capable ALU constructor. -/
 theorem bitwiseChip_aluTypeGroundingData :
     ALUTypeChipGroundingData (bitwiseChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := bitwiseChip_aluTypeMemoryInteractionShape.constrained
   viewClockBounds := bitwiseChip_viewClockBounds
   timestampBounds := bitwiseChip_activeTimestampBounds
@@ -50,6 +54,5 @@ theorem bitwiseChip_aluTypeGroundingData :
 theorem bitwiseChip_groundingContracts :
     ChipGroundingContracts (bitwiseChipDescriptor (p := p)) :=
   bitwiseChip_aluTypeGroundingData.toContracts
-
 
 end SP1Clean.Soundness

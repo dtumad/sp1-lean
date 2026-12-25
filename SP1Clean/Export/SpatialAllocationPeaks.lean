@@ -1,5 +1,8 @@
-import SP1Clean.Export.SpatialAllocationSoundness
-import SP1Clean.Semantics.Resources.HintQueueOccupancy
+module
+
+public import SP1Clean.Export.SpatialAllocationSoundness
+public import SP1Clean.Semantics.Resources.HintQueueOccupancy
+import SP1Clean.Export.NativeCumulativeSoundness
 
 /-! # Remaining semantic peaks on the allocation-bounded spatial execution
 
@@ -8,8 +11,10 @@ Checking its immutable nodes accounts for every intermediate live count and byte
 sum, including when a later read removes the largest queue before the final cut.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
-open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard
+open Clean.Air.Flat Semantics Soundness Machine FormalModel.Shard
 
 /-- For the execution recovered from an accepting allocation-bounded verifier, the
 full release contract is equivalent to the two computable live-queue ceilings and

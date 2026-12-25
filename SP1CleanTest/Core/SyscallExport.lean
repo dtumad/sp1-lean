@@ -1,5 +1,7 @@
-import SP1CleanTest.Core.ComponentExport
-import SP1Clean.Proofs.Chips.HostCallChip.Formal
+module
+
+public import SP1CleanTest.Core.ComponentExport
+public import SP1Clean.Proofs.Chips.HostCallChip.Formal
 
 /-! # Built-in export of the syscall instruction and installed host handoff
 
@@ -9,12 +11,16 @@ shared buses. The core guard and host handoff add the native eight-call profile 
 read. Exporting these components does not establish the separate host handlers' effects.
 -/
 
+public section
+
+open Clean
+
 namespace SP1CleanTest.Core.SyscallExport
 
 open Air.Flat SP1Clean ComponentExport
 
 private def exportCircuit {Input : TypeMap} [ProvableType Input]
-    (circuit : GeneralFormalCircuit Fp Input unit) : Except String String :=
+    (circuit : GeneralFormalCircuit SP1Field Input unit) : Except String String :=
   exportRust circuit
 
 /-- The original instruction, its full-code profile, and the installed instruction-to-host row. -/

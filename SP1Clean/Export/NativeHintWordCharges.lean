@@ -1,7 +1,10 @@
-import SP1Clean.Export.NativeHintResources
+module
+
+public import SP1Clean.Export.NativeHintResources
 import SP1Clean.Soundness.HintWordChargePartition
 import SP1Clean.Soundness.HostQueueCPUReplay
-import SP1Clean.Semantics.Resources.HintReadDemand
+public import SP1Clean.Semantics.Resources.HintReadDemand
+import SP1Clean.Export.NativeWriteCallCoverage
 
 /-! # HINT_READ word charges on an accepted eight-handler witness
 
@@ -10,10 +13,13 @@ Together with the exact cursor inventory this accounts for all padded transfers,
 segments that include allocating WRITEs.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.WriteObservationAssembly
 
 open Circuit Air.Flat Channels Semantics Soundness NativeCore HostHintReadCPU HostHintReadLocal WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables
@@ -23,7 +29,7 @@ private def readStamp (stamp : ℕ × HintQueue.Event) : Option (ℕ × ℕ) :=
   | .read n => some (stamp.1,n)
   | _ => none
 
-private theorem cpu_stamp (data : ProverData F) (r : ExecutionRow SP1Prime) :
+private theorem cpu_stamp (data : ProverData SP1Field) (r : ExecutionRow SP1Prime) :
     (HostQueueCPUReplay.stampedCPU data r).bind readStamp = (HintReadDemand.length? r.event).map (fun n => (StateMsg.timeNat (r.edge data).1,n)) := by
   unfold HostQueueCPUReplay.stampedCPU
   cases r.event with
@@ -35,7 +41,7 @@ private theorem cpu_stamp (data : ProverData F) (r : ExecutionRow SP1Prime) :
     · rw [ite_eq_right len]
       by_cases read : call.rawCode = SyscallKind.hintRead.code <;> simp [read, readStamp]
 
-private theorem header_stamps (first : Table F) (rest : List (Table F)) :
+private theorem header_stamps (first : Table SP1Field) (rest : List (Table SP1Field)) :
     ((HostQueueOrder.activeRows (first :: rest)).filterMap (fun r => readStamp (HostQueueCPUOrder.eventTime r, HostQueueHistory.event r))) =
       (HostHintReadCoverage.activeEnvs first first.data).map (fun env => let call := (HostHintReadCoverage.input env).call
         (clkNat call.clk_high call.clk_low,Word.toNat call.arg2)) := by
@@ -96,7 +102,7 @@ theorem native_hint_spans (checked : w.Constraints) (fit : w.InteractionsFit .lo
   have h := native_replay_inputs w checked fit funded
   have localOK := HostHintQueueBoundary.projected_constraints _ (HostFinalMemory.baseWitness_constraints _
     (HostObserved.baseWitness_constraints _ h.checked))
-  have guarantees (ch : RawChannel F) (valid : ∀ last, (WriteSourceRegistry.raw (supervisor (observed w)) (.host (.word last))).ChannelGuarantees ch) :
+  have guarantees (ch : RawChannel SP1Field) (valid : ∀ last, (WriteSourceRegistry.raw (supervisor (observed w)) (.host (.word last))).ChannelGuarantees ch) :
       ∀ table ∈ wordTables host, table.ChannelGuarantees ch := by
     intro table member
     obtain ⟨last,rfl⟩ := word_table_eq (supervisor (observed w)) member

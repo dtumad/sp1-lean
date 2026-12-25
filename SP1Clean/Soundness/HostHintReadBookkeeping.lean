@@ -1,6 +1,8 @@
-import SP1Clean.Soundness.HostHintReadExecutionPath
+module
+
+public import SP1Clean.Soundness.HostHintReadExecutionPath
 import SP1Clean.Soundness.HostHintReadBanks
-import SP1Clean.Semantics.Execution.SailBookkeeping
+public import SP1Clean.Semantics.Execution.SailBookkeeping
 
 /-! # Complete retirement bookkeeping along the installed local execution
 
@@ -10,14 +12,18 @@ No instruction dispatch, replay-success, or bookkeeping agreement is supplied by
 the endpoint execution theorem. Binding these observations to a supplied target remains separate.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.HostHintReadCPU
 
 open Circuit Air.Flat Channels Semantics NativeCore HostHintReadLocal
 open LeanRV64D (Register)
 
-private theorem ordinary_retirement {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)] {program : Target.GuestProgram}
+private theorem ordinary_retirement {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)] {program : Semantics.GuestProgram}
     {row : Trace.RowView (ZMod p)} {current next : SailState}
-    (effect : Target.RowEffect program row current next) :
+    (effect : Soundness.RowEffect program row current next) :
     retirementObservation next = retirementTick (retirementObservation current) true := by
   have enabledFrame : retirementEnabled next = retirementEnabled current := by
     unfold retirementEnabled
@@ -31,9 +37,9 @@ private theorem ordinary_retirement {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
   simp only [enabledFrame, observed, flag, counter]
   cases enabled <;> simp [Sail.BitVec.addInt]
 
-private theorem ordinary_platform {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)] {program : Target.GuestProgram}
+private theorem ordinary_platform {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)] {program : Semantics.GuestProgram}
     {row : Trace.RowView (ZMod p)} {current next : SailState}
-    (effect : Target.RowEffect program row current next) :
+    (effect : Soundness.RowEffect program row current next) :
     platformObservation next = platformTick (platformObservation current) true := by
   have refreshed : TryStepReduction.refreshedMip next = TryStepReduction.refreshedMip current := by
     unfold TryStepReduction.refreshedMip
@@ -47,8 +53,6 @@ private theorem ordinary_platform {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)] {
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))}
-local instance bookkeepingLt24 : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-local instance bookkeepingLt17 : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 variable {image : ProgramImage} {source : ExecutionSnapshot}
   {final : HostHintQueue.State (ZMod p)} {bankFinal : HostState} {channels : List (RawChannel (ZMod p))}
 variable [sourceRegistration : HostFinalMemory.Registration image source extra HostCallReceivers.available

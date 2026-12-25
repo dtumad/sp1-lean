@@ -1,5 +1,7 @@
-import SP1Clean.FormalModel.Contracts.SailBoundary
-import ToClean.Air.PublicVerifier
+module
+
+public import SP1Clean.FormalModel.Contracts.SailBoundary
+public import ToClean.Air.PublicVerifier
 
 /-! # Native verifier checks for the supplied Sail frame and endpoints
 
@@ -8,24 +10,28 @@ public endpoint and execution flag to the same timestamps and target PC. The cir
 witness cells. Its verifier adapter adds fourteen interactions on a fresh channel.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.SailBoundary
 
-open Circuit Air.Flat Semantics Soundness.Target
+open Circuit Air.Flat Semantics
 
 variable {p : ℕ} [Fact p.Prime]
 
 /-- Validate the target frame and its canonical clock/PC in the actual verifier invocation. -/
-def main (source target : ExecutionSnapshot) (input : Var SP1PublicIO (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (source target : ExecutionSnapshot) (input : Var SP1PublicIO (ZMod p)) : Circuit (ZMod p) Unit := do
   assertZero (.const (if checkStatic source target then 0 else 1))
   assertZero (input.final_clk_high - .const (target.clock / 2 ^ 24 : ℕ))
   assertZero (input.final_clk_low - .const (target.clock % 2 ^ 24 : ℕ))
-  assertZero (input.final_pc0 - .const ((bitVecToWord target.pc)[0]))
-  assertZero (input.final_pc1 - .const ((bitVecToWord target.pc)[1]))
-  assertZero (input.final_pc2 - .const ((bitVecToWord target.pc)[2]))
+  assertZero (input.final_pc0 - .const ((Word.ofBitVec64 target.pc)[0]))
+  assertZero (input.final_pc1 - .const ((Word.ofBitVec64 target.pc)[1]))
+  assertZero (input.final_pc2 - .const ((Word.ofBitVec64 target.pc)[2]))
   assertZero (input.is_execution_shard - .const (executionShardFlag source target))
 
 /-- Proof-complete static frame and public-endpoint subcircuit. -/
-def circuit (source target : ExecutionSnapshot) : GeneralFormalCircuit (ZMod p) SP1PublicIO unit where
+@[expose] def circuit (source target : ExecutionSnapshot) : GeneralFormalCircuit (ZMod p) SP1PublicIO unit where
   main := main source target
   Spec input _ _ := Spec source target input
   ProverAssumptions input _ _ := Spec source target input
@@ -44,7 +50,7 @@ def circuit (source target : ExecutionSnapshot) : GeneralFormalCircuit (ZMod p) 
       sub_eq_zero.mpr pc0, sub_eq_zero.mpr pc1, sub_eq_zero.mpr pc2, sub_eq_zero.mpr flag⟩
 
 /-- Installable public assertions, retaining every existing physical occurrence. -/
-def checker (source target : ExecutionSnapshot) : PublicVerifier (ZMod p) SP1PublicIO where
+@[expose] def checker (source target : ExecutionSnapshot) : PublicVerifier (ZMod p) SP1PublicIO where
   name := "sail_boundary"
   circuit := circuit source target
   assumptions := by intros; trivial
@@ -68,7 +74,7 @@ theorem checks_iff (source target : ExecutionSnapshot) (input : SP1PublicIO (ZMo
     by_cases valid : checkStatic source target = true <;>
       simp [main, circuit_norm, seval, valid, Spec, TargetFor, ResourceBoundary.ClockFor, sub_eq_zero, and_assoc]
   exact (raw (varFromOffset SP1PublicIO 0) (size SP1PublicIO) (Environment.fromInput input data)).trans
-    (by rw [ProvableType.eval_fromInput_varFromOffset_zero])
+    (by rw [ProvableType.Clean.eval_fromInput_varFromOffset_zero])
 
 /-- The boundary adds seven constant/public assertions and no auxiliary rows or cells. -/
 theorem assertion_count (source target : ExecutionSnapshot) (input : Var SP1PublicIO (ZMod p)) (offset : ℕ) :

@@ -1,6 +1,9 @@
-import SP1Clean.Soundness.GroundingAdapter
+module
+
+import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Soundness.GroundingAdapter
 import SP1Clean.Alignment.Chips.AddiChip.Contracts
-import SP1Clean.Native.Readers.ITypeReaderImmutable
+public import SP1Clean.Native.Readers.ITypeReaderImmutable
 
 /-! # Canonical I-type grounding
 
@@ -9,13 +12,17 @@ source-B prior pull/read-back at `+3`, and destination write at `+4`.  This file
 once, builds its timed wiring/aligned carrier, and instantiates it for Addi.
 -/
 
+public section
+
+open Clean
+
 open LeanRV64D
 
 namespace SP1Clean.Soundness
 
 open Sail LeanRV64D LeanRV64D.Functions
 open Air.Flat Circuit
-open SP1Clean.Soundness.Target
+open SP1Clean.Semantics
 open SP1Clean.Soundness.TimedGrounding
 open SP1Clean.Semantics
 open SP1Clean.Channels (StateMsg MemoryMsg memoryChannel byteChannel)
@@ -27,7 +34,7 @@ section ITypeShape
 variable [Fact (2 ^ 25 < p)]
 
 /-- The canonical typed Memory interactions of a register-plus-immediate row. -/
-noncomputable def itypeMemoryInteractions (view : Trace.RowView (ZMod p)) :
+@[expose] noncomputable def itypeMemoryInteractions (view : Trace.RowView (ZMod p)) :
     List (TypedInteraction (memoryChannel (p := p))) :=
   [TypedInteraction.pulledIfValue memoryChannel view.is_real
       (rtypePriorMessage view view.adapter.op_a view.adapter.op_a_memory),
@@ -46,28 +53,6 @@ structure ITypeMemoryInteractionShape (chip : SupportedChip p) : Prop where
   imm_c_eq_one : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
     decoded.chip = chip → (decoded.toChipRow data).view.adapter.imm_c = 1
 
-omit [Fact (2 ^ 25 < p)] [Fact (2 ^ 17 < p)] in
-private theorem consumedMessages_itypeFour (a b rb w : MemoryMsg (ZMod p)) :
-    consumedMessages
-      [TypedInteraction.pulledIfValue (memoryChannel (p := p)) 1 a,
-       TypedInteraction.pulledIfValue memoryChannel 1 b,
-       TypedInteraction.pushedIfValue memoryChannel 1 rb,
-       TypedInteraction.pushedIfValue memoryChannel 1 w] = [a, b] := by
-  simp [consumedMessages, TypedInteraction.pulledIfValue, TypedInteraction.pushedIfValue,
-    TypedInteraction.mult, TypedInteraction.message, Channel.pulledIfValue, Channel.pushedIfValue,
-    ProvableType.fromElements_toElements]
-
-omit [Fact (2 ^ 25 < p)] [Fact (2 ^ 17 < p)] in
-private theorem producedMessages_itypeFour (a b rb w : MemoryMsg (ZMod p)) :
-    producedMessages
-      [TypedInteraction.pulledIfValue (memoryChannel (p := p)) 1 a,
-       TypedInteraction.pulledIfValue memoryChannel 1 b,
-       TypedInteraction.pushedIfValue memoryChannel 1 rb,
-       TypedInteraction.pushedIfValue memoryChannel 1 w] = [rb, w] := by
-  simp [producedMessages, TypedInteraction.pulledIfValue, TypedInteraction.pushedIfValue,
-    TypedInteraction.mult, TypedInteraction.message, Channel.pulledIfValue, Channel.pushedIfValue,
-    ProvableType.fromElements_toElements]
-
 /-- An active I-type row consumes exactly its destination and source-B prior records. -/
 theorem consumedMemoryMessages_eq_of_itypeShape {chip : SupportedChip p}
     (shape : ITypeMemoryInteractionShape chip) (decoded : DecodedInstructionRow p)
@@ -84,7 +69,7 @@ theorem consumedMemoryMessages_eq_of_itypeShape {chip : SupportedChip p}
   rw [shape.interactions decoded data hchip]
   unfold itypeMemoryInteractions
   rw [real]
-  exact consumedMessages_itypeFour _ _ _ _
+  simp [consumedMessages_pull, consumedMessages_push, consumedMessages_nil]
 
 /-- An active I-type row produces its source read-back and destination write. -/
 theorem producedMemoryMessages_eq_of_itypeShape {chip : SupportedChip p}
@@ -100,14 +85,7 @@ theorem producedMemoryMessages_eq_of_itypeShape {chip : SupportedChip p}
   rw [shape.interactions decoded data hchip]
   unfold itypeMemoryInteractions
   rw [real]
-  exact producedMessages_itypeFour _ _ _ _
-
-omit [Fact (2 ^ 17 < p)] [Fact (2 ^ 25 < p)] in
-/-- A register index below 32 round-trips through its canonical five-bit encoding. -/
-private theorem itypeRegisterIndexCast (x : ZMod p) (bound : x.val < 32) :
-    ((BitVec.ofNat 5 x.val).toNat : ZMod p) = x := by
-  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show x.val < 2 ^ 5 by omega)]
-  exact ZMod.natCast_zmod_val _
+  simp [producedMessages_pull, producedMessages_push, producedMessages_nil]
 
 /-- Split a membership hypothesis against an exact two-element pull/push list.  The `rfl` patterns
 are built with `mkIdent`: a quotation-local `rfl` is renamed by hygiene and then binds a *name*
@@ -120,7 +98,7 @@ local macro "twoElementCases " h:ident ", " listEq:term : tactic => do
     rcases $h:ident with $rfl':ident | $rfl':ident))
 
 /-- Wiring for the canonical I-type register window. -/
-theorem rowWiring_itype {view : Trace.RowView (ZMod p)} {rf : Semantics.RowFacts p}
+private theorem rowWiring_itype {view : Trace.RowView (ZMod p)} {rf : Semantics.RowFacts p}
     (bounds : ViewClockBounds view)
     (commit_eq : view.commit = Trace.CommitEffect.regWrite)
     (imm_c_eq : view.adapter.imm_c = 1)
@@ -172,26 +150,13 @@ theorem rowWiring_itype {view : Trace.RowView (ZMod p)} {rf : Semantics.RowFacts
   push_classified := by
     intro message hmessage
     twoElementCases hmessage, pushes_eq
-    · left
-      refine ⟨(rtypePriorMessage view view.adapter.op_b[0] view.adapter.op_b_memory,
-        StateMsg.timeNat rf.statePull), ?_, rfl, rfl, ?_, ?_, ?_⟩
+    · refine ClassifiedPush.readBack bounds statePull_eq val_3_zmod_p (by decide) ?_ ?_
       · rw [pulls_eq]
         exact List.mem_cons_of_mem _ List.mem_cons_self
-      · rw [timeNat_rtypeReadBackMessage bounds _ _ val_3_zmod_p (by omega),
-          ← statePull_eq]
-        omega
-      · rw [timeNat_rtypeReadBackMessage bounds _ _ val_3_zmod_p (by omega),
-          ← statePull_eq]
-        omega
       · intro _ _
         rw [commit_eq]
         rfl
-    · refine Or.inr (Or.inl ?_)
-      have hidx := itypeRegisterIndexCast _ opa_lt
-      refine ⟨by rw [commit_eq]; rfl, write_isU64, ?_, rfl, ?_⟩
-      · exact ⟨BitVec.ofNat 5 view.adapter.op_a.val,
-          MemoryMsg.locOf_register _ _ hidx rfl rfl, hidx⟩
-      · rw [timeNat_rtypeWriteMessage bounds, ← statePull_eq]
+    · exact ClassifiedPush.write bounds statePull_eq (by rw [commit_eq]; rfl) opa_lt write_isU64
   push_clkBound := by
     intro message hmessage
     twoElementCases hmessage, pushes_eq
@@ -205,7 +170,7 @@ theorem rowWiring_itype {view : Trace.RowView (ZMod p)} {rf : Semantics.RowFacts
     exact hcontent
 
 /-- I-type touches ordered by their `+3`, `+4` push times. -/
-def itypeTouches (view : Trace.RowView (ZMod p)) (rf : Semantics.RowFacts p) : List (Touch p) :=
+@[expose] def itypeTouches (view : Trace.RowView (ZMod p)) (rf : Semantics.RowFacts p) : List (Touch p) :=
   [((rtypePriorMessage view view.adapter.op_b[0] view.adapter.op_b_memory,
        StateMsg.timeNat rf.statePull + 3),
      rtypeReadBackMessage view view.adapter.op_b[0] view.adapter.op_b_memory 3),
@@ -243,8 +208,8 @@ theorem rowAligned_itype {view : Trace.RowView (ZMod p)} {rf : Semantics.RowFact
         SP1Clean.Channels.MemoryMsg.ClkBound (tc : Touch p).1.1 →
           (tc : Touch p).1.1.clk_high.val < 2 ^ 24 →
             MemoryMsg.timeNat (tc : Touch p).1.1 < MemoryMsg.timeNat tc.2) := by
-  have hidxA := itypeRegisterIndexCast _ opa_lt
-  have hidxB := itypeRegisterIndexCast _ opb_lt
+  have hidxA := registerIndexCast _ opa_lt
+  have hidxB := registerIndexCast _ opb_lt
   have hlocPriorA : MemoryMsg.locOf
       (rtypePriorMessage view view.adapter.op_a view.adapter.op_a_memory) =
       MemLoc.reg (BitVec.ofNat 5 view.adapter.op_a.val) :=
@@ -374,7 +339,7 @@ theorem itypeOperandB_isU64_of_shape {chip : SupportedChip p}
     MemoryMsg.isU64, rtypePriorMessage] using guarantee.1
 
 /-- The two active timestamp decompositions of an I-type row. -/
-def ITypeTimestampBounds (view : Trace.RowView (ZMod p)) : Prop :=
+@[expose] def ITypeTimestampBounds (view : Trace.RowView (ZMod p)) : Prop :=
   ActiveTimestampBounds view.adapter.op_a_memory.access_timestamp.prev_low
       view.adapter.op_a_memory.access_timestamp.diff_low_limb
       (view.state.clk_0_16 + view.state.clk_16_24 * 65536 + 4) ∧
@@ -618,30 +583,30 @@ variable [Fact (2 ^ 25 < p)]
 
 omit [Fact (2 ^ 25 < p)] in
 /-- The Addi descriptor in the supported Core registry. -/
-def addiChipDescriptor : SupportedChip p :=
+@[expose] def addiChipDescriptor : SupportedChip p :=
   ⟨.addi, AddiChip.kind, AddiChip.circuit, AddiChip.generation, rfl⟩
 
 omit [Fact (2 ^ 25 < p)] in
-noncomputable def addiViewOf (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] noncomputable def addiViewOf (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
   AddiChip.rowView
-    (({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).rowInput env)
-    (({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).rowOutput env)
+    ((AddiChip.component (p := p)).rowInput env)
+    ((AddiChip.component (p := p)).rowOutput env)
 
 theorem addiViewOf_decodeRow (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     ((addiChipDescriptor (p := p)).decodeRow data physical).view =
       addiViewOf (Environment.fromArray physical data) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
-theorem addiChipDescriptor_table :
+private theorem addiChipDescriptor_table :
     (addiChipDescriptor (p := p)).table =
-      ({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)) := rfl
+      (AddiChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
 theorem addiViewOf_state (env : Environment (ZMod p)) :
     (addiViewOf env).state =
       (Eval.eval env (varFromOffset (F := ZMod p) AddiChip.Inputs 0)).state := by
   have inputEq : Eval.eval env (varFromOffset AddiChip.Inputs 0) =
-      ({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).rowInput env :=
+      (AddiChip.component (p := p)).rowInput env :=
     eval_varFromOffset_valueFromOffset AddiChip.Inputs 0 env
   simp only [addiViewOf, AddiChip.rowView]
   exact (AddiChip.inputOutputState env).symm.trans
@@ -653,7 +618,7 @@ theorem addiViewOf_adapter (env : Environment (ZMod p)) :
       (Eval.eval env
         (varFromOffset (F := ZMod p) AddiChip.Inputs 0)).adapter.toAdapterView := by
   have inputEq : Eval.eval env (varFromOffset AddiChip.Inputs 0) =
-      ({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).rowInput env :=
+      (AddiChip.component (p := p)).rowInput env :=
     eval_varFromOffset_valueFromOffset AddiChip.Inputs 0 env
   simp only [addiViewOf, AddiChip.rowView]
   exact congrArg Circuits.Types.ITypeReader.toAdapterView
@@ -674,25 +639,21 @@ theorem addiViewOf_opA0 (env : Environment (ZMod p)) :
   exact Readers.ITypeReader.eval_opA0 env _
 
 omit [Fact (2 ^ 25 < p)] in
-theorem addiViewOf_isReal (env : Environment (ZMod p)) :
+private theorem addiViewOf_isReal (env : Environment (ZMod p)) :
     (addiViewOf env).is_real =
       (Eval.eval env (varFromOffset (F := ZMod p) AddiChip.Inputs 0)).is_real := by
-  have inputEq : Eval.eval env (varFromOffset AddiChip.Inputs 0) =
-      ({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).rowInput env :=
-    eval_varFromOffset_valueFromOffset AddiChip.Inputs 0 env
-  simpa only [addiViewOf, AddiChip.rowView] using
-    congrArg (fun input : AddiChip.Inputs (ZMod p) => input.is_real) inputEq.symm
+  exact congrArg (fun input : AddiChip.Inputs (ZMod p) => input.is_real)
+    (eval_varFromOffset_valueFromOffset AddiChip.Inputs 0 env).symm
 
 omit [Fact (2 ^ 25 < p)] in
-theorem addiViewOf_rdWrite (env : Environment (ZMod p)) :
+private theorem addiViewOf_rdWrite (env : Environment (ZMod p)) :
     (addiViewOf env).rdWrite =
       Eval.eval env ((Vector.mapRange 4 fun i =>
         var { index := size AddiChip.Inputs + i }) : Word (Expression (ZMod p))) := by
   let input : Var AddiChip.Inputs (ZMod p) := varFromOffset AddiChip.Inputs 0
   let offset := size AddiChip.Inputs
   have outputEq : Eval.eval env ((AddiChip.circuit (p := p)).output input offset) =
-      ({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).rowOutput env := by
-    simp only [input, offset, Component.rowOutput, circuit_norm]
+      (AddiChip.component (p := p)).rowOutput env := rfl
   simp only [addiViewOf, AddiChip.rowView]
   rw [← outputEq]
   change (Eval.eval env
@@ -703,7 +664,7 @@ theorem addiViewOf_rdWrite (env : Environment (ZMod p)) :
 omit [Fact (2 ^ 25 < p)] in
 /-- Addi's completed exposed Memory list evaluates to the canonical I-type four-pack. -/
 theorem addiChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
-    ({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).operations.interactionValuesWith
+    (AddiChip.component (p := p)).operations.interactionValuesWith
         (memoryChannel (p := p)).toRaw env =
       (itypeMemoryInteractions (addiViewOf env)).map TypedInteraction.raw := by
   rw [Operations.interactionValuesWith_eq_map, Component.interactionsWith_eq]
@@ -744,7 +705,7 @@ theorem addiChip_itypeMemoryInteractionShape :
     rfl
 
 /-- The exact I-type reader input retained after Addi's four result-witness cells. -/
-def addiChipITypeInput (input : Var AddiChip.Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def addiChipITypeInput (input : Var AddiChip.Inputs (ZMod p)) (offset : ℕ) :
     Var Readers.ITypeReader.Inputs (ZMod p) :=
   let value : Word (Expression (ZMod p)) :=
     Vector.mapRange 4 fun i => var { index := offset + i }
@@ -820,7 +781,7 @@ theorem addiChip_immediate_isU64 {program : GuestProgram}
     decodesIType iop.ADDI decode' opcodeEq immediateEq
   have immediateU64 : Word.isU64 (programAccess (addiViewOf env)).toRow.op_c := by
     rw [opC]
-    exact isU64_bitVecToWord _
+    exact Word.isU64_ofBitVec64 _
   change Word.isU64
     ((addiChipDescriptor (p := p)).decodeRow data physical).view.adapter.op_c
   rw [addiViewOf_decodeRow]

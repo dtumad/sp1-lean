@@ -1,11 +1,16 @@
-import SP1Clean.Semantics.Execution.ControlSnapshot
+module
+
+meta import SP1Clean.Semantics.Execution.ControlSnapshot
+public import SP1Clean.Semantics.Execution.ControlSnapshot
 
 /-! # Finite control-transfer replay -/
+
+public section
 
 namespace SP1CleanTest.Core.ControlSnapshot
 open SP1Clean.Semantics LeanRV64D
 
-private def source : SailSnapshot where
+def source : SailSnapshot where
   registers := (((∅ : SailRegisterFile.Map).insert Register.PC 65536).insert Register.x1 65545).insert Register.minstret 41
   memory := ⟨[(70000, 42)]⟩
 

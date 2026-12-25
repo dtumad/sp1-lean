@@ -1,18 +1,23 @@
-import SP1Clean.Export.WriteAllocationPhysicalWords
-import SP1Clean.Soundness.AllocationWordPartition
+module
+
+public import SP1Clean.Export.WriteAllocationPhysicalWords
+public import SP1Clean.Soundness.AllocationWordPartition
 
 /-! # The persistent hint store recovered from arbitrary accepted native rows -/
 
+public section
+
+open Clean hiding Step
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteAllocation
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
 /-- Every actual freshly allocated node owns a complete word walk. The partition retains
 all active rows, including zero-reader nodes and the empty last word of aligned buffers. -/
 theorem native_allocation_word_walks (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
-    ∃ paths : List (List (Words.Row F)),
+    ∃ paths : List (List (Words.Row SP1Field)),
       List.Forall₂ (fun r rs => Multiset.Walk.IsWalk Words.wordEdge (some (Words.start r.contents)) none rs)
         (allocationInputs (observed w)).2 paths ∧ paths.flatten.Perm (allocationWords (observed w)) := by
   obtain ⟨ends,valid⟩ := native_word_endpoints w checked fit raw
@@ -20,10 +25,10 @@ theorem native_allocation_word_walks (w : EnsembleWitness (native image source t
   obtain ⟨ordered,correct,reordered⟩ := List.perm_comp_forall₂ (native_word_seeds w checked fit raw) walking
   exact ⟨ordered,List.forall₂_map_left_iff.mp correct,reordered.flatten.trans used⟩
 
-private theorem attach_bytes {nodes : List (Step F)} {paths : List (List (Words.Row F))}
+private theorem attach_bytes {nodes : List (Step SP1Field)} {paths : List (List (Words.Row SP1Field))}
     (walks : List.Forall₂ (fun r rs => Multiset.Walk.IsWalk Words.wordEdge (some (Words.start r.contents)) none rs) nodes paths)
     (unique : nodes.Nodup) (valid : ∀ r ∈ paths.flatten, r.Valid) :
-    ∃ bytes : Step F → Bytes, (∀ r ∈ nodes, (bytes r).length = Address.toNat r.length) ∧
+    ∃ bytes : Step SP1Field → Bytes, (∀ r ∈ nodes, (bytes r).length = Address.toNat r.length) ∧
       ∀ word ∈ paths.flatten, ∃ r ∈ nodes,
         word.word ∈ nodeWordRows (p := SP1Prime) (Address.toNat r.node.node.pointer) (bytes r) := by
   classical

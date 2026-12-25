@@ -1,5 +1,7 @@
-import SP1Clean.Native.Operations.WriteAllocation
-import SP1Clean.Proofs.Operations.WriteBufferPhysical
+module
+
+public import SP1Clean.Native.Operations.WriteAllocation
+public import SP1Clean.Proofs.Operations.WriteBufferPhysical
 
 /-! # Physical demand tables for allocating WRITE calls
 
@@ -7,6 +9,10 @@ Only a complete ticket creates a call row. A node row is keyed by its complete i
 cursor and hash-free clock and remaining-count indices. At zero remaining the call's own
 terminal pull consumes the last cursor, including for a hook with no returned buffers.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.WriteAllocation
 open Circuit Air.Flat WriteEffects
@@ -102,7 +108,7 @@ instance stepSupported : Guarded.Supported (stepCircuit (p := p)) :=
       · exact False.elim (outside (by simp [stepCircuit,stepElaborated,circuit_norm])))
 
 /-- One row per matched allocation ticket, including an empty hook reply. -/
-def openComponent : Component (ZMod p) where
+@[expose] def openComponent : Component (ZMod p) where
   circuit := Guarded.circuit openCircuit inferInstance
   generation := Witgen.HintIndex.unitDemandKeys (openCircuit (p := p)).name queueEffectChannel .push
     (fun ticket => [WriteBuffer.hintKey ticket.clock]) (fun r => r.1.ticket) (fun r => r.2)
@@ -110,7 +116,7 @@ def openComponent : Component (ZMod p) where
   circuit_assumptions_of_assumptions := fun _ _ _ _ _ h => h
 
 /-- Each nonterminal cursor selects its one genuine fresh-node input. -/
-def stepComponent : Component (ZMod p) where
+@[expose] def stepComponent : Component (ZMod p) where
   circuit := Guarded.circuit stepCircuit inferInstance
   generation := Witgen.HintIndex.unitDemandKeys (stepCircuit (p := p)).name cursorChannel .push
     (fun s => [s.state.clk_high.val * 16777216 + s.state.clk_low.val,WriteBuffer.hintKey s.remaining])

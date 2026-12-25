@@ -12,10 +12,11 @@ These additions belong beside `Channel.pushedValue` in `Clean/Circuit/Channel.le
 
 @[expose] public section
 
-namespace Channel
+namespace Clean.Channel
 
 variable {F : Type} [FiniteField F] {Message : TypeMap} [ProvableType Message]
 
+/-- The raw push of a typed message with the specified field multiplicity. -/
 @[circuit_norm]
 def emittedValue (channel : Channel F Message) (mult : F) (msg : Message F) : Interaction F where
   channel := channel.toRaw
@@ -33,4 +34,4 @@ theorem eval_emitted {channel : Channel F Message} {mult : Expression F}
   rw [← ProvableType.fromElements_eq_iff, CircuitType.eval_var]
   rfl
 
-end Channel
+end Clean.Channel

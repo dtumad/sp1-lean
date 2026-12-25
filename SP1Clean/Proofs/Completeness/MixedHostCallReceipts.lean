@@ -1,5 +1,8 @@
-import SP1Clean.Proofs.Completeness.MixedSyscallHandoff
-import SP1Clean.Proofs.Completeness.MixedSyscallTable
+module
+
+public import SP1Clean.Proofs.Completeness.MixedSyscallHandoff
+public import SP1Clean.Proofs.Completeness.MixedSyscallTable
+import ToClean.Air.MessageFilter
 
 /-! # The physical HostCall producer on an admitted mixed execution
 
@@ -7,12 +10,15 @@ Every ECALL emits its original six-field payload in tape order. The full physica
 ledger also includes one disabled site per scheduler padding row.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.TraceGen.MixedSyscallTable
 open Circuit Air.Flat Machine Semantics FormalModel.Shard Soundness WitnessGeneration
-private abbrev F := ZMod SP1Prime
 
 /-- The instruction-to-handler observation at one mixed event. -/
-def eventCall? : ExecutionEvent → Option (HostCallChip.Message F)
+@[expose] def eventCall? : ExecutionEvent → Option (HostCallChip.Message SP1Field)
   | .ordinary => none
   | .syscall c => some (eventHostMessage c)
 
@@ -51,25 +57,25 @@ theorem host_messages :
   simpa only [List.map_filterMap, List.filterMap_map, Function.id_comp, message?, Function.comp_def, id_eq] using projected
 
 /-- The true active rows recover all six fields in event order at any evaluation data. -/
-theorem table_calls (data evaluation : ProverData F) (hint : ProverHint F) (fit) :
+theorem table_calls (data evaluation : ProverData SP1Field) (hint : ProverHint SP1Field) (fit) :
     HostCallLedger.calls (table compiled data hint fit) evaluation = events.filterMap eventCall? := by
   rw [HostCallLedger.calls, ← host_messages run routed, ← active compiled data evaluation hint fit, List.map_map]
   rfl
 
 /-- Every physical ECALL row emits its actual full HostCall, retaining the zero-weight padding suffix. -/
-theorem host_ledger (data : ProverData F) (hint : ProverHint F) (fit) :
+theorem host_ledger (data : ProverData SP1Field) (hint : ProverHint SP1Field) (fit) :
     (table compiled data hint fit).interactionsWith HostCallChip.channel.toRaw =
       (events.filterMap eventCall?).map HostCallChip.channel.pushedValue ++
         List.replicate (demandPadding (events.filterMap eventCall?).length)
           (HostCallChip.channel.pushedIfValue 0 (HostCallChip.message padding)) := by
   have physical := HostCallLedger.table_values (table compiled data hint fit) data rfl
-  let push (r : SyscallInstrsChip.Inputs F) := HostCallChip.channel.pushedIfValue r.is_real (HostCallChip.message r)
+  let push (r : SyscallInstrsChip.Inputs SP1Field) := HostCallChip.channel.pushedIfValue r.is_real (HostCallChip.message r)
   have ledger : (table compiled data hint fit).interactionsWith HostCallChip.channel.toRaw =
       (inputs compiled).map push := by
     rw [← all_inputs compiled data data hint fit, List.map_map, physical, List.map_map]
     rfl
   have live := host_messages run routed
-  rw [← live, ledger, inputs, List.map_append, List.map_replicate, List.length_map, List.map_map]
+  rw [← live, ledger, inputs, WitnessGeneration.demandRows_map, List.length_map, List.map_map]
   congr 1
   apply List.map_congr_left
   intro r seen
@@ -80,7 +86,7 @@ theorem host_ledger (data : ProverData F) (hint : ProverHint F) (fit) :
 
 /-- The released ECALL table charges the rounded count of all calls, and only its
 chronological enabled pushes contribute to the field sum. -/
-theorem host_receipts (data : ProverData F) (hint : ProverHint F) (fit) :
+theorem host_receipts (data : ProverData SP1Field) (hint : ProverHint SP1Field) (fit) :
     let ledger := (table compiled data hint fit).interactionsWith HostCallChip.channel.toRaw
     ledger.length = demandHeight (events.filterMap eventCall?).length ∧
       ∀ msg, balanceOf ledger msg = balanceOf ((events.filterMap eventCall?).map HostCallChip.channel.pushedValue) msg := by
@@ -89,7 +95,7 @@ theorem host_receipts (data : ProverData F) (hint : ProverHint F) (fit) :
   rw [host_ledger run routed]
   refine ⟨by rw [List.length_append,List.length_map,List.length_replicate,add_demandPadding],fun msg => ?_⟩
   rw [balanceOf_append]
-  suffices zero : ∀ n, balanceOf (List.replicate n (HostCallChip.channel.pushedIfValue (0 : F) (HostCallChip.message padding))) msg = 0 by
+  suffices zero : ∀ n, balanceOf (List.replicate n (HostCallChip.channel.pushedIfValue (0 : SP1Field) (HostCallChip.message padding))) msg = 0 by
     rw [zero,add_zero]
   intro n
   induction n with

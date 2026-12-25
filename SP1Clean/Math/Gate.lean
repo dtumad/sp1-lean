@@ -22,6 +22,25 @@ variable {p : ℕ}
 lemma bool_val_le [Fact p.Prime] {x : ZMod p} (h : x = 0 ∨ x = 1) : x.val ≤ 1 := by
   rcases h with h | h <;> simp [h, ZMod.val_one]
 
+/-- A canonical residue bounded by one represents a bit. -/
+lemma bool_of_val_le_one [NeZero p] {x : ZMod p} (h : x.val ≤ 1) : x = 0 ∨ x = 1 := by
+  rw [← ZMod.natCast_zmod_val x]
+  rcases Nat.le_one_iff_eq_zero_or_eq_one.mp h with hx | hx <;> simp [hx]
+
+/-- Any two selectors whose joint weight is at most one have a binary sum. -/
+lemma bool_add_of_val_le_one [NeZero p] {a b : ZMod p} (h : a.val + b.val ≤ 1) :
+    a + b = 0 ∨ a + b = 1 :=
+  bool_of_val_le_one ((ZMod.val_add_le a b).trans h)
+
+/-- A four-way group in a one-hot selection is itself a selector. -/
+lemma bool_add_four_of_val_le_one [NeZero p] {a b c d : ZMod p}
+    (h : a.val + b.val + c.val + d.val ≤ 1) :
+    a + b + c + d = 0 ∨ a + b + c + d = 1 := by
+  apply bool_add_of_val_le_one
+  have := ZMod.val_add_le a b
+  have := ZMod.val_add_le (a + b) c
+  omega
+
 /-- A gated byte pull/push leaves an off-gate `Requirements` conjunct on a reader/operation/chip
 soundness goal under Clean `main` (post-`cedc171b`): `¬-x = -1 → ¬x = 0 → channel.Guarantees …`,
 where `x` is the `is_real` gate. It is **vacuous** under the binary gate `x = 0 ∨ x = 1` — the two
@@ -70,17 +89,9 @@ lemma bool_eq_one_sub [Fact p.Prime] {x y : ZMod p} (hx : x = 0 ∨ x = 1) (hy :
   · rw [sub_zero]; exact h.mpr rfl
   · rw [sub_self]; exact hx.resolve_right fun hx1 => one_ne_zero (h.mp hx1)
 
-/-- `BitVec.slt` as a signed-`toInt` comparison. -/
-lemma slt_true_iff {w : ℕ} (x y : BitVec w) : x.slt y = true ↔ x.toInt < y.toInt := by
-  simp [BitVec.slt]
-
 /-- `BitVec.slt` false as the negated signed comparison. -/
 lemma slt_false_iff {w : ℕ} (x y : BitVec w) : x.slt y = false ↔ ¬ x.toInt < y.toInt := by
   simp [BitVec.slt]
-
-/-- `BitVec.ult` as an unsigned-`toNat` comparison. -/
-lemma ult_true_iff {w : ℕ} (x y : BitVec w) : x.ult y = true ↔ x.toNat < y.toNat := by
-  simp [BitVec.ult]
 
 /-- `BitVec.ult` false as the negated unsigned comparison. -/
 lemma ult_false_iff {w : ℕ} (x y : BitVec w) : x.ult y = false ↔ ¬ x.toNat < y.toNat := by

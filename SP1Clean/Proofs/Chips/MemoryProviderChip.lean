@@ -1,11 +1,13 @@
-import Clean.Air.WitnessGeneration.Generation
-import SP1Clean.Circuits.Channels.Channels
-import SP1Clean.Native.Operations.WordRangeCheck
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
-import Clean.Gadgets.Bits
-import Clean.Gadgets.Boolean
+module
+
+public import Clean.Air.FlatComponent
+public import SP1Clean.Circuits.Channels.Channels
+public import SP1Clean.Native.Operations.WordRangeCheck
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
+public import Clean.Gadgets.Bits
+public import Clean.Gadgets.Boolean
 import Clean.Utils.Tactics
 import Clean.Utils.Tactics.ProvableStructDeriving
 
@@ -33,6 +35,10 @@ fields (`addr0..2`) remain part of the key but unconstrained (the boundary recor
 
 The Program-bus sibling is `Proofs/Chips/ProgramProviderChip.lean`; the byte-bus one `Chips/ByteChip`. -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.MemoryProviderChip
 
 open Circuit
@@ -55,7 +61,7 @@ deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
 
 /-- Forget the provider-only multiplicity column and recover the Memory-bus payload. -/
-def Inputs.toMessage {R : Type} (input : Inputs R) : MemoryMsg R where
+@[expose] def Inputs.toMessage {R : Type} (input : Inputs R) : MemoryMsg R where
   clk_high := input.clk_high
   clk_low := input.clk_low
   addr0 := input.addr0
@@ -78,7 +84,7 @@ capstone seam can extract mult-binarity from `ConstraintsHold.Shallow`; the fiel
 `isConsistentBalanced_of_balancedInteractions` needs every memory-bus multiplicity in `{-1, 0, 1}`, and
 SP1's memory-global chips are one boolean-gated row per address), and pushes `input.toMessage` onto
 `memoryChannel` with multiplicity `m`. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertion WordRangeCheck.circuit input.value
   -- The pushed boundary clock is pinned to `0`, which is what discharges the channel's
   -- `MemoryMsg.ClkBound` requirement. This is *exactly* SP1's memory-init interaction, which passes
@@ -102,7 +108,7 @@ and whose access clock — both limbs — it pins to `0`. `Spec` is the memory c
 (`MemoryMsg.isU64 ∧ MemoryMsg.ClkBound`, the facts the consumers pull-and-derive) plus the W3
 `clk_high = 0` boundary-time fact the timestamp-premise derivation consumes; soundness discharges the
 push's requirement from the `WordRangeCheck` assertion's `Spec` and the two clock gates. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
   name := "sp1.native.memory_init"
   main
   Spec input _ _ := MemoryMsg.isU64 input.toMessage ∧ MemoryMsg.ClkBound input.toMessage ∧
@@ -125,7 +131,7 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
 
 /-- Answer only genesis-record requests, preserving one physical row per occurrence.
 The authenticated assembly separately binds the supplied value to its initial snapshot. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
+@[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
   .demand {
     channel := memoryChannel
     trigger := .pull
@@ -137,5 +143,11 @@ def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
       multiplicity := 1
     }
   }
+
+/-- The memory-init provider as a flat-AIR component. -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
 
 end SP1Clean.MemoryProviderChip

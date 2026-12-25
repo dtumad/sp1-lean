@@ -1,10 +1,13 @@
-import SP1Clean.Export.NativeHintGrounding
+module
+
+public import SP1Clean.Export.NativeHintGrounding
 
 /-! # Grounded prefix transitions of the represented native queue on the actual CPU -/
 
+public section
+
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding HostHintReadCPU HostHintReadLocal WriteSourceRegistry HostHintQueue WriteEffects WriteAllocation
-private abbrev F := ZMod SP1Prime
+open Clean.Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding HostHintReadCPU HostHintReadLocal WriteSourceRegistry HostHintQueue WriteEffects WriteAllocation
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables
@@ -36,7 +39,7 @@ theorem paired_predecessor {valid : image.Valid} {c : GroundingCarrier (cpuBound
   exact Option.bind_eq_some_iff.mp atNext
 
 /-- The represented queue at one dense replay cut in the final, immutable physical node store. -/
-def QueueStateAt (store : Store) (c : GroundingCarrier (cpuBoundary w)) (valid : image.Valid) (n : ℕ) (state : State F) : Prop :=
+@[expose] def QueueStateAt (store : Store) (c : GroundingCarrier (cpuBoundary w)) (valid : image.Valid) (n : ℕ) (state : State SP1Field) : Prop :=
   ∀ current, c.pairedTrajectory valid n = some current → Represents store (Address.toNat state.head) current.host.io.hints
 
 /-- At a guarded original HINT a represented incoming queue yields its represented successor
@@ -44,7 +47,7 @@ on the same paired CPU trajectory. HINT_READ pops precisely one node; HINT_LEN k
 theorem QueueMatches.advance {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {limit : ℕ}
     (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     {store : Store} (stored : PersistentQueue w store) (previous : PrefixSteps c valid limit)
-    (i : Fin c.ordered.length) (early : i.val < limit) {row : SyscallInstrsChip.Inputs F} (atRow : c.ordered[i.val] = .syscall row)
+    (i : Fin c.ordered.length) (early : i.val < limit) {row : SyscallInstrsChip.Inputs SP1Field} (atRow : c.ordered[i.val] = .syscall row)
     {q : HostQueueOrder.Row (p := SP1Prime)} (matched : QueueMatches w row q)
     (before : QueueStateAt store c valid i.val (HostQueueOrder.edge q).1) :
     QueueStateAt store c valid (i.val+1) (HostQueueOrder.edge q).2 := by
@@ -82,13 +85,13 @@ theorem returned_hints_at_cursor {s : WriteStreams} {initial final : HostState} 
 
 /-- A genuine allocator updates the represented head with exactly the bytes applied by the
 same CPU WRITE. This covers direct, nonempty hook, and zero-buffer hook transitions. -/
-theorem SailWrites.allocate {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
+theorem SailWrites.allocate {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch SP1Field)}
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} (writes : SailWrites w valid c ds paths position)
     (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) {store : Store} (stored : PersistentQueue w store)
     (tape : ObservedWriteTape w store ds)
     (readInputs : ∀ d ∈ ds, RealizedWriteInput paths image source target store d) {limit : ℕ} (previous : PrefixSteps c valid limit)
-    (i : Fin c.ordered.length) (early : i.val < limit) {o : Open F} (live : o ∈ (allocationInputs (observed w)).1)
-    {d : Dispatch F} (md : d ∈ ds) (atCpu : DispatchAt c i d) (ticket : o.ticket = d.ticket d.flags)
+    (i : Fin c.ordered.length) (early : i.val < limit) {o : Open SP1Field} (live : o ∈ (allocationInputs (observed w)).1)
+    {d : Dispatch SP1Field} (md : d ∈ ds) (atCpu : DispatchAt c i d) (ticket : o.ticket = d.ticket d.flags)
     (before : QueueStateAt store c valid i.val o.previous) : QueueStateAt store c valid (i.val+1) o.outgoing := by
   obtain ⟨j,hj,rfl⟩ := List.mem_iff_getElem.mp md
   let k : Fin ds.length := ⟨j,hj⟩
@@ -107,7 +110,7 @@ theorem SailWrites.allocate {valid : image.Valid} {c : GroundingCarrier (cpuBoun
   obtain ⟨x,mx,send⟩ := List.mem_map.mp ((native_allocation_tickets w checked fit raw).1.mem_iff.mpr (List.mem_map_of_mem (f := Open.ticket) live))
   have xMem := tape.exhaustive.mem_iff.mpr (allocating_dispatch_active w checked fit raw x mx)
   have stamp : Address.toNat x.request.header.clock = Address.toNat d.request.header.clock :=
-    congrArg (fun t : QueueTicket F => Address.toNat t.clock) (send.trans ticket)
+    congrArg (fun t : QueueTicket SP1Field => Address.toNat t.clock) (send.trans ticket)
   obtain rfl := List.inj_on_of_nodup_map (tape.chronological.imp Nat.ne_of_lt) xMem m stamp
   have gates := (native_allocation_tickets w checked fit raw).2 d mx
   have prior := before current here

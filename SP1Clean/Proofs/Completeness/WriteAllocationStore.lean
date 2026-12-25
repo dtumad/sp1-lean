@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.WriteAllocationExecution
-import SP1Clean.Proofs.Completeness.WriteAllocationStoredWords
+module
+
+public import SP1Clean.Proofs.Completeness.WriteAllocationExecution
+public import SP1Clean.Proofs.Completeness.WriteAllocationStoredWords
 
 /-! # WRITE allocation rows over the actual persistent store
 
@@ -8,26 +10,26 @@ The previous queue clock is computed from the complete event prefix, including
 length queries, pops and hook calls that return an empty list.
 -/
 
+public section
+
 namespace SP1Clean.WriteAllocation
 
 open Semantics Machine FormalModel.Shard TraceGen WriteEffects HintQueue
 
-private abbrev F := ZMod SP1Prime
-
 /-- The private queue state is reissued by both hint calls and by each allocating WRITE. -/
-def usesQueue (call : CoreSyscallEvent) : Bool :=
+@[expose] def usesQueue (call : CoreSyscallEvent) : Bool :=
   call.rawCode == SyscallKind.hintRead.code || call.rawCode == SyscallKind.hintLength.code ||
     (call.rawCode == SyscallKind.write.code && match WriteRoute.ofDescriptor call.arg1 with
       | .hint | .hook _ => true
       | _ => false)
 
 /-- Timestamp of the most recent call using the private queue, initially zero at the boundary. -/
-def advanceQueueClock (previous : Nat) : ExecutionEvent → Nat
+@[expose] def advanceQueueClock (previous : Nat) : ExecutionEvent → Nat
   | .ordinary => previous
   | .syscall call => if usesQueue call then call.clock else previous
 
 /-- Every queue clock accumulated on an execution prefix is zero or precedes its endpoint. -/
-theorem queue_clock_before {policy : HostPolicy} {program : Soundness.Target.GuestProgram}
+theorem queue_clock_before {policy : HostPolicy} {program : Semantics.GuestProgram}
     {source target : ExecutionState} {events : List ExecutionEvent} (path : ExecutionPath policy program source events target)
     (initial : Nat) (ordered : initial = 0 ∨ initial < source.clock) :
     events.foldl advanceQueueClock initial = 0 ∨ events.foldl advanceQueueClock initial < target.clock := by
@@ -137,7 +139,7 @@ theorem native_store_at {image : ProgramImage} {source target : ExecutionSnapsho
       exact List.mem_append_left _ (buffers ▸ member)
     exact (List.le_sum_of_mem (List.mem_map_of_mem (f := List.length) mem)).trans_lt
       (live.trans_lt (by decide))
-  refine ⟨valid,ticket.symm,same ▸ outgoing,first,last,same,capacity,sizes,?_⟩
+  refine ⟨valid,(batch.openRow_ticket _ _ _ _).trans ticket.symm,same ▸ outgoing,first,last,same,capacity,sizes,?_⟩
   rw [same]
   exact batch.publishes_prepend left.clock cursor.1 cursor.2 left.host.io.hints rep capacity sizes
 

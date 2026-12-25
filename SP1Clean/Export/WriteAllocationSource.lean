@@ -1,4 +1,6 @@
-import SP1Clean.Export.WriteAllocationOrder
+module
+
+public import SP1Clean.Export.WriteAllocationOrder
 
 /-! # Authentic incoming persistent allocation frontier
 
@@ -6,20 +8,23 @@ The original verifier checks the 48-bit incoming node count. Its singleton asser
 channel remains funded by raw acceptance of the complete native installation.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness HostHintQueue WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : State SP1Field}
 
 /-- The complete installation preserves the supervisor assertion ledger on each original single-field channel. -/
-theorem prior_assertion_ledger (w : EnsembleWitness (assembly image source target final)) (ch : RawChannel F)
+theorem prior_assertion_ledger (w : EnsembleWitness (assembly image source target final)) (ch : RawChannel SP1Field)
     (registered : ch ∈ (base image source target final).channels) (width : ch.arity = 1) :
     (supervisor (observed w)).interactionsWith ch = w.interactionsWith ch := by
   let seen := observed w
   let install := appended image source target final
   have prior : ch ∈ (withSources image source target final).channels := List.mem_cons_of_mem _ registered
   have used : ch ∈ (preprocessing image source target final).channels := List.mem_append_right _ prior
-  have distinct {other : RawChannel F} (m : other ∈ (preprocessing image source target final).channels)
+  have distinct {other : RawChannel SP1Field} (m : other ∈ (preprocessing image source target final).channels)
       (arity : other.arity ≠ 1) : ch.name ≠ other.name := by
     intro eq
     have same := List.inj_on_of_nodup_map (preprocessing image source target final).unique_channel_names used m eq
@@ -38,7 +43,7 @@ theorem prior_assertion_ledger (w : EnsembleWitness (assembly image source targe
 
 /-- Balancing the full witness funds the identical one-field supervisor assertion. -/
 theorem prior_assertion_balance (w : EnsembleWitness (assembly image source target final))
-    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (ch : RawChannel F)
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (ch : RawChannel SP1Field)
     (registered : ch ∈ (base image source target final).channels) (width : ch.arity = 1) :
     (supervisor (observed w)).BalancedChannel ch := by
   rw [EnsembleWitness.BalancedChannel,prior_assertion_ledger w ch registered width]
@@ -61,7 +66,7 @@ theorem native_host_boundary (w : EnsembleWitness (native image source target))
   have reg := HostHintQueueBoundary.assertionChannel_registered boundary
   have fmReg : ch ∈ (HostFinalMemory.Installed image source target endQueue).channels := List.mem_append_left _ reg
   have top : ch ∈ (base image source target endQueue).channels := List.mem_append_left _ fmReg
-  have ne {other : RawChannel F} (width : other.arity ≠ 1) : ch ≠ other := fun same => width (same ▸ arity)
+  have ne {other : RawChannel SP1Field} (width : other.arity ≠ 1) : ch ≠ other := fun same => width (same ▸ arity)
   have fm := HostFinalMemory.baseWitness_silent_interactions memory ch reg (ne (by decide)) (ne (by decide)) (ne (by decide))
   have obs := HostObserved.baseWitness_interactions orig ch fmReg (ne (by decide)) (ne (by decide))
   have paid := prior_assertion_balance w fit raw ch top arity

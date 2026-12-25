@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Chips.WritePacket.Ledger
-import SP1Clean.Soundness.HostLocalHandoff
+module
+
+public import SP1Clean.Proofs.Chips.WritePacket.Ledger
+public import SP1Clean.Soundness.HostLocalHandoff
 
 /-! # Exact HostCall dispatch with the native WRITE receiver
 
@@ -7,6 +9,10 @@ The active WRITE packet table consumes each complete released call at its physic
 Combining its signed physical ledger with the original supervisor's ledger closes a single
 CPU-to-receiver permutation over all eight host calls.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.WritePacket
 
@@ -20,10 +26,10 @@ private theorem call_interactions (input : Var Inputs (ZMod p)) (offset : ℕ) :
   simp [ChannelInteraction.toRaw, HostCallChip.channel, WriteProbe.readChannel, channel, Channel.toRaw]
 
 /-- A packet row consumes its full HostCall payload exactly when its physical gate is active. -/
-def receiver : ReceiverView (HostCallChip.channel (p := p)) where
+@[expose] def receiver : ReceiverView (HostCallChip.channel (p := p)) where
   component := component
-  activity := (varFromOffset (ProvablePair Inputs field) 0).2
-  message env := eval env (varFromOffset (ProvablePair Inputs field) 0).1.call
+  activity := (varFromOffset (F := ZMod p) (ProvablePair Inputs field) 0).2
+  message env := eval env (varFromOffset (F := ZMod p) (ProvablePair Inputs field) 0).1.call
   activity_of_constraints env checked := by
     rw [Component.constraintsHold_iff] at checked
     exact Guarded.activity_of_constraints circuit guardSupported _ (size (ProvablePair Inputs field)) env checked
@@ -38,7 +44,8 @@ def receiver : ReceiverView (HostCallChip.channel (p := p)) where
       Channel.pulledValue, Channel.pulledIfValue, mul_one]
     rfl
 
-attribute [local instance] Soundness.cleanBalanceDecidableEq
+-- Use Clean’s field equality for the active-message filters.
+attribute [local instance 2000] FiniteField.instDecidableEq
 
 /-- Removing zero-weight padding yields precisely the typed active packet calls. -/
 theorem active_call_ledger (table : Table (ZMod p)) (installed : table.component = component) (checked : table.Constraints) :

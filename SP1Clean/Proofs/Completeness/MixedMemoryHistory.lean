@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Completeness.MixedCompiledRows
-import SP1Clean.Proofs.Completeness.HintReadTables
-import SP1Clean.Proofs.Completeness.MemoryVersionHistory
+module
+
+public import SP1Clean.Proofs.Completeness.MixedCompiledRows
+public import SP1Clean.Proofs.Completeness.HintReadTables
+public import SP1Clean.Proofs.Completeness.MemoryVersionHistory
 
 /-! # Original Memory transfers in mixed execution order
 
@@ -10,30 +12,30 @@ and posted Memory messages. Repeated accesses and register aliases survive until
 per-location boundary construction selects the first and final records.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.MixedMemoryHistory
 
-open Semantics Machine FormalModel.Shard Soundness.Target
-
-private abbrev F := ZMod SP1Prime
+open Semantics Machine FormalModel.Shard
 
 /-- Ordinary and ECALL transfers, expanded with the same MemoryBump entries as the physical compiler. -/
-def cpu : MixedCompiledRow → List MemoryHistoryAccess
+@[expose] def cpu : MixedCompiledRow → List MemoryHistoryAccess
   | .ordinary row => MemoryHistoryAccess.ofAccessSchedule row.routed.clock row.schedule
   | .syscall frontier base call => MemoryHistoryAccess.ofAccessSchedule base (scheduleAccessPlan frontier base (syscallRegisterPlan call))
 
 /-- A populated HINT_READ word transfers its raw prior and posted messages at the handler's clock. -/
-def hint (input : HintReadWordChip.RowInput F) : MemoryHistoryAccess :=
+@[expose] def hint (input : HintReadWordChip.RowInput SP1Field) : MemoryHistoryAccess :=
   let ram := input.1.ram
   MemoryHistoryAccess.ofTouch ((ram.prior, clkNat ram.clk_high ram.clockLow), ram.pushed)
 
 /-- All original Memory transfers compiled at a single event, in their published event order. -/
-noncomputable def batch (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent)
+@[expose] noncomputable def batch (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent)
     (rows : List MixedCompiledRow) (index : Fin rows.length) : List MemoryHistoryAccess :=
   cpu rows[index] ++ ((HintReadTransfers.rowsAt? image source events index.val).getD []).map fun entry => hint entry.2
 
 /-- The boundary compiler's chronological input. Both installed word variants are read from their
 joint event order, before bucketing and padding. -/
-noncomputable def stream (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent)
+@[expose] noncomputable def stream (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent)
     (rows : List MixedCompiledRow) : List MemoryHistoryAccess :=
   (List.finRange rows.length).flatMap (batch image source events rows)
 
@@ -46,8 +48,8 @@ private theorem mem_cpu {image : ProgramImage} {source : ExecutionSnapshot} {eve
 
 private theorem mem_hint {image : ProgramImage} {source : ExecutionSnapshot} {events : List ExecutionEvent}
     {rows : List MixedCompiledRow} {cut : ℕ} (inside : cut < rows.length)
-    {entries : List (Bool × HintReadWordChip.RowInput F)} (found : HintReadTransfers.rowsAt? image source events cut = some entries)
-    {entry : Bool × HintReadWordChip.RowInput F} (member : entry ∈ entries) : hint entry.2 ∈ stream image source events rows := by
+    {entries : List (Bool × HintReadWordChip.RowInput SP1Field)} (found : HintReadTransfers.rowsAt? image source events cut = some entries)
+    {entry : Bool × HintReadWordChip.RowInput SP1Field} (member : entry ∈ entries) : hint entry.2 ∈ stream image source events rows := by
   refine List.mem_flatMap.mpr ⟨⟨cut, inside⟩, List.mem_finRange _, List.mem_append_right _ ?_⟩
   simp only [found, Option.getD_some]
   exact List.mem_map_of_mem member
@@ -71,7 +73,7 @@ private theorem outside_plan {image : ProgramImage} {source : ExecutionSnapshot}
   exact fresh (mem_touchedMemoryLocations.mpr ⟨access, mem_cpu found (origin ▸ occurs), located⟩)
 
 /-- An aligned physical HINT_READ address in the guest RAM window selects the exact Sail cell. -/
-theorem hint_location {cell : RamCell} {input : HintReadWordChip.RowInput F}
+theorem hint_location {cell : RamCell} {input : HintReadWordChip.RowInput SP1Field}
     (key : Address.toNat input.1.address = cell.toNat * 8) (lower : 2 ^ 16 ≤ cell.toNat * 8)
     (upper : cell.toNat * 8 < 2 ^ 48) : (hint input).loc = .ram cell := by
   let record := input.1.ram.prior
@@ -127,10 +129,10 @@ private theorem schedule_in_layout {base : ℕ} {schedule : AccessSchedule}
 
 private theorem hint_address {request : HintReadTransfers.Request} {frontier : AccessFrontier} {sail : SailState}
     (span : HintReadSpan.Domain request.address request.bytes.length)
-    {entry : Bool × HintReadWordChip.RowInput F} (present : entry ∈ request.rows frontier sail) :
+    {entry : Bool × HintReadWordChip.RowInput SP1Field} (present : entry ∈ request.rows frontier sail) :
     (hint entry.2).loc.busAddress = Address.toNat entry.2.1.address ∧
     NativeLayout.guestMemory.Contains (hint entry.2).loc.busAddress := by
-  have observed := List.mem_map_of_mem (f := fun pair : Bool × HintReadWordChip.RowInput F =>
+  have observed := List.mem_map_of_mem (f := fun pair : Bool × HintReadWordChip.RowInput SP1Field =>
     (Address.toNat pair.2.1.address, Word.toBitVec64 pair.2.1.ram.new_value)) present
   rw [request.writes frontier sail span] at observed
   obtain ⟨index, member, equal⟩ := List.mem_map.mp observed
@@ -152,7 +154,7 @@ private theorem hint_address {request : HintReadTransfers.Request} {frontier : A
 /-- Every posted hint word, including padding, carries the address of its actual RAM transfer. -/
 theorem rowsAt_hint_address {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) {cut : ℕ}
-    {entry : Bool × HintReadWordChip.RowInput F} (member : entry ∈ (HintReadTransfers.rowsAt? image source events cut).getD []) :
+    {entry : Bool × HintReadWordChip.RowInput SP1Field} (member : entry ∈ (HintReadTransfers.rowsAt? image source events cut).getD []) :
     (hint entry.2).loc.busAddress = Address.toNat entry.2.1.address := by
   cases present : events[cut]? with
   | none => simp [HintReadTransfers.rowsAt?, present] at member

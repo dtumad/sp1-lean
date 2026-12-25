@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Chips.HostHaltChip.Formal
-import SP1Clean.Semantics.Host.HostExecutionLaws
+module
+
+public import SP1Clean.Proofs.Chips.HostHaltChip.Formal
+public import SP1Clean.Semantics.Host.HostExecutionLaws
 
 /-! # HALT handlers reach the independent host interpreter
 
@@ -9,13 +11,15 @@ Matching the observations and locating the terminal instruction in the State wal
 whole-machine responsibilities.
 -/
 
+public section
+
 namespace SP1Clean.HostHaltChip
 
 open SP1Clean.Semantics
 
 variable {p : ℕ} [Fact p.Prime]
 
-def execution (input : Inputs (ZMod p)) (host : HostState) : HostExecution :=
+@[expose] def execution (input : Inputs (ZMod p)) (host : HostState) : HostExecution :=
   ⟨.halt, Word.toBitVec64 input.call.arg1, Word.toBitVec64 input.call.arg2,
     Word.toBitVec64 input.call.result,
     ⟨{ host with exitCode := some ((Word.toBitVec64 input.call.arg1).setWidth 32) }, none⟩⟩
@@ -29,7 +33,7 @@ theorem exit_value_of_spec (input : Inputs (ZMod p)) (valid : Spec input) :
   rw [ZMod.val_natCast_of_lt bounds.1, BitVec.toNat_setWidth,
     Word.toBitVec64_toNat word, Nat.mod_eq_of_lt bounds.2]
 
-theorem executeKind_of_spec (input : Inputs (ZMod p)) (valid : Spec input)
+private theorem executeKind_of_spec (input : Inputs (ZMod p)) (valid : Spec input)
     (host : HostState) (policy : HostPolicy) (characteristic : policy.characteristic = p)
     (context : HostReadContext) :
     host.executeKind policy context .halt (Word.toBitVec64 input.call.arg1)

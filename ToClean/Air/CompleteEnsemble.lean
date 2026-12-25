@@ -18,7 +18,7 @@ These interfaces do not claim that an arbitrary Lean compiler can be exported to
 
 @[expose] public section
 
-namespace Air.Flat
+namespace Clean.Air.Flat
 
 variable {F : Type} [FiniteField F]
 variable {PublicIO : TypeMap} [ProvableType PublicIO]
@@ -59,9 +59,12 @@ contains a Lean function, so executable implementations must separately avoid no
 -/
 structure EnsembleCompiler (ens : Ensemble F PublicIO) (balance : Balance F) (Execution : Type)
     (Executes : PublicIO F → Execution → Prop) where
+  /-- Construct an AIR witness from the public input and a candidate execution. -/
   compile : PublicIO F → Execution → Option (EnsembleWitness ens)
+  /-- Success certifies both the submitted execution and the returned rows. -/
   sound : ∀ publicInput execution witness, compile publicInput execution = some witness →
     Executes publicInput execution ∧ witness.Valid balance publicInput
+  /-- The compiler succeeds on every execution in the specified domain. -/
   complete : ∀ publicInput execution, Executes publicInput execution →
     ∃ witness, compile publicInput execution = some witness
 
@@ -95,4 +98,4 @@ def EnsembleCompiler.toCompleteEnsemble {ens : Ensemble F PublicIO} {balance : B
   soundness := soundness
   completeness := c.completeness
 
-end Air.Flat
+end Clean.Air.Flat
