@@ -30,6 +30,11 @@ def ports (z : Var Counters SP1Field) : List (AbstractInteraction SP1Field) :=
    (channel.pulled ⟨z.words, const (M := fields 3) 0, const (M := fields 3) 0⟩).toRaw,
    (stateChannel.pushedIf row.2.2 (rebase z.outgoing)).toRaw]
 
+/-- The terminal parameters cannot change the channel inventory. -/
+theorem port_names (x y : Var Counters SP1Field) :
+    (ports x).map (·.channel.name) = (ports y).map (·.channel.name) := by
+  exact Eq.refl _
+
 /-- The verifier opens and closes the same canonical queue states. -/
 @[expose] def boundary (z : Var Counters SP1Field) : List (AbstractInteraction SP1Field) :=
   [(stateChannel.pushed (rebase z.incoming)).toRaw, (stateChannel.pulled (rebase z.outgoing)).toRaw]

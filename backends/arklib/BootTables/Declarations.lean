@@ -233,6 +233,33 @@ The assignment supplies only the values of the common field vector. -/
     declared c.commitments.commit (product b cells SyscallKind.commit.code) ∧
     declared c.commitments.commitDeferred (product b cells SyscallKind.commitDeferred.code)
 
+/-- Zero-testing the product needs just one vanishing factor. Evaluate the
+original Clean expressions directly, with the same zero extension as the table. -/
+private def present (b : Block SP1Field) (cells : Array SP1Field) (code : BitVec 64) : Bool :=
+  let input := b.input
+  let read := Expression.eval (Environment.fromArray cells (.empty SP1Field))
+  (List.finRange b.capacity).any fun i =>
+    let active := read input.1[i] * read (RowConstraints.onRow input.2[i] ecall.is_real)
+    let low := read (RowConstraints.onRow input.2[i] ecall.op_a_memory.prev_value[0])
+    decide (1 - active + active * (low - (code.toNat : SP1Field)) = 0)
+
+private theorem present_iff (b : Block SP1Field) (cells : Array SP1Field) (code : BitVec 64) :
+    present b cells code = true ↔ product b cells code = 0 := by
+  simp [present, product, Finset.prod_eq_zero_iff, value_eq]
+
+/-- The public layout determines where both commitment flags are read. -/
+def check (c : BootClaim) (caps : Vector Nat 130) (cells : Array SP1Field) : Bool :=
+  match block? (context c [] (c.boot [])) caps with
+  | none => false
+  | some b =>
+    present b cells SyscallKind.commit.code == c.commitments.commit &&
+    present b cells SyscallKind.commitDeferred.code == c.commitments.commitDeferred
+
+theorem check_iff (c : BootClaim) (caps : Vector Nat 130) (cells : Array SP1Field) :
+    check c caps cells = true ↔ Installed c caps cells := by
+  simp only [Installed, check, declared_iff, ← present_iff]
+  cases block? (context c [] (c.boot [])) caps <;> simp
+
 private theorem installed_at (c : BootClaim) (caps : Vector Nat 130) (ens : Ensemble SP1Field SP1PublicIO)
     (hs : Vector Nat ens.tables.length) (pub : SP1PublicIO SP1Field) (xs : Vector SP1Field (width ens hs))
     (b : Block SP1Field) (publicBlock : block? (context c [] (c.boot [])) caps = some b)

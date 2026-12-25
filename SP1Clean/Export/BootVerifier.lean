@@ -166,6 +166,12 @@ changed-key ports at the same location as the literal native pulls. -/
 def interactions (c : BootClaim) (z : Terms) (memory : List (AbstractInteraction SP1Field)) :=
   ports (names (BootExecution.context c [] (c.boot []))) c z memory
 
+/-- Substituting endpoint expressions preserves every public position and channel. -/
+theorem names_invariant (c : BootClaim) (a b : Terms) :
+    (interactions c a []).map (·.channel.name) = (interactions c b []).map (·.channel.name) := by
+  simp only [interactions, ports, prefixPorts, List.map_append]
+  rfl
+
 /-- The variable-length segment is invisible to every other channel.
 No equality between the number of occupied edits and the padding is needed. -/
 theorem filter_changes (c : BootClaim) (z : Terms) (t : ExecutionSnapshot) (name : String)

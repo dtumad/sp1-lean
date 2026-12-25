@@ -29,6 +29,11 @@ def ports (z : Var Measurements SP1Field) : List (AbstractInteraction SP1Field) 
   [(cutChannel.pulled (row.1, z.2)).toRaw,
     (cutChannel.pushedIf row.2 (const (Address.ofNat 0), z.1)).toRaw]
 
+/-- The terminal parameters cannot change the channel inventory. -/
+theorem port_names (x y : Var Measurements SP1Field) :
+    (ports x).map (·.channel.name) = (ports y).map (·.channel.name) := by
+  exact Eq.refl _
+
 variable {limit a b : Nat}
 
 theorem constraints_eq (fits : EndpointsFit limit a b) :
