@@ -37,7 +37,12 @@ theorem length_le (s : MemorySnapshot) :
   have := s.memory.wordPartition_length_le (2^45)
   omega
 
-private def source : Channel SP1Field Origin where
+/-- Every register bank has a zeroth row, available as a fallback for malformed edits. -/
+theorem bank_pos (s : MemorySnapshot) : 0 < (bank s).length := by
+  simp [bank]
+
+/-- Public interval traffic. -/
+def source : Channel SP1Field Origin where
   name := "sp1.boot.change_source"
   Guarantees _ _ := True
 
@@ -49,7 +54,7 @@ def ports (s : MemorySnapshot) {n : Nat} (weights : Var (fields (bank s).length)
   queries.toList.map (fun q => (source.pulled q).toRaw)
 
 /-- Signed ledger of the public bank and a private query per word slot. -/
-def ledger (s : MemorySnapshot) {n : Nat} (weights : fields (bank s).length SP1Field)
+@[expose] def ledger (s : MemorySnapshot) {n : Nat} (weights : fields (bank s).length SP1Field)
     (queries : ProvableVector Origin n SP1Field) : List (Interaction SP1Field) :=
   (List.ofFn fun i : Fin (bank s).length => source.emittedValue weights[i] (bank s)[i]) ++
     queries.toList.map source.pulledValue
@@ -103,19 +108,16 @@ theorem covered (s : MemorySnapshot) {n : Nat} {weights : fields (bank s).length
   apply List.countP_pos_iff.mpr
   exact ⟨q, mem, by simp only [decide_eq_true_eq, msg]⟩
 
-/-- A single pass counting assigned reads supplies weights for all private queries,
-including repeated reads of the same public interval. -/
-theorem fund (s : MemorySnapshot) {n : Nat} {qs : ProvableVector Origin n SP1Field}
-    (valid : qs.toList ⊆ bank s) : ∃ weights, LogUpBalanced (ledger s weights qs) := by
-  let payload := fun i : Fin (bank s).length => (bank s)[i]
-  obtain ⟨is, eq, _⟩ := ReaderCounts.assign (payload := payload) (eligible := fun _ => True)
-    (requests := qs.toList) (by
-      intro q h
-      obtain ⟨i, hi, present⟩ := List.mem_iff_getElem.mp (valid h)
-      exact ⟨⟨i, hi⟩, trivial, present⟩)
-  refine ⟨Vector.ofFn (fun i => (ReaderCounts.counts is)[i]), ?_⟩
-  rw [ledger, ← eq, List.map_map]
-  simpa only [payload, Fin.getElem_fin, Vector.getElem_ofFn, Function.comp_def] using ReaderCounts.balanced source payload is
+/-- Aggregate the chosen read indices. Every repeated request counts separately. -/
+def weights (s : MemorySnapshot) (is : List (Fin (bank s).length)) : fields (bank s).length SP1Field :=
+  Vector.ofFn fun i => (ReaderCounts.counts is)[i]
+
+theorem fund (s : MemorySnapshot) {n : Nat} (qs : ProvableVector Origin n SP1Field)
+    (is : List (Fin (bank s).length)) (reads : is.map (fun i => (bank s)[i]) = qs.toList) :
+    LogUpBalanced (ledger s (weights s is) qs) := by
+  rw [ledger, ← reads, List.map_map]
+  simpa only [weights, Fin.getElem_fin, Vector.getElem_ofFn, Function.comp_def] using
+    ReaderCounts.balanced source (fun i : Fin (bank s).length => (bank s)[i]) is
 
 /-- The local lookup comparison against a supplied interval. -/
 @[expose] def Inside (a : Word SP1Field) (r : WordIntervalRow SP1Field) : Prop :=

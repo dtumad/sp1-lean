@@ -18,7 +18,8 @@ open Clean
 namespace SP1Clean.Export.BootChangeOrder
 open Air.Flat Circuit Semantics FinalMemoryChange
 
-private def transfer : Channel SP1Field Entry where
+/-- Unit traffic between the two copies of the edit slots. -/
+def transfer : Channel SP1Field Entry where
   name := "sp1.boot.change_order"
   Guarantees _ _ := True
 
@@ -30,7 +31,7 @@ def ports (original sorted : Var (Opening n) SP1Field) : List (AbstractInteracti
     sorted.toList.map (fun e => (transfer.pulled e).toRaw)
 
 /-- The full, unit-weight copy ledger. Repeated vacant slots count separately. -/
-def ledger (original sorted : Opening n SP1Field) : List (Interaction SP1Field) :=
+@[expose] def ledger (original sorted : Opening n SP1Field) : List (Interaction SP1Field) :=
   original.toList.map transfer.pushedValue ++ sorted.toList.map transfer.pulledValue
 
 theorem eval_ports (original sorted : Var (Opening n) SP1Field) (env : Environment SP1Field) :
@@ -166,9 +167,14 @@ private theorem pairwise {xs : Opening n SP1Field} (ok : (circuit n).Spec xs) : 
     exact ((circuit_spec xs).mp ok ⟨i, by omega⟩).2.2
   exact chain.pairwise.imp (fun h => h.2)
 
+/-- Canonical order advice. This does not change the order used by the providers. -/
+def sortedCopy (xs : Opening n SP1Field) : Opening n SP1Field :=
+  let le := fun a b : Entry SP1Field => decide (Word.toNat (rank a) ≤ Word.toNat (rank b))
+  ⟨(xs.toList.mergeSort le).toArray, by simp⟩
+
 private theorem sort (xs : Opening n SP1Field) (valid : ∀ e ∈ xs.toList, Word.isU64 (rank e))
     (distinct : xs.toList.Pairwise Separate) :
-    ∃ ys, LogUpBalanced (ledger xs ys) ∧ (circuit n).Spec ys := by
+    LogUpBalanced (ledger xs (sortedCopy xs)) ∧ (circuit n).Spec (sortedCopy xs) := by
   let le := fun a b : Entry SP1Field => decide (Word.toNat (rank a) ≤ Word.toNat (rank b))
   let sorted := xs.toList.mergeSort le
   have perm : sorted.Perm xs.toList := List.mergeSort_perm ..
@@ -183,7 +189,7 @@ private theorem sort (xs : Opening n SP1Field) (valid : ∀ e ∈ xs.toList, Wor
   have both := ordered.and ((separate_perm sortedPerm).mpr distinct)
   have canonical (i : Nat) (hi : i < n) : Word.isU64 (rank ys[i]) :=
     valid _ (sortedPerm.subset (Vector.mem_toList_iff.mpr (Vector.getElem_mem hi)))
-  refine ⟨ys, transfer.logUp_unit_of_perm sortedPerm.symm, (circuit_spec _).mpr ?_⟩
+  refine ⟨transfer.logUp_unit_of_perm sortedPerm.symm, (circuit_spec _).mpr ?_⟩
   intro i
   refine ⟨canonical _ _, canonical _ _, ?_⟩
   have adjacent := List.pairwise_iff_getElem.mp both i.val (i.val + 1)
@@ -254,27 +260,34 @@ private theorem separate_iff (x y : Option (MemLoc × BitVec 64))
     cases a <;> cases b <;> simp only [MemLoc.busAddress, MemLoc.reg.injEq, MemLoc.ram.injEq,
       BitVec.toNat_eq, ne_eq, reduceCtorEq, not_false_eq_true, iff_true] at * <;> omega
 
-/-- An arbitrary native layout admits the two public checks exactly when the
-occupied register and RAM keys are distinct. No ordering of the original is imposed. -/
-theorem exists_iff (slots : Vector (Option (MemLoc × BitVec 64)) n) (fits : n < SP1Prime)
-    (valid : ∀ e ∈ slots.toList.filterMap id, e.1.busAddress < 2^48) :
-    (∃ sorted, LogUpBalanced (ledger (slots.map encodeSlot) sorted) ∧ (circuit n).Spec sorted) ↔
+/-- Both checks together imply distinct occupied keys, in any original order. -/
+theorem nodup_of_balanced (slots : Vector (Option (MemLoc × BitVec 64)) n) (fits : n < SP1Prime)
+    (valid : ∀ e ∈ slots.toList.filterMap id, e.1.busAddress < 2^48)
+    {sorted : Opening n SP1Field} (same : LogUpBalanced (ledger (slots.map encodeSlot) sorted))
+    (ok : (circuit n).Spec sorted) :
       ((slots.toList.filterMap id).map Prod.fst).Nodup := by
   have bound {x} (mem : x ∈ slots.toList) (a : MemLoc × BitVec 64) (eq : x = some a) :=
     valid a (List.mem_filterMap.mpr ⟨x, mem, eq⟩)
   rw [List.nodup_iff_pairwise_ne, List.pairwise_map, List.pairwise_filterMap]
-  constructor
-  · rintro ⟨sorted, same, ok⟩
-    have h := (separate_perm ((ledger_iff _ _ fits).mp same)).mpr (pairwise ok)
-    rw [Vector.toList_map, List.pairwise_map] at h
-    exact h.imp_of_mem fun a b => (separate_iff _ _ (bound a) (bound b)).mp
-  · intro h
-    apply sort
-    · rw [Vector.toList_map]
-      intro _ mem
-      obtain ⟨e, _, rfl⟩ := List.mem_map.mp mem
-      exact canonical_rank e
-    · rw [Vector.toList_map, List.pairwise_map]
-      exact h.imp_of_mem fun a b => (separate_iff _ _ (bound a) (bound b)).mpr
+  have h := (separate_perm ((ledger_iff _ _ fits).mp same)).mpr (pairwise ok)
+  rw [Vector.toList_map, List.pairwise_map] at h
+  exact h.imp_of_mem fun a b => (separate_iff _ _ (bound a) (bound b)).mp
+
+/-- Sorting supplies both the local comparison witness and exact unit balance. -/
+theorem sortedCopy_valid (slots : Vector (Option (MemLoc × BitVec 64)) n)
+    (valid : ∀ e ∈ slots.toList.filterMap id, e.1.busAddress < 2^48)
+    (distinct : ((slots.toList.filterMap id).map Prod.fst).Nodup) :
+    let xs := slots.map (encodeSlot (p := SP1Prime))
+    LogUpBalanced (ledger xs (sortedCopy xs)) ∧ (circuit n).Spec (sortedCopy xs) := by
+  have bound {x} (mem : x ∈ slots.toList) (a : MemLoc × BitVec 64) (eq : x = some a) :=
+    valid a (List.mem_filterMap.mpr ⟨x, mem, eq⟩)
+  apply sort
+  · rw [Vector.toList_map]
+    intro _ mem
+    obtain ⟨e, _, rfl⟩ := List.mem_map.mp mem
+    exact canonical_rank e
+  · rw [List.nodup_iff_pairwise_ne, List.pairwise_map, List.pairwise_filterMap] at distinct
+    rw [Vector.toList_map, List.pairwise_map]
+    exact distinct.imp_of_mem fun a b => (separate_iff _ _ (bound a) (bound b)).mpr
 
 end SP1Clean.Export.BootChangeOrder

@@ -114,6 +114,17 @@ private theorem balanced_iff (ok : BootChangeCheck.Valid s x counts)
     (∀ i : Fin m, bank.1[i.val] = if i.val < 2 ^ Nat.clog 2 rs.length then 1 else 0) ∧
     bank.2.toList = rs.map active ++ List.replicate (m-rs.length) blank
 
+/-- A canonical bank can use the computed byte columns with any valid edit advice. -/
+theorem supply_valid (ok : BootChangeCheck.Valid s x counts) {bank : BootRamShape.Input m SP1Field}
+    (canonical : Canonical (s.applyPatch (BootChangeCheck.entries x.1.1)).memory bank) :
+    Valid s (x.1, BootRamBytes.supply s x.1.1) bank := by
+  obtain ⟨fit, padded, flags, table⟩ := canonical
+  have bytes := BootRamBytes.supply_valid ok
+  have part := (s.applyPatch (BootChangeCheck.entries x.1.1)).memory.intervals_partition (2^48)
+  refine ⟨bytes, (BootRamShape.circuit_spec bank).mpr ⟨_, part, fit, padded, flags, table⟩, ?_⟩
+  rw [table]
+  exact (balanced_iff ok bytes part _).mpr rfl
+
 /-- Exact language on an already authenticated edit opening, in both directions.
 No validity of the physical table or of any target row is assumed. -/
 theorem accepts_iff (ok : BootChangeCheck.Valid s x counts) (bank : BootRamShape.Input m SP1Field) :
@@ -125,11 +136,6 @@ theorem accepts_iff (ok : BootChangeCheck.Valid s x counts) (bank : BootRamShape
     rw [table] at balance
     obtain rfl := (balanced_iff ok bytes part _).mp balance
     exact ⟨fit, padded, flags, table⟩
-  · rintro ⟨fit, padded, flags, table⟩
-    obtain ⟨w, bytes⟩ := BootRamBytes.supply ok
-    have part := (s.applyPatch (BootChangeCheck.entries x.1.1)).memory.intervals_partition (2^48)
-    refine ⟨w, bytes, (BootRamShape.circuit_spec bank).mpr ⟨_, part, fit, padded, flags, table⟩, ?_⟩
-    rw [table]
-    exact (balanced_iff ok bytes part _).mpr rfl
+  · exact fun canonical => ⟨_, supply_valid ok canonical⟩
 
 end SP1Clean.Export.BootRamTarget

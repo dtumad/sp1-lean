@@ -269,12 +269,16 @@ theorem live_bytes {s : MemorySnapshot} {x : BootChangeCheck.Input n SP1Field}
     exact checked.2.1
   exact ⟨unpack_byte _ before j, unpack_byte v checked.2.2 j⟩
 
-/-- The authenticated source and edit rows determine the local witnesses. -/
-theorem supply {s : MemorySnapshot} {x : BootChangeCheck.Input n SP1Field}
+/-- Byte columns for the exact slots authenticated by the two edit channels. -/
+def supply (s : MemorySnapshot) (words : Opening n SP1Field) : ProvableVector Witness n SP1Field :=
+  (words.map decodeSlot).map (fill s)
+
+theorem supply_valid {s : MemorySnapshot} {x : BootChangeCheck.Input n SP1Field}
     {counts : BootChangeCheck.Counts s SP1Field} (ok : BootChangeCheck.Valid s x counts) :
-    ∃ w, (circuit n).Spec (x.1, w) := by
+    (circuit n).Spec (x.1, supply s x.1.1) := by
   obtain ⟨slots, eq, _⟩ := BootChangeCheck.extract ok
-  refine ⟨slots.map (fill s), (circuit_spec _).mpr fun i => ?_⟩
+  rw [supply, eq, BootChangeCheck.decode_encodeSlots]
+  refine (circuit_spec _).mpr fun i => ?_
   have paidAt := paid ok i
   simp only [item, eq, Vector.getElem_map] at paidAt ⊢
   obtain ⟨room, old⟩ := resolve s _ _ paidAt.1 paidAt.2

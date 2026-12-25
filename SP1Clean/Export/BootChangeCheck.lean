@@ -58,8 +58,7 @@ theorem extract {s : MemorySnapshot} {x : Input n SP1Field} {counts : Counts s S
   obtain ⟨fits, ⟨rows, ordered⟩, paid, copied⟩ := ok
   obtain ⟨slots, eq, valid⟩ := BootChangeRows.extract fits paid rows
   rw [eq] at copied
-  have distinct := (BootChangeOrder.exists_iff slots fits (fun e h => (valid e h).1)).mp
-    ⟨x.2, copied, ordered⟩
+  have distinct := BootChangeOrder.nodup_of_balanced slots fits (fun e h => (valid e h).1) copied ordered
   refine ⟨slots, eq, ?_⟩
   simpa only [MemorySnapshot.minimalPatch, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] using
     And.intro distinct valid
@@ -68,6 +67,21 @@ theorem extract {s : MemorySnapshot} {x : Input n SP1Field} {counts : Counts s S
 both providers, in its original order. -/
 @[expose] def Accepts (s : MemorySnapshot) (words : Opening n SP1Field) : Prop :=
   ∃ intervals sorted counts, Valid s ((words, intervals), sorted) counts
+
+/-- Deterministically extend the edit slots with both auxiliary ledgers. -/
+@[expose] def supply (s : MemorySnapshot) (words : Opening n SP1Field) : Input n SP1Field × Counts s SP1Field :=
+  let a := BootChangeRows.supply s words
+  (((words, a.1), BootChangeOrder.sortedCopy words), a.2)
+
+private theorem supply_of_patch (s : MemorySnapshot) (slots : Vector (Option (MemLoc × BitVec 64)) n)
+    (fits : n < SP1Prime) (minimal : s.minimalPatch (slots.toList.filterMap id) = true) :
+    let a := supply s (slots.map encodeSlot)
+    Valid s a.1 a.2 := by
+  simp only [MemorySnapshot.minimalPatch, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at minimal
+  obtain ⟨paid, rows⟩ := BootChangeRows.supply_valid minimal.2
+  obtain ⟨copied, ordered⟩ := BootChangeOrder.sortedCopy_valid slots
+    (fun e h => (minimal.2 e h).1) minimal.1
+  exact ⟨fits, ⟨rows, ordered⟩, paid, copied⟩
 
 /-- Every minimal patch supplies the local witnesses and balances, and conversely. -/
 theorem accepts_iff (s : MemorySnapshot) (words : Opening n SP1Field) :
@@ -78,11 +92,12 @@ theorem accepts_iff (s : MemorySnapshot) (words : Opening n SP1Field) :
   · rintro ⟨_, _, _, ok⟩
     exact ⟨ok.1, extract ok⟩
   · rintro ⟨fits, slots, rfl, minimal⟩
-    simp only [MemorySnapshot.minimalPatch, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at minimal
-    obtain ⟨intervals, counts, paid, rows⟩ := BootChangeRows.supply minimal.2
-    obtain ⟨sorted, copied, ordered⟩ := (BootChangeOrder.exists_iff slots fits
-      (fun e h => (minimal.2 e h).1)).mpr minimal.1
-    exact ⟨intervals, sorted, counts, fits, ⟨rows, ordered⟩, paid, copied⟩
+    exact ⟨_, _, _, supply_of_patch s slots fits minimal⟩
+
+theorem supply_valid {s : MemorySnapshot} {words : Opening n SP1Field} (ok : Accepts s words) :
+    Valid s (supply s words).1 (supply s words).2 := by
+  obtain ⟨fits, slots, rfl, minimal⟩ := (accepts_iff ..).mp ok
+  exact supply_of_patch s slots fits minimal
 
 /-- Read every occupied slot, preserving its position relative to other edits. -/
 @[expose] def entries (words : Opening n SP1Field) : List (MemLoc × BitVec 64) :=
@@ -91,6 +106,10 @@ theorem accepts_iff (s : MemorySnapshot) (words : Opening n SP1Field) :
 private theorem roundTrip (x : Option (MemLoc × BitVec 64)) :
     decodeSlot (encodeSlot (p := SP1Prime) x) = x := by
   cases x <;> simp [encodeSlot, live, decodeSlot, decode_encode, Word.toBitVec64_ofBitVec64]
+
+theorem decode_encodeSlots (slots : Vector (Option (MemLoc × BitVec 64)) n) :
+    (slots.map (encodeSlot (p := SP1Prime))).map decodeSlot = slots := by
+  exact Vector.ext fun i hi => by simp only [Vector.getElem_map, roundTrip]
 
 theorem entries_encode (slots : Vector (Option (MemLoc × BitVec 64)) n) :
     entries (slots.map encodeSlot) = slots.toList.filterMap id := by
@@ -115,7 +134,7 @@ theorem check_iff (s : MemorySnapshot) (words : Opening n SP1Field) :
   · rintro ⟨fits, slots, rfl, ok⟩
     rw [entries_encode]
     refine ⟨⟨fits, ?_⟩, ok⟩
-    simp only [Vector.map_map, Function.comp_def, roundTrip]
+    rw [decode_encodeSlots]
 
 /-- The demand ledger of an arbitrary checked opening has exactly the native real
 occurrence count and message totals of its reconstructed endpoint. -/

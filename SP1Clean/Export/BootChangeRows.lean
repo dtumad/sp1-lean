@@ -215,28 +215,60 @@ theorem extract {s : MemorySnapshot} {x : Input n SP1Field} {weights : fields (b
     obtain ⟨i, rfl⟩ := List.mem_ofFn.mp member
     exact valid i e someEntry
 
-/-- Conversely, the proof chooses the source intervals and aggregate read counts.
-This direction does not need any no-wrap bound. -/
-theorem supply {s : MemorySnapshot} {slots : Vector (Option (MemLoc × BitVec 64)) n}
+private instance (e : Entry SP1Field) (r : WordIntervalRow SP1Field) : Decidable (Spec e r) := by
+  unfold Spec Word.isU64 Inside IsBool Changed
+  infer_instance
+
+private def matchesRow (s : MemorySnapshot) (e : Entry SP1Field) (i : Fin (bank s).length) : Bool :=
+  decide ((bank s)[i].1 = e.1.2.ram ∧ Spec e (bank s)[i].2)
+
+/-- Read a suitable interval when possible. The fallback makes the advice total
+on malformed openings, which must still pass the original circuit and ledgers. -/
+def index (s : MemorySnapshot) (e : Entry SP1Field) : Fin (bank s).length :=
+  ((List.finRange _).find? (matchesRow s e)).getD ⟨0, bank_pos s⟩
+
+private theorem index_ok (s : MemorySnapshot) (x : Option (MemLoc × BitVec 64)) (ok : Valid s x) :
+    let e := encodeSlot (p := SP1Prime) x
+    let q := (bank s)[index s e]
+    q.1 = e.1.2.ram ∧ Spec e q.2 := by
+  let e := encodeSlot (p := SP1Prime) x
+  suffices matchesRow s e (index s e) = true from of_decide_eq_true this
+  unfold index
+  cases found : (List.finRange _).find? (matchesRow s e) with
+  | some i => exact List.find?_some found
+  | none =>
+    obtain ⟨r, mem, spec⟩ := complete s x ok
+    obtain ⟨i, hi, eq⟩ := List.mem_iff_getElem.mp mem
+    exact False.elim (List.find?_eq_none.mp found ⟨i, hi⟩ (by simp) (by
+      simp only [matchesRow, Fin.getElem_fin, eq, decide_eq_true_eq]
+      exact ⟨rfl, spec⟩))
+
+/-- Source intervals and exact read counts are determined by the original edit slots. -/
+def supply (s : MemorySnapshot) (words : Opening n SP1Field) :
+    Advice n SP1Field × fields (bank s).length SP1Field :=
+  let is := words.map (index s)
+  (is.map (fun i => (bank s)[i].2), weights s is.toList)
+
+/-- This construction needs no upper bound on the number of reads. -/
+theorem supply_valid {s : MemorySnapshot} {slots : Vector (Option (MemLoc × BitVec 64)) n}
     (valid : ∀ e ∈ slots.toList.filterMap id, e.1.busAddress < 2^48 ∧ s.read e.1 ≠ e.2) :
-    ∃ (advice : Advice n SP1Field) (weights : fields (bank s).length SP1Field),
-      LogUpBalanced (ledger s weights (queries (slots.map encodeSlot, advice))) ∧
-        (circuit n).Spec (slots.map encodeSlot, advice) := by
+    let words := slots.map (encodeSlot (p := SP1Prime))
+    let a := supply s words
+    LogUpBalanced (ledger s a.2 (queries (words, a.1))) ∧ (circuit n).Spec (words, a.1) := by
   have each (i : Fin n) : Valid s slots[i.val] := by
     intro e h
     exact valid _ (List.mem_filterMap.mpr ⟨_, Vector.mem_toList_iff.mpr (Vector.getElem_mem i.isLt), h⟩)
-  choose interval mem ok using fun i : Fin n => complete s _ (each i)
-  let advice : Advice n SP1Field := Vector.ofFn interval
-  have paid : (queries (slots.map encodeSlot, advice)).toList ⊆ bank s := by
-    intro q h
-    rw [queries, Vector.toList_ofFn] at h
-    obtain ⟨i, rfl⟩ := List.mem_ofFn.mp h
-    simp only [advice, Vector.getElem_map, Vector.getElem_ofFn]
-    exact mem i
-  obtain ⟨weights, balanced⟩ := fund s paid
-  refine ⟨advice, weights, balanced, (circuit_spec _).mpr ?_⟩
-  intro i
-  simp only [advice, Vector.getElem_map, Vector.getElem_ofFn]
-  exact ok i
+  constructor
+  · apply fund
+    rw [← Vector.toList_map]
+    apply congrArg Vector.toList
+    apply Vector.ext
+    intro i hi
+    simp only [supply, queries, Vector.getElem_map, Vector.getElem_ofFn]
+    exact Prod.ext (index_ok s _ (each ⟨i, hi⟩)).1 rfl
+  · apply (circuit_spec _).mpr
+    intro i
+    simp only [supply, Vector.getElem_map]
+    exact (index_ok s _ (each i)).2
 
 end SP1Clean.Export.BootChangeRows
