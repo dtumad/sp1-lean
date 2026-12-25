@@ -5,18 +5,18 @@ testDriver = "CleanArkLibTest"
 
 [[require]]
 name = "Arklib"
-git = "https://github.com/Verified-zkEVM/ArkLib"
-rev = "51a35e417c2ebbace76e4fff746d3f521bf1f812"
+git = "https://github.com/dtumad/ArkLib"
+rev = "ef31536d9c3e289f3ff8b46a46dd693b2ae53673"
 
 [[require]]
 name = "Clean"
-git = "https://github.com/Verified-zkEVM/clean"
-rev = "3859ca0010487f06c433e97fc78ca1b55e47c622"
+git = "https://github.com/dtumad/clean"
+rev = "e9f4cc77da1cdddc920af2f5061ef8273f88c158"
 
 [[require]]
 name = "PolyFun"
 git = "https://github.com/Verified-zkEVM/PolyFun"
-rev = "ea7cf9f69d015d8320ea538f1cf4b10eedadea46"
+rev = "ecbda703308f84f08f5c3532abe8d136f025a652"
 
 [[lean_lib]]
 name = "CleanArkLib"

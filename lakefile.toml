@@ -68,25 +68,26 @@ weak.linter.unusedDecidableInType = false      # 10 / 5: `[Decidable …]` hypot
 linter.mathlibStandardSet = true
 
 # Every dependency is an immutable published pin, so a clean clone builds this project. Toolchain is
-# Lean v4.35.0 (see `lean-toolchain`); each pin below is at or compatible with it.
-# The boot targets use ArkLib's table and matrix relations. Clean continues to
-# determine its shared dependencies, including CompPoly.
+# Lean v4.36.0 (see `lean-toolchain`). Each pin below is at or compatible with it.
+# The ArkLib branch adds measured extraction with a fixed program. Return to upstream
+# when this interface lands. The Clean branch ports its main revision to Lean 4.36
+# and the shared CompPoly. Use upstream again when the pins converge.
 [[require]]
 name = "Arklib"
-git = "https://github.com/Verified-zkEVM/ArkLib"
-rev = "51a35e417c2ebbace76e4fff746d3f521bf1f812"
+git = "https://github.com/dtumad/ArkLib"
+rev = "ef31536d9c3e289f3ff8b46a46dd693b2ae53673"
 
 [[require]]
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4"
-rev = "v4.35.0"
+rev = "v4.36.0"
 
 # Clean supplies the channel ledger, executable witnesses and O0 arithmetic proofs.
 # CleanArkLib connects the compiler’s checked plan to finite ArkLib assignments.
 [[require]]
 name = "Clean"
-git = "https://github.com/Verified-zkEVM/clean"
-rev = "3859ca0010487f06c433e97fc78ca1b55e47c622"
+git = "https://github.com/dtumad/clean"
+rev = "e9f4cc77da1cdddc920af2f5061ef8273f88c158"
 
 # Module-mode Sail runtime: upstream tag `v6` (`c816ea7a`, which adds the sequential ArchSem
 # interpreter after `v5`) plus the module-system migration of rems-project/lean-sail#13. That
@@ -102,7 +103,7 @@ rev = "1f957ca1ccbbcf445c8761d87a665325ed96977f"
 [[require]]
 name = "PolyFun"
 git = "https://github.com/Verified-zkEVM/PolyFun"
-rev = "ea7cf9f69d015d8320ea538f1cf4b10eedadea46"
+rev = "ecbda703308f84f08f5c3532abe8d136f025a652"
 
 # ---- Libraries ---------------------------------------------------------------------------------
 # Ownership (Lake `Package.findModule?` = `leanLibs.findSomeRev?`): a module belongs to the LAST
@@ -141,7 +142,7 @@ moreLeancArgs = ["-fbracket-depth=500"]
 
 # One generated module, `LeanRV64D.RvfiDii`, built with the legacy `do` elaborator. Its
 # `print_rvfi_exec` (18 consecutive `(pure (print_bits …))` statements) hits the new elaborator's
-# exponential re-elaboration (lean4#13858; fix lean4#15682 merged after v4.35.0): 718 s and 15.4 GB on one
+# exponential re-elaboration (lean4#13858, fix #15682 absent on v4.36.0). Measured 718 s and 15.4 GB on one
 # file, the head of a ≈ 60-minute critical path in every cold CI build; the legacy elaborator
 # takes 1.8 s and 1.4 GB (measured 2026-09-21, v4.33.1). The option cannot be library-wide — the
 # legacy elaborator rejects the `← doElem` forms other generated modules use — so this library,
