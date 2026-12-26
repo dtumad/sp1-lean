@@ -1,7 +1,8 @@
 module
 
-import CleanArkLib.CommittedCounter
+public import CleanArkLib.CommittedCounter
 import ToClean.Examples.StateBalance
+meta import CleanArkLib.CommittedCounter
 
 /-! # Fixed-height counter regressions, checked in the kernel -/
 
@@ -9,7 +10,14 @@ namespace CleanArkLibTest.CounterCases
 open CleanArkLib Clean.Air.Flat CounterExample OracleComp CommittedTables
 open scoped ENNReal CleanArkLib.Counter
 
--- One empty transition table is required, even at height zero.
+/-- Exercise the height-zero statement, which still requires one empty transition table. -/
+public def challengedEmpty (rows : Rows F) : Bool :=
+  CommittedTables.check description (Counter.shape 0) (15, 15) rows
+    (fun j i => (i.val + j.val + 1 : Nat) : Fin 2 → Fin (challengeWidth ensemble) → F)
+
+#guard challengedEmpty [[]]
+#guard !challengedEmpty []
+
 example : (TableSystem.system description).satisfies (Counter.shape 0) (15, 15) () [[]] := by
   obtain ⟨(arrays : Rows F), sat⟩ := (Counter.language_iff (15, 15) 0).mpr
     ⟨[], ⟨.nil _, by unfold admissible; decide⟩, rfl⟩

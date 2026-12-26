@@ -3,10 +3,12 @@ module
 meta import SP1CleanTest.Core.ComponentExport
 meta import SP1CleanTest.Core.EnsembleCheck
 meta import ToClean.Air.MessageIndex
+meta import ToClean.Air.SlotCheck
 meta import Clean.Air.WitnessGeneration
 meta import Clean.Backends.Program
 public import SP1CleanTest.Core.ComponentExport
 public import ToClean.Air.MessageIndex
+import ToClean.Air.SlotCheck
 public import SP1CleanTest.Core.EnsembleCheck
 
 /-! # Built-in Rust export of fixed membership and a public boundary
@@ -53,6 +55,22 @@ open EnsembleCheck (values verifier)
     input index := pure (.fixed (.listGet [.const 7, .const 9] index), .multiplicity)
     rowOf _ := .messageIndex [#v[7], #v[9]] 0 2
   }
+
+-- Reserve one cell for the header, then the mask and physical rows. Each
+-- row has a fixed value, a private request count and a constrained square.
+private def installed (capacity : Nat) (cells : Array SP1Clean.SP1Field) : Bool :=
+  let b : SlotEnsemble.Block SP1Clean.SP1Field := ⟨component, capacity, 1⟩
+  let env := Environment.fromArray cells (.empty _)
+  b.checkFixed env && b.checkRows env b.component.operations.constraints
+
+#guard installed 2 #[7, 1, 1, 7, 1, 49, 9, 0, 81]
+#guard installed 3 #[7, 1, 1, 0, 7, 1, 49, 9, 0, 81, 42, 42, 42]
+-- An insufficient capacity or short mask cannot drop a zero-count fixed row.
+#guard !installed 1 #[7, 1, 7, 1, 49]
+#guard !installed 2 #[7, 1, 0, 7, 1, 49, 9, 0, 81]
+-- Either a permutation of the fixed entries or a bad witness must fail.
+#guard !installed 2 #[7, 1, 1, 9, 1, 81, 7, 0, 49]
+#guard !installed 2 #[7, 1, 1, 7, 1, 48, 9, 0, 81]
 
 /-- One physical provider with the original separate public pull. -/
 @[expose] def ensemble : Ensemble SP1Clean.SP1Field field where
