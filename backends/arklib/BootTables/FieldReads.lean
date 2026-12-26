@@ -9,9 +9,10 @@ public import ToClean.Gadgets.ByteChunkReads
 /-! # Recovering the private suffix with a fixed field reader
 
 Only the public capacity selects the program. Each operation names one column and one
-position in the source queue and returns one field element. On every path the reader
-uses exactly three reads per position. It recovers the same private tape as the ArkLib
-projection, including on malformed assignments.
+position in the source queue and returns one field element. For capacity `q` the
+reader makes `3 * q - 1` requests on every path, using natural subtraction. This is
+the least uniform budget for reproducing the projection on all raw queues, including
+malformed ones. It recovers the same private tape as the ArkLib projection.
 
 The count assumes an available assignment. It excludes authentication, answering a
 request, decoding the local copies and other computation between requests. The lower
@@ -64,7 +65,7 @@ theorem measured_realizes (layout : Packed.Policy) (elf : ElfBootClaim) :
   fun v => (readSuffix_eq layout elf v).symm
 
 theorem measured_cost (layout : Packed.Policy) (b : Option BootClaim) :
-    (measured layout b).CostAtMost (fun _ => 3 * capacity layout b) :=
+    (measured layout b).CostAtMost (fun _ => 3 * capacity layout b - 1) :=
   (Reader.measured_cost (p := SP1Prime) _).contramap (source layout b)
 
 theorem readSuffix_sound (layout : Packed.Policy) (elf : ElfBootClaim)
@@ -89,13 +90,18 @@ theorem lower_bound (m b : Nat) {n : Nat} (t : Program SP1Prime n)
     8 * m ≤ 31 * b :=
   Reader.lower_bound (by decide : SP1Prime ≤ 2 ^ 31) m b t h correct
 
-/-- A fixed program recovering every queue needs a positive budget once there is
-room for the marker and one byte. -/
-theorem needs_read {n : Nat} (room : 2 ≤ n) (t : Program SP1Prime n)
+/-- The minimum worst-case budget for a reader required to handle every raw queue.
+A reader restricted to accepting assignments has a different specification. -/
+theorem projection_budget_iff (n b : Nat) :
+    (∃ t : Program SP1Prime n, (∀ x, run (cell x) t = opened x) ∧ t.IsChargeBound (fun _ => 1) b) ↔
+      3 * n - 1 ≤ b :=
+  Reader.projection_budget_iff (by decide : 2 ^ 8 < SP1Prime) n b
+
+/-- Even a single slot distinguishes an empty queue from one empty chunk. -/
+theorem needs_read {n : Nat} (room : 1 ≤ n) (t : Program SP1Prime n)
     (ht : ∀ x, run (cell x) t = opened x) : ¬ t.IsChargeBound (fun _ => 1) 0 := by
   intro hz
-  have hb := projection_lower_bound (by decide : 2 ^ 8 < SP1Prime) (by decide : SP1Prime ≤ 2 ^ 31)
-    t hz ht
+  have hb := (projection_budget_iff n 0).mp ⟨t, ht, hz⟩
   omega
 
 /-- For a fixed ELF, any reader recovering the projected tape on satisfying assignments

@@ -4,14 +4,16 @@ Authors: Devon Tuma
 module
 
 public import ToClean.Gadgets.ByteChunks
+import all ToClean.Gadgets.ByteChunks
 public import PolyFun.PFunctor.Free.Cost.Measured
 
 /-! # Reading a packed byte queue through individual field requests
 
 The byte queue decoder consumes a whole assignment. To charge access separately, this
 module implements the same decoder as one PolyFun program at each public capacity. A
-request names a column and position and returns one field. The reader copies the three
-columns and decodes its local copy. Its budget counts field requests only.
+request names a column and position and returns one field. The first value can never
+affect the output, even on a malformed input. The reader copies the remaining cells.
+`projection_budget_iff` proves that this is optimal for exact decoding of all inputs.
 
 `size_bound` applies to any deterministic reader with a finite answer type. The reader
 may choose later requests from earlier replies. Even then the number of different outputs
@@ -85,6 +87,7 @@ inductive Col
   | live
   | value
   | data
+deriving DecidableEq
 
 /-- A program over this interface may adapt its addresses to previous field answers. -/
 abbrev Program (p n : Nat) := FreeM (monomial (Col × Fin n) (F p)) (List (List (BitVec 8)))
@@ -97,35 +100,62 @@ def cell {n : Nat} (x : Input n (F p)) : Col × Fin n → F p
   | (.value, i) => x.1.2[i]
   | (.data, i) => x.2[i]
 
-/-- Copy all three columns, then use the same byte and chunk decoder as the verifier. -/
-def decode (n : Nat) : Program p n := do
-  let u ← column fun i => (Col.live, i)
-  let v ← column fun i => (Col.value, i)
-  let d ← column fun i => (Col.data, i)
-  pure (opened ((u, v), d))
+/-- A start marker ignores its value. Any malformed leading data before the first
+marker are discarded by `opened`, so the first value is irrelevant even there. -/
+private theorem ignore_first {n : Nat} (d : Vector (F p) n) (k : Nat) (a b : BitVec 8) (xs : List (BitVec 8)) :
+    (parse (mark d ((a :: xs).take k))).2 = (parse (mark d ((b :: xs).take k))).2 := by
+  cases k with
+  | zero => rfl
+  | succ k =>
+    simp only [List.take_succ_cons, mark, List.length_cons, List.ofFn_succ, List.getElem_toArray,
+      Fin.val_zero, Fin.val_succ, List.getElem_cons_zero, List.getElem_cons_succ]
+    by_cases h : ByteBuffer.read d 0 = 1 <;> simp only [h, ↓reduceIte]
+    rfl
 
-theorem decode_eq {n : Nat} (x : Input n (F p)) :
-    run (cell x) (decode n) = opened x := by
-  rw [decode, run_bind, run_column, run_bind, run_column, run_bind, run_column]
-  change opened ((Vector.ofFn (fun i => x.1.1[i]), Vector.ofFn (fun i => x.1.2[i])),
-    Vector.ofFn (fun i => x.2[i])) = _
-  have get (v : Vector (F p) n) : Vector.ofFn (fun i : Fin n => v[i]) = v := by
-    ext i
-    simp
-  rw [get, get, get]
+/-- Copy the live and data bits and all values after the first slot. -/
+def decode : (n : Nat) → Program p n
+  | 0 => pure []
+  | n + 1 => do
+    let u ← column fun i => (Col.live, i)
+    let v ← column fun i : Fin n => (Col.value, i.succ)
+    let d ← column fun i => (Col.data, i)
+    pure (opened ((u, Vector.ofFn (Fin.cons 0 (fun i => v[i]))), d))
 
-/-- The read count holds on every path, including inconsistent replies. -/
-theorem decode_charge (n : Nat) :
-    ∀ path : Path (decode (p := p) n), Path.charge (fun _ => 1) (decode n) path = 3 * n := by
-  rw [show 3 * n = n + (n + (n + 0)) by omega]
-  unfold decode
-  exact charge_bind _ _ (charge_column _) fun _ =>
-    charge_bind _ _ (charge_column _) fun _ =>
-      charge_bind _ _ (charge_column _) fun _ _ => rfl
+theorem decode_eq {n : Nat} (x : Input n (F p)) : run (cell x) (decode n) = opened x := by
+  cases n with
+  | zero =>
+    have h : x.1.2.toList = [] := List.eq_nil_of_length_eq_zero (Vector.length_toList ..)
+    simp [opened, ByteBuffer.opened, h]
+    rfl
+  | succ n =>
+    rw [decode, run_bind, run_column, run_bind, run_column, run_bind, run_column]
+    have get (v : Vector (F p) (n + 1)) : Vector.ofFn (fun i : Fin (n + 1) => v[i]) = v := by
+      ext i hi
+      simp
+    have vals : x.1.2.toList = List.ofFn (fun i : Fin (n + 1) => x.1.2[i]) := by
+      rw [← Vector.toList_ofFn, get]
+    change opened ((Vector.ofFn (fun i => x.1.1[i]),
+      Vector.ofFn (Fin.cons 0 (fun i : Fin n => (Vector.ofFn fun j : Fin n => x.1.2[j.succ])[i]))),
+      Vector.ofFn (fun i => x.2[i])) = _
+    rw [get, get]
+    simp only [opened, ByteBuffer.opened, vals, Vector.toList_ofFn, List.ofFn_succ,
+      Fin.cons_zero, Fin.cons_succ, Fin.getElem_fin, Vector.getElem_ofFn, List.map_cons]
+    exact ignore_first x.2 _ _ _ _
+
+/-- Every path has this charge, even when the answers are inconsistent. -/
+theorem decode_charge (n : Nat) : ∀ path : Path (decode (p := p) n),
+    Path.charge (fun _ => 1) (decode n) path = 3 * n - 1 := by
+  cases n with
+  | zero => exact fun _ => rfl
+  | succ n =>
+    rw [decode, show 3 * (n + 1) - 1 = (n + 1) + (n + ((n + 1) + 0)) by omega]
+    exact charge_bind _ _ (charge_column _) fun _ =>
+      charge_bind _ _ (charge_column _) fun _ =>
+        charge_bind _ _ (charge_column _) fun _ _ => rfl
 
 /-- The least uniform read bound for this particular decoder. -/
 theorem decode_cost (n b : Nat) :
-    (decode (p := p) n).IsChargeBound (fun _ => 1) b ↔ 3 * n ≤ b := by
+    (decode (p := p) n).IsChargeBound (fun _ => 1) b ↔ 3 * n - 1 ≤ b := by
   have progress := (decode (p := p) n).programProgress_of_nonempty
   constructor
   · intro h
@@ -149,7 +179,7 @@ def measured (p n : Nat) [Fact p.Prime] :
 theorem measured_realizes (n : Nat) : (measured p n).Realizes opened :=
   fun x => (decode_eq x).symm
 
-theorem measured_cost (n : Nat) : (measured p n).CostAtMost (fun _ => 3 * n) := by
+theorem measured_cost (n : Nat) : (measured p n).CostAtMost (fun _ => 3 * n - 1) := by
   intro v path i
   rw [Path.charge_apply]
   exact (decode_charge _ path).le
@@ -218,17 +248,125 @@ theorem lower_bound {bits : Nat} (width : p ≤ 2 ^ bits) (m b : Nat) {n : Nat} 
   rw [← pow_mul, ← pow_mul] at count
   exact (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp count
 
-/-- Recovering the decoded tape on every queue of positive capacity `n` includes
-recovering all `n-1` byte payloads. -/
-theorem projection_lower_bound (hp : 2 ^ 8 < p) {bits : Nat} (width : p ≤ 2 ^ bits)
-    {n b : Nat} (t : Program p n) (h : t.IsChargeBound (fun _ => 1) b)
-    (correct : ∀ x, run (cell x) t = opened x) : 8 * (n - 1) ≤ bits * b := by
-  cases n with
-  | zero => simp
-  | succ n =>
-    refine lower_bound width n b t h fun xs hx => ?_
-    rw [correct]
-    exact opened_pack hp (by simp [Gadgets.ByteChunks.cost, hx, Nat.add_comm])
+/-! ## The exact budget for raw assignments -/
+
+/-- Every address at which changing the answer alone can change the result
+must be read on the original input, even by an adaptive reader. -/
+theorem sensitive_le_reads {I V R : Type} (t : FreeM (monomial I V) R)
+    (a : I → V) (s : Finset I)
+    (sensitive : ∀ i ∈ s, ∃ b : I → V, (∀ j, j ≠ i → b j = a j) ∧ run b t ≠ run a t) :
+    s.card ≤ reads a t := by
+  classical
+  let xs := Path.positions t (Path.ofHandler a t)
+  have sub : s ⊆ xs.toFinset := by
+    intro i hi
+    obtain ⟨b, agree, diff⟩ := sensitive i hi
+    apply List.mem_toFinset.mpr
+    by_contra missing
+    apply diff
+    have eq := Path.ofHandler_eq_of_agree_positions a b t
+      (fun j hj => agree j (fun e => missing (e ▸ hj)))
+    exact (output_ofHandler b t).symm.trans ((congrArg (output t) eq).trans (output_ofHandler a t))
+  rw [reads, ← Path.length_eq_charge_one, Path.length_eq_length_trace]
+  change s.card ≤ (Path.trace t (Path.ofHandler a t)).toList.length
+  simpa [xs, Path.positions, TraceList.positions] using
+    (Finset.card_le_card sub).trans (List.toFinset_card_le xs)
+
+variable {n : Nat}
+
+attribute [local instance 2000] FiniteField.instDecidableEq
+
+/-- If the decoded chunks fill the queue, no ignored prefix or padding can remain.
+This holds on raw assignments, before checking that the field encoding is canonical. -/
+private theorem full {xs : List (List (BitVec 8))} (x : Input n (F p))
+    (h : opened x = xs) (fill : cost xs = n) (i : Fin n) :
+    x.1.1[i] = 1 ∧
+      (if x.2[i] = 1 then some (BitVec.ofNat 8 x.1.2[i].val) else none) =
+        (tokens xs)[i.val]'(by rw [length_tokens, fill]; exact i.isLt) := by
+  have cap : PrefixMask.length x.1.1 ≤ n := by
+    simpa [PrefixMask.length] using List.countP_le_length (l := x.1.1.toList) (p := (· == 1))
+  let ts := mark x.2 (ByteBuffer.opened x.1)
+  have len : ts.length = PrefixMask.length x.1.1 := by simp [ts, mark, ByteBuffer.opened, cap]
+  have enc := emit_parse ts
+  change (parse ts).2 = _ at h
+  rw [h] at enc
+  have eq := congrArg List.length enc
+  rw [List.length_append, List.length_map, length_tokens, fill, len] at eq
+  have first := List.eq_nil_of_length_eq_zero (show (parse ts).1.length = 0 by omega)
+  have counts : x.1.1.toList.countP (· == 1) = x.1.1.toList.length := by
+    rw [Vector.length_toList]
+    change PrefixMask.length x.1.1 = n
+    omega
+  refine ⟨beq_iff_eq.mp (List.countP_eq_length.mp counts _ (Vector.mem_toList_iff.mpr
+    (Vector.getElem_mem i.isLt))), ?_⟩
+  rw [first, List.map_nil, List.nil_append] at enc
+  simp only [enc, ts, mark, List.getElem_ofFn, ByteBuffer.opened, List.getElem_toArray,
+    List.getElem_take, List.getElem_map, Vector.getElem_toList, ByteBuffer.read,
+    Vector.getElem?_eq_getElem i.isLt, Option.getD_some]
+  rfl
+
+private instance : Fintype Col := ⟨{.live, .value, .data}, by intro c; cases c <;> simp⟩
+
+/-- Any adaptive program correct on raw inputs must visit all but the first
+value cell on one full queue. All other answers are individually observable. -/
+theorem raw_lower_bound (hp : 2^8 < p) (t : Program p (n + 1))
+    (correct : ∀ x, run (cell x) t = opened x) :
+    3 * (n + 1) - 1 ≤ reads (cell (pack (n + 1) [List.replicate n 0])) t := by
+  let a := cell (pack (p := p) (n + 1) [List.replicate n 0])
+  have old : run a t = [List.replicate n 0] :=
+    (correct _).trans (opened_pack hp (by simp [cost, Nat.add_comm]))
+  let s := Finset.univ.erase ((Col.value, 0) : Col × Fin (n + 1))
+  have count : s.card = 3 * (n + 1) - 1 := by
+    unfold s
+    rw [Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ,
+      Fintype.card_prod, Fintype.card_fin, show Fintype.card Col = 3 by decide]
+  rw [← count]
+  apply sensitive_le_reads t a
+  rintro ⟨c, i⟩ hi
+  let v : F p := match c with
+    | .live => 0
+    | .value => 1
+    | .data => if i = 0 then 1 else 0
+  let b := Function.update a (c, i) v
+  let x : Input (n + 1) (F p) :=
+    ((Vector.ofFn (fun j => b (.live, j)), Vector.ofFn (fun j => b (.value, j))),
+      Vector.ofFn (fun j => b (.data, j)))
+  have eq : cell x = b := by
+    funext ⟨k, j⟩
+    cases k <;> simp [cell, x]
+  refine ⟨b, fun j ne => Function.update_of_ne ne _ _, fun same => ?_⟩
+  have hit : cell x (c, i) = v := by rw [eq]; exact Function.update_self ..
+  have sameOutput : opened x = [List.replicate n 0] := by rw [← correct x, eq, same, old]
+  have ok := full x sameOutput (by simp [cost, Nat.add_comm]) i
+  cases c with
+  | live => exact zero_ne_one (hit.symm.trans ok.1)
+  | value =>
+    have ne : i.val ≠ 0 := fun e => (Finset.mem_erase.mp hi).1 (Prod.ext rfl (Fin.ext e))
+    have : Fact (1 < p) := ⟨Fact.out (p := p.Prime) |>.one_lt⟩
+    change x.1.2[i.val] = 1 at hit
+    have h := ok.2
+    by_cases d : x.2[i.val] = 1 <;> simp [tokens, d, hit, ZMod.val_one, List.getElem_cons, ne] at h
+  | data =>
+    change x.2[i.val] = if i = 0 then 1 else 0 at hit
+    have h := ok.2
+    by_cases iz : i = 0
+    · subst i
+      simp at hit
+      simp [tokens, hit] at h
+    · have ne : i.val ≠ 0 := fun e => iz (Fin.ext e)
+      simp [tokens, hit, iz, List.getElem_cons, ne] at h
+
+/-- Exact recovery on every raw input is possible precisely at this budget or above. -/
+theorem projection_budget_iff (hp : 2^8 < p) (n b : Nat) :
+    (∃ t : Program p n, (∀ x, run (cell x) t = opened x) ∧ t.IsChargeBound (fun _ => 1) b) ↔
+      3 * n - 1 ≤ b := by
+  constructor
+  · rintro ⟨t, correct, budget⟩
+    cases n with
+    | zero => exact Nat.zero_le _
+    | succ n => exact (raw_lower_bound hp t correct).trans (reads_le budget _)
+  · intro h
+    exact ⟨decode n, decode_eq, (decode_cost n b).mpr h⟩
 
 /-- A selector that can inspect its input before choosing the program admits zero reads. -/
 theorem unrestricted {n : Nat} (x : Input n (F p)) :
