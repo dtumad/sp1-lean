@@ -24,8 +24,8 @@ def fixedAt {I : TypeMap} [ProvableType I] (mode : PreallocatedMode F I) (b : Bl
     (if present then (FixedCellConstraints.expressions mode (UInt64.ofNat i.val)).map
       (RowConstraints.onRow b.input.2[i]) else [])
 
--- Per-index equations use the native fixed expression program exactly at its original index.
-private theorem fixedAt_iff {I : TypeMap} [ProvableType I] (mode : PreallocatedMode F I)
+/-- Per-index equations use the native fixed expression program exactly at its original index. -/
+theorem fixedAt_iff {I : TypeMap} [ProvableType I] (mode : PreallocatedMode F I)
     (b : Block F) (i : Fin b.capacity) (env : Environment F) :
     (∀ e ∈ fixedAt mode b i, e.eval env = 0) ↔
       (eval env b.input.1)[i.val] = (if i.val < mode.height.toNat then 1 else 0) ∧

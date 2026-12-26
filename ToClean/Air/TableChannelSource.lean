@@ -79,7 +79,7 @@ def channelSource (header : P F) :
   prepare arrays :=
     let cells := pack header arrays
     let sites := ledger ens hs
-    ⟨fun c => ChannelWiring.inputValues
-      (sites.filter (·.channel.name == c.val.name)) (channel_shape ens hs c) ⟨cells, rfl⟩⟩
+    Thunk.pure fun c => ChannelWiring.inputValues
+      (sites.filter (·.channel.name == c.val.name)) (channel_shape ens hs c) ⟨cells, rfl⟩
 
 end Clean.Air.Flat.EnsembleWiring

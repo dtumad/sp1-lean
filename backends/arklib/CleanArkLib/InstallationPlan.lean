@@ -28,28 +28,22 @@ variable {F : Type} [FiniteField F]
 positions are assigned separate checks. Every replacement must still pass. -/
 def checkRows (s : Installation F) (cells : Array F) (positions : List Nat) : Bool :=
   let env := Environment.fromArray cells (.empty F)
-  (s.layout.mapIdx fun i b =>
+  s.layout.zipIdx.all fun (b, i) =>
     b.checkRows env (s.row i b.component).constraints &&
-      (positions.contains i || b.fixed.all fun e => env e == 0)).all id
-
-private theorem all_mapIdx_iff {α : Type*} (xs : List α) (test : Nat → α → Bool) :
-    (xs.mapIdx test).all id = true ↔ ∀ i x, xs[i]? = some x → test i x = true := by
-  simp only [List.all_eq_true, List.mem_mapIdx, id_eq, List.getElem?_eq_some_iff, forall_exists_index]
-  constructor
-  · rintro h i x hi rfl
-    exact h _ i hi rfl
-  · rintro h y i hi rfl
-    exact h i _ hi rfl
+      (positions.contains i || b.checkFixed env)
 
 /-- A fixed column can be omitted only when a matching check is present. Multiple
 checks may cover the same position and the left conjunct retains all of them. -/
 theorem rows_iff (s : Installation F) (cells : Array F) (checks : List FixedCheck) :
     s.rows cells checks ↔ (∀ check ∈ checks, check.valid) ∧
       s.checkRows cells (checks.flatMap (·.positions)) = true := by
-  rw [rows, checkRows, all_mapIdx_iff]
-  simp only [Bool.and_eq_true, Bool.or_eq_true, List.contains_iff_mem,
-    List.all_eq_true, beq_iff_eq, ← gated_iff_checkRows, Equations.gated, and_assoc]
-  refine and_congr_right fun _ => forall_congr' fun i => forall_congr' fun b => imp_congr_right fun _ =>
+  rw [rows, checkRows]
+  simp only [List.all_eq_true, Prod.forall, List.mem_zipIdx_iff_getElem?, Bool.and_eq_true,
+    Bool.or_eq_true, List.contains_iff_mem, Block.checkFixed_iff, ← gated_iff_checkRows,
+    Equations.gated, and_assoc]
+  refine and_congr_right fun _ => ?_
+  rw [forall_comm]
+  refine forall_congr' fun b => forall_congr' fun i => imp_congr_right fun _ =>
     and_congr_right fun _ => and_congr_right fun _ => ?_
   have clean : (∀ check ∈ checks, i ∉ check.positions) ↔ i ∉ checks.flatMap (·.positions) := by
     simp

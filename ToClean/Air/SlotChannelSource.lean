@@ -43,22 +43,22 @@ def channelSource :
   position c := ⟨challengeIndex ens c, Fin.castLE_injective _⟩
   prepare cells :=
     let sites := ledger ens caps
-    ⟨fun c => ChannelWiring.inputValues (sites.filter (·.channel.name == c.val.name))
-      (channel_shape ens caps _ c.property) cells⟩
+    Thunk.pure fun c => ChannelWiring.inputValues (sites.filter (·.channel.name == c.val.name))
+      (channel_shape ens caps _ c.property) cells
 
 /-- Reject a changed public header, malformed prefix, failed fixed column or row equation. -/
 def checkLocal (pub : P F) (cells : Vector F (width ens caps)) : Bool :=
   let env := Environment.fromArray cells.toArray (.empty F)
   toElements (header P env) == toElements pub &&
     (blocks ens caps).all fun b =>
-      b.checkRows env b.component.operations.constraints && b.fixed.all fun e => env e == 0
+      b.checkRows env b.component.operations.constraints && b.checkFixed env
 
 theorem checkLocal_iff (pub : P F) (cells : Vector F (width ens caps)) :
     checkLocal ens caps pub cells = true ↔
       header P (.fromArray cells.toArray (.empty F)) = pub ∧
       (FormalAssertion.all (rowAssertions ens caps)).Spec cells := by
   simp only [checkLocal, Bool.and_eq_true, beq_iff_eq, ProvableType.toElements_inj_iff,
-    List.all_eq_true, Block.checkRows_iff_checked, rowAssertions_spec, forall_and]
+    List.all_eq_true, Block.checkRows_iff_checked, Block.checkFixed_iff, rowAssertions_spec, forall_and]
 
 /-- In a supported public layout, all deterministic checks recover native acceptance. -/
 theorem channelSource_valid_iff [ComputableRingChar F] (setup : (circuit? ens caps).isSome = true)

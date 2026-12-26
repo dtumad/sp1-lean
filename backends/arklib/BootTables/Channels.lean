@@ -75,7 +75,9 @@ def providers : ChannelSource SP1Field Auxiliary.Key (EditWitness c l) (dimensio
   arity i := (Auxiliary.channel i).arity
   capacity := Auxiliary.capacity c l
   position i := Fin.castLEEmb ((le_upper (fun j => (Auxiliary.channel j).arity + 1) i).trans (le_max_right ..))
-  prepare w := ⟨(Auxiliary.prepare w).read⟩
+  prepare w :=
+    let data := Auxiliary.prepare w
+    Thunk.pure data.read
 
 /-- The common source for direct scans and interactive reductions. -/
 def source : ChannelSource SP1Field (Index c l) (EditWitness c l) (dimension c l) :=

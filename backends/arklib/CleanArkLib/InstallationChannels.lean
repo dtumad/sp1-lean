@@ -29,7 +29,7 @@ def inventory (s : Installation F) (cells : Array F) :
     List (Nat × Nat × List (AbstractInteraction F)) :=
   let env := Environment.fromArray cells (.empty F)
   s.layout.mapIdx fun i b =>
-    (b.capacity, Gadgets.PrefixMask.length (eval env b.input.1), (s.row i b.component).interactions)
+    (b.capacity, Gadgets.PrefixMask.length (b.flags env), (s.row i b.component).interactions)
 
 private theorem inventory_count (s : Installation F) (cells : Array F) (name : String) :
     ((s.inventory cells).map fun item =>
@@ -42,7 +42,7 @@ private theorem inventory_count (s : Installation F) (cells : Array F) (name : S
     simp only [List.map_map, Function.comp_def, TableSlots.height, Gadgets.PrefixMask.length, circuit_norm]
   unfold count
   rw [heights]
-  simp only [env, inventory, List.mapIdx_eq_zipIdx_map, List.map_map,
+  simp only [env, inventory, Block.flags_eq, List.mapIdx_eq_zipIdx_map, List.map_map,
     Function.comp_def, List.zipWith_map_left, List.zipWith_map_right, List.zipWith_self]
 
 /-- Check arity by the same name used to select a channel in the verifier. -/
@@ -125,8 +125,8 @@ def source {M : Type*} {d : Nat} (bind : M → Installation F) (externalCells : 
       let sites := installed.equations
       let x := externalCells a
       let cells := tableCells a
-      ⟨fun i => packOrZero i.val (p.countSites p.reference.verifier publicSites i.val)
-        (p.collect x cells installed.verifier sites i.val)⟩ }
+      Thunk.pure fun i => packOrZero i.val (p.countSites p.reference.verifier publicSites i.val)
+        (p.collect x cells installed.verifier sites i.val) }
 
 /-- Sharing the row equations does not change a single occurrence. -/
 theorem source_read {M : Type*} {d : Nat} (bind : M → Installation F) (externalCells : M → Vector F m)

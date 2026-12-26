@@ -19,18 +19,15 @@ relation. The separate natural occurrence bounds belong to those local checks.
 namespace Clean.Air.Flat
 open LogUpCircuit
 
-/-- A prepared getter fixes the entire ledger family before reading individual
-channels. Returning this record makes the shared setup explicit for the evaluator. -/
-structure ChannelSource.Prepared (F : Type) {I : Type*} (arity capacity : I → Nat) where
-  get : (i : I) → Input (arity i) (capacity i) F
-
 /-- The same message `M` supplies every channel indexed by `I`. Repeated keys and zero
 weights occupy separate positions. A round draws `d` independent field elements. -/
 structure ChannelSource (F : Type) (I M : Type*) (d : Nat) where
   arity : I → Nat
   capacity : I → Nat
   position : (i : I) → Fin (arity i + 1) ↪ Fin d
-  prepare : M → ChannelSource.Prepared F arity capacity
+  /-- `Thunk.pure` keeps a shared precomputation outside the channel loop.
+  A plain curried getter lets the compiler move it inside the loop. -/
+  prepare : M → Thunk ((i : I) → Input (arity i) (capacity i) F)
 
 namespace ChannelSource
 
@@ -48,7 +45,7 @@ def reindex (f : J → I) : ChannelSource F J M d where
   position j := s.position (f j)
   prepare m :=
     let rows := s.prepare m
-    ⟨fun j => rows.get (f j)⟩
+    Thunk.pure fun j => rows.get (f j)
 
 /-- Combine disjoint channel registries over the same assignment and challenge.
 The two families may have unrelated arities, capacities and coefficient maps. -/
@@ -61,9 +58,9 @@ def append (t : ChannelSource F J M d) : ChannelSource F (I ⊕ J) M d where
   prepare m :=
     let left := s.prepare m
     let right := t.prepare m
-    ⟨fun
+    Thunk.pure fun
     | .inl i => left.get i
-    | .inr j => right.get j⟩
+    | .inr j => right.get j
 
 variable [FiniteField F]
 

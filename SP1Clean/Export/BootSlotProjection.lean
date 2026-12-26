@@ -52,8 +52,7 @@ theorem SlotWitness.check_iff_physical (w : SlotWitness c caps) :
     w.check = true ↔ w.Frame ∧ w.physical.check = true := by
   rw [SlotWitness.check, Bool.and_eq_true, decide_eq_true_eq, ProvableType.toElements_inj_iff]
   rw [PhysicalWitness.check, Bool.and_eq_true, decide_eq_true_eq, w.heights, and_iff_right rfl]
-  simp only [SlotWitness.Frame, SlotEnsemble.checkWith, Bool.and_eq_true, List.all_eq_true,
-    SlotEnsemble.checkMask_iff, and_assoc]
+  simp only [SlotWitness.Frame, SlotEnsemble.checkWith_iff, Option.any_eq_true, and_assoc]
   refine and_congr_right fun same => and_congr_right fun _ => ?_
   rw [same]
   rfl
