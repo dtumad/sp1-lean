@@ -42,10 +42,11 @@ scoped instance (c : BootClaim) (l : Layout) : DecidableEq (EditWitness c l) := 
 
 def localOK (w : Message layout c) : Prop := Channels.check w = true
 
-/-- The only private input to the execution predicate comes from the
-fixed PolyFun program's reads of the opened source tape. -/
+/-- The opening must satisfy the exact relation, even when a malformed row
+would decode to an executing tape. The only private input to the execution
+predicate comes from the fixed PolyFun program's reads of the opened tape. -/
 def target (elf : ElfBootClaim) (w : Message layout c) : Prop :=
-  elf.Executes (FieldReads.readSuffix layout (some c) w)
+  Public.Satisfies layout c w ∧ elf.Executes (FieldReads.readSuffix layout (some c) w)
 
 /-- A bad ELF has no installation. On a successful load the exact source
 recovers the original table assignment and hence this file's execution. -/
@@ -56,7 +57,8 @@ theorem realizes (elf : ElfBootClaim) (loaded : elf.resolve? = some c)
       elf.Executes (FieldReads.readSuffix layout elf.resolve? v) :=
     FieldReads.readSuffix_sound layout elf
   rw [loaded] at transfer
-  exact transfer w ((valid_iff layout c w).mp good)
+  have valid := (valid_iff layout c w).mp good
+  exact ⟨valid, transfer w valid⟩
 
 /-- Smaller policies need only the public guards and a successful compilation.
 The measurement and the signed inputs are derived from the same opening. -/

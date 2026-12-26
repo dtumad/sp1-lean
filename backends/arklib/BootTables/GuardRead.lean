@@ -3,7 +3,7 @@ Authors: Devon Tuma
 -/
 module
 
-public import BootTables
+public import BootTables.Public
 
 /-! # Checking boot guards before the channel challenges
 
@@ -29,7 +29,7 @@ variable {c : BootClaim} {l : Layout} (w : EditWitness c l)
 @[expose] def setup (c : BootClaim) (l : Layout) : Prop :=
   c.limits.LE InstalledAssembly.fixedProviderPreset ∧ l.Safe c ∧ Packed.InRange c l
 
-private instance (c : BootClaim) (l : Layout) : Decidable (setup c l) := by
+instance (c : BootClaim) (l : Layout) : Decidable (setup c l) := by
   unfold setup ResourceLimits.LE Packed.InRange
   infer_instance
 

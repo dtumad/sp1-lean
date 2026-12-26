@@ -1,6 +1,6 @@
 module
 
-public import BootTables
+public import BootTables.Public
 public import SP1CleanTest.Alignment.Core.BootElf
 
 /-! # One public table system for both ELF paths

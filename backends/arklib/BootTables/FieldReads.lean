@@ -3,7 +3,7 @@ Authors: Devon Tuma
 -/
 module
 
-public import BootTables
+public import BootTables.Public
 public import ToClean.Gadgets.ByteChunkReads
 
 /-! # Recovering the private suffix with a fixed field reader
