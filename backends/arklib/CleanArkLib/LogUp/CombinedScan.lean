@@ -33,6 +33,21 @@ def prove (room : k ≤ 2 ^ n) (x : Input w k F) (t : Tape F w n) : Proof F n :=
   let u := c.honest
   ⟨u, (Claim.mk c u t.batch).prove t.coins⟩
 
+/-- Only the tuple challenge may affect the prover's auxiliary column. -/
+theorem prove_auxiliary_eq (room : k ≤ 2 ^ n) (x : Input w k F) (t u : Tape F w n)
+    (same : t.tuple = u.tuple) :
+    (prove room x t).auxiliary = (prove room x u).auxiliary := by
+  simp only [prove, same]
+
+/-- The batch and the preceding verifier challenges determine every
+coefficient message sent from this ledger and tuple challenge. -/
+theorem prove_messages_eq (room : k ≤ 2 ^ n) (x : Input w k F) (t u : Tape F w n)
+    (tuple : t.tuple = u.tuple) (batch : t.batch = u.batch) (i : Fin n)
+    (agree : ∀ j, j < i → t.coins j = u.coins j) :
+    (prove room x t).messages i = (prove room x u).messages i := by
+  simp only [prove, tuple, batch]
+  exact Claim.prove_prefix _ _ _ i agree
+
 /-- The verifier derives both data columns and the fixed claim. -/
 def statement (room : k ≤ 2 ^ n) (x : Input w k F) (t : Tape F w n) (p : Proof F n) :
     Claim F n :=

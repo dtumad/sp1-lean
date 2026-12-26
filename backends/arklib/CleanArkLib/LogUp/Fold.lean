@@ -51,10 +51,13 @@ equality polynomial, while the other coordinates shift down by one. -/
 def Claim.fold (q : Claim F (n + 1)) (r : F) : Claim F n :=
   let y := q.batch (Fin.succ 0)
   let b := q.batch 0 * ((1 - y) * (1 - r) + y * r)
+  -- Materialize the shifted coordinates. Otherwise the next equality
+  -- table repeatedly traverses the previous rounds' function closures.
+  let tail := Vector.ofFn (q.batch ∘ Fin.succ ∘ Fin.succ : Fin n → F)
   { columns := ⟨CompPoly.CMlPolynomialEval.evalMleLayer q.columns.denominator r,
                 CompPoly.CMlPolynomialEval.evalMleLayer q.columns.weight r⟩
     auxiliary := CompPoly.CMlPolynomialEval.evalMleLayer q.auxiliary r
-    batch := Fin.cons b (q.batch ∘ Fin.succ ∘ Fin.succ) }
+    batch := Fin.cons b tail.get }
 
 private theorem eval_fold_column (v : Column F (n + 1)) (r : F) (x : Fin n → F) :
     eval x (extension (CompPoly.CMlPolynomialEval.evalMleLayer v r)) =
@@ -100,7 +103,8 @@ theorem Claim.summand_fold (q : Claim F (n + 1)) (r : F) :
     bind₁_C_right, Fin.cons_zero]
   congr 2
   rw [eqPolynomial_expanded, eqPolynomial_expanded, Fin.prod_univ_succ]
-  simp only [Function.comp_apply, Fin.cons_succ, map_prod, map_add, map_mul,
+  simp only [Function.comp_apply, Fin.cons_succ, Vector.get_eq_getElem, Vector.getElem_ofFn,
+    map_prod, map_add, map_mul,
     map_sub, map_one, bind₁_C_right, bind₁_X_right, Fin.cons_zero]
   ring
 

@@ -2,7 +2,7 @@ module
 
 public import CleanArkLib.LogUp.Fold
 public import ArkLib.Data.MvPolynomial.EvalExcept
-public import CompPoly.Univariate.ToPoly.Degree
+public import CleanArkLib.LogUp.Coefficients
 import Mathlib.Algebra.Polynomial.Degree.SmallDegree
 
 /-! # Prover round messages from dense columns
@@ -19,12 +19,6 @@ namespace CleanArkLib.LogUp
 open MvPolynomial CompPoly
 
 variable {F : Type} [FiniteField F] {n : ℕ}
-
-/-- The affine polynomial through each consecutive pair of Boolean values. -/
-def Column.line (v : Column F (n + 1)) (j : Fin (2 ^ n)) : CPolynomial F :=
-  let a := v[2 * j.val]'(by omega)
-  let b := v[2 * j.val + 1]'(by omega)
-  CPolynomial.C (b - a) * CPolynomial.X + CPolynomial.C a
 
 private theorem index_cons (b : Fin 2) (x : Fin n → Fin 2) :
     (finFunctionFinEquiv (Fin.cons b x : Fin (n + 1) → Fin 2)).val =
@@ -60,7 +54,8 @@ theorem Column.line_toPoly (v : Column F (n + 1)) (x : Fin n → Fin 2) :
   have atZero := eval_cube_cons v 0 x
   have atOne := eval_cube_cons v 1 x
   simp only [Fin.val_zero, Fin.val_one, Nat.cast_zero, Nat.cast_one, add_zero] at atZero atOne
-  simp only [line, CPolynomial.toPoly_add, CPolynomial.toPoly_mul, CPolynomial.C_toPoly,
+  simp only [line, affine, segment, CPolynomial.toPoly_add, CPolynomial.toPoly_mul,
+    CPolynomial.C_toPoly,
     CPolynomial.X_toPoly, eval_evalExcept, Fin.insertNth_zero', atOne, atZero]
 
 private theorem extension_lagrange (z : Fin n → F) :
@@ -72,18 +67,10 @@ private theorem extension_lagrange (z : Fin n → F) :
     eqTilde z (x : Fin n → F)
   simp [CMlPolynomialEval.eqTilde_eq_prod, eqTilde_eq_prod]
 
-private theorem fold_add {R : Type} [AddCommMonoid R] (m : ℕ) (f : Fin m → R) :
-    Fin.foldl m (fun a i => a + f i) 0 = ∑ i, f i := by
-  induction m with
-  | zero => simp
-  | succ m ih => rw [Fin.foldl_succ_last, Fin.sum_univ_castSucc, ih]
-
 /-- The honest prover sends one low-degree univariate polynomial. -/
 def Claim.roundPolynomial (q : Claim F (n + 1)) : CPolynomial F :=
   let e : Column F (n + 1) := CMlPolynomialEval.lagrangeBasis (Vector.ofFn (q.batch ∘ Fin.succ))
-  Fin.foldl (2 ^ n) (fun p j =>
-    p + combine (q.columns.denominator.line j) (q.columns.weight.line j)
-      (q.auxiliary.line j) (CPolynomial.C (q.batch 0) * e.line j)) 0
+  sumLines q.columns.denominator q.columns.weight q.auxiliary e (q.batch 0)
 
 private theorem restriction_combine (d w u e : MvPolynomial (Fin (n + 1)) F) (a : F)
     (x : Fin n → F) :
@@ -98,7 +85,7 @@ the line-sum polynomial in ArkLib's Sumcheck. -/
 theorem Claim.roundPolynomial_toPoly (q : Claim F (n + 1)) :
     q.roundPolynomial.toPoly =
       ∑ x : Fin n → Fin 2, q.summand.evalExcept (0 : Fin (n + 1)) (x : Fin n → F) := by
-  rw [roundPolynomial, fold_add, CPolynomial.toPoly_sum, ← Equiv.sum_comp finFunctionFinEquiv]
+  rw [roundPolynomial, sumLines_eq, CPolynomial.toPoly_sum, ← Equiv.sum_comp finFunctionFinEquiv]
   apply Finset.sum_congr rfl
   intro x _
   rw [summand, restriction_combine]

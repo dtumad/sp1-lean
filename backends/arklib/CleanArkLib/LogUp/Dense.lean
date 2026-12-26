@@ -59,6 +59,21 @@ theorem Claim.prove_succ (q : Claim F (n + 1)) (r) :
     ((q.prove r).get ∘ Fin.succ) = ((q.fold (r 0)).prove (r ∘ Fin.succ)).get := by
   simp [prove]
 
+/-- A tape replay reveals no future challenge to the honest prover. Its
+message at position `i` depends only on the strict prefix of challenges. -/
+theorem Claim.prove_prefix (q : Claim F n) (r s : Fin n → F) (i : Fin n)
+    (agree : ∀ j, j < i → r j = s j) :
+    q.prove r i = q.prove s i := by
+  induction n with
+  | zero => exact Fin.elim0 i
+  | succ n ih =>
+    cases i using Fin.cases with
+    | zero => rw [prove_zero, prove_zero]
+    | succ i =>
+      change ((q.prove r).get ∘ Fin.succ) i = ((q.prove s).get ∘ Fin.succ) i
+      rw [prove_succ, prove_succ, agree 0 (Fin.succ_pos i)]
+      exact ih _ _ _ i fun j h => agree j.succ (Fin.succ_lt_succ_iff.mpr h)
+
 /-- A verifier step for arbitrary, possibly adversarial, messages. -/
 theorem Claim.verify_succ (q : Claim F (n + 1)) (target : F) (g : Fin (n + 1) → Message F)
     (r : Fin (n + 1) → F) :
