@@ -51,6 +51,22 @@ def select? (ids : {xs : List I // ∀ i, i ∈ xs}) (test : I → Bool) :
       fun hj => Bool.noConfusion (hit.symm.trans (miss i hj))⟩, hit, miss⟩
   | _ => none
 
+/-- A public split with a known tuple width and enough space for every
+position of the distinguished ledger, including vacant sites. -/
+structure Bounded (test : I → Bool) (arity capacity : I → Nat) (w space : Nat) where
+  split : Split I
+  selected : test split.index = true
+  unique : ∀ j ∈ split.rest, test j = false
+  width : arity split.index = w
+  room : capacity split.index ≤ space
+
+def bounded? (ids : {xs : List I // ∀ i, i ∈ xs}) (test : I → Bool)
+    (arity capacity : I → Nat) (w space : Nat) : Option (Bounded test arity capacity w space) := do
+  let s ← select? ids test
+  if h : arity s.val.index = w ∧ capacity s.val.index ≤ space then
+    return ⟨s.val, s.property.1, s.property.2, h.1, h.2⟩
+  else none
+
 variable (s : Split I)
 
 abbrev Other := {i // i ∈ s.rest}
