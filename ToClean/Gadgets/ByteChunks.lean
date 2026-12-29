@@ -20,13 +20,15 @@ open Circuit
 data bit zero starts a new chunk. -/
 abbrev Input (n : Nat) := ProvablePair (ByteBuffer.Input n) (fields n)
 
-private def tokens {α : Type} (xs : List (List α)) : List (Option α) :=
+/-- A start marker for each chunk, followed by its data. Even an empty
+chunk has exactly one marker. -/
+def tokens {α : Type} (xs : List (List α)) : List (Option α) :=
   xs.flatMap fun bs => none :: bs.map some
 
 /-- Total capacity, including a start marker for each empty chunk. -/
 def cost {α : Type} (xs : List (List α)) := xs.length + (xs.map List.length).sum
 
-private theorem length_tokens {α : Type} (xs : List (List α)) :
+theorem length_tokens {α : Type} (xs : List (List α)) :
     (tokens xs).length = cost xs := by
   induction xs with
   | nil => rfl
@@ -80,6 +82,14 @@ private def put (n : Nat) (ts : List (Option (BitVec 8))) : Input n (F p) :=
 /-- Canonical packing uses one position for each start marker and each byte. -/
 @[no_expose] def pack (n : Nat) (xs : List (List (BitVec 8))) : Input n (F p) := put n (tokens xs)
 
+/-- Canonical cells consist of the byte buffer and a bit for every data token.
+Padding and chunk markers both have a zero data bit. -/
+theorem pack_eq (n : Nat) (xs : List (List (BitVec 8))) :
+    pack (p := p) n xs =
+      (ByteBuffer.pack n ((tokens xs).map fun t => t.getD 0),
+        Vector.ofFn fun i => if (tokens xs).toArray[i.val]?.join.isSome then 1 else 0) := by
+  simp only [pack, put]
+
 private def mark (data : Vector (F p) n) (bs : List (BitVec 8)) : List (Option (BitVec 8)) :=
   let values := bs.toArray
   List.ofFn fun i : Fin bs.length =>
@@ -110,6 +120,68 @@ theorem opened_pack (hp : 2^8 < p) {xs : List (List (BitVec 8))} (room : cost xs
       cases ts[i] <;> simp
   unfold opened pack
   rw [eq, parse_tokens]
+
+/-- Even a malformed empty queue contains no chunks. -/
+theorem opened_empty (x : Input 0 (F p)) : opened x = [] := by
+  have h : x.1.2.toList = [] := List.eq_nil_of_length_eq_zero (Vector.length_toList ..)
+  simp [opened, ByteBuffer.opened, h]
+  rfl
+
+/-- A start marker ignores its value. Any malformed leading data before the first
+marker are discarded by `opened`, so the first value is irrelevant even there. -/
+private theorem ignore_first {n : Nat} (d : Vector (F p) n) (k : Nat) (a b : BitVec 8) (xs : List (BitVec 8)) :
+    (parse (mark d ((a :: xs).take k))).2 = (parse (mark d ((b :: xs).take k))).2 := by
+  cases k with
+  | zero => rfl
+  | succ k =>
+    simp only [List.take_succ_cons, mark, List.length_cons, List.ofFn_succ, List.getElem_toArray,
+      Fin.val_zero, Fin.val_succ, List.getElem_cons_zero, List.getElem_cons_succ]
+    by_cases h : ByteBuffer.read d 0 = 1 <;> simp only [h, ↓reduceIte]
+    rfl
+
+/-- Changing the first value cell preserves the decoded tape on every raw
+assignment. It belongs either to a marker or to discarded leading data. -/
+theorem opened_set_first (x : Input (n + 1) (F p)) (a : F p) :
+    opened ((x.1.1, Vector.ofFn (Fin.cons a (fun i : Fin n => x.1.2[i.succ]))), x.2) =
+      opened x := by
+  have vals : x.1.2.toList = List.ofFn (fun i : Fin (n + 1) => x.1.2[i]) := by
+    rw [← Vector.toList_ofFn]
+    congr 1
+    ext i hi
+    simp
+  simp only [opened, ByteBuffer.opened, vals, Vector.toList_ofFn, List.ofFn_succ,
+    Fin.cons_zero, Fin.cons_succ, Fin.getElem_fin, List.map_cons]
+  exact ignore_first x.2 _ _ _ _
+
+attribute [local instance 2000] FiniteField.instDecidableEq in
+/-- If the decoded chunks fill the queue, no ignored prefix or padding can remain.
+This holds on raw assignments, before checking that the field encoding is canonical. -/
+theorem getElem_of_opened_full {xs : List (List (BitVec 8))} (x : Input n (F p))
+    (h : opened x = xs) (fill : cost xs = n) (i : Fin n) :
+    x.1.1[i] = 1 ∧
+      (if x.2[i] = 1 then some (BitVec.ofNat 8 x.1.2[i].val) else none) =
+        (tokens xs)[i.val]'(by rw [length_tokens, fill]; exact i.isLt) := by
+  have cap : PrefixMask.length x.1.1 ≤ n := by
+    simpa [PrefixMask.length] using List.countP_le_length (l := x.1.1.toList) (p := (· == 1))
+  let ts := mark x.2 (ByteBuffer.opened x.1)
+  have len : ts.length = PrefixMask.length x.1.1 := by simp [ts, mark, ByteBuffer.opened, cap]
+  have enc := emit_parse ts
+  change (parse ts).2 = _ at h
+  rw [h] at enc
+  have eq := congrArg List.length enc
+  rw [List.length_append, List.length_map, length_tokens, fill, len] at eq
+  have first := List.eq_nil_of_length_eq_zero (show (parse ts).1.length = 0 by omega)
+  have counts : x.1.1.toList.countP (· == 1) = x.1.1.toList.length := by
+    rw [Vector.length_toList]
+    change PrefixMask.length x.1.1 = n
+    omega
+  refine ⟨beq_iff_eq.mp (List.countP_eq_length.mp counts _ (Vector.mem_toList_iff.mpr
+    (Vector.getElem_mem i.isLt))), ?_⟩
+  rw [first, List.map_nil, List.nil_append] at enc
+  simp only [enc, ts, mark, List.getElem_ofFn, ByteBuffer.opened, List.getElem_toArray,
+    List.getElem_take, List.getElem_map, Vector.getElem_toList, ByteBuffer.read,
+    Vector.getElem?_eq_getElem i.isLt, Option.getD_some]
+  rfl
 
 private theorem canonical (x : Input n (F p))
     (buf : ∃ bytes : List (BitVec 8), bytes.length ≤ n ∧ x.1 = ByteBuffer.pack n bytes)

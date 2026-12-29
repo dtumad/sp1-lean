@@ -4,7 +4,6 @@ Authors: Devon Tuma
 module
 
 public import ToClean.Gadgets.ByteChunks
-import all ToClean.Gadgets.ByteChunks
 
 /-! # Chunk lengths from linear expressions in the buffer masks
 
@@ -113,11 +112,11 @@ theorem eval_weights (env : Environment (F p)) (x : Var (Input n) (F p)) :
 
 theorem append_pack (ys xs : List (List (BitVec 8))) :
     append (pack (p := p) (cost ys) ys) (pack n xs) = pack (cost ys + n) (ys ++ xs) := by
-  unfold pack
+  simp only [pack_eq]
   rw [show tokens (ys ++ xs) = tokens ys ++ tokens xs by simp [tokens], ← length_tokens ys]
   generalize tokens ys = u
   generalize tokens xs = v
-  simp only [append, put, ByteBuffer.pack, Prod.mk.injEq, List.length_map, List.length_append]
+  simp only [append, ByteBuffer.pack, Prod.mk.injEq, List.length_map, List.length_append]
   refine ⟨⟨?_, ?_⟩, ?_⟩
   · apply Vector.ext
     intro i hi
@@ -174,13 +173,13 @@ theorem weights_pack (room : cost xs ≤ n) :
     | zero => simp
     | succ j =>
       have fit : j < n := by omega
-      simp [pack, put, ByteBuffer.read, ByteBuffer.pack, fit, length_tokens]
+      simp [pack_eq, ByteBuffer.read, ByteBuffer.pack, fit, length_tokens]
   have data : ByteBuffer.read (pack (p := p) n xs).2 j =
       if (tokens xs)[j]?.join.isSome then 1 else 0 := by
     by_cases h : j < n
-    · simp [pack, put, ByteBuffer.read, h]
+    · simp [pack_eq, ByteBuffer.read, h]
     · have beyond : (tokens xs).length ≤ j := by rw [length_tokens]; omega
-      simp [pack, put, ByteBuffer.read, h, List.getElem?_eq_none beyond]
+      simp [pack_eq, ByteBuffer.read, h, List.getElem?_eq_none beyond]
   have cut := mem_cutsFrom_iff xs 0 j
   rw [Nat.zero_add] at cut
   simp only [weights, Vector.getElem_ofFn, prev, data, cuts, cut]

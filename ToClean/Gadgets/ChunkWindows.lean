@@ -4,7 +4,6 @@ Authors: Devon Tuma
 module
 
 public import ToClean.Gadgets.ChunkCuts
-import all ToClean.Gadgets.ByteChunks
 
 /-! # Eight-byte windows within a packed chunk
 
@@ -57,7 +56,7 @@ private theorem tape_eq (xs : List (List (BitVec 8))) (pad : Nat) :
 theorem slots_pack [Fact p.Prime] {xs : List (List (BitVec 8))} (room : cost xs ≤ n) :
     slots (pack (p := p) n xs) = tape xs (n - cost xs) := by
   rw [tape_eq]
-  unfold pack
+  simp only [pack_eq]
   rw [← length_tokens] at room ⊢
   generalize tokens xs = ts at room ⊢
   apply List.ext_getElem
@@ -65,9 +64,9 @@ theorem slots_pack [Fact p.Prime] {xs : List (List (BitVec 8))} (room : cost xs 
   · intro i _ _
     rcases Nat.lt_or_ge i ts.length with h | h
     · rw [List.getElem_append_left (by simpa using h), List.getElem_map]
-      simp [slots, put, ByteBuffer.pack, h, tokenSlot]
+      simp [slots, ByteBuffer.pack, h, tokenSlot]
     · rw [List.getElem_append_right (by simpa using h), List.getElem_replicate]
-      simp [slots, put, ByteBuffer.pack, Nat.not_lt.mpr h, vacant]
+      simp [slots, ByteBuffer.pack, Nat.not_lt.mpr h, vacant]
 
 /-- Product of the first `n` data bits, extending the tape by zeroes. -/
 def liveThrough [Zero R] [One R] [Mul R] : List (Slot R) → Nat → R

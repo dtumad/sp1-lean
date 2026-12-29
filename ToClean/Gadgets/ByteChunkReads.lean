@@ -4,7 +4,6 @@ Authors: Devon Tuma
 module
 
 public import ToClean.Gadgets.ByteChunks
-import all ToClean.Gadgets.ByteChunks
 public import PolyFun.PFunctor.Free.Cost.Measured
 
 /-! # Reading a packed byte queue through individual field requests
@@ -100,18 +99,6 @@ def cell {n : Nat} (x : Input n (F p)) : Col × Fin n → F p
   | (.value, i) => x.1.2[i]
   | (.data, i) => x.2[i]
 
-/-- A start marker ignores its value. Any malformed leading data before the first
-marker are discarded by `opened`, so the first value is irrelevant even there. -/
-private theorem ignore_first {n : Nat} (d : Vector (F p) n) (k : Nat) (a b : BitVec 8) (xs : List (BitVec 8)) :
-    (parse (mark d ((a :: xs).take k))).2 = (parse (mark d ((b :: xs).take k))).2 := by
-  cases k with
-  | zero => rfl
-  | succ k =>
-    simp only [List.take_succ_cons, mark, List.length_cons, List.ofFn_succ, List.getElem_toArray,
-      Fin.val_zero, Fin.val_succ, List.getElem_cons_zero, List.getElem_cons_succ]
-    by_cases h : ByteBuffer.read d 0 = 1 <;> simp only [h, ↓reduceIte]
-    rfl
-
 /-- Copy the live and data bits and all values after the first slot. -/
 def decode : (n : Nat) → Program p n
   | 0 => pure []
@@ -123,24 +110,18 @@ def decode : (n : Nat) → Program p n
 
 theorem decode_eq {n : Nat} (x : Input n (F p)) : run (cell x) (decode n) = opened x := by
   cases n with
-  | zero =>
-    have h : x.1.2.toList = [] := List.eq_nil_of_length_eq_zero (Vector.length_toList ..)
-    simp [opened, ByteBuffer.opened, h]
-    rfl
+  | zero => exact (opened_empty x).symm
   | succ n =>
     rw [decode, run_bind, run_column, run_bind, run_column, run_bind, run_column]
     have get (v : Vector (F p) (n + 1)) : Vector.ofFn (fun i : Fin (n + 1) => v[i]) = v := by
       ext i hi
       simp
-    have vals : x.1.2.toList = List.ofFn (fun i : Fin (n + 1) => x.1.2[i]) := by
-      rw [← Vector.toList_ofFn, get]
     change opened ((Vector.ofFn (fun i => x.1.1[i]),
       Vector.ofFn (Fin.cons 0 (fun i : Fin n => (Vector.ofFn fun j : Fin n => x.1.2[j.succ])[i]))),
       Vector.ofFn (fun i => x.2[i])) = _
     rw [get, get]
-    simp only [opened, ByteBuffer.opened, vals, Vector.toList_ofFn, List.ofFn_succ,
-      Fin.cons_zero, Fin.cons_succ, Fin.getElem_fin, Vector.getElem_ofFn, List.map_cons]
-    exact ignore_first x.2 _ _ _ _
+    simp only [Fin.getElem_fin, Vector.getElem_ofFn]
+    exact opened_set_first x 0
 
 /-- Every path has this charge, even when the answers are inconsistent. -/
 theorem decode_charge (n : Nat) : ∀ path : Path (decode (p := p) n),
@@ -276,35 +257,6 @@ variable {n : Nat}
 
 attribute [local instance 2000] FiniteField.instDecidableEq
 
-/-- If the decoded chunks fill the queue, no ignored prefix or padding can remain.
-This holds on raw assignments, before checking that the field encoding is canonical. -/
-private theorem full {xs : List (List (BitVec 8))} (x : Input n (F p))
-    (h : opened x = xs) (fill : cost xs = n) (i : Fin n) :
-    x.1.1[i] = 1 ∧
-      (if x.2[i] = 1 then some (BitVec.ofNat 8 x.1.2[i].val) else none) =
-        (tokens xs)[i.val]'(by rw [length_tokens, fill]; exact i.isLt) := by
-  have cap : PrefixMask.length x.1.1 ≤ n := by
-    simpa [PrefixMask.length] using List.countP_le_length (l := x.1.1.toList) (p := (· == 1))
-  let ts := mark x.2 (ByteBuffer.opened x.1)
-  have len : ts.length = PrefixMask.length x.1.1 := by simp [ts, mark, ByteBuffer.opened, cap]
-  have enc := emit_parse ts
-  change (parse ts).2 = _ at h
-  rw [h] at enc
-  have eq := congrArg List.length enc
-  rw [List.length_append, List.length_map, length_tokens, fill, len] at eq
-  have first := List.eq_nil_of_length_eq_zero (show (parse ts).1.length = 0 by omega)
-  have counts : x.1.1.toList.countP (· == 1) = x.1.1.toList.length := by
-    rw [Vector.length_toList]
-    change PrefixMask.length x.1.1 = n
-    omega
-  refine ⟨beq_iff_eq.mp (List.countP_eq_length.mp counts _ (Vector.mem_toList_iff.mpr
-    (Vector.getElem_mem i.isLt))), ?_⟩
-  rw [first, List.map_nil, List.nil_append] at enc
-  simp only [enc, ts, mark, List.getElem_ofFn, ByteBuffer.opened, List.getElem_toArray,
-    List.getElem_take, List.getElem_map, Vector.getElem_toList, ByteBuffer.read,
-    Vector.getElem?_eq_getElem i.isLt, Option.getD_some]
-  rfl
-
 private instance : Fintype Col := ⟨{.live, .value, .data}, by intro c; cases c <;> simp⟩
 
 /-- Any adaptive program correct on raw inputs must visit all but the first
@@ -337,7 +289,7 @@ theorem raw_lower_bound (hp : 2^8 < p) (t : Program p (n + 1))
   refine ⟨b, fun j ne => Function.update_of_ne ne _ _, fun same => ?_⟩
   have hit : cell x (c, i) = v := by rw [eq]; exact Function.update_self ..
   have sameOutput : opened x = [List.replicate n 0] := by rw [← correct x, eq, same, old]
-  have ok := full x sameOutput (by simp [cost, Nat.add_comm]) i
+  have ok := getElem_of_opened_full x sameOutput (by simp [cost, Nat.add_comm]) i
   cases c with
   | live => exact zero_ne_one (hit.symm.trans ok.1)
   | value =>
