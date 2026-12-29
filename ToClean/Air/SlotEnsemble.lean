@@ -51,7 +51,8 @@ def Block.input (b : Block F) : Var (TableSlots.Input b.component.width b.capaci
 
 /-- Pair each occupancy flag with the physical row it controls. -/
 def Block.slots (b : Block F) : List (Var (TableSlots.Slot b.component.width) F) :=
-  (List.finRange b.capacity).map fun i => (b.input.1[i], b.input.2[i])
+  let input := b.input
+  (List.finRange b.capacity).map fun i => (input.1[i], input.2[i])
 
 /-- The physical cells selected by the same flags used in the channel constraints. -/
 def Block.rows (b : Block F) (env : Environment F) : List (Array F) :=

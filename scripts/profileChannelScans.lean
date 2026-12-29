@@ -32,8 +32,7 @@ def main (args : List String) : IO Unit := do
   let mut slots := 0
   let mut pairs := 0
   let mut constraints := 0
-  for ch in ens.channels do
-    let n := ens.interactionCount ch.name slotBudget.toList
+  for (ch, n) in ens.interactionCounts slotBudget.toList do
     let (rows, signals) ← IO.ofExcept (compileSize ch.arity n)
     slots := slots + n
     pairs := pairs + n * n

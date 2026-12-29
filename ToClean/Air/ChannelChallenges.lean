@@ -24,6 +24,27 @@ theorem le_channelListMaximum (channels : List (RawChannel F)) (f : RawChannel F
 
 variable [FiniteField F] {P : TypeMap} [ProvableType P]
 
+/-- All channel counts at the given heights, in registry order. Prepare the
+verifier and each row's interactions once for the whole registry. -/
+def Ensemble.interactionCounts (ens : Ensemble F P) (heights : List ℕ) :
+    List (RawChannel F × ℕ) :=
+  let verifier := ens.verifierOperations.interactions
+  let rows := List.zipWith (fun c h => (h, c.operations.interactions)) ens.tables heights
+  ens.channels.map fun ch =>
+    let matchesName := fun i : AbstractInteraction F => i.channel.name == ch.name
+    (ch, verifier.countP matchesName + (rows.map fun r => r.1 * r.2.countP matchesName).sum)
+
+/-- Batching preserves the single-channel count even on a truncated height list. -/
+theorem Ensemble.interactionCounts_eq (ens : Ensemble F P) (heights : List ℕ) :
+    ens.interactionCounts heights = ens.channels.map fun ch => (ch, ens.interactionCount ch.name heights) := by
+  simp only [interactionCounts, interactionCount, List.map_zipWith]
+
+/-- The batched bounds test is exactly Clean's capacity check. -/
+theorem Ensemble.interactionCounts_fit (ens : Ensemble F P) (heights : List ℕ) (balance : Balance F) :
+    (ens.interactionCounts heights).all (fun c => balance.fits c.2) = ens.interactionsFit balance heights := by
+  rw [interactionCounts_eq, List.all_map]
+  rfl
+
 /-- Maximum over a flat ensemble's registered channels. -/
 def channelMaximum (ens : Ensemble F P) (f : RawChannel F → Nat) :=
   channelListMaximum ens.channels f

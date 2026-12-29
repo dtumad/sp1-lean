@@ -162,13 +162,13 @@ private theorem eval_word (env : Environment (ZMod p)) (a : fields 3 (Expression
 
 /-- Verifier-fixed resource registry with separately hinted outgoing totals and the
 generation-owned multiplicity for the claimed final state. -/
-@[expose] def terminalMode {n : ℕ} (limits : Vector ℕ n) (fits : n < UInt64.size) : PreallocatedMode (ZMod p) Terminal where
+@[expose] def terminalMode {n : ℕ} (limits : Vector ℕ n) (fits : n < UInt64.size) : PreallocatedMode (ZMod p) Terminal := .shareIndex {
   channel := stateChannel names
   trigger := .push
   height := UInt64.ofNatLT n fits
   input i := fixedPrefix (Witgen.literalRow (registry limits) i)
     (privateWithMultiplicity (Private := fields 3) (Vector.ofFn fun j => .hintGet names.totals 3 i j))
-  rowOf m := m.1.val
+  rowOf m := m.1.val }
 
 /-- All hosted resource kinds share the same preprocessed terminal component. -/
 @[expose] def terminalComponent {n : ℕ} (limits : Vector ℕ n) (fits : n < UInt64.size) : Component (ZMod p) where

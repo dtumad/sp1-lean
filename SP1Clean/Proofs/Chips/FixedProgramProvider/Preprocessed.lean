@@ -134,14 +134,14 @@ theorem fixedRow_evalRow (image : ProgramImage) (index : Fin (height (p := p) im
     (height_lt_uint64 image) index
 
 /-- Fetches update one counter in the matching fixed ROM row; unused and repeated rows remain. -/
-@[expose] def generation (image : ProgramImage) : PreallocatedMode (ZMod p) Input where
+@[expose] def generation (image : ProgramImage) : PreallocatedMode (ZMod p) Input := .shareIndex {
   channel := programChannel
   trigger := .pull
   height := UInt64.ofNatLT (height (p := p) image) (height_lt_uint64 image)
   input index := fixedWithMultiplicity (fixedRow image index)
   rowOf _ := .messageIndex
     (List.ofFn fun index : Fin (height (p := p) image) => toElements (message image index.val)) 0
-    (UInt64.ofNatLT (height (p := p) image) (height_lt_uint64 image))
+    (UInt64.ofNatLT (height (p := p) image) (height_lt_uint64 image)) }
 
 /-- Emit the fixed instruction at its chosen count. Only an empty inventory needs an arithmetic
 constraint: its inert row cannot satisfy a Program demand. -/
@@ -186,7 +186,7 @@ condition on the enclosing ensemble or on the prover's count. -/
   circuit_assumptions_of_assumptions := by
     intro index input data fixed _ _
     have bound : index.toNat < height (p := p) image := fixed.1
-    have decoded := fixed.2.input_prefix (by rfl)
+    have decoded := fixed.2.input_prefix (row := fixedRow image .idx) rfl
     have rowEq := fixedRow_evalRow image ⟨index.toNat, bound⟩
     simp only [UInt64.ofNat_toNat] at rowEq
     rw [rowEq] at decoded

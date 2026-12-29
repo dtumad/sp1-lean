@@ -4,12 +4,14 @@ meta import SP1Clean.Export.BootSlotProjection
 meta import SP1Clean.Export.BootSnapshotCounts
 meta import SP1Clean.Export.BootTableRows
 meta import ToClean.Air.BalanceScan
+meta import ToClean.Air.ChannelChallenges
 public import SP1Clean.Export.BootSlotProjection
 public import SP1Clean.Export.PrivateFinalMemory
 import SP1Clean.Export.BootTableRows
 import SP1Clean.Export.BootSnapshotCounts
 import ToClean.Air.EnsembleWiring
 import ToClean.Air.BalanceScan
+import ToClean.Air.ChannelChallenges
 
 /-! # A guest that branches on a private hint and publishes a fixed byte
 
@@ -197,7 +199,7 @@ def checkAtBudget {c : BootClaim} (opened : Export.BootExecution.OpenedWitness c
   let cap := Export.BootExecution.capacities ctx slotBudget
   let some addis := w.rows.tables.find? (·.component.circuit.name == "sp1.native.addi") | return false
   let ens := Export.NativeShard.SpatialReads.Payload.assembly ctx
-  if !(ens.interactionsFit .logUp cap.toList) then return false
+  if !(ens.interactionCounts cap.toList).all (fun p => (Balance.logUp (F := SP1Field)).fits p.2) then return false
   let some index := w.rows.tables.findIdx? (·.component.circuit.name == "sp1.native.addi") | return false
   if hi : index < 130 then
     let smaller := Export.BootExecution.capacities ctx (slotBudget.set index 8)
@@ -397,8 +399,8 @@ private def checkChannelScans (w : Export.BootExecution.Witness claim) : Bool :=
   let ctx := Export.BootExecution.context claim w.hints w.target
   let ens := Export.NativeShard.SpatialReads.Payload.assembly ctx
   let rows := w.rows.interactions
-  ens.channels.all fun ch =>
-    checkLedger ch (ens.interactionCount ch.name slotBudget.toList) (rows.filter (·.channel.name == ch.name))
+  (ens.interactionCounts slotBudget.toList).all fun (ch, count) =>
+    checkLedger ch count (rows.filter (·.channel.name == ch.name))
 
 /-- A common eight-slot opening reconstructs both native endpoints. The physical
 producer block starts at slot eight even when fewer keys change. -/

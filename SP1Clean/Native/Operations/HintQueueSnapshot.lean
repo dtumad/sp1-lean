@@ -96,7 +96,7 @@ theorem height_bound (hints : List Bytes) : (inventory (p := p) hints).height < 
   Vector.ofFn fun i => (rows[i.val]?).getD Shape.padding
 
 /-- Each prover hint has six cells, the actual node and tail at that public ordinal. -/
-@[expose] def generation (hints : List Bytes) : WitnessGeneration.PreallocatedMode (ZMod p) Inputs where
+@[expose] def generation (hints : List Bytes) : WitnessGeneration.PreallocatedMode (ZMod p) Inputs := .shareIndex {
   channel := channel
   trigger := .push
   height := UInt64.ofNatLT _ (height_bound (p := p) hints)
@@ -104,7 +104,7 @@ theorem height_bound (hints : List Bytes) : (inventory (p := p) hints).height < 
     WitnessGeneration.fixedPrefix (Witgen.literalRow (fixedShapes (p := p) hints) i)
       (WitnessGeneration.privateWithMultiplicity (Private := Links)
         (Vector.ofFn (fun j => .hintGet tableName (size Links) i j)))
-  rowOf cursor := cursor.ordinal[0].val + cursor.ordinal[1].val * 65536 + cursor.ordinal[2].val * 4294967296
+  rowOf cursor := cursor.ordinal[0].val + cursor.ordinal[1].val * 65536 + cursor.ordinal[2].val * 4294967296 }
 
 /-- A row of the physical table contains exactly its verifier-scheduled shape, irrespective of
 the node pointers supplied by the prover. -/

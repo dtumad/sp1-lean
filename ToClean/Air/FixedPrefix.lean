@@ -16,7 +16,31 @@ in both directions for arbitrary suffixes, including private cells and multiplic
 
 namespace Clean.Air.Flat.WitnessGeneration
 
-variable {F : Type} [FiniteField F]
+variable {F : Type}
+
+/-- Reuse the symbolic fixed-input program. Clean asks for it at each
+physical row. Cache the emitted cells and steps for the empty initial
+state. A program composed with earlier steps still sees those steps. -/
+def PreallocatedMode.shareIndex {Input : TypeMap} [ProvableType Input]
+    (mode : PreallocatedMode F Input) : PreallocatedMode F Input :=
+  let symbolic := Thunk.mk fun _ => mode.input .idx #[]
+  { mode with input := fun i steps => match i with
+      | .idx => if steps.isEmpty then symbolic.get else mode.input .idx steps
+      | other => mode.input other steps }
+
+/-- Sharing preserves the whole mode, including its routing and witness IR. -/
+theorem PreallocatedMode.shareIndex_eq {Input : TypeMap} [ProvableType Input]
+    (mode : PreallocatedMode F Input) : mode.shareIndex = mode := by
+  have same : mode.shareIndex.input = mode.input := by
+    funext i steps
+    cases i <;> try rfl
+    simp only [shareIndex]
+    split
+    · next empty => rw [Array.isEmpty_iff.mp empty]; rfl
+    · rfl
+  exact congrArg (fun f => { mode with input := f }) same
+
+variable [FiniteField F]
 variable {Row : TypeMap} [ProvableType Row]
 
 variable {Suffix : TypeMap} [ProvableType Suffix]
@@ -32,7 +56,7 @@ theorem PreallocatedMode.FixedAt.typed_prefix
     {mode : PreallocatedMode F (ProvablePair Row Suffix)}
     {row : Witgen.M F (Row (Clean.FExpr F))} {i : UInt64}
     {suffix : Suffix (Cell F)} {input : ProvablePair Row Suffix F}
-    (program : mode.input .idx = fixedPrefix row suffix)
+    (program : mode.input .idx #[] = fixedPrefix row suffix #[])
     (fixed : mode.FixedAt i input) : input.1 = row.evalRow i := by
   simp only [PreallocatedMode.FixedAt, program, fixedPrefix,
     Witgen.M.bind_def, Witgen.M.pure_def, toElements, Vector.toList_append, Vector.toList_map,
@@ -50,7 +74,7 @@ theorem PreallocatedMode.fixedAt_of_typed_prefix
     {mode : PreallocatedMode F (ProvablePair Row Suffix)}
     {row : Witgen.M F (Row (Clean.FExpr F))} {i : UInt64}
     {suffix : Suffix (Cell F)} (value : Suffix F)
-    (program : mode.input .idx = fixedPrefix row suffix)
+    (program : mode.input .idx #[] = fixedPrefix row suffix #[])
     (privateCells : ∀ cell ∈ (toElements suffix).toList, cell.isFixed = false) :
     mode.FixedAt i (row.evalRow i, value) := by
   simp only [PreallocatedMode.FixedAt, program, fixedPrefix, Witgen.M.bind_def, Witgen.M.pure_def,
@@ -96,7 +120,7 @@ def fixedWithMultiplicity (row : Witgen.M F (Row (Clean.FExpr F))) :
 theorem PreallocatedMode.FixedAt.input_prefix
     {mode : PreallocatedMode F (ProvablePair Row field)}
     {row : Witgen.M F (Row (Clean.FExpr F))} {i : UInt64} {input : ProvablePair Row field F}
-    (program : mode.input .idx = fixedWithMultiplicity row) (fixed : mode.FixedAt i input) :
+    (program : mode.input .idx #[] = fixedWithMultiplicity row #[]) (fixed : mode.FixedAt i input) :
     input.1 = row.evalRow i := fixed.typed_prefix program
 
 end Clean.Air.Flat.WitnessGeneration

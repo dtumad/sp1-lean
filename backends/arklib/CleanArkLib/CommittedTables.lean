@@ -94,7 +94,8 @@ theorem passes_iff_source {rounds : Nat} (rows : Rows F) (rs : Fin rounds → Fi
 is checked exclusively by the challenge scans on the same arrays. -/
 def checkLocal (rows : Rows F) : Bool :=
   (WitnessGeneration.assembleCells? ens header rows).any fun w =>
-    heights w == hs && ens.interactionsFit .logUp hs.toList && w.tables.all d.checkTable
+    heights w == hs && (ens.interactionCounts hs.toList).all (fun p => (Balance.logUp (F := F)).fits p.2) &&
+      w.tables.all d.checkTable
 
 theorem checkLocal_iff (rows : Rows F) :
     checkLocal d hs header rows = true ↔ TableSystem.Local d hs header rows := by
@@ -111,7 +112,7 @@ theorem checkLocal_iff (rows : Rows F) :
     have fits := fit.mp (by rw [built]; rfl)
     have lengths : (w.tables.map Table.table).map List.length = (heights w).toList := by
       simp [heights, EnsembleWitness.heights, List.map_map, Function.comp_def]
-    simp only [Option.any_some, Bool.and_eq_true, beq_iff_eq, checked_rows, TableSystem.Local,
+    simp only [Option.any_some, Ensemble.interactionCounts_fit, Bool.and_eq_true, beq_iff_eq, checked_rows, TableSystem.Local,
       lengths, Vector.toList_inj, TableSystem.fixed_iff, pack_witness, and_assoc]
     constructor
     · rintro ⟨rfl, counts, valid⟩

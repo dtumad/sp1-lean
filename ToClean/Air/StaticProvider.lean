@@ -150,13 +150,11 @@ check. The channel and message-to-row map distinguish tagged membership from pay
 def preallocated (table : StaticTable F Row) {Message : TypeMap} [ProvableType Message]
     (target : Channel F Message) (bounded : table.height < UInt64.size)
     (locate : Var Message F → Clean.U64Expr F) : PreallocatedMode F (ProvablePair (Entry Row) field) :=
-  let indexed := Thunk.mk fun _ => ((table.fixedRow .idx) #[]).1
-  { channel := target
+  .shareIndex {
+    channel := target
     trigger := .pull
     height := UInt64.ofNatLT table.height bounded
-    input := fun index => match index with
-      | .idx => fixedWithMultiplicity (pure indexed.get)
-      | other => fixedWithMultiplicity (table.fixedRow other)
+    input index := fixedWithMultiplicity (table.fixedRow index)
     rowOf := locate }
 
 /-- Sharing the symbolic index preserves the witness IR at every index expression. -/
@@ -164,7 +162,7 @@ theorem preallocated_input (table : StaticTable F Row) {Message : TypeMap} [Prov
     (target : Channel F Message) (bounded : table.height < UInt64.size)
     (locate : Var Message F → Clean.U64Expr F) (index : Clean.U64Expr F) :
     (table.preallocated target bounded locate).input index = fixedWithMultiplicity (table.fixedRow index) := by
-  cases index <;> rfl
+  rw [preallocated, PreallocatedMode.shareIndex_eq]
 
 /-- Fixed payload and eligibility cells, followed by the count updated by upstream generation. -/
 def generation (table : StaticTable F Row) (bounded : table.height < UInt64.size) :
