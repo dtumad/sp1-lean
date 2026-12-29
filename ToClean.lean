@@ -98,6 +98,7 @@ public import ToClean.Gadgets.PrefixSelection
 public import ToClean.Gadgets.ByteBuffer
 public import ToClean.Gadgets.ByteChunkReads
 public import ToClean.Gadgets.ByteChunks
+public import ToClean.Gadgets.CheckedByteChunkReads
 public import ToClean.Gadgets.ChunkCuts
 public import ToClean.Gadgets.ChunkWindows
 public import ToClean.Gadgets.VariableRange

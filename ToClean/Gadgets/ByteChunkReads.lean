@@ -72,13 +72,15 @@ theorem reindex_budget_iff {J : Type} (e : I ↪ J) (f : (I → V) → R) (b : �
 def reads (a : I → V) (t : FreeM (monomial I V) R) : Nat :=
   Path.charge (fun _ => 1) t (Path.ofHandler a t)
 
-private theorem run_bind (a : I → V) (t : FreeM (monomial I V) R)
+/-- Reading a sequence uses the same answer function for the continuation. -/
+theorem run_bind (a : I → V) (t : FreeM (monomial I V) R)
     (k : R → FreeM (monomial I V) S) :
     run a (t >>= k) = run a (k (run a t)) := by
   simp only [run, FreeM.liftM_bind]
   rfl
 
-private theorem charge_bind (t : FreeM (monomial I V) R) (k : R → FreeM (monomial I V) S)
+/-- Exact path charges add when the continuation has a fixed charge. -/
+theorem charge_bind (t : FreeM (monomial I V) R) (k : R → FreeM (monomial I V) S)
     {n m : Nat}
     (ht : ∀ p : Path t, Path.charge (fun _ => 1) t p = n)
     (hk : ∀ x (p : Path (k x)), Path.charge (fun _ => 1) (k x) p = m) :
@@ -90,7 +92,8 @@ private theorem charge_bind (t : FreeM (monomial I V) R) (k : R → FreeM (monom
 def column {n : Nat} (idx : Fin n → I) : FreeM (monomial I V) (Vector V n) :=
   Vector.ofFnM fun i => FreeM.lift (P := monomial I V) (idx i)
 
-private theorem run_column {n : Nat} (a : I → V) (idx : Fin n → I) :
+/-- A column read returns the answers in the specified order. -/
+theorem run_column {n : Nat} (a : I → V) (idx : Fin n → I) :
     run a (column idx) = Vector.ofFn fun i => a (idx i) := by
   induction n with
   | zero => simp [column, run]
@@ -99,7 +102,8 @@ private theorem run_column {n : Nat} (a : I → V) (idx : Fin n → I) :
     rw [Vector.ofFnM_succ, Vector.ofFn_succ, run_bind, ih, run_bind]
     rfl
 
-private theorem charge_column {n : Nat} (idx : Fin n → I) :
+/-- Every path in a column read visits exactly one field per position. -/
+theorem charge_column {n : Nat} (idx : Fin n → I) :
     ∀ p : Path (column (V := V) idx), Path.charge (fun _ => 1) (column idx) p = n := by
   induction n with
   | zero =>
