@@ -91,13 +91,34 @@ deriving DecidableEq
 /-- A program over this interface may adapt its addresses to previous field answers. -/
 abbrev Program (p n : Nat) := FreeM (monomial (Col × Fin n) (F p)) (List (List (BitVec 8)))
 
-variable {p : Nat} [Fact p.Prime]
-
 /-- The answer is a single existing field cell in the packed source. -/
-def cell {n : Nat} (x : Input n (F p)) : Col × Fin n → F p
+def cell {K : Type} {n : Nat} (x : Input n K) : Col × Fin n → K
   | (.live, i) => x.1.1[i]
   | (.value, i) => x.1.2[i]
   | (.data, i) => x.2[i]
+
+/-- Address a field in Clean's encoding of a queue. The live bits come
+first, followed by the byte values and then the chunk markers. -/
+def address {n : Nat} : Col × Fin n → Fin (n + n + n)
+  | (.live, i) => ⟨i.val, by omega⟩
+  | (.value, i) => ⟨n + i.val, by omega⟩
+  | (.data, i) => ⟨n + n + i.val, by omega⟩
+
+/-- One address is one field, on every queue including malformed ones. -/
+theorem cell_eq_get {K : Type} {n : Nat} (x : Input n K) (i : Col × Fin n) :
+    cell x i = (toElements (M := Input n) x)[(address i).val] := by
+  change cell x i = ((x.1.1 ++ x.1.2) ++ x.2)[(address i).val]
+  rcases i with ⟨col, j⟩
+  cases col <;> simp only [cell, address, Fin.getElem_fin]
+  · rw [Vector.getElem_append_left (show j.val < n + n by omega),
+      Vector.getElem_append_left j.isLt]
+  · rw [Vector.getElem_append_left (show n + j.val < n + n by omega),
+      Vector.getElem_append_right (by omega) (by omega)]
+    simp
+  · rw [Vector.getElem_append_right (by omega) (by omega)]
+    simp
+
+variable {p : Nat} [Fact p.Prime]
 
 /-- Copy the live and data bits and all values after the first slot. -/
 def decode : (n : Nat) → Program p n
