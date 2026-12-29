@@ -282,7 +282,7 @@ private theorem host_limits {host : HostState} {context : HostReadContext} {exec
   all_goals
     simp only [HostState.executeKind] at performed
     split_ifs at performed
-    all_goals simp_all [policy]
+    simp_all [policy]
 
 /-- The CPU arm witnesses depend on the actual dispatch byte, the register result and
 the operand bounds of the selected low-byte handler. -/

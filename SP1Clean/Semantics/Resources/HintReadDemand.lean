@@ -49,9 +49,8 @@ private theorem step_writeBytes {source target : ExecutionState} {event : Execut
       all_goals
         simp only [HostState.executeKind] at effect
         try split_ifs at effect
-        all_goals
-          obtain eq := (Option.some.inj effect).symm
-          simp [HostExecution.writeByteCount, HostExecution.writeSpans, eq]
+        obtain eq := (Option.some.inj effect).symm
+        simp [HostExecution.writeByteCount, HostExecution.writeSpans, eq]
 
 /-- The guest write charge pays exactly eight bytes for every transfer. This equality uses
 the actual tape and includes the mandatory final word for empty and word-aligned hints. -/

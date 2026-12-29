@@ -108,8 +108,7 @@ private theorem instructionEventFor?_jal {args : BitVec 21 × regidx}
     (clk pc opcode : ℕ) : (instructionEventFor? id (.JAL args) stamped clk pc opcode).isSome := by
   rcases args with ⟨imm, rd⟩
   unpackAccessSlots routed shape
-  all_goals
-    extractEvent routed using jTypeEvent?
+  extractEvent routed using jTypeEvent?
 
 private theorem instructionEventFor?_jalr {args : BitVec 12 × regidx × regidx}
     {id : InstructionChipId} {stamped : List StampedTouch}
@@ -118,8 +117,7 @@ private theorem instructionEventFor?_jalr {args : BitVec 12 × regidx × regidx}
     (clk pc opcode : ℕ) : (instructionEventFor? id (.JALR args) stamped clk pc opcode).isSome := by
   rcases args with ⟨imm, rs1, rd⟩
   unpackAccessSlots routed shape
-  all_goals
-    extractEvent routed using iTypeEvent?, iOperands?
+  extractEvent routed using iTypeEvent?, iOperands?
 
 private theorem instructionEventFor?_btype {args : BitVec 13 × regidx × regidx × bop}
     {id : InstructionChipId} {stamped : List StampedTouch}
@@ -179,7 +177,7 @@ private theorem instructionEventFor?_load {args : BitVec 12 × regidx × regidx 
   simp only [loadOpcode] at routed
   split_ifs at routed <;> cases isU <;> cases flag : regidxIsX0 rd
   all_goals
-    try simp_all only []
+    simp_all only []
     extractEvent routed using memoryEvent?
 
 private theorem instructionEventFor?_store {args : BitVec 12 × regidx × regidx × word_width}
@@ -203,7 +201,7 @@ private theorem instructionEventFor?_addiw {args : BitVec 12 × regidx × regidx
   unpackAccessSlots routed shape
   cases flag : regidxIsX0 rd
   all_goals
-    try simp_all only []
+    simp_all only []
     extractEvent routed using aluTypeEvent?, aluImmediateEventOf?
 
 private theorem instructionEventFor?_rtypew {args : regidx × regidx × regidx × ropw}
@@ -252,7 +250,7 @@ private theorem instructionEventFor?_mulw {args : regidx × regidx × regidx}
   unpackAccessSlots routed shape
   cases flag : regidxIsX0 rd
   all_goals
-    try simp_all only []
+    simp_all only []
     extractEvent routed using rTypeEvent?, cbaRegisters?, aluTypeEvent?, aluRegisterEvent?
 
 private theorem instructionEventFor?_div {args : regidx × regidx × regidx × Bool}
@@ -264,7 +262,7 @@ private theorem instructionEventFor?_div {args : regidx × regidx × regidx × B
   unpackAccessSlots routed shape
   cases isU <;> cases flag : regidxIsX0 rd
   all_goals
-    try simp_all only [↓reduceIte]
+    simp_all only [↓reduceIte]
     extractEvent routed using rTypeEvent?, cbaRegisters?, aluTypeEvent?, aluRegisterEvent?
 
 private theorem instructionEventFor?_divw {args : regidx × regidx × regidx × Bool}
@@ -276,7 +274,7 @@ private theorem instructionEventFor?_divw {args : regidx × regidx × regidx × 
   unpackAccessSlots routed shape
   cases isU <;> cases flag : regidxIsX0 rd
   all_goals
-    try simp_all only [↓reduceIte]
+    simp_all only [↓reduceIte]
     extractEvent routed using rTypeEvent?, cbaRegisters?, aluTypeEvent?, aluRegisterEvent?
 
 private theorem instructionEventFor?_rem {args : regidx × regidx × regidx × Bool}
@@ -288,7 +286,7 @@ private theorem instructionEventFor?_rem {args : regidx × regidx × regidx × B
   unpackAccessSlots routed shape
   cases isU <;> cases flag : regidxIsX0 rd
   all_goals
-    try simp_all only [↓reduceIte]
+    simp_all only [↓reduceIte]
     extractEvent routed using rTypeEvent?, cbaRegisters?, aluTypeEvent?, aluRegisterEvent?
 
 private theorem instructionEventFor?_remw {args : regidx × regidx × regidx × Bool}
@@ -300,7 +298,7 @@ private theorem instructionEventFor?_remw {args : regidx × regidx × regidx × 
   unpackAccessSlots routed shape
   cases isU <;> cases flag : regidxIsX0 rd
   all_goals
-    try simp_all only [↓reduceIte]
+    simp_all only [↓reduceIte]
     extractEvent routed using rTypeEvent?, cbaRegisters?, aluTypeEvent?, aluRegisterEvent?
 
 /-- Canonical roles make every selected family constructor total, including aliases and `x0`. -/
@@ -441,7 +439,7 @@ private theorem rTypeEvent?_coordinates (decoded : instruction) (stamped : List 
   obtain ⟨_, _, built⟩ := Option.bind_eq_some_iff.mp built
   repeat' split at built
   all_goals cases built
-  all_goals exact ⟨rfl, rfl⟩
+  exact ⟨rfl, rfl⟩
 
 private theorem aluRegisterEvent?_coordinates (decoded : instruction) (stamped : List StampedTouch)
     (clk pc opcode : ℕ) {event : ALUTypeEvent}
@@ -450,7 +448,7 @@ private theorem aluRegisterEvent?_coordinates (decoded : instruction) (stamped :
   obtain ⟨_, _, built⟩ := Option.bind_eq_some_iff.mp built
   repeat' split at built
   all_goals cases built
-  all_goals exact ⟨rfl, rfl⟩
+  exact ⟨rfl, rfl⟩
 
 private theorem aluImmediateEventOf?_coordinates (stamped : List StampedTouch) (clk pc opcode : ℕ)
     (rs1 rd : regidx) (immediate : BitVec 64) {event : ALUTypeEvent}
@@ -458,7 +456,7 @@ private theorem aluImmediateEventOf?_coordinates (stamped : List StampedTouch) (
   unfold aluImmediateEventOf? at built
   repeat' split at built
   all_goals cases built
-  all_goals exact ⟨rfl, rfl⟩
+  exact ⟨rfl, rfl⟩
 
 private theorem aluTypeEvent?_coordinates (decoded : instruction) (stamped : List StampedTouch)
     (clk pc opcode : ℕ) {event : ALUTypeEvent}
@@ -473,7 +471,7 @@ private theorem iOperands?_coordinates {width : ℕ} (stamped : List StampedTouc
   unfold iOperands? at built
   repeat' split at built
   all_goals cases built
-  all_goals exact ⟨rfl, rfl⟩
+  exact ⟨rfl, rfl⟩
 
 private theorem iTypeEvent?_coordinates (decoded : instruction) (stamped : List StampedTouch)
     (clk pc opcode : ℕ) {event : ITypeEvent}
