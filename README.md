@@ -15,8 +15,10 @@ For a small, standalone example, start with [the counter](docs/machine-tables.md
 It connects a PolyFun trace to Clean constraints, an exact ArkLib table relation and
 a VCVio bound for a verifier that opens all rows. For the full boot relation,
 [follow two private tapes through one public ELF installation](docs/committed-boot.md).
-The committed experiment bounds the probability of accepting an invalid assignment
-or one whose own tape fails to execute the file. The verifier sees the complete witness.
+[Both disclosure verifiers](backends/arklib/BootTables/Language.lean) recognize the
+same tapes. A prover can get one accepted with probability above `2⁻¹²⁸` exactly
+when a satisfying table assignment carries that tape. The verifier sees the
+complete witness. The smaller example layout can miss valid executions.
 
 ## Native shard completeness
 

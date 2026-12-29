@@ -11,6 +11,48 @@ Clean's constraints, ArkLib's table relation and two randomized checks. Start
 with [the counter and two-cell memory](machine-tables.md) for smaller examples
 using the same interfaces.
 
+## A result to check first
+
+Fix an installation and a tape. In either experiment, some prover can
+get an opening with that tape accepted with probability **strictly above
+`2⁻¹²⁸`** if and only if a satisfying public table assignment has that
+tape. An honest prover with such an assignment succeeds with probability
+one. A single accepting replay cannot establish the claim.
+
+[The language proof](../backends/arklib/BootTables/Language.lean) applies
+to any property of the opened assignment. For the tape property, follow
+`Practical.Setup.same_tapes` to `reference_above_iff` and
+`combined_above_iff`. `above_of_compiled` gives the forward direction
+from a successful compilation. `executes_of_above` gives the converse
+from success above the threshold to execution. The two directions refer
+to the same file, public observations and private tape. The capacity
+distinction [below](#what-the-verifier-knows) matters.
+
+## Check the reusable pieces first
+
+From the repository root, this one target needs the pinned Lean dependencies.
+It imports no SP1 model, Sail code, Circom adapter or Rust exporter.
+
+```sh
+(cd backends/arklib && lake --no-cache build --wfail --iofail CleanArkLibTest.Protocols)
+```
+
+[The index](../backends/arklib/CleanArkLibTest/Protocols.lean) covers three independent questions.
+
+* **Which interactions must be bound?** The [two-cell memory](../backends/arklib/CleanArkLibTest/Memory.lean)
+  includes verifier traffic. A stale read breaks the state channel. The
+  [commitment test](../backends/arklib/CleanArkLibTest/CommittedCheck.lean) shows
+  how a prover can choose a different opening for each challenge.
+* **What does a signed lookup check?** The [lookup](../backends/arklib/CleanArkLibTest/LogUp.lean)
+  needs a provider count of two. `above_error_iff` proves that an adaptive
+  prover can exceed `18 / |F|` in one interactive trial precisely when the
+  original Clean interactions balance, for a field larger than 18. The
+  [channel tests](../backends/arklib/CleanArkLibTest/ChannelSource.lean)
+  cover a late counter, a false mask and a compression collision.
+* **What is being charged?** The [two-tape extractor](../backends/arklib/CleanArkLibTest/Extraction.lean)
+  fixes its program before seeing the output. Choosing a program afterwards
+  would allow a zero-cost answer.
+
 ## Run the example
 
 Use the pinned toolchain and [prepare the model and dependencies](contributing.md).
@@ -29,8 +71,9 @@ keys and all 1,676 zero-weight positions stay fixed. The exact residual is
 
 The [ELF replay](../SP1CleanTest/Alignment/Core/BootProtocol.lean) then installs
 one public policy, compiles `[[0]]` and `[[1]]` and checks both verifiers.
-It also tests an invalid start marker, a change to an unused RAM value,
-a different opening of a disclosed assignment and a forged round polynomial.
+It checks both readers on the encoded opening, including the three-read
+budget on both branches. It also tests an invalid start marker, a change
+to an unused RAM value, a different opening of a disclosed assignment and a forged round polynomial.
 A zero tuple challenge deliberately exercises a pole. The replay is a release
 check and can take several minutes. Its fixed challenges make the test
 reproducible. The probability theorems draw fresh challenges in protocol order.
@@ -101,6 +144,31 @@ the edits to a sorted copy. The verifier builds that copy itself.
 the permutation for every input. Adjacent comparisons still run. An
 independently supplied copy still requires the original balance check.
 
+## What the signed sum means
+
+[The ledger adapter](../backends/arklib/CleanArkLib/LogUp/Ledger.lean)
+preserves each tuple and its signed weight in physical order. The byte
+completeness proof uses ArkLib’s [grouping theorem](https://github.com/Verified-zkEVM/ArkLib/blob/5ef00c63169a9e5a51afcc72930b8eefc8a1a5cc/ArkLib/Data/List/NetMult.lean)
+to cancel equal keys. In particular, division by a fixed denominator
+is additive in the weight, including at a pole.
+
+There is also an exact [logarithmic-derivative identity](https://github.com/Verified-zkEVM/ArkLib/blob/5ef00c63169a9e5a51afcc72930b8eefc8a1a5cc/ArkLib/Data/Polynomial/LogDerivative.lean).
+Encode a width-four key as `v₀ + v₁ Y + v₂ Y² + v₃ Y³`. Sum
+`weight / (X − key(Y))` over all occurrences. With both variables formal,
+the sum vanishes exactly when the ledger balances. This works at any fixed
+width. [`Channels.satisfies_iff_logDerivative`](../backends/arklib/BootTables/Channels.lean)
+gives the equivalence for the entire public table system, retaining the local
+checks and count bounds.
+
+Specializing the key to a field element can lose information. The
+[two-key regression](../backends/arklib/CleanArkLibTest/ChannelSource.lean)
+maps distinct keys with weights +1 and −1 to zero. The compressed sum
+vanishes while the exact sum is nonzero. The verifier below samples
+independent coefficients for its linear projection and accounts for its
+error separately. The [LogUp proposal](https://github.com/Verified-zkEVM/ArkLib/pull/1341)
+informs the design. The build uses the two upstream results above and
+the pinned interactive Sumcheck API.
+
 ## Two experiments on the same data
 
 **Reference.** Commit to the opening. Draw eight independent scan vectors.
@@ -110,6 +178,13 @@ balance numerator. Coordinates can be shared between channels within a round.
 An invalid fixed assignment that survives the local checks has at least one
 unbalanced channel. Bounding that channel suffices, so there is no factor
 of 76 in the error.
+
+Now give the same two keys weights `a` and `−1`. On the challenge family
+`(t, t − 1)`, the numerator is `a − t`. A prover free to choose `a` last
+can always pass, even though no count makes the ledger valid. A separate
+test shows why a Boolean mask cannot be trusted to skip entries. The
+separate [masked circuit](../ToClean/Air/NeutralScan.lean) derives the
+selector from the weight. The ELF bounds below charge every physical site.
 
 **Combined.** Use seven scans on the 75 remaining channels. After checking
 the opening, run nine byte trials with fresh randomness. Each trial has the
@@ -131,18 +206,30 @@ following order.
    final value to trust.
 
 [`Setup.replays`](../backends/arklib/BootTables/Practical.lean) proves acceptance
-of the compiler's honest messages for every challenge tape. The combined
-probability bound on this pin, `Setup.combined_of_sumcheck`, requires a
-Sumcheck continuation with error at most `5 × 15 / p` for each false claim.
-This is an explicit hypothesis. The [small signed lookup](../backends/arklib/CleanArkLib/LogUp/Lookup.lean)
+of the compiler's honest messages for every challenge tape.
+[`Setup.verify_iff`](../backends/arklib/BootTables/Interactive.lean) compares
+all transcripts, including dishonest ones, with the decision of ArkLib's
+interactive Sumcheck verifier. [`Play.run_le`](../backends/arklib/CleanArkLib/LogUp/Interactive.lean)
+supplies the false-claim bound for each continuation. [`Setup.combined`](../backends/arklib/BootTables/Interactive.lean)
+uses this theorem and has no remaining Sumcheck hypothesis. The prover can
+adapt later messages to its history. `Setup.combined_complete` derives the
+probability-one result from a successful compilation and perfect correctness
+of the commitment. The [small signed lookup](../backends/arklib/CleanArkLib/LogUp/Lookup.lean)
 exercises the same dense check without SP1.
+
+The [outer game](../backends/arklib/CleanArkLib/LogUp/Combined.lean) is a
+VCVio probabilistic computation. It stops if the opening or direct scan fails.
+After that prefix it runs all nine trials. The ArkLib verifier equivalence
+applies to each Sumcheck transcript inside a trial. The complete game has
+no ArkLib protocol encoding or Fiat–Shamir compiler here.
 
 For KoalaBear, `p = 2,130,706,433`. The [checked inequalities](../backends/arklib/BootTables/Errors.lean)
 use integer arithmetic. The reference bound is `(25,003 / p)^8`. The combined
 bound is at most `(5,055 / p)^7 + ((2 × 32,768 + 6 × 15) / p)^9`.
 Each is at most `2⁻¹²⁸` under the stated hypotheses. Full disclosure binds
-by equality. For a general commitment the reference theorem adds the square
-root of the binding advantage of the explicit replay adversary. The error
+by equality. For a general commitment, `Setup.reference_le` and
+`Setup.combined_le` add the square root of the binding advantage of the
+explicit replay adversary. The error
 concerns **acceptance together with a bad opening**, without conditioning on
 acceptance.
 
@@ -172,21 +259,90 @@ The combined check increases communication and still reads the entire
 assignment. It demonstrates an interactive reduction with authenticated
 source values. It gives no verifier speedup claim.
 
-A [fixed PolyFun program](../ToClean/Gadgets/ByteChunkReads.lean) recovers
-the tape in exactly `3q − 1` field reads for queue capacity `q`, with natural
-subtraction. The first value field can never affect decoding. Five reads
-suffice here. The lower bound concerns every adaptive program that reproduces
-this projection on **all raw queues**, including malformed ones. For accepted
-assignments [`accepted_family`](../backends/arklib/BootTables/FieldReads.lean)
+## What the extractor reads
+
+The [fixed adaptive program](../ToClean/Gadgets/CheckedByteChunkReads.lean)
+uses at most `2q − 1` field requests for queue capacity `q`, with natural
+subtraction. This bound holds for **every** sequence of answers. Clean
+checks that live positions form a prefix and a nonempty encoding begins
+with a chunk marker. The reader searches backwards for the last live
+position and then requests the values and data bits after the first marker.
+It recovers the exact tape on every accepted assignment.
+
+In the example both tapes fill the two slots. With zero-based indexing in
+the disclosed vector the reader asks for the second live flag at 1, the
+second byte at 3 and its data bit at 5. `Opening.queueCell_eq` proves that
+each direct read agrees with the typed assignment. The reader never needs
+to unpack the other 619,997 fields after the queue.
+
+`Reader.two_slot_budget_iff` proves that three reads are optimal for **all
+canonical two-slot queues** on this interface. Five different tapes have
+encodings using only zeros and ones. Two adaptive questions can distinguish
+at most four of them. This lower bound does not apply to the two tapes
+of this particular guest.
+
+A [second program](../ToClean/Gadgets/ByteChunkReads.lean) reproduces the
+raw decoder even on malformed inputs. It makes exactly `3q − 1` requests.
+Only the first byte value is irrelevant in general.
+[`Opening.readEncoded_budget_iff`](../backends/arklib/BootTables/Opening.lean)
+shows that even a reader allowed to query **any** of the 620,003 fields needs
+five in the worst case on **all raw openings**. It reads both live flags,
+the second byte and both chunk markers. The proof reindexes a PolyFun
+program through the distinct addresses of the three columns. On arbitrary
+raw inputs we can fill every unrelated address with a copy of a single
+queue field. The zero-capacity case needs no queries in either program.
+
+For accepted assignments [`accepted_family`](../backends/arklib/BootTables/FieldReads.lean)
 bounds the number of distinct executing tapes by `p^b` when a reader
-uses at most `b` field answers per accepting path on the release layout. Choosing
-the program after seeing the assignment would allow it to return the answer
-for free.
+uses at most `b` field answers per accepting path on the release layout. The
+[two-branch test](../backends/arklib/CleanArkLibTest/Extraction.lean)
+repeats the [FRI regression](https://github.com/dtumad/ArkLib/blob/ef31536d9c3e289f3ff8b46a46dd693b2ae53673/ArkLibTest/ProofSystem/Fri/UniformKnowledgeSoundness.lean#L71-L103)
+with the same decoder, extractor, correctness claim and prices in both
+games. A program chosen after seeing the output can return the answer
+for free. A fixed program on a lawful access interface requires information
+about the output even to distinguish these two tapes.
 
 The reader assumes an available assignment. Its charge excludes verification,
 opening and authenticating cells, answering a request and local computation.
 It reads no transcript. An extractor allowed to return any witness for the
 language may have no need to distinguish these two tapes.
+
+## What ArkLib extracts
+
+[`Setup.combined_extraction`](../backends/arklib/BootTables/Interactive.lean)
+puts the read budget and the statistical bound in one theorem. Fix any
+adaptive strategy. The probability that the combined protocol accepts
+and either the opened assignment is invalid or the reader fails to
+recover a single executing tape for every transcript and pair of query
+logs is at most `2⁻¹²⁸`. Every path costs at most `2q − 1` field reads.
+It assumes the opened data are available, with no assumption that they
+are valid. With a general commitment, `Setup.combined_extraction_le`
+adds the same binding loss as `Setup.combined_le`. Authentication of the
+opening is a premise of the verifier's decision and has no assigned price.
+
+[`FieldReads.run_checked`](../backends/arklib/BootTables/Extraction.lean)
+identifies the adaptive program's result with the actual suffix when the
+assignment is valid. `FieldReads.recovered_iff` proves that requiring this
+agreement with an executing tape preserves the original success condition.
+The specification names the raw suffix directly to cover protocols with
+no possible transcript. The extractor runs just the adaptive program.
+The raw reader remains available separately. `run_eq` and `run_encoded`
+give its behavior on all assignments, and `output_budget_iff` gives its
+exact budget in ArkLib whenever a transcript exists.
+
+`FieldReads.knowledge_checked` and `FieldReads.knowledge` apply to ArkLib's
+plain nonadaptive game. The adversary's output witness is the entire assignment.
+Given acceptance and a valid output witness, the probability of failing to
+extract a valid tape is zero. This result presumes availability of the output
+witness. It cannot retrieve a hidden assignment from a commitment. The
+statistical loss for accepting a bad assignment belongs to the randomized
+checks above.
+
+The [fixed-program interface](../backends/arklib/CleanArkLib/ToArkLib/UniformKnowledgeSoundness.lean)
+adds a uniformity requirement to ArkLib's measured contract. The same reader
+also realizes the upstream measured API at the stated cost. See
+[the dependency boundary](agents/lean-sail-notes.md) for the two extensions
+awaiting upstream support.
 
 ## Limits
 
