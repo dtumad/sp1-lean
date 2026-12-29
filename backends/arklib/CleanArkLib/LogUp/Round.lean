@@ -69,7 +69,7 @@ private theorem extension_lagrange (z : Fin n → F) :
 
 /-- The honest prover sends one low-degree univariate polynomial. -/
 def Claim.roundPolynomial (q : Claim F (n + 1)) : CPolynomial F :=
-  let e : Column F (n + 1) := CMlPolynomialEval.lagrangeBasis (Vector.ofFn (q.batch ∘ Fin.succ))
+  let e : Column F (n + 1) := CMlPolynomialEval.lagrangeBasisFast (Vector.ofFn (q.batch ∘ Fin.succ))
   sumLines q.columns.denominator q.columns.weight q.auxiliary e (q.batch 0)
 
 private theorem restriction_combine (d w u e : MvPolynomial (Fin (n + 1)) F) (a : F)
@@ -85,7 +85,8 @@ the line-sum polynomial in ArkLib's Sumcheck. -/
 theorem Claim.roundPolynomial_toPoly (q : Claim F (n + 1)) :
     q.roundPolynomial.toPoly =
       ∑ x : Fin n → Fin 2, q.summand.evalExcept (0 : Fin (n + 1)) (x : Fin n → F) := by
-  rw [roundPolynomial, sumLines_eq, CPolynomial.toPoly_sum, ← Equiv.sum_comp finFunctionFinEquiv]
+  rw [roundPolynomial, CMlPolynomialEval.lagrangeBasisFast_eq_lagrangeBasis, sumLines_eq,
+    CPolynomial.toPoly_sum, ← Equiv.sum_comp finFunctionFinEquiv]
   apply Finset.sum_congr rfl
   intro x _
   rw [summand, restriction_combine]

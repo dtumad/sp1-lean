@@ -114,7 +114,7 @@ theorem Stage.trial_le (stage : Stage F w n S T) (room : k ≤ 2 ^ n) {x : Input
     (bound : ∀ t q, ¬ q.Valid → Pr{let out ← stage.finish t q}[out.1] ≤ ε) (s : S) :
     Pr{let out ← stage.trial room x s}[out.1] ≤
       ((k - 1 + k : ℕ) : ℝ≥0∞) / Fintype.card F + (((n + 1 : ℕ) : ℝ≥0∞) / Fintype.card F + ε) := by
-  have first := prob_eval_zero_univ_le_div (exceptional x) (exceptional_ne_zero bad)
+  have first := prEvent_eval_eq_zero_univ_le_div (exceptional x) (exceptional_ne_zero bad)
     (degree_exceptional x)
   unfold Stage.trial
   refine (prEvent_bind_le_prEvent_add _ _ (fun r => MvPolynomial.eval r (exceptional x) = 0) _
@@ -122,7 +122,7 @@ theorem Stage.trial_le (stage : Stage F w n S T) (room : k ≤ 2 ^ n) {x : Input
   intro r h
   refine prEvent_bind_le_of_forall_le _ _ _ fun opened => ?_
   let c := columns room x r
-  have second := prob_eval_zero_univ_le_div (c.batchPolynomial opened.1)
+  have second := prEvent_eval_eq_zero_univ_le_div (c.batchPolynomial opened.1)
     (batchPolynomial_ne_zero room x r h _) (c.degree_batchPolynomial _)
   refine (prEvent_bind_le_prEvent_add _ _
     (fun a => MvPolynomial.eval a (c.batchPolynomial opened.1) = 0) _ ?_).trans

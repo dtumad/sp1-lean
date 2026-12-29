@@ -3,6 +3,7 @@ module
 public import CleanArkLib.LogUp.Claim
 public import ArkLib.ToCompPoly.Multilinear.Basic
 public import ArkLib.Data.MvPolynomial.RestrictDegree
+public import CompPoly.Multilinear.ArrayKernels
 
 /-! # Folding a LogUp claim
 
@@ -36,14 +37,15 @@ def Claim.evaluate (q : Claim F n) (x : Fin n → F) : F :=
   let point := Vector.ofFn x
   let z := q.batch ∘ Fin.succ
   let e := ∏ i : Fin n, (z i * x i + (1 - z i) * (1 - x i))
-  combine (CompPoly.CMlPolynomialEval.evalMle q.columns.denominator point)
-    (CompPoly.CMlPolynomialEval.evalMle q.columns.weight point)
-    (CompPoly.CMlPolynomialEval.evalMle q.auxiliary point) (q.batch 0 * e)
+  combine (CompPoly.CMlPolynomialEval.evalMleFold q.columns.denominator point)
+    (CompPoly.CMlPolynomialEval.evalMleFold q.columns.weight point)
+    (CompPoly.CMlPolynomialEval.evalMleFold q.auxiliary point) (q.batch 0 * e)
 
 /-- Evaluation uses the full summand, including its equality factor. -/
 theorem Claim.evaluate_eq (q : Claim F n) (x : Fin n → F) :
     q.evaluate x = eval x q.summand := by
-  simp only [evaluate, Column.evalMle_eq, ← eqTilde_eq_prod, eqTilde, summand, combine,
+  simp only [evaluate, CompPoly.CMlPolynomialEval.evalMleFold_eq_evalMle, Column.evalMle_eq,
+    ← eqTilde_eq_prod, eqTilde, summand, combine,
     map_add, map_mul, map_sub, map_pow, eval_C]
 
 /-- Fold one prover layer. The scalar absorbs the fixed coordinate of the
