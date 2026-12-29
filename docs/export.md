@@ -329,7 +329,7 @@ mathematics remain; historical exact-AIR evidence is available in Git history.
 
 ## ArkLib R1CS
 
-The optional Lean 4.35 package imports Clean's sparse `Backends.Circom.Constraint` and
+The standalone [Lean package](../backends/arklib/lakefile.toml) imports Clean's sparse `Backends.Circom.Constraint` and
 ArkLib's `R1CS.relation`. Its adapter reserves column zero for one and takes the public
 prefix and private suffix sizes explicitly. Lean proves that ArkLib acceptance is equivalent
 to the original rank-one equations with every index in range. For every successful arithmetic
