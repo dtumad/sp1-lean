@@ -110,7 +110,7 @@ private def changed? {n : Nat} (cells : Vector (ZMod SP1Prime) n)
 
 -- Change a value on a real occupied row nobody reads. Channel balance alone
 -- would accept the mutation at multiplicity zero in either final bank.
-private def unusedValue? {n : Nat} (c : BootClaim) (cells : Vector (ZMod SP1Prime) n)
+def unusedValue? {n : Nat} (c : BootClaim) (cells : Vector (ZMod SP1Prime) n)
     (ram : Bool) : Option (Vector (ZMod SP1Prime) n) := do
   let ctx := Export.BootExecution.context c [] (c.boot [])
   let caps := Export.BootExecution.capacities ctx layout.tables
