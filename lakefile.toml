@@ -69,13 +69,13 @@ linter.mathlibStandardSet = true
 
 # Every dependency is an immutable published pin, so a clean clone builds this project. Toolchain is
 # Lean v4.36.0 (see `lean-toolchain`). Each pin below is at or compatible with it.
-# The ArkLib branch adds measured extraction with a fixed program. Return to upstream
-# when this interface lands. The Clean branch ports its main revision to Lean 4.36
-# and the shared CompPoly. Use upstream again when the pins converge.
+# ArkLib provides the interactive Sumcheck and measured game. ToArkLib adds the
+# fixed-program contract. Clean requires a port to the shared CompPoly and Lean
+# revision. Use upstream Clean again when those pins converge.
 [[require]]
 name = "Arklib"
-git = "https://github.com/dtumad/ArkLib"
-rev = "ef31536d9c3e289f3ff8b46a46dd693b2ae53673"
+git = "https://github.com/Verified-zkEVM/ArkLib"
+rev = "5ef00c63169a9e5a51afcc72930b8eefc8a1a5cc"
 
 [[require]]
 name = "mathlib"

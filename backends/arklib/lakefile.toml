@@ -5,8 +5,8 @@ testDriver = "CleanArkLibTest"
 
 [[require]]
 name = "Arklib"
-git = "https://github.com/dtumad/ArkLib"
-rev = "ef31536d9c3e289f3ff8b46a46dd693b2ae53673"
+git = "https://github.com/Verified-zkEVM/ArkLib"
+rev = "5ef00c63169a9e5a51afcc72930b8eefc8a1a5cc"
 
 [[require]]
 name = "Clean"
