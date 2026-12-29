@@ -5,6 +5,7 @@ module
 
 public import ToClean.Gadgets.ByteChunks
 public import PolyFun.PFunctor.Free.Cost.Measured
+public import PolyFun.PFunctor.Lens.Monomial
 
 /-! # Reading a packed byte queue through individual field requests
 
@@ -13,6 +14,8 @@ module implements the same decoder as one PolyFun program at each public capacit
 request names a column and position and returns one field. The first value can never
 affect the output, even on a malformed input. The reader copies the remaining cells.
 `projection_budget_iff` proves that this is optimal for exact decoding of all inputs.
+`vector_budget_iff` gives the same lower bound for any injective placement in a larger
+memory, with unrestricted choice of field addresses.
 
 `size_bound` applies to any deterministic reader with a finite answer type. The reader
 may choose later requests from earlier replies. Even then the number of different outputs
@@ -34,6 +37,36 @@ variable {I V R S : Type}
 /-- Run one program with a deterministic answer for each address. -/
 def run (a : I → V) (t : FreeM (monomial I V) R) : R :=
   (t.liftM (fun i => (pure (a i) : Id V))).run
+
+/-- An injective address translation preserves the least budget for a fixed
+function on all memories. A program using the larger address space can
+be run on a smaller memory by answering extra queries from any one cell.
+When there are no source cells the function is constant. -/
+theorem reindex_budget_iff {J : Type} (e : I ↪ J) (f : (I → V) → R) (b : ℕ) :
+    (∃ t : FreeM (monomial J V) R, (∀ a, run a t = f (a ∘ e)) ∧
+      t.IsChargeBound (fun _ => 1) b) ↔
+    ∃ t : FreeM (monomial I V) R, (∀ a, run a t = f a) ∧
+      t.IsChargeBound (fun _ => 1) b := by
+  constructor
+  · rintro ⟨t, correct, cost⟩
+    cases isEmpty_or_nonempty I with
+    | inl h =>
+      exact ⟨.pure (f isEmptyElim), fun a => congrArg f (Subsingleton.elim _ a),
+        FreeM.isChargeBound_pure _⟩
+    | inr h =>
+      let g := Function.invFun e
+      let l := Lens.monomialMapFst (B := V) g
+      refine ⟨t.mapLens l, fun a => ?_, IsChargeBound.mapLens l cost⟩
+      rw [run, FreeM.liftM_mapLens]
+      change run (a ∘ g) t = _
+      rw [correct, Function.comp_assoc,
+        show g ∘ e = id from funext (Function.leftInverse_invFun e.injective)]
+      rfl
+  · rintro ⟨t, correct, cost⟩
+    let l := Lens.monomialMapFst (B := V) e
+    refine ⟨t.mapLens l, fun a => ?_, IsChargeBound.mapLens l cost⟩
+    rw [run, FreeM.liftM_mapLens]
+    exact correct _
 
 /-- Number of requests on the path selected by the answers. -/
 def reads (a : I → V) (t : FreeM (monomial I V) R) : Nat :=
@@ -103,6 +136,13 @@ def address {n : Nat} : Col × Fin n → Fin (n + n + n)
   | (.live, i) => ⟨i.val, by omega⟩
   | (.value, i) => ⟨n + i.val, by omega⟩
   | (.data, i) => ⟨n + n + i.val, by omega⟩
+
+/-- The three columns occupy disjoint intervals, with no aliasing inside a column. -/
+theorem address_injective {n : Nat} : Function.Injective (address (n := n)) := by
+  rintro ⟨c, i⟩ ⟨d, j⟩ eq
+  have h := congrArg Fin.val eq
+  cases c <;> cases d <;> simp only [address] at h <;>
+    first | exact congrArg (Prod.mk _) (Fin.ext (by omega)) | omega
 
 /-- One address is one field, on every queue including malformed ones. -/
 theorem cell_eq_get {K : Type} {n : Nat} (x : Input n K) (i : Col × Fin n) :
@@ -340,6 +380,25 @@ theorem projection_budget_iff (hp : 2^8 < p) (n b : Nat) :
     | succ n => exact (raw_lower_bound hp t correct).trans (reads_le budget _)
   · intro h
     exact ⟨decode n, decode_eq, (decode_cost n b).mpr h⟩
+
+/-- Even when every field of the enclosing vector is readable, there is no
+cheaper way to recover this queue on all raw vectors at a fixed placement. -/
+theorem vector_budget_iff {m : ℕ} (hp : 2 ^ 8 < p) (e : Col × Fin n ↪ Fin m) (b : ℕ) :
+    (∃ t : FreeM (monomial (Fin m) (F p)) (List (List (BitVec 8))),
+      (∀ v : Vector (F p) m, run (fun i : Fin m => v[i]) t =
+        run (fun i => v[e i]) (decode n)) ∧ t.IsChargeBound (fun _ => 1) b) ↔
+      3 * n - 1 ≤ b := by
+  have eq := reindex_budget_iff e (fun a => run a (decode (p := p) n)) b
+  constructor
+  · rintro ⟨t, correct, cost⟩
+    have h : ∀ a : Fin m → F p, run a t = run (a ∘ e) (decode n) := by
+      intro a
+      simpa only [Fin.getElem_fin, Vector.getElem_ofFn, Function.comp_def] using correct (Vector.ofFn a)
+    obtain ⟨u, ok, bound⟩ := eq.mp ⟨t, h, cost⟩
+    exact (projection_budget_iff hp n b).mp ⟨u, fun x => (ok _).trans (decode_eq x), bound⟩
+  · intro hb
+    obtain ⟨t, correct, cost⟩ := eq.mpr ⟨_, fun _ => rfl, (decode_cost n b).mpr hb⟩
+    exact ⟨t, fun v => correct (fun i => v[i]), cost⟩
 
 /-- A selector that can inspect its input before choosing the program admits zero reads. -/
 theorem unrestricted {n : Nat} (x : Input n (F p)) :
