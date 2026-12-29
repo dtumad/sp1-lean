@@ -22,7 +22,9 @@ open LogUpCircuit
 /-- One distinguished index and a complete list for the remaining checks.
 Neither the source nor the projection depends on an assignment. -/
 structure Split (I : Type*) where
+  /-- The channel routed to a separate check. -/
   index : I
+  /-- The channels still checked by the original scan, in enumeration order. -/
   rest : List I
   covers : ∀ i, i = index ∨ i ∈ rest
   separate : index ∉ rest
@@ -54,12 +56,14 @@ def select? (ids : {xs : List I // ∀ i, i ∈ xs}) (test : I → Bool) :
 /-- A public split with a known tuple width and enough space for every
 position of the distinguished ledger, including vacant sites. -/
 structure Bounded (test : I → Bool) (arity capacity : I → Nat) (w space : Nat) where
+  /-- Underlying partition of the public channel registry. -/
   split : Split I
   selected : test split.index = true
   unique : ∀ j ∈ split.rest, test j = false
   width : arity split.index = w
   room : capacity split.index ≤ space
 
+/-- Select a unique channel and check its tuple width and physical capacity. -/
 def bounded? (ids : {xs : List I // ∀ i, i ∈ xs}) (test : I → Bool)
     (arity capacity : I → Nat) (w space : Nat) : Option (Bounded test arity capacity w space) := do
   let s ← select? ids test
@@ -69,10 +73,13 @@ def bounded? (ids : {xs : List I // ∀ i, i ∈ xs}) (test : I → Bool)
 
 variable (s : Split I)
 
+/-- The indices that remain in the direct scan. -/
 abbrev Other := {i // i ∈ s.rest}
 
+/-- Traverse the remaining indices without reordering or deduplicating them. -/
 def enumerate : {xs : List s.Other // ∀ i, i ∈ xs} := ⟨s.rest.attach, List.mem_attach _⟩
 
+/-- Restrict the original source to the direct scan, preserving the opening. -/
 def remaining (src : ChannelSource F I M d) : ChannelSource F s.Other M d :=
   src.reindex Subtype.val
 

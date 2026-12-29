@@ -81,6 +81,7 @@ theorem complete (bits : ∀ i, e i = if i ∈ s then 1 else 0)
 /-- Enabled exactly at nonzero weight, independently of the challenge. -/
 def enable (i : Fin n) : F := 1 - (if x.2[i] = 0 then 1 else 0)
 
+/-- Positions with a nonzero signed multiplicity in the original ledger. -/
 def active : Finset (Fin n) := univ.filter (fun i => x.2[i] ≠ 0)
 
 theorem enabled (i : Fin n) : enable x i = if i ∈ active x then 1 else 0 := by

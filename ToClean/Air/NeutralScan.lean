@@ -45,6 +45,7 @@ private theorem evalKeys (env : Environment F) (f : Fin n → Expression F) :
 The weight must vanish on disabled rows. The lemmas below state these two obligations. -/
 abbrev Flagged (w n : Nat) := ProvablePair (fields n) (ScanInput w n)
 
+/-- Run the prefix scan with factor one at every slot disabled by the supplied mask. -/
 def flagged (w n : Nat) : FormalAssertion F (Flagged w n) :=
   (Fingerprint.circuit 1 n).contramap
     (fun y =>
