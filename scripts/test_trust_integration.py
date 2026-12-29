@@ -15,6 +15,7 @@ import subprocess
 import tempfile
 
 import check_trust as trust
+from lake_build import build_complete
 
 
 def check_capstone_safety(root, env):
@@ -136,18 +137,28 @@ end ModuleTrustFixture
         root = Path(tmp)
         directory = root / "TrustFixtures"
         directory.mkdir()
-        env = {**os.environ, "LEAN_PATH": str(root) + os.pathsep + os.environ.get("LEAN_PATH", "")}
+        # PolyFun checks the build graph from the scanner's working directory.
+        # Deliberately tainted declarations stay in their own Lake package.
+        (root / "lean-toolchain").write_text((trust.package_dir(scope) / "lean-toolchain").read_text())
+        (root / "lakefile.toml").write_text(
+            'name = "trust-fixtures"\n[[lean_lib]]\nname = "TrustFixtures"\nglobs = ["TrustFixtures.+"]\n'
+        )
         for name, source in fixtures.items():
-            path = directory / f"{name}.lean"
-            path.write_text(source)
-            subprocess.run(["lean", "-R", str(root), "-o", str(path.with_suffix(".olean")), str(path)],
-                           env=env, text=True, capture_output=True, check=True)
+            (directory / f"{name}.lean").write_text(source)
         roots = [f"TrustFixtures.{name}" for name in fixtures]
+        build = subprocess.run(["lake", "--no-cache", "build", "TrustFixtures"], cwd=root,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        if build.returncode or not build_complete(build.stdout):
+            raise RuntimeError(f"incomplete fixture build: {build.stdout}")
+        path = os.pathsep.join([str(root / ".lake/build/lib/lean"), str(root), os.environ["LEAN_PATH"]])
+        env = {**os.environ, "LEAN_PATH": path}
         args = ["lean", "--run", str(scanner)]
         for module in roots:
             args.extend(["--root", module])
         raw = root / "report.json"
-        run = subprocess.run(args + ["--out", str(raw)], env=env, text=True, capture_output=True, check=True)
+        run = subprocess.run(args + ["--out", str(raw)], cwd=root, env=env, text=True, capture_output=True)
+        if run.returncode:
+            raise RuntimeError(run.stdout + run.stderr)
         entries = trust.validate_report(json.loads(raw.read_text()), roots, roots, run.stdout)
         by_name = {e["name"]: e for e in entries}
         assert "sorryAx" in by_name["TrustFixture.inherited"]["axioms"]
@@ -185,17 +196,33 @@ end ModuleTrustFixture
         # still be traversed. This uses the pinned upstream scanner unchanged.
         facade = ["TrustFixtures.ModuleFacade"]
         run = subprocess.run(["lean", "--run", str(scanner), "--root", facade[0],
-                              "--out", str(raw)], env=env, text=True,
+                              "--out", str(raw)], cwd=root, env=env, text=True,
                              capture_output=True, check=True)
         exposed = trust.validate_report(json.loads(raw.read_text()), facade, facade, run.stdout)
         assert any(e["name"] == "ModuleTrustFixture.throughPrivateImport"
                    and hidden_name in e["axioms"] for e in exposed)
         missing = subprocess.run(["lean", "--run", str(scanner), "--root", "TrustFixtures.Missing"],
-                                 env=env, text=True, capture_output=True)
+                                 cwd=root, env=env, text=True, capture_output=True)
         assert missing.returncode != 0
+        # A stale import must not count as a successful audit. In report mode
+        # PolyFun still returns a report to help diagnose incremental builds.
+        clean_file = directory / "Clean.lean"
+        clean_file.write_text(clean_file.read_text() + "\naxiom stale : False\n")
+        stale = root / "stale.json"
+        run = subprocess.run(args + ["--out", str(stale)], cwd=root, env=env, text=True, capture_output=True)
+        if run.returncode:
+            raise RuntimeError(run.stdout + run.stderr)
+        report = json.loads(stale.read_text())
+        assert report.get("buildCurrent") is False, run.stdout + run.stderr
+        try:
+            trust.validate_report(report, roots, roots, run.stdout)
+        except ValueError as error:
+            assert "current build" in str(error), error
+        else:
+            raise AssertionError("accepted a stale scanner report")
         if scope == "main":
             check_capstone_safety(root, env)
-    print("PASS: compiled trust fixtures (private/transitive/type/mutual/native/coverage/module)")
+    print("PASS: compiled trust fixtures (private/transitive/type/mutual/native/coverage/module/freshness)")
 
 
 if __name__ == "__main__":

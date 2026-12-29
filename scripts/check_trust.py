@@ -104,6 +104,8 @@ def scope_modules(scope: str) -> tuple[list[str], list[str]]:
 def validate_report(report: dict, roots: list[str], modules: list[str], output: str) -> list[dict]:
     if not isinstance(report, dict) or report.get("roots") != roots:
         raise ValueError("scanner root inventory mismatch")
+    if report.get("buildCurrent") is not True:
+        raise ValueError("scanner did not certify a current build")
     entries = report.get("declarations")
     if not isinstance(entries, list) or not entries or report.get("declarationCount") != len(entries):
         raise ValueError("scanner returned an empty or inconsistent declaration inventory")
@@ -189,7 +191,8 @@ def scan(scope: str, policy: dict, policy_path: Path, report_dir: Path) -> int:
             entries = validate_report(json.loads(raw.read_text()), roots, modules, run.stdout)
         classes, violations = evaluate(entries, scope, policy)
         result.update(status="fail" if violations else "pass", roots=roots, modules=modules,
-                      declarationCount=len(entries), classes=classes, violations=violations, declarations=entries)
+                      buildCurrent=True, declarationCount=len(entries), classes=classes, violations=violations,
+                      declarations=entries)
         print(f"trust ({scope}): {len(entries)} declarations / {len(modules)} modules; "
               f"{len(violations)} forbidden dependencies")
         for axiom, count in sorted(Counter(v["axiom"] for v in violations).items()):

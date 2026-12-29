@@ -126,7 +126,8 @@ class TrustPolicyTests(unittest.TestCase):
                                              "--root", "CleanArkLib", "--root", "CleanArkLibTest"])
                 entry = {"name": "_private.CleanArkLibTest.0.hidden", "module": "CleanArkLibTest",
                          "axioms": ["Fresh._native.native_decide"]}
-                Path(args[-1]).write_text(json.dumps({"roots": trust.ARKLIB_ROOTS, "declarationCount": 1,
+                Path(args[-1]).write_text(json.dumps({"roots": trust.ARKLIB_ROOTS, "buildCurrent": True,
+                                                       "declarationCount": 1,
                                                        "declarations": [entry]}))
                 return subprocess.CompletedProcess(args, 0, "axiomsweep: 1 declarations across 2 modules under ", "")
 
@@ -137,18 +138,22 @@ class TrustPolicyTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "immutable dependency pin"):
                     trust.scanner_path("arklib")
             report = json.loads((project / "arklib.json").read_text())
+            self.assertIs(report["buildCurrent"], True)
             self.assertEqual(report["metadata"]["dependencies"], packages)
             self.assertEqual(report["metadata"]["toolchain"], "test-toolchain")
             self.assertEqual(report["violations"][0]["declaration"], "_private.CleanArkLibTest.0.hidden")
 
     def test_coverage_empty_duplicate_and_malformed_reports_fail(self):
         entry = {"name": "OtherNamespace.fact", "module": "SP1Clean.Example", "axioms": []}
-        report = {"roots": ["SP1Clean"], "declarationCount": 1, "declarations": [entry]}
+        report = {"roots": ["SP1Clean"], "buildCurrent": True, "declarationCount": 1, "declarations": [entry]}
         output = "axiomsweep: 1 declarations across 2 modules under #[SP1Clean]\n"
         modules = ["SP1Clean", "SP1Clean.Example"]
         self.assertEqual(trust.validate_report(report, ["SP1Clean"], modules, output), [entry])
         for bad, stdout in (
             ({**report, "roots": ["Wrong"]}, output),
+            ({k: v for k, v in report.items() if k != "buildCurrent"}, output),
+            ({**report, "buildCurrent": False}, output),
+            ({**report, "buildCurrent": 1}, output),
             ({**report, "declarationCount": 0, "declarations": []}, output),
             ({**report, "declarationCount": 2, "declarations": [entry, entry]}, output.replace("1 declarations", "2 declarations")),
             ({**report, "declarations": [{**entry, "axioms": "sorryAx"}]}, output),

@@ -27,16 +27,22 @@ scripts/run_audit.sh
 The scanner follows declaration types and bodies, including private declarations and mutual
 families. Source-discovered module coverage and root-index checks prevent omission. Reports in
 .lake/build/trust record source state, dependency graph, policy digest and classified dependencies.
-Incomplete output, missing modules and scanner failures reject; old reports cannot stand in for
-a current run. The scanner checks compiled environments, not anonymous examples or unused field
-defaults, and cannot make stale oleans current. Source guards and a fresh build remain necessary.
+Before importing its roots the pinned PolyFun scanner asks Lake whether their
+dependency closure is up to date. Report mode can still emit counts from
+an older build. We require `buildCurrent` to be the Boolean `true`, check
+the expected module count and reject truncated or incomplete reports.
+An isolated Lake fixture changes a source after compilation and checks
+that the resulting report fails this gate. Source guards remain necessary
+for anonymous examples and unused field defaults.
 
 Both boot clients are main-scope audit roots. The [CI policy](contributing.md#choose-a-validation-run)
 selects expensive executable comparisons by changed imports. Code changes always receive both
 compiled trust scans and the semantic contract check. The [standalone adapter workflow](../.github/workflows/clean-arklib.yml)
 also scans every module in `CleanArkLib` and `CleanArkLibTest`, including private
-declarations. It permits only the three standard logical axioms. That scope has no Sail or
-native decision exception. Native suites require a complete, ordered
+declarations. Its strict build covers nested files in both trees. The
+fixture checker replays Lake diagnostics for that same module inventory
+with `--no-build --wfail --iofail`. Only the three standard logical axioms
+are permitted there. Native suites require a complete, ordered
 list of named results against a reviewed inventory, including the final zero-failure summary.
 
 ## Semantic review
