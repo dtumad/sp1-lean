@@ -6,6 +6,7 @@ module
 public import BootTables.ChannelLayout
 public import BootTables.ProviderChecks
 public import CleanArkLib.InstallationChannels
+public import CleanArkLib.LogUp.Ledger
 
 /-! # The signed channels of one bounded boot assignment
 
@@ -128,5 +129,12 @@ theorem valid_iff :
   · rintro ⟨good, tables⟩
     obtain ⟨⟨aux, extra⟩, rows, counts, channels⟩ := (tables_iff layout c w good).mp tables
     exact ⟨⟨⟨⟨good, aux⟩, rows, counts⟩, channels⟩, extra⟩
+
+/-- A deterministic ArkLib identity for every installed channel and provider
+on the same opening. Field-valued sums leave the local count checks intact. -/
+theorem satisfies_iff_logDerivative :
+    Public.Satisfies layout c w ↔ check w = true ∧
+      ∀ i, CleanArkLib.LogUp.logDerivative ((source c (layout c)).read i w) = 0 :=
+  (valid_iff layout c w).symm.trans (CleanArkLib.LogUp.valid_iff_logDerivative _ _ _)
 
 end SP1Clean.Export.BootTables.Channels
