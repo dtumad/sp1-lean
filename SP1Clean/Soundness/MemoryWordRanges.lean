@@ -108,7 +108,7 @@ theorem words_of_histories [Fact p.Prime] (cpu : List (RowFacts p)) (extra : Lis
       exact good
   have complete (time : ℕ) : Closed time := by
     induction time using Nat.strong_induction_on with
-    | h time ih =>
+    | ind time ih =>
       intro row owner eq
       apply localWords row owner
       intro t member
