@@ -3,7 +3,7 @@ Authors: Devon Tuma
 -/
 module
 
-import all SP1CleanTest.Alignment.Support.BoundaryPayloadExport
+import SP1CleanTest.Alignment.Core.EightCalls
 import SP1Clean.Export.BoundaryPayloadSchedule
 import ToClean.Air.BalanceScan
 import ToClean.Air.BalanceIndex
@@ -19,15 +19,6 @@ isolation. It does not assert that a forged CPU witness passes any row gates.
 namespace SP1CleanTest.Core.ByteMutation
 open Clean Air.Flat LogUpCircuit
 open SP1Clean SP1Clean.Semantics SP1Clean.TraceGen SP1Clean.Export
-open SP1CleanTest.Alignment.BoundaryPayloadExport (claim)
-
-private def traffic? (hints : List Bytes) : Option (List (Interaction SP1Field)) := do
-  let (events, target) ← claim.run? hints
-  guard (claim.observes target.host events)
-  let ctx : InstalledAssembly.Context :=
-    ⟨claim.image, claim.boot hints, target, claim.commitments, claim.limits⟩
-  let some witness := SparseTape.compileBoundary? ctx events | failure
-  return witness.interactions
 
 private def key : Array SP1Field := #[6, 0, 16, 0]
 
@@ -52,7 +43,9 @@ private def scan? (rows : List (Interaction SP1Field)) : Option SP1Field := do
 stays in place when the unique producer count changes from 240 to 239.
 The exact check and the fixed-challenge scan must both detect the deficit. -/
 public def check (_ : Unit) : Bool := Id.run do
-  let some ledger := traffic? [[42, 7]] | return false
+  let .ok (ctx, events) := EightCalls.run () | return false
+  let some witness := SparseTape.compileBoundary? ctx events | return false
+  let ledger := witness.interactions
   let altered := ledger.map alter
   let rows := ledger.filter byte
   let changed := altered.filter byte
