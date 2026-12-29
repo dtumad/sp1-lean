@@ -1,6 +1,7 @@
 import CleanArkLib.CommittedCounter
 import CleanArkLib.CommittedSlots
-import CleanArkLib.Memory
+import CleanArkLib.CommittedMemory
+import CleanArkLib.NeutralBalance
 import SP1Clean.Export.BootRamIntervals
 import ToClean.Gadgets.TablePadding
 import ToClean.Gadgets.PrefixSelection
@@ -968,6 +969,36 @@ def roots : Array Name := #[
   ``SP1Clean.Export.BootTables.Public.compiled,
   ``SP1Clean.Export.BootTables.Public.elf_executes_iff,
   ``SP1Clean.Export.BootTables.Public.elf_satisfiable_iff,
+  ``CleanArkLib.Memory.perfectCompleteness,
+  ``CleanArkLib.Memory.disclose_falseAcceptance,
+  ``CleanArkLib.NeutralBalance.falseAcceptance_le,
+  ``CleanArkLib.TableSystem.Slots.Installation.Plan.holds_iff,
+  ``CleanArkLib.LogUp.Combined.check_honest,
+  ``CleanArkLib.LogUp.Combined.falseAcceptance_le,
+  ``CleanArkLib.LogUp.Combined.Proof.roundtrip,
+  ``CleanArkLib.LogUp.Combined.Tape.roundtrip,
+  ``SP1Clean.Export.BootTables.Parameters.capacity_eq,
+  ``SP1Clean.Export.BootTables.GuardRead.satisfies_iff,
+  ``SP1Clean.Export.BootTables.Auxiliary.providers_iff,
+  ``SP1Clean.Export.BootTables.Channels.valid_iff,
+  ``SP1Clean.Export.BootTables.Channels.degree_le,
+  ``SP1Clean.Export.BootTables.Opening.equiv,
+  ``SP1Clean.Export.BootTables.Opening.width_eq,
+  ``SP1Clean.Export.BootTables.FieldReads.readSuffix_eq,
+  ``SP1Clean.Export.BootTables.FieldReads.measured_cost,
+  ``SP1Clean.Export.BootTables.FieldReads.projection_budget_iff,
+  ``SP1Clean.Export.BootTables.FieldReads.release_iff,
+  ``SP1Clean.Export.BootTables.Committed.compiled,
+  ``SP1Clean.Export.BootTables.Committed.complete,
+  ``SP1Clean.Export.BootTables.Committed.realizes,
+  ``SP1Clean.Export.BootTables.Committed.perfectCompleteness,
+  ``SP1Clean.Export.BootTables.Committed.falseAcceptance_le,
+  ``SP1Clean.Export.BootTables.Committed.disclose_falseAcceptance,
+  ``SP1Clean.Export.BootTables.BytePlan.valid_iff_system,
+  ``SP1Clean.Export.BootTables.Practical.Setup.replays,
+  ``SP1Clean.Export.BootTables.Practical.Setup.reference_le,
+  ``SP1Clean.Export.BootTables.Practical.Setup.reference,
+  ``SP1Clean.Export.BootTables.Practical.Setup.combined_of_sumcheck,
   ``CleanArkLib.TableSystem.Slots.eval_externalLedger,
   ``CleanArkLib.TableSystem.satisfies_iff_native,
   ``CleanArkLib.TableSystem.compiled_satisfies,
