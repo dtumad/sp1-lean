@@ -505,7 +505,7 @@ With the pinned Node checker installed, run:
 
 ```sh
 cd backends/arklib
-lake build --wfail CleanArkLib CleanArkLibTest
+lake build --wfail --iofail CleanArkLib CleanArkLibTest
 python3 check_fixture.py
 ```
 

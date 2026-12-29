@@ -17,6 +17,31 @@ def report(name, axioms, severity="information"):
     return json.dumps({"severity": severity, "data": f"'{name}' depends on axioms: [{axioms}]"}) + "\n"
 
 
+class StandaloneBuild(unittest.TestCase):
+    def test_strict_replay_uses_the_entire_trust_inventory(self):
+        modules = ["CleanArkLib", "CleanArkLib.LogUp.Claim",
+                   "CleanArkLibTest", "CleanArkLibTest.LogUp.Claim"]
+        result = subprocess.CompletedProcess([], 0, "All targets up-to-date (4 jobs).\n")
+        with patch.object(fixture, "scope_modules", return_value=(modules, modules)) as scope:
+            with patch.object(fixture.subprocess, "run", return_value=result) as run:
+                fixture.check_build()
+        scope.assert_called_once_with("arklib")
+        self.assertEqual(run.call_args.args[0], [
+            "lake", "--no-cache", "--no-build", "build", "--wfail", "--iofail",
+            *("+" + name for name in modules),
+        ])
+        self.assertEqual(run.call_args.kwargs["cwd"], fixture.PACKAGE)
+
+    def test_incomplete_stale_or_crashed_replay_fails(self):
+        done = "All targets up-to-date (4 jobs).\n"
+        for code, output in [(0, ""), (1, done), (0, "Build completed successfully (4 jobs)."),
+                             (0, "Stack overflow\n" + done)]:
+            result = subprocess.CompletedProcess([], code, output)
+            with self.subTest(code=code, output=output), self.assertRaises(RuntimeError):
+                with patch.object(fixture.subprocess, "run", return_value=result):
+                    fixture.check_build()
+
+
 class AxiomReports(unittest.TestCase):
     def test_wrapped_list_is_one_report(self):
         fixture.check_axiom_reports(["A", "B"], report("A", "propext,\n Classical.choice,\n Quot.sound")

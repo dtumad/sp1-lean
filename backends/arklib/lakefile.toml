@@ -25,6 +25,7 @@ requiresModuleSystem = true
 
 [[lean_lib]]
 name = "CleanArkLibTest"
+globs = ["CleanArkLibTest", "CleanArkLibTest.+"]
 requiresModuleSystem = true
 
 # Lake discovers the shared modules from the adapter imports. Building

@@ -4,11 +4,16 @@ import argparse
 import json
 import re
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
 PACKAGE = Path(__file__).resolve().parent
 ROOT = PACKAGE.parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from check_trust import scope_modules
+from lake_build import build_complete
+
 GADGETS = ROOT / "export/backend-gadgets"
 CLI = ROOT / "tools/backend-gadgets/node_modules/snarkjs/build/cli.cjs"
 
@@ -28,21 +33,21 @@ def check_axiom_reports(names, output):
             raise RuntimeError(f"unexpected axiom report for {name}: {message}")
 
 
-def check_modules():
-    # The pinned Spartan dependency emits informational diagnostics of its own.
-    # Require completely silent elaboration for every local adapter and test module.
-    for root in ("CleanArkLib", "CleanArkLibTest"):
-        sources = [PACKAGE / (root + ".lean"), *sorted((PACKAGE / root).glob("*.lean"))]
-        for source in sources:
-            with tempfile.TemporaryDirectory() as directory:
-                output = Path(directory) / "probe.olean"
-                result = subprocess.run(
-                    ["lake", "env", "lean", "--json", "-o", output, source],
-                    cwd=PACKAGE, capture_output=True, text=True,
-                )
-                if result.returncode or result.stdout or result.stderr or not output.is_file() or not output.stat().st_size:
-                    raise RuntimeError(f"{source.name}: incomplete or noisy elaboration: {result.stdout}{result.stderr}")
+def check_build():
+    # Ask Lake for exactly the recursive inventory that the compiled trust scan
+    # audits. Replaying diagnostics also covers nested, unimported modules.
+    modules, _ = scope_modules("arklib")
+    result = subprocess.run(
+        ["lake", "--no-cache", "--no-build", "build", "--wfail", "--iofail",
+         *("+" + name for name in modules)],
+        cwd=PACKAGE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+    )
+    if result.returncode or not build_complete(result.stdout, no_build=True):
+        raise RuntimeError(f"incomplete, stale or noisy standalone build: {result.stdout}")
 
+
+def check_modules():
+    check_build()
     # Classic import exposes transitive proof bodies to the axiom inventory.
     audited = {
         "CleanArkLib.Machine": ["TableSystem.satisfies_iff_valid", "TableSystem.compiled_satisfies",
