@@ -127,7 +127,8 @@ def main():
     adapter = ROOT / "backends/arklib"
     sources.update({".".join(p.relative_to(adapter).with_suffix("").parts): p.read_text()
                     for tree in ("CleanArkLib", "CleanArkLibTest") for p in (adapter / tree).rglob("*.lean")})
-    for root in ("CleanArkLibTest.Counter", "CleanArkLibTest.Memory", "CleanArkLibTest.LogUp"):
+    for root in ("CleanArkLibTest.Counter", "CleanArkLibTest.Memory", "CleanArkLibTest.LogUp",
+                 "CleanArkLibTest.Extraction"):
         check_example(sources, root)
     if stale:
         raise SystemExit(f"Stale indices {stale}. Run python3 scripts/check_lean_default.py --write")

@@ -2,6 +2,7 @@ module
 
 import CleanArkLibTest.CommittedCheck
 import CleanArkLibTest.Counter
+import CleanArkLibTest.Extraction
 import CleanArkLibTest.Memory
 import CleanArkLibTest.LogUp
 import CleanArkLibTest.Lowered

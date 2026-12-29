@@ -55,7 +55,7 @@ class LeanOnly(unittest.TestCase):
                 check_lean_default.check_entry_points({**sources, f"SP1Clean.{area}": f"import {dep}"})
 
     def test_standalone_example_imports(self):
-        for example in ("Counter", "Memory", "LogUp"):
+        for example in ("Counter", "Memory", "LogUp", "Extraction"):
             root = f"CleanArkLibTest.{example}"
             sources = {root: f"import CleanArkLib.{example}",
                        f"CleanArkLib.{example}": "public import ToClean.Example",
