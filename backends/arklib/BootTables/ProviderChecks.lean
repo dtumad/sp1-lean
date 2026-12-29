@@ -6,7 +6,7 @@ module
 public import BootTables.Auxiliary
 public import BootTables.GuardRead
 
-/-! # From the public providers to the seven auxiliary channels
+/-! # From the public providers to the six auxiliary channels
 
 Each deterministic part checks the same row slice as its provider. The advice
 and terminal equalities come from the guards on this assignment. In particular
@@ -29,7 +29,7 @@ private theorem ram_iff (ok : GuardRead.Ok w) :
     Terminals.Charged c l w w.cells.toArray (GuardRead.totals w) ↔
       let p := provider w Ram.position (by decide)
       let a := Ram.prepare c.image.memorySnapshot w.edits p
-      a.check p.rows = true ∧ Balanced a.source ∧ Balanced a.order ∧ Balanced a.edges := by
+      a.check p.rows = true ∧ Balanced a.source ∧ Balanced a.edges := by
   have small : c.limits.boundaryBytes ≤ 2^29 + 124 := ok.1.1.2.2.2.2.2.2.2.2.2.1
   rw [Terminals.charged_iff w _ ok.2.1 small ok.1.2.1.1 ok.1.2.1.2.1,
     and_iff_left (GuardRead.measured w ok.2.2.2.1), Ram.Installed,
@@ -95,7 +95,7 @@ private theorem blocks_iff (ok : GuardRead.Ok w) :
   exact (Streams.blocks_iff c w.advice (provider w Streams.blockPosition (by decide))
     ok.2.1.2 ok.1.2.1.2.2.2.2.1).symm
 
-/-- The deterministic provider checks and the seven balances characterize the
+/-- The deterministic provider checks and the six balances characterize the
 original mandatory checks, including the terminal measurements. -/
 theorem providers_iff (layout : Packed.Policy) (c : BootClaim) (v : EditWitness c (layout c))
     (ok : GuardRead.Ok v) :
@@ -110,9 +110,9 @@ theorem providers_iff (layout : Packed.Policy) (c : BootClaim) (v : EditWitness 
   rw [Valid, all_iff]
   simp only [prepare, Bool.and_eq_true]
   constructor
-  · rintro ⟨reg, ⟨ram, s, o, e⟩, ⟨nodes, cuts⟩, ⟨words, cells⟩, ⟨snap, bank⟩, streams, blocks, entries⟩
-    exact ⟨⟨⟨⟨⟨⟨⟨reg, ram⟩, nodes⟩, words⟩, snap⟩, metadata.mpr streams⟩, blocks⟩, s, o, e, cuts, cells, bank, entries⟩
-  · rintro ⟨⟨⟨⟨⟨⟨⟨reg, ram⟩, nodes⟩, words⟩, snap⟩, streams⟩, blocks⟩, s, o, e, cuts, cells, bank, entries⟩
-    exact ⟨reg, ⟨ram, s, o, e⟩, ⟨nodes, cuts⟩, ⟨words, cells⟩, ⟨snap, bank⟩, metadata.mp streams, blocks, entries⟩
+  · rintro ⟨reg, ⟨ram, s, e⟩, ⟨nodes, cuts⟩, ⟨words, cells⟩, ⟨snap, bank⟩, streams, blocks, entries⟩
+    exact ⟨⟨⟨⟨⟨⟨⟨reg, ram⟩, nodes⟩, words⟩, snap⟩, metadata.mpr streams⟩, blocks⟩, s, e, cuts, cells, bank, entries⟩
+  · rintro ⟨⟨⟨⟨⟨⟨⟨reg, ram⟩, nodes⟩, words⟩, snap⟩, streams⟩, blocks⟩, s, e, cuts, cells, bank, entries⟩
+    exact ⟨reg, ⟨ram, s, e⟩, ⟨nodes, cuts⟩, ⟨words, cells⟩, ⟨snap, bank⟩, metadata.mp streams, blocks, entries⟩
 
 end SP1Clean.Export.BootTables.Auxiliary

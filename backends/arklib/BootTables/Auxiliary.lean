@@ -11,7 +11,7 @@ public import BootTables.StreamRead
 
 /-! # The auxiliary channels of a fixed boot installation
 
-All seven ledgers are determined by the public layout and one bounded field
+All six ledgers are determined by the public layout and one bounded field
 assignment. The readout is a verifier computation. None of the auxiliary
 vectors are free messages supplied after seeing the challenge.
 -/
@@ -25,17 +25,16 @@ open Air.Flat Circuit Gadgets Semantics FormalModel BootExecution
 open LogUpCircuit
 attribute [local instance 2000] FiniteField.instDecidableEq
 
-/-- The seven additional balances required by the public fixed providers. -/
+/-- The six additional balances required by the public fixed providers. -/
 inductive Key where
-  | source | order | edges | cuts | words | snapshot | blocks
+  | source | edges | cuts | words | snapshot | blocks
 deriving DecidableEq, Repr
 
 def enumerate : {xs : List Key // ∀ i, i ∈ xs} :=
-  ⟨[.source, .order, .edges, .cuts, .words, .snapshot, .blocks], by intro i; cases i <;> simp⟩
+  ⟨[.source, .edges, .cuts, .words, .snapshot, .blocks], by intro i; cases i <;> simp⟩
 
 def channel : Key → RawChannel SP1Field
   | .source => BootChangeSource.source.toRaw
-  | .order => BootChangeOrder.transfer.toRaw
   | .edges => BootRamEdges.channel.toRaw
   | .cuts => BootHintBalance.channel.toRaw
   | .words => BootWordCells.channel.toRaw
@@ -46,17 +45,16 @@ def tapeSize (c : BootClaim) (l : Layout) : Nat :=
   ByteChunks.cost c.publicInputs.hints + l.advice.queue
 
 /-- Exact physical counts, including dense tape markers and all padded positions.
-Field guards for the source and order channels apply to each side individually. -/
+The source field guard applies to each side individually. -/
 def capacity (c : BootClaim) (l : Layout) : Key → Nat
   | .source => (BootChangeSource.bank c.image.memorySnapshot).length + l.words
-  | .order => l.words + l.words
   | .edges => 2 * ((BootRamTarget.source c.image.memorySnapshot).length + l.words * 8 + l.tables[Ram.position])
   | .cuts => l.tables[HintNodes.position] + 1 + (tapeSize c l + 1)
   | .words => tapeSize c l + l.tables[HintWords.position]
   | .snapshot => l.advice.queue + l.tables[Snapshot.position]
   | .blocks => BootBlockRows.capacity c l.advice l.tables[Streams.blockPosition] + l.tables[Streams.blockPosition]
 
-/-- The verifier can stream all seven projections from one prepared assignment. -/
+/-- The verifier can stream all six projections from one prepared assignment. -/
 structure Data (c : BootClaim) (l : Layout) where
   check : Bool
   read : (i : Key) → Input (channel i).arity (capacity c l i) SP1Field
@@ -90,7 +88,6 @@ def prepare : Data c l :=
       Streams.checkMetadata c w.advice streams && Streams.checkBlocks c w.advice blocks
     read := fun
       | .source => edits.source
-      | .order => edits.order
       | .edges => edits.edges
       | .cuts => HintNodes.cuts l.tables[HintNodes.position] (HintNodes.markers c w.advice.source) ns
       | .words => HintWords.messages hints l.tables[HintWords.position] (incoming w)
@@ -104,11 +101,11 @@ def Valid (a : Data c l) : Prop :=
 
 theorem all_iff (a : Data c l) :
     (∀ i, Balanced (a.read i)) ↔
-      Balanced (a.read .source) ∧ Balanced (a.read .order) ∧ Balanced (a.read .edges) ∧
+      Balanced (a.read .source) ∧ Balanced (a.read .edges) ∧
       Balanced (a.read .cuts) ∧ Balanced (a.read .words) ∧ Balanced (a.read .snapshot) ∧
       Balanced (a.read .blocks) := by
-  refine ⟨fun h => ⟨h _, h _, h _, h _, h _, h _, h _⟩, ?_⟩
-  rintro ⟨s, o, e, c, w, t, b⟩ i
+  refine ⟨fun h => ⟨h _, h _, h _, h _, h _, h _⟩, ?_⟩
+  rintro ⟨s, e, c, w, t, b⟩ i
   cases i <;> assumption
 
 end SP1Clean.Export.BootTables.Auxiliary

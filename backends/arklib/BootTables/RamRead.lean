@@ -10,12 +10,14 @@ public import BootTables.ProviderInput
 public import ToClean.Air.ProviderRead
 public import ToClean.Air.LedgerInput
 
-/-! # Three signed RAM channels from one edit opening
+/-! # Two signed RAM channels from one edit opening
 
 Reconstruct the interval indices, sorted edits, byte lanes and target partition
 without running the ELF. Check each local assertion with generated Clean witnesses,
-then expose exactly the three remaining balances. The source snapshot, edit capacity
+then expose the source and edge balances. The source snapshot, edit capacity
 and physical RAM capacity fix their lengths even on malformed openings.
+The order ledger vanishes identically because the verifier itself creates the
+sorted copy. Its adjacent comparisons remain mandatory.
 -/
 
 public section
@@ -84,13 +86,6 @@ def source : LogUpCircuit.Input BootChangeSource.source.toRaw.arity
       · obtain ⟨_, _, rfl⟩ := List.mem_map.mp right
         rfl)
 
-/-- Vacancies are included on both sides of the sorted permutation. -/
-def order : LogUpCircuit.Input BootChangeOrder.transfer.toRaw.arity (n + n) SP1Field :=
-  LogUpCircuit.ofLedger BootChangeOrder.transfer.toRaw _ (BootChangeOrder.ledger a.edit.1.1 a.edit.2)
-    (by simp [BootChangeOrder.ledger]) (by
-      intro r mem
-      rcases List.mem_append.mp mem with h | h <;> obtain ⟨_, _, rfl⟩ := List.mem_map.mp h <;> rfl)
-
 private theorem edges_length (reverse : Bool) (rows : List (MemoryIntervalRow SP1Field)) :
     (BootRamEdges.ledger reverse rows).length = 2 * rows.length := by
   induction rows with
@@ -117,16 +112,16 @@ def edges : LogUpCircuit.Input (BootRamEdges.channel (p := SP1Prime)).toRaw.arit
         Vector.length_toList, Nat.mul_add])
     (List.forall_mem_append.mpr ⟨edges_channel _ _, edges_channel _ _⟩)
 
-theorem check_iff (rows : List (Array SP1Field)) :
-    a.check rows = true ∧ LogUpCircuit.Balanced a.source ∧ LogUpCircuit.Balanced a.order ∧
-      LogUpCircuit.Balanced a.edges ↔
+theorem check_iff (rows : List (Array SP1Field))
+    (copy : LogUpBalanced (BootChangeOrder.ledger a.edit.1.1 a.edit.2)) :
+    a.check rows = true ∧ LogUpCircuit.Balanced a.source ∧ LogUpCircuit.Balanced a.edges ↔
     BootChangeCheck.Valid s a.edit a.counts ∧ BootRamTarget.Valid s a.lanes a.bank ∧
       ∃ cs, BootRamCells.Wired a.bank cs rows := by
   simp only [check, Bool.and_eq_true, decide_eq_true_eq,
     Gates.check_iff _ (EditGates.circuit_local n) _ (BootChangeCheck.assumptions a.edit),
     Gates.check_iff _ (RamGates.bytes_local n) _ (BootRamBytes.assumptions a.lanes),
     Gates.check_iff _ (RamGates.shape_local m) _ (BootRamShape.assumptions a.bank),
-    StaticTable.checkWiring_iff, source, order, edges, LogUpCircuit.ofLedger_balanced,
+    StaticTable.checkWiring_iff, source, edges, LogUpCircuit.ofLedger_balanced,
     BootChangeCheck.Valid, BootRamTarget.Valid, BootRamCells.Wired]
   tauto
 
@@ -135,10 +130,9 @@ end Read
 /-- Equivalence for every possible physical input, prior to checking the other tables. -/
 theorem prepare_iff :
     let a := prepare s words p
-    a.check p.rows = true ∧ LogUpCircuit.Balanced a.source ∧ LogUpCircuit.Balanced a.order ∧
-      LogUpCircuit.Balanced a.edges ↔ BootRamCells.Installed s words m p.mask.toList p.rows := by
+    a.check p.rows = true ∧ LogUpCircuit.Balanced a.source ∧ LogUpCircuit.Balanced a.edges ↔ BootRamCells.Installed s words m p.mask.toList p.rows := by
   dsimp only
-  rw [Read.check_iff]
+  rw [Read.check_iff _ _ (BootChangeOrder.sortedCopy_balanced words)]
   constructor
   · rintro ⟨edit, ram, cs, wired⟩
     exact ⟨_, _, _, _, _, cs, edit, ram, rfl, wired, trivial⟩

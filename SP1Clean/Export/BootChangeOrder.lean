@@ -172,15 +172,25 @@ def sortedCopy (xs : Opening n SP1Field) : Opening n SP1Field :=
   let le := fun a b : Entry SP1Field => decide (Word.toNat (rank a) ≤ Word.toNat (rank b))
   ⟨(xs.toList.mergeSort le).toArray, by simp⟩
 
+/-- Sorting preserves all occupied and vacant slots, even in malformed openings. -/
+theorem sortedCopy_perm (xs : Opening n SP1Field) :
+    (sortedCopy xs).toList.Perm xs.toList := by
+  simp only [sortedCopy, Vector.toList_mk]
+  exact List.mergeSort_perm ..
+
+/-- The verifier’s own sorted copy always balances the unit-weight ledger. -/
+theorem sortedCopy_balanced (xs : Opening n SP1Field) :
+    LogUpBalanced (ledger xs (sortedCopy xs)) :=
+  transfer.logUp_unit_of_perm (sortedCopy_perm xs).symm
+
 private theorem sort (xs : Opening n SP1Field) (valid : ∀ e ∈ xs.toList, Word.isU64 (rank e))
     (distinct : xs.toList.Pairwise Separate) :
     LogUpBalanced (ledger xs (sortedCopy xs)) ∧ (circuit n).Spec (sortedCopy xs) := by
   let le := fun a b : Entry SP1Field => decide (Word.toNat (rank a) ≤ Word.toNat (rank b))
   let sorted := xs.toList.mergeSort le
-  have perm : sorted.Perm xs.toList := List.mergeSort_perm ..
-  let ys : Opening n SP1Field := ⟨sorted.toArray, by simp [perm.length_eq]⟩
-  have list : ys.toList = sorted := by simp [ys]
-  have sortedPerm : ys.toList.Perm xs.toList := list.symm ▸ perm
+  let ys := sortedCopy xs
+  have list : ys.toList = sorted := by simp [ys, sortedCopy, sorted, le]
+  have sortedPerm := sortedCopy_perm xs
   have ordered : ys.toList.Pairwise (fun a b => Word.toNat (rank a) ≤ Word.toNat (rank b)) := by
     rw [list]
     exact (List.pairwise_mergeSort (le := le)
@@ -189,7 +199,7 @@ private theorem sort (xs : Opening n SP1Field) (valid : ∀ e ∈ xs.toList, Wor
   have both := ordered.and ((separate_perm sortedPerm).mpr distinct)
   have canonical (i : Nat) (hi : i < n) : Word.isU64 (rank ys[i]) :=
     valid _ (sortedPerm.subset (Vector.mem_toList_iff.mpr (Vector.getElem_mem hi)))
-  refine ⟨transfer.logUp_unit_of_perm sortedPerm.symm, (circuit_spec _).mpr ?_⟩
+  refine ⟨sortedCopy_balanced xs, (circuit_spec _).mpr ?_⟩
   intro i
   refine ⟨canonical _ _, canonical _ _, ?_⟩
   have adjacent := List.pairwise_iff_getElem.mp both i.val (i.val + 1)
