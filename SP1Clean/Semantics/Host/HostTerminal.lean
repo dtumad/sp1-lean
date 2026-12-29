@@ -44,7 +44,8 @@ theorem HostState.executeKind_exit {host : HostState} {policy : HostPolicy}
   | halt | commit | commitDeferred =>
       simp only [executeKind] at success
       split_ifs at success
-      all_goals cases success; rfl
+      cases success
+      rfl
 
 theorem HostState.run_exit {host : HostState} {policy : HostPolicy} {context : HostReadContext}
     {execution : HostExecution} (success : host.run policy context = some execution) :

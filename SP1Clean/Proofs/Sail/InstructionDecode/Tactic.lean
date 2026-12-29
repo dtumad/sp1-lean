@@ -39,13 +39,13 @@ private theorem bool_matches (v : BitVec 1) : bool_bit_backwards_matches v = tru
   have hv := v.isLt
   unfold bool_bit_backwards_matches
   split <;> simp_all [BitVec.toNat_eq]
-  all_goals omega
+  omega
 
 private theorem width_matches (v : BitVec 2) : width_enc_backwards_matches v = true := by
   have hv := v.isLt
   unfold width_enc_backwards_matches
   split <;> simp_all [BitVec.toNat_eq]
-  all_goals omega
+  omega
 
 private theorem ceCfi (s : SailState) (cfg : SailConfigured s) :
     runSail (currentlyEnabled extension.Ext_Zicfilp) s = .ok false s := by

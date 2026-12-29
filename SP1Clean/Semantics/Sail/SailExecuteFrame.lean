@@ -338,7 +338,7 @@ theorem normal_observed_direct_execute {program : GuestProgram} {source target :
     all_goals
       simp only [pure_bind, runSail_pure] at rest
       cases rest
-    all_goals exact ⟨rfl, rfl⟩
+    exact ⟨rfl, rfl⟩
   obtain ⟨rfl, rfl⟩ := returned
   obtain ⟨actual, tailRun, pcTail, gprs, memoryTail, registers, initialized, cycles, output, counter, cleared⟩ := tail_bookkeeping _ afterCfg.init
   rw [tryStep_eq_of_hart_active source prepared 0 increment bits afterExecute refresh markedCfg.active incrementRun

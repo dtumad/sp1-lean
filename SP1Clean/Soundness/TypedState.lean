@@ -511,7 +511,7 @@ private theorem divRemChip_stateExposure :
       Readers.CPUState.stateInteractions, Readers.CPUState.currentMsg, Readers.CPUState.nextMsg,
       statePullOfView, statePushOfView, stateAccess, stateMsgOf, nextStateMsgOf,
       DivRemChip.rowView, circuit_norm]
-    all_goals simp only [DivRemChip.Columns.eval_state, DivRemChip.populatedRowAt_state_eq, circuit_norm]
+  all_goals simp only [DivRemChip.Columns.eval_state, DivRemChip.populatedRowAt_state_eq, circuit_norm]
 
 private theorem aluX0Chip_stateExposure :
     CircuitStateExposureContract (AluX0Chip.circuit (p := p)) AluX0Chip.rowView (stateWiring .aluX0) := by

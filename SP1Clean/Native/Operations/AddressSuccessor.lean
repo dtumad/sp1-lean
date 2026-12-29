@@ -92,7 +92,7 @@ private theorem of_tests (a : fields 3 (ZMod p)) (low both : ZMod p) (ba : Addre
       apply of_digits a _ 1 0
       all_goals simp [advance,e0,val1 _ d1]
       all_goals norm_num
-      all_goals omega
+      omega
   · simp only [lo,mid,l,ite_false,false_and] at first two
     subst low both
     apply of_digits a _ 0 0

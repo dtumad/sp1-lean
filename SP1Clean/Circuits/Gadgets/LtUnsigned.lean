@@ -444,13 +444,13 @@ theorem scanF_congr (ctx ctx' : Clean.Ctx (ZMod p)) (b cc : Vector (Clean.FExpr 
     fin_cases k <;>
     · simp only [comparisonLimbsF, circuit_norm, -Witgen.u64Wrap,
         hb0, hb1, hb2, hb3, hc0, hc1, hc2, hc3]
-      all_goals split_ifs <;> simp_all [circuit_norm, -Witgen.u64Wrap]
+      split_ifs <;> simp_all [circuit_norm, -Witgen.u64Wrap]
   refine ⟨hscan, ?_, ?_, ?_⟩
   · intro k
     fin_cases k <;>
     · simp only [flagsF, circuit_norm, -Witgen.u64Wrap,
         hb0, hb1, hb2, hb3, hc0, hc1, hc2, hc3]
-      all_goals split_ifs <;> simp_all [circuit_norm, -Witgen.u64Wrap]
+      split_ifs <;> simp_all [circuit_norm, -Witgen.u64Wrap]
   · simp only [notEqInvF, circuit_norm, -Witgen.u64Wrap,
       hb0, hb1, hb2, hb3, hc0, hc1, hc2, hc3]
   · simp only [compareBitF, circuit_norm, -Witgen.u64Wrap, hscan 0, hscan 1]

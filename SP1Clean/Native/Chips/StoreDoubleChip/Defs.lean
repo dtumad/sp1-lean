@@ -49,7 +49,7 @@ theorem eval_addressInput {F : Type} [FiniteField F]
   repeat' rw [Readers.evalRegisterAccessColumns]
   simp only [Expression.eval]
   congr
-  all_goals simp
+  simp
   rw [← ProvableStruct.Clean.eval_eq_eval, eval_inputs]
 
 /-- Compose the four column blocks as Clean sub-circuits and assemble the extracted `Columns`.

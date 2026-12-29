@@ -209,7 +209,7 @@ theorem ofList_wellFormed (hints : List Bytes) : WellFormed (ofList hints).1 :=
 theorem WellFormed.represents {store : Store} (valid : WellFormed store) (head : ℕ)
     (bound : head ≤ store.size) : ∃ hints, Represents store head hints := by
   induction head using Nat.strong_induction_on with
-  | h head ih =>
+  | ind head ih =>
     cases head with
     | zero => exact ⟨[], .nil⟩
     | succ index =>
@@ -241,7 +241,7 @@ theorem decode?_eq_some_iff (store : Store) (head : ℕ) (hints : List Bytes) :
     decode? store head = some hints ↔ Represents store head hints := by
   constructor
   · induction head using Nat.strong_induction_on generalizing hints with
-    | h head ih =>
+    | ind head ih =>
       intro success
       rw [decode?] at success
       split at success

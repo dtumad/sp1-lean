@@ -466,8 +466,9 @@ theorem instrToProgramRow_immediate_words_isU64 {pc : Vector (ZMod p) 3} {i : in
   cases i <;> rename_i chunk <;> cases chunk <;> simp only [instrToProgramRow] at h
   all_goals first | contradiction | (rw [Option.some.injEq] at h; subst row)
   all_goals simp [Word.isU64_ofBitVec64]
-  all_goals simp [Word.isU64]
-  all_goals intro i; fin_cases i <;> rename_i chunk <;> cases chunk <;> norm_num
+  simp [Word.isU64]
+  intro i
+  fin_cases i <;> rename_i chunk <;> cases chunk <;> norm_num
 
 omit [Fact (2 ^ 17 < p)] in
 /-- An R-type row has three register indices. Its immediate flags and the high limbs

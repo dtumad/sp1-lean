@@ -111,7 +111,8 @@ theorem HostState.executeKind_hintSuffix {host : HostState} {policy : HostPolicy
   | halt | commit | commitDeferred =>
     simp only [HostState.executeKind] at success
     split_ifs at success
-    all_goals cases success; exact ⟨[], rfl⟩
+    cases success
+    exact ⟨[], rfl⟩
 
 /-- Compile the actual host effect. Unchanged queues become a zero-allocation prepend. -/
 def HostState.hintUpdate (host : HostState) (kind : SyscallKind) (next : HostState) : HintQueue.Update :=

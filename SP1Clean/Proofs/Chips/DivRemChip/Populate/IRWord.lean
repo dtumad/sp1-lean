@@ -37,13 +37,11 @@ theorem wordFOfU64_eval (env : ProverEnvironment (ZMod p)) (x : Clean.U64Expr (Z
     {bv : BitVec 64} (hx : ((x.eval { env := env })).toNat = bv.toNat)
     (i : ℕ) (hi : i < 4) :
     ((wordFOfU64 x)[i]).eval { env := env } = (Word.ofBitVec64 (p := p) bv)[i] := by
-  have hlt := bv.isLt
   interval_cases i <;>
-  · simp only [wordFOfU64, Word.ofBitVec64, Word.ofNat, circuit_norm, FiniteField.fromNat, hx,
-      Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero, List.getElem_cons_succ]
+    simp only [wordFOfU64, Word.ofBitVec64, Word.ofNat, circuit_norm, FiniteField.fromNat, hx,
+      Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero, List.getElem_cons_succ] <;>
     congr 1
-    all_goals simp only [Nat.shiftRight_eq_div_pow]
-    all_goals omega
+  all_goals rw [Nat.shiftRight_eq_div_pow]; rfl
 
 end WordUnpack
 

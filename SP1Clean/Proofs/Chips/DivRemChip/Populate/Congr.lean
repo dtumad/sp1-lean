@@ -222,7 +222,8 @@ theorem ovbCongr :
           hB 2 (by decide), hB 3 (by decide)])
       (by intro i hi; interval_cases i <;>
         simp only [circuit_norm]))) <;>
-  (simp only [wSumF, flagF, selectorF, circuit_norm, hir, hselectors]; all_goals exact decide_eq_decide.mpr Iff.rfl)
+    simp only [wSumF, flagF, selectorF, circuit_norm, hir, hselectors]
+  exact decide_eq_decide.mpr Iff.rfl
 
 include hC hir hselectors in
 /-- Environment-locality of the flattened `is_overflow_c` struct site. -/
@@ -244,7 +245,8 @@ theorem ovcCongr :
           hC 2 (by decide), hC 3 (by decide)])
       (by intro i hi; interval_cases i <;>
         simp only [circuit_norm]))) <;>
-  (simp only [wSumF, flagF, selectorF, circuit_norm, hir, hselectors]; all_goals exact decide_eq_decide.mpr Iff.rfl)
+    simp only [wSumF, flagF, selectorF, circuit_norm, hir, hselectors]
+  exact decide_eq_decide.mpr Iff.rfl
 
 include hB hir hselectors in
 private theorem ovbResCongr :

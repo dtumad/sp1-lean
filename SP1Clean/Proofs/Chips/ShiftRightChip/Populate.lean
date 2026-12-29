@@ -518,10 +518,9 @@ theorem shiftU16_asserts (c0 : ZMod p) (f : Vector (ZMod p) 4)
   clear_value k
   interval_cases k <;>
     · norm_num
-      all_goals
-        rcases hsum01 with h | h
-        · exact Or.inl h
-        · exact Or.inr (by rw [h]; ring)
+      rcases hsum01 with h | h
+      · exact Or.inl h
+      · exact Or.inr (by rw [h]; ring)
 
 end
 

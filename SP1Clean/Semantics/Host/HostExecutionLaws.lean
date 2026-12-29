@@ -119,10 +119,9 @@ theorem HostState.executeKind_write_origin {host : HostState} {policy : HostPoli
   | halt | commit | commitDeferred =>
       simp only [executeKind] at executed
       split_ifs at executed
-      all_goals simp_all
-      all_goals
-        cases executed
-        contradiction
+      simp_all
+      cases executed
+      contradiction
 
 /-- Every emitted host write is permitted for its entire padded byte length. -/
 theorem HostState.executeKind_write_permitted {host : HostState} {policy : HostPolicy}

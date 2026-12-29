@@ -98,7 +98,8 @@ theorem correct_branch_native
           zopz0zI_s_eq_slt, zopz0zI_u_eq_ult, zopz0zKzJ_s_true_iff, zopz0zKzJ_u_true_iff,
           hc]
          simp [hsp, hnpc]
-         try (intro x hx; simp [Std.ExtDHashMap.get?_insert, hx]))
+         intro x hx
+         simp [Std.ExtDHashMap.get?_insert, hx])
     · have hnpc := h_not_taken hc
       cases op <;> simp only [branchCond, not_not, ne_eq] at hc ⊢ <;>
         (simp [execute_BTYPE, run_rX_bits, hsp_rs1, hsp_rs2, RETIRE_SUCCESS,
