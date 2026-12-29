@@ -1,8 +1,10 @@
 module
 
 public import CleanArkLib.LogUp.Lookup
+public import CleanArkLib.LogUp.Honest
 import Mathlib.Algebra.Field.ZMod
 meta import CleanArkLib.LogUp.Lookup
+meta import CleanArkLib.LogUp.Honest
 
 /-! # Executable signed-lookup regressions -/
 
@@ -24,6 +26,38 @@ public theorem badCount_at_pole {F : Type} [FiniteField F] (k : Vector F 2)
     exact fun h => zero_ne_one (add_left_cancel ((add_zero (1 : F)).trans h))
   · right
     simp [Fingerprint.linear, Fin.sum_univ_two]
+
+open Clean OracleComp
+open scoped ENNReal ProbabilityTheory
+
+/-- With both the demand and the counted push fixed before any challenges,
+a strategy can exceed the error bound precisely when Clean's actual signed
+interactions balance. The helper and both round messages can be adaptive. -/
+public theorem above_error_iff {F : Type} [FiniteField F] [SampleableType F] [Fintype F]
+    (big : 18 < Fintype.card F) (env : Environment F) (key : Vector (Expression F) 2)
+    (mult : Expression F) :
+    let x := Lookup.input (eval env key) (env mult)
+    let room : 3 ≤ 2 ^ 2 := by decide
+    (∃ (S T : Type) (s : S) (helper : S → (Fin 3 → F) → ProbComp (Column F 2 × T))
+      (play : T → Claim F 2 → Play F 2 S),
+      18 / (Fintype.card F : ℝ≥0∞) <
+        Pr{let out ← consecutive ((denseStage helper play).trial room x) 1 s}[out.1]) ↔
+      LogUpBalanced ((Lookup.reads key).circuitOperations.interactionValues env ++
+        [((Lookup.channel F).emitted mult key).toRaw.eval env]) := by
+  intro x room
+  rw [Lookup.interactions, ← Lookup.balanced_iff]
+  constructor
+  · rintro ⟨S, T, s, helper, play, wins⟩
+    by_contra bad
+    rw [denseStage_eq] at wins
+    apply (not_le_of_gt wins)
+    simpa using checked_false_acceptance helper play room bad 1 s
+  · intro good
+    refine ⟨Unit, Unit, (), fun _ r => pure ((columns room x r).honest, ()), fun _ q => q.densePlay, ?_⟩
+    refine lt_of_lt_of_eq ?_ (dense_perfect room good 1).symm
+    apply ENNReal.div_lt_of_lt_mul
+    rw [one_mul]
+    exact_mod_cast big
 
 private instance : Fact (Nat.Prime 101) := ⟨by decide⟩
 
