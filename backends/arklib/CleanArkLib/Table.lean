@@ -95,15 +95,14 @@ theorem balance_iff {width : Nat} (ch : RawChannel F) (events : List (AbstractIn
     ChannelWiring.balanced_inputValues, List.filter_map, Function.comp_def,
     AbstractInteraction.eval_channel, exists_prop]
 
-variable {P : TypeMap} [ProvableType P] {ens : Ensemble F P}
-
 /-- Row arithmetic agrees with the installed Clean assertions and lookup tests. -/
-theorem row_iff (d : EnsembleCheck ens) (c : Component F) (r : Array F) :
+theorem row_iff {P : TypeMap} [ProvableType P] {ens : Ensemble F P}
+    (d : EnsembleCheck ens) (c : Component F) (r : Array F) :
     Row d.lookups c r ↔ RowConstraints.Holds d c (width := r.size) ⟨r, rfl⟩ := by
   simp only [Row, RowConstraints.Holds, value_eq, member_iff]
   rfl
 
-variable [ComputableRingChar F]
+variable [ComputableRingChar F] {P : TypeMap} [ProvableType P] {ens : Ensemble F P}
 
 /-- Exact public shape, occurrence bounds, fixed cells, row equations and finite lookups.
 Both the deterministic relation and the challenged verifier check these on the same cells. -/
