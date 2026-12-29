@@ -27,6 +27,7 @@ class FullValidationTests(unittest.TestCase):
         self.jobs["build"]["outputs"] = {
             "full-build": "true", "suites": " ".join(validation.native_suites(plan)), "full-key": "false",
             "audit": "success", "fixtures": "success", "examples": "success", "gadgets": "success",
+            "driver": "success", "replay": "skipped",
         }
 
     def test_complete_graph_passes(self):
@@ -74,6 +75,7 @@ class FullValidationTests(unittest.TestCase):
         jobs["build"] = {"result": "success", "outputs": {
             "full-build": "true", "suites": "smoke stock", "full-key": "false", "audit": "success",
             "fixtures": "skipped", "examples": "skipped", "gadgets": "skipped",
+            "driver": "success", "replay": "skipped",
         }}
         self.assertFalse(gate.validate(jobs)["exhaustive"])
         jobs["build"]["outputs"]["suites"] = "smoke"
@@ -83,13 +85,21 @@ class FullValidationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             gate.validate(jobs)
 
+    def test_ordinary_run_typechecks_driver_without_replay(self):
+        for key, value in [("driver", "skipped"), ("replay", "success"), ("replay", None)]:
+            jobs = copy.deepcopy(self.jobs)
+            jobs["build"]["outputs"][key] = value
+            with self.subTest(key=key, value=value), self.assertRaisesRegex(ValueError, key):
+                gate.validate(jobs)
+
     def test_release_needs_key_and_all_conditional_steps(self):
         self.jobs["guards"]["outputs"]["plan"] = json.dumps(validation.exhaustive(release=True))
         with self.assertRaisesRegex(ValueError, "release key"):
             gate.validate(self.jobs)
         self.jobs["build"]["outputs"]["full-key"] = "true"
+        self.jobs["build"]["outputs"].update(driver="skipped", replay="success")
         self.assertTrue(gate.validate(self.jobs)["release"])
-        for step in ("fixtures", "examples", "gadgets", "audit"):
+        for step in ("fixtures", "examples", "gadgets", "audit", "replay"):
             jobs = copy.deepcopy(self.jobs)
             jobs["build"]["outputs"][step] = "skipped"
             with self.assertRaisesRegex(ValueError, step):

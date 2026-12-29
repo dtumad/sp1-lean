@@ -37,6 +37,8 @@ AUDIT_INPUTS = {
 LIBRARY_INDICES = {"SP1Lean.lean", "SP1LeanTest.lean", "SP1Clean.lean", "ToClean.lean", "SP1ToMathlib.lean"}
 DRIVERS = {path: lane for lane, roots in ROOTS.items() for path in roots if path.startswith("scripts/")}
 DRIVERS.update({
+    # Exercise the underlying ELF on ordinary changes. The dense replay is a release check.
+    "scripts/examples/BootProtocol.lean": "boot",
     "scripts/check_ensemble_export.py": "export",
     "scripts/check_examples.py": "examples",
     "scripts/check_backend_gadgets.sh": "gadgets",

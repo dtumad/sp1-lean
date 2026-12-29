@@ -148,6 +148,8 @@ jobs:
       examples: ${{ steps.examples.outcome }}
       gadgets: ${{ steps.gadgets.outcome }}
       audit: ${{ steps.audit.outcome }}
+      driver: ${{ steps.driver.outcome }}
+      replay: ${{ steps.replay.outcome }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -247,7 +249,7 @@ jobs:
         run: |
           set -o pipefail
           targets="SP1Lean SP1LeanTest SP1Core ToClean SP1ToMathlib SP1CoreTest"
-          if [ "$FULL_BUILD" = "true" ]; then targets="$targets SP1Clean BootTables BootR1CS CleanArkLib.CommittedCounter CleanArkLib.CommittedSlots CleanArkLib.Memory SP1CleanTest sp1Checks"; fi
+          if [ "$FULL_BUILD" = "true" ]; then targets="$targets SP1Clean BootTables BootR1CS CleanArkLib.CommittedCounter CleanArkLib.CommittedSlots CleanArkLib.CommittedMemory CleanArkLib.NeutralBalance SP1CleanTest sp1Checks"; fi
           if [ "$DO_EXPORT" = "true" ]; then targets="$targets ensembleExport"; fi
           if [ "$DO_FIXTURES" = "true" ]; then targets="$targets bootFixtures"; fi
           if [ "$DO_GADGETS" = "true" ]; then targets="$targets backendGadgets"; fi
@@ -318,6 +320,16 @@ jobs:
           for name in boot-branch-r1cs boot-join-r1cs boot-hint-r1cs; do
             diff -qr "export/$name" "$fixtures/$name"
           done
+      - name: Typecheck the committed ELF driver
+        id: driver
+        if: env.FULL_BUILD == 'true' && env.RELEASE != 'true'
+        run: python3 scripts/run_bounded.py --lib SP1CleanTest --gib 10 scratch scripts/examples/BootProtocol.lean
+      - name: Replay both committed ELF branches and the weighted byte regression
+        id: replay
+        if: env.RELEASE == 'true'
+        run: |
+          python3 scripts/run_bounded.py --timeout 2400 --gib 10 --expect 'PASS committed boot' \
+            run lake env lean --run scripts/examples/BootProtocol.lean
       - name: Library examples and adversarial witnesses
         if: fromJSON(needs.guards.outputs.plan).examples
         id: examples

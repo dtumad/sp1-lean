@@ -44,8 +44,10 @@ def validate(jobs):
             raise ValueError("native suite mismatch")
         if plan["full"] and actual.get("full-key") != str(plan["release"]).lower():
             raise ValueError("release key check mismatch")
-        for step in ("fixtures", "examples", "gadgets", "audit"):
-            selected = plan["full" if step == "audit" else step]
+        required = {step: plan[step] for step in ("fixtures", "examples", "gadgets")}
+        required.update(audit=plan["full"], driver=plan["full"] and not plan["release"],
+                        replay=plan["release"])
+        for step, selected in required.items():
             if actual.get(step) != ("success" if selected else "skipped"):
                 raise ValueError(f"unexpected or missing {step} outcome")
     return plan

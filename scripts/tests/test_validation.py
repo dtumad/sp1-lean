@@ -55,7 +55,7 @@ class LeanOnly(unittest.TestCase):
                 check_lean_default.check_entry_points({**sources, f"SP1Clean.{area}": f"import {dep}"})
 
     def test_standalone_example_imports(self):
-        for example in ("Counter", "Memory"):
+        for example in ("Counter", "Memory", "LogUp"):
             root = f"CleanArkLibTest.{example}"
             sources = {root: f"import CleanArkLib.{example}",
                        f"CleanArkLib.{example}": "public import ToClean.Example",
@@ -127,6 +127,7 @@ class Changes(unittest.TestCase):
         for path, lanes in [("scripts/sp1Checks.lean", ["boot", "boundary", "stock", "rust"]),
                             ("scripts/check_backend_gadgets.py", ["gadgets", "ark"]),
                             ("scripts/examples/Add.lean", ["examples"]),
+                            ("scripts/examples/BootProtocol.lean", ["boot"]),
                             ("scripts/ensembleExportFixture.lean", ["export", "rust"]),
                             ("scripts/exportBootFixtures.lean", ["fixtures", "ark"])]:
             self.assertEqual(validation.classify({path}, []), validation.scope("lean", "full", *lanes))
