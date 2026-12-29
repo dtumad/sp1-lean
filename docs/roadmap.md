@@ -6,12 +6,13 @@ soundness and constructs witnesses for the installed shard preset. The
 admitted tape into accepted shards. The [commitment scan](../SP1Clean/Export/ShardCommitmentChain.lean)
 binds the public banks across the cuts.
 
-The [ELF table relation](../backends/arklib/BootTables.lean) uses one public
+The [ELF table relation](../backends/arklib/BootTables/Public.lean) uses one public
 layout across private executions. The [proof map](machine-tables.md) explains
 how exact balance and the checked boundary recover the private hint suffix.
-Connecting this entire relation to a committed opening game still requires
-binding the provider auxiliaries and analyzing the extra ledgers. The single
-sparse matrix backend and SDK correspondence are separate projects.
+The [committed verifier](committed-boot.md) binds all provider inputs before
+the challenges and bounds acceptance of invalid openings. It sees the full
+assignment. Reducing verifier reads, a single sparse matrix backend and SDK
+correspondence remain separate projects.
 
 The [semantic contract](semantics.md), [architecture](architecture.md) and
 [assurance boundaries](assurance.md) distinguish the claims under review.

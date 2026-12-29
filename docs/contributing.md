@@ -38,7 +38,7 @@ to verify an existing tree offline, then rerun preparation if the check fails.
 python3 scripts/prepare_sail.py
 lake env git -C .lake/packages/VCVio submodule update --init --depth 1
 lake exe cache get
-python3 scripts/run_bounded.py build SP1Core ToClean SP1ToMathlib SP1CoreTest SP1Clean BootTables BootR1CS CleanArkLib.CommittedCounter CleanArkLib.CommittedSlots CleanArkLib.Memory SP1CleanTest sp1Checks bootFixtures backendGadgets ensembleExport
+python3 scripts/run_bounded.py build SP1Core ToClean SP1ToMathlib SP1CoreTest SP1Clean BootTables BootR1CS CleanArkLib.CommittedCounter CleanArkLib.CommittedSlots CleanArkLib.CommittedMemory CleanArkLib.NeutralBalance SP1CleanTest sp1Checks bootFixtures backendGadgets ensembleExport
 python3 scripts/run_bounded.py run lake lint -- --no-build
 python3 scripts/run_bounded.py run scripts/run_audit.sh
 python3 scripts/run_bounded.py run python3 scripts/check_examples.py --no-build
@@ -110,7 +110,7 @@ regular suites. The full ELF key is an explicit extra check.
 | Code PR or main push | Guards, all proof and test modules under strict flags, environment lint, compiled trust and contract audit, native smoke cases |
 | Affected imports on either revision | Corresponding boot, boundary and stock suites, examples, backend fixtures, ArkLib, Rust inventory and deterministic export comparisons |
 | Unknown scope, pins, workflows, weekly run or full dispatch | Every integration including the Rust matrix and Sail regeneration |
-| Release dispatch | Fresh project and native builds, exhaustive checks and full stock ELF key |
+| Release dispatch | Fresh project and native builds, exhaustive checks, full stock ELF key and [committed ELF replay](committed-boot.md) |
 | Default manual run or ci-testing push | Guards, core build, core tests and core lint |
 
 `validate-pr` checks job conclusions against the [selected scope](../scripts/ci/validation.py).
@@ -120,6 +120,12 @@ weekly run discards project outputs. A release rehearsal also skips native objec
 The native timing report includes `StockPreprocessing.full_elf_key` only on a release run.
 Its time includes the entire driver invocation. The ordinary stock suite checks the compact
 example and authenticated openings from the [released guest](examples.md).
+
+The [committed replay](committed-boot.md#run-the-example) also runs only on a release
+dispatch. Its driver executes the weighted byte mutation and both full-disclosure paths.
+Ordinary code changes typecheck the examples and audit their proofs. The replay runs
+the full compiler and nine interactive trials per branch, which is expensive for an
+edit to a single proof.
 
 The compiled `boundary` suite checks the full mixed and empty payloads, a partition with
 empty shards, stream-block messages, hint peaks and physical spatial openings. Building `SP1CleanTest` alone

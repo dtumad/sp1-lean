@@ -4,6 +4,8 @@ Start with the [repository README](../README.md). The maintained guides have dis
 
 - [Machine to tables](machine-tables.md) follows the counter through the reusable proofs and
   [runs two paths through one ELF](machine-tables.md#from-a-file-to-two-witnesses).
+- [Committed ELF](committed-boot.md) connects the opened field vector to its exact
+  executing tape and compares direct scans with the interactive byte check.
 - [Semantics and scope](semantics.md): durable execution contract and current theorem boundaries.
 - [Architecture](architecture.md): ownership, dependency direction and migration boundaries.
 - [Contributing](contributing.md): setup, changes and validation.

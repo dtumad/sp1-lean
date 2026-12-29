@@ -174,7 +174,7 @@ The [ArkLib table relation](../backends/arklib/CleanArkLib/Table.lean) evaluates
 multivariate polynomials on the original rows. Fixed cells and finite lookups use those
 same cells. For every channel the signed numerator must vanish as a formal polynomial.
 The soundness and completeness theorem preserves the exact header, heights and raw arrays.
-The [boot client](../backends/arklib/BootTables.lean) binds both declaration flags to ECALL
+The [boot client](../backends/arklib/BootTables/Public.lean) binds both declaration flags to ECALL
 cells. The public policy fixes the layout and provider checks. The field
 expressions for the three terminal rows and verifier share the same inputs.
 [The boot proof](semantics.md#terminal-values-at-public-capacities) relates
@@ -296,7 +296,7 @@ count at the installed offset in the full 130-table assignment. Lean proves that
 are exactly the cells used by the native provider. In the reverse direction an accepted
 arithmetic block constructs a checked native provider for the decoded RAM snapshot at its
 original height, preserving the signed balance of every tagged message. The circuit for
-this block depends only on the public image and capacities. The [full boot relation](../backends/arklib/BootTables.lean)
+this block depends only on the public image and capacities. The [full boot relation](../backends/arklib/BootTables/Public.lean)
 checks RAM and the other providers in the same field assignment.
 [Shared interval checker](../SP1Clean/Export/PrivateRamBatch.lean) · [Exact capacity theorem](../SP1Clean/Export/PrivateRamPublications.lean) · [Physical boot binding and reconstruction](../SP1Clean/Export/BootRamPublications.lean) · [Sparse native RAM decoder](../SP1Clean/Export/BootRamLedger.lean) · [Generic tagged provider interface](../ToClean/Air/MembershipPorts.lean)
 
@@ -370,7 +370,7 @@ It exposes the source clock and PC plus the join PC, eight fields in total. The 
 ADDI occupancy and both physical rows are private. One 597-constraint circuit admits the
 one- and two-instruction paths at identical public inputs. Inserting or dropping the ADDI,
 changing the join clock or PC, and changing the supplied public inputs all fail. The
-fixture checks these instruction equations and their State channel. The [130-table relation](../backends/arklib/BootTables.lean)
+fixture checks these instruction equations and their State channel. The [130-table relation](../backends/arklib/BootTables/Public.lean)
 uses a separate public installation and checks all native channels.
 [Join generator](../scripts/exportBootFixtures.lean) · [ArkLib cases](../export/boot-join-r1cs/cases.json)
 

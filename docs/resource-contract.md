@@ -16,7 +16,7 @@ image, complete source and target snapshots, immutable commitment declarations a
 | What does raw Clean acceptance imply? | [`soundness`](../SP1Clean/Export/BoundaryPayloadSoundness.lean) recovers the canonical header and a tape satisfying `ReleaseStatementExecution` for the supplied limits. It applies at arbitrary accepted heights. |
 | Can we build an accepted witness for that particular tape? | [`complete`](../SP1Clean/Export/BoundaryPayloadCompleteness.lean) constructs it when the limits are componentwise at most `fixedProviderPreset`. It proves that `compileBoundary?` returns the witness and that the checker accepts those events. |
 | Is a specific header and tape accepted? | [`exact_execution`](../SP1Clean/Export/NativeShardRealization.lean) gives the equivalence under the same preset hypothesis. The release predicate also checks the [link encoding and commitment matches](../SP1Clean/FormalModel/ShardRelease.lean). |
-| What changes at the public ELF boundary? | [`elf_executes_iff`](../backends/arklib/BootTables.lean) uses `releaseLayout` and preserves the particular private hint suffix. The installed relation checks the boot data and endpoint inside the assignment. See the [proof map](machine-tables.md). |
+| What changes at the public ELF boundary? | [`elf_executes_iff`](../backends/arklib/BootTables/Public.lean) uses `releaseLayout` and preserves the particular private hint suffix. The installed relation checks the boot data and endpoint inside the assignment. See the [proof map](machine-tables.md). |
 
 The [native limits](../SP1Clean/Semantics/Resources/ResourceLimits.lean) allow $2^{24}$ elapsed
 ticks, $2^{21}$ events and $p-1$ units for each other field. The
@@ -102,7 +102,7 @@ inactive padding all spend capacity. No deduplication or multiplicity filter is 
 The final compiler proves the registered ledgers fit the field for its actual witness,
 including the [additional boundary payload channels](../SP1Clean/Export/BoundaryPayloadFieldFit.lean).
 A tighter user-selected `PhysicalFits` bound requires a separate proof. In particular,
-setting `tableRows` to zero leaves semantic admissibility unchanged. The [public ELF layout](../backends/arklib/BootTables.lean)
+setting `tableRows` to zero leaves semantic admissibility unchanged. The [public ELF layout](../backends/arklib/BootTables/Public.lean)
 has its own per-family capacity policy.
 
 In a nonempty address window the fixed RAM inventory has one row plus the number of changes

@@ -271,7 +271,7 @@ maxima need never occur together, so summing them would overcharge a valid run.
 Some bounds reach 2³⁰ rows. The release policy proves coverage but is too large
 to materialize for a small guest.
 
-The [public ArkLib relation](../backends/arklib/BootTables.lean) uses that policy in
+The [public ArkLib relation](../backends/arklib/BootTables/Public.lean) uses that policy in
 `Public.elf_executes_iff`. For each suffix, a bounded execution exists exactly when
 there is a satisfying assignment extracting that suffix. A malformed file has no
 assignment. On smaller layouts, `Public.check_iff` applies under the same preset and
@@ -465,7 +465,7 @@ inverse of the corresponding ECALL product. A true flag forces a zero product.
 
 [Installation.Aligned.holds_iff](../backends/arklib/CleanArkLib/Installation.lean)
 preserves the local equations, ordered occurrences, occupied counts and exact
-signed balances. [Public.holds_iff](../backends/arklib/BootTables.lean) then
+signed balances. [Public.holds_iff](../backends/arklib/BootTables/Public.lean) then
 identifies the relation with its [decoded specification](../backends/arklib/BootTables/Packed.lean)
 on each submission, including submissions the compiler could never produce.
 The setup uses no submitted endpoint or native trace. It is a table relation

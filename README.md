@@ -13,7 +13,10 @@ infrastructure needed to assemble those chips.
 
 For a small, standalone example, start with [the counter](docs/machine-tables.md).
 It connects a PolyFun trace to Clean constraints, an exact ArkLib table relation and
-a VCVio bound for a verifier that opens all rows.
+a VCVio bound for a verifier that opens all rows. For the full boot relation,
+[follow two private tapes through one public ELF installation](docs/committed-boot.md).
+The committed experiment bounds the probability of accepting an invalid assignment
+or one whose own tape fails to execute the file. The verifier sees the complete witness.
 
 ## Native shard completeness
 
@@ -48,7 +51,7 @@ ends at the released curve offset. `checkElfMachineCore` also derives the entire
 machine key from the ELF, including the commitment to Byte, Program and Range.
 [Machine key and execution theorem](SP1Clean/Export/ElfMachineKey.lean) · [ELF boot theorems](SP1Clean/Export/ElfBoot.lean) · [Core openings](SP1Clean/Export/ElfBootCore.lean) · [Program setup](SP1Clean/Export/KeyedBootCore.lean)
 
-The [ArkLib boot relation](backends/arklib/BootTables.lean) checks that bounded
+The [ArkLib boot relation](backends/arklib/BootTables/Public.lean) checks that bounded
 language on one field assignment. `Public.elf_executes_iff` preserves each private
 hint suffix. The ELF claim and a public policy fix the [130 table layouts](docs/semantics.md#what-the-public-elf-claim-fixes),
 the eight provider checks and the terminal expressions. Registers and RAM share
@@ -138,6 +141,7 @@ trace, then changes the final PC and checks that the same proof fails.
 
 | Document | Purpose |
 |---|---|
+| [Committed ELF](docs/committed-boot.md) | Runnable verifier, theorem dependencies, statistical error and field counts |
 | [Machine to tables](docs/machine-tables.md) | Standalone counter, shared interfaces and commitment assumptions |
 | [Semantics and scope](docs/semantics.md) | Execution contract, supported domain, proved results and limitations |
 | [Architecture](docs/architecture.md) | Module ownership, public boundaries and consolidation direction |
@@ -153,7 +157,7 @@ distinguish remaining export coverage from semantic proofs and the eventual cryp
 Pins live in [Lake's manifest](lake-manifest.json), [the toolchain](lean-toolchain) and
 [external provenance](scripts/provenance.json). Do not run bare `lake update`.
 Proofs are kernel checked; the [assurance guide](docs/assurance.md) discloses generated Sail hooks
-and the narrowly permitted native proof dependencies. No cryptographic verifier soundness or
+and the narrowly permitted native proof dependencies. No deployed SP1 verifier soundness or
 formally verified Rust lowering is claimed.
 
 Dual-licensed under [Apache-2.0](LICENSE-APACHE) or [MIT](LICENSE-MIT), at your option.

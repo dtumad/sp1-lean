@@ -81,7 +81,7 @@ exposes the following theorems in the `CleanArkLib.TableSystem` namespace.
 [`SP1Clean.Export.BootTables.shard_iff`](../backends/arklib/BootTables/Packed.lean)
 applies `CleanArkLib.TableSystem.language_iff` to the installed SP1 shard.
 It recovers a canonical header and a release execution. The fixed
-context includes the two complete endpoints. The [ELF relation](../backends/arklib/BootTables.lean)
+context includes the two complete endpoints. The [ELF relation](../backends/arklib/BootTables/Public.lean)
 removes both from setup. Its proof uses the decoded endpoints to show why every
 accepting assignment represents a real execution.
 
@@ -233,7 +233,7 @@ start marker needs its own position.
    [polynomial parameters](../backends/arklib/BootTables/Parameters.lean) with
    the verifier. The edited memory pulls use the same opening as both
    memory providers.
-7. Import [`BootTables`](../backends/arklib/BootTables.lean) from the root package
+7. Import [`BootTables.Public`](../backends/arklib/BootTables/Public.lean) from the root package
    for the ELF interface in `SP1Clean.Export.BootTables.Public`.
    `checkAssignment_iff` includes the preset and layout guards. `check_iff`
    applies after the loader and those public checks have succeeded. For a policy
@@ -251,9 +251,10 @@ explain the roles of the terminal counters, gates and ledger checks.
 This is deterministic table satisfiability. It uses exact weighted balances,
 natural occurrence guards and internal field witnesses. The example uses
 the proved decision procedure. It does not construct a single sparse matrix
-or run a cryptographic prover. The committed counter analysis above would
-need to cover the provider ledgers and bind the auxiliaries as well to
-give a corresponding theorem for the complete ELF relation.
+or run a cryptographic prover. The [committed ELF experiment](committed-boot.md)
+binds this assignment before the challenges, including the sources of all
+provider traffic. It also explains the additional cost of a dense interactive
+check of the byte ledger.
 
 The native proof covers 25 ordinary instruction families and eight inline calls.
 It includes the released 48-bit bound on enabled jump links. The Keccak proofs

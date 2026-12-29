@@ -18,7 +18,7 @@ normalizes generated counter suffixes. No part of the policy updates automatical
 
 ```sh
 python3 scripts/prepare_sail.py
-python3 scripts/run_bounded.py build SP1Clean BootTables BootR1CS CleanArkLib.CommittedCounter CleanArkLib.CommittedSlots CleanArkLib.Memory SP1CleanTest ToClean SP1ToMathlib
+python3 scripts/run_bounded.py build SP1Clean BootTables BootR1CS CleanArkLib.CommittedCounter CleanArkLib.CommittedSlots CleanArkLib.CommittedMemory CleanArkLib.NeutralBalance SP1CleanTest ToClean SP1ToMathlib
 python3 scripts/check_trust.py
 lake env python3 scripts/test_trust_integration.py
 scripts/run_audit.sh
@@ -54,7 +54,8 @@ quantifiers at these boundaries:
 | [Seven-call subassembly](../SP1Clean/Export/InstalledAssembly.lean) | Does raw acceptance give one trace between the supplied complete states, with their commitments and the seven installed handlers? Do consecutive statements compose across equal realized boundaries? Does adding private generation inputs preserve acceptance for every header and height vector? |
 | [Registered host calls](../SP1Clean/Soundness/HostRegisteredCalls.lean) | In the seven-call subassembly, do ENTER and VERIFY share one physical receiver, with one receipt per row and distinct instruction clocks? Does every instruction-produced call have an admitted full code and either an authenticated HINT_READ row or a successful host dispatch with the observed result? |
 | [130-table native equivalence](../SP1Clean/Export/NativeShardRealization.lean) | Does acceptance at an arbitrary header and physical heights recover the release execution? Within the installed shard preset, does the data-only compiler generate rows accepted on the exact submitted tape? |
-| [ArkLib boot](../backends/arklib/BootTables.lean) | Do accepted field assignments recover the same private suffix? Do the public checks agree with the decoded installation on every assignment, including malformed openings? |
+| [Committed ELF](committed-boot.md) | Are the provider ledgers and private endpoints fixed by the opening? Does the same tape execute? Which challenge, binding and output assumptions does each theorem require? |
+| [ArkLib boot](../backends/arklib/BootTables/Public.lean) | Do accepted field assignments recover the same private suffix? Do the public checks agree with the decoded installation on every assignment, including malformed openings? |
 | [Boot advice](../SP1Clean/Export/BootAdvice.lean) | Do empty and unread hints survive decoding? Are every queue length, output capacity and reply position justified by the original execution bounds? |
 | [Shared RAM edits](../SP1Clean/Export/BootRamCells.lean) | What rules out a split zero run, a forged eligibility bit, missing padding and a changed row whose count is zero? |
 | [Core memory handoff](../SP1Clean/Export/ShardMemoryFreshness.lean) | Where is first-use consistency required? What fails if a hint overwrites a loaded word? Which checks remain after message cancellation? |
