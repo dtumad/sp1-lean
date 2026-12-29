@@ -64,7 +64,7 @@ example (b : Nat) :
 private def allowed (x : Input 2 (F 257)) : Prop := x = pack 2 [[0]] ∨ x = pack 2 [[1]]
 private def branch (xs : Tape) : Prop := xs = [[0]] ∨ xs = [[1]]
 
-example {ι : Type} (ambient : OracleSpec ι) (protocol : ProtocolSpec)
+private theorem uniform {ι : Type} (ambient : OracleSpec ι) (protocol : ProtocolSpec)
     (V : Verifier ambient protocol Unit Unit)
     (oracle : StatefulOracle unifSpec (ambient + challengeSpec plainRoles protocol)) :
     V.nonAdaptiveKnowledgeSoundnessWithUniformResources oracle
@@ -76,5 +76,34 @@ example {ι : Type} (ambient : OracleSpec ι) (protocol : ProtocolSpec)
   rintro v (rfl | rfl)
   · exact Or.inl (opened_pack (by decide) (by decide))
   · exact Or.inr (opened_pack (by decide) (by decide))
+
+-- As in ArkLib's FRI regression, retain the actual decoder, relation, named
+-- extractor, field operations and prices. Allowing the *program* to depend
+-- on the output makes the ordinary resource bound vacuous.
+private def selected (protocol : ProtocolSpec) :
+    Extractor.StraightLineProgram plainRoles protocol Unit Tape
+      (fun _ => Input 2 (F 257)) (Unit → ℕ) :=
+  fun _ _ =>
+    { View := Input 2 (F 257)
+      view := id
+      Op := Reader.Col × Fin 2
+      spec := fun _ _ => F 257
+      program := fun queue => pure (some (opened queue))
+      answer := Reader.cell
+      cost := fun _ _ => 1 }
+
+example {ι : Type} (ambient : OracleSpec ι) (protocol : ProtocolSpec)
+    (V : Verifier ambient protocol Unit Unit)
+    (oracle : StatefulOracle unifSpec (ambient + challengeSpec plainRoles protocol))
+    (tr : Transcript protocol) :
+    V.nonAdaptiveKnowledgeSoundnessWithResources oracle
+      {z | branch z.2} {z | allowed z.2} (decoder protocol (Input 2 (F 257)))
+      (project ambient protocol opened) 0 (selected protocol) (fun _ _ => 0) ∧
+    ∀ (A : Extractor.Access (Extractor.PlainInput ambient protocol Unit
+          (fun _ => Input 2 (F 257))) Unit) (code : FreeM A.ops (Option Tape)),
+      (project ambient protocol opened).UniformlyRealizedBy A code →
+        ¬ A.CostAtMost code 0 := by
+  exact ⟨⟨(uniform ambient protocol V oracle).1, fun _ _ _ _ _ => rfl, fun _ _ _ _ => le_rfl⟩,
+    one_byte_requires_read ambient protocol (by decide) (by decide) tr⟩
 
 end CleanArkLibTest.Extraction
