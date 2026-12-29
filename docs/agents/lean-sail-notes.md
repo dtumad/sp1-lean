@@ -20,6 +20,24 @@ The generated LeanRV64D model and Sail runtime are a compatible pair. Updating o
 generated namespaces, memory result types and every symbolically reduced proof. Regenerate through
 [the owned pipeline](sail-model-provenance.md), never by editing generated Lean.
 
+## Shared proof interfaces
+
+This toolchain uses [upstream ArkLib](https://github.com/Verified-zkEVM/ArkLib/commit/5ef00c63169a9e5a51afcc72930b8eefc8a1a5cc)
+directly. The [access handler](../../backends/arklib/CleanArkLib/ToArkLib/ExtractorAccess.lean)
+and [uniformity contract](../../backends/arklib/CleanArkLib/ToArkLib/UniformKnowledgeSoundness.lean)
+come from the [ArkLib proposal](https://github.com/dtumad/ArkLib/commit/ef31536d9c3e289f3ff8b46a46dd693b2ae53673).
+Only the local import path differs. The proposal also exercises the same
+interface with FRI. Delete the two extension files and switch the extraction
+client to upstream imports when ArkLib exposes the fixed-program contract.
+Keep the checked specialization to the upstream measured game.
+
+The [Clean compatibility branch](https://github.com/dtumad/clean/commit/e9f4cc77da1cdddc920af2f5061ef8273f88c158)
+ports existing circuit operations, arithmetic and Halo2 proofs to Lean 4.36
+and the shared CompPoly revision. These changes affect upstream declarations.
+Return both packages and the Rust lock to upstream Clean once its toolchain
+and polynomial dependency agree with ArkLib. Regenerate the backend artifacts
+and rerun the checked comparisons as part of that change.
+
 ## Clean update boundary
 
 Keep both Lake packages, the Rust backend lock and the generated gadget manifest on

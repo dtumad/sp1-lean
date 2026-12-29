@@ -1,81 +1,109 @@
 module
 
 public import CleanArkLib.Sparse
-public import ArkLib.ProofSystem.Spartan.Basic
-public import ArkLib.OracleReduction.Security.UnboundedExtraction
+public import ArkLib.ProofSystem.Spartan.Security
 
-/-! # Spartan's polynomial IOP for verifier-owned Clean constraints
+/-! # Spartan on verifier-owned sparse Clean constraints
 
-The public prefix is fixed before the prover. The matrices are determined by the
-in-range Clean triples. The honest protocol accepts any satisfying assignment with
-probability one. If no private assignment completes that prefix, every prover succeeds
-with probability at most the upstream Spartan error in the oracle model.
+The verifier fixes the public prefix and the three sparse matrices. Spartan pads
+the public and private blocks independently. Projecting an arbitrary padded
+witness back to the original coordinates preserves satisfaction in both directions.
+The protocol claims use ArkLib's honest support and its fixed-statement game with
+private prover coins and uniform challenges.
 -/
 
 @[expose] public section
 
 namespace CleanArkLib
-open OracleComp OracleSpec ProtocolSpec
-open scoped NNReal ENNReal ProbabilityTheory
 
-variable {F : Type} [Field F] [DecidableEq F] {x w : Nat}
-variable (rows : List (SparseRow F)) (pub : Fin x → F)
+open Interactive Interaction PFunctor FreeM OracleComp
+open scoped NNReal ENNReal MeasureTheory
+
+variable {F : Type} [Field F] [DecidableEq F] {x : Nat}
+variable (rows : List (SparseRow F)) (pub : Fin x → F) (w : Nat)
 
 local notation "sz" => size rows.length x w
-
-/-- The two verifier-owned inputs to Spartan, including the constant-one wire. -/
-def spartanStatement (w : Nat) : R1CS.Statement F (size rows.length x w) ×
-    ((i : R1CS.MatrixIdx) → R1CS.OracleStatement F (size rows.length x w) i) :=
-  (statement pub, matrices rows)
-
-/-- A witness for this Spartan input is exactly a private completion accepted by
-the executable sparse Clean checker. Index bounds are verified during setup. -/
-theorem spartanStatement_iff (bound : inRange (sz).n rows = true) (wit : Fin w → F) :
-    (spartanStatement rows pub w, wit) ∈ Spartan.WitnessAttachment.relIn sz ↔
-      check rows pub wit = true := by
-  rw [check_iff]
-  simp only [ofConstraints?, bound, ↓reduceIte, Option.some.injEq, exists_eq_left']
-  rfl
-
-variable [Fintype F] [SampleableType F] {ι σ : Type} (oSpec : OracleSpec.{0, 0} ι)
-  (init : ProbComp σ) (impl : QueryImpl oSpec (StateT σ ProbComp))
-
-local instance : ∀ i, OracleInterface (R1CS.OracleStatement F sz i) :=
-  Spartan.WitnessAttachment.sourceOracleInterface sz
-
-local notation "protocol" => Spartan.oracleReduction (R := F) sz oSpec
 local notation "params" => Spartan.PublicParams.forSize sz
-/-- Probability of an output event in the upstream reduction game with fresh
-uniform challenges and the supplied ambient oracle implementation. -/
-noncomputable def runProbability {n : Nat} {spec : ProtocolSpec n} [∀ i, SampleableType (spec.Challenge i)]
-    {S W T V : Type} (r : Reduction oSpec S W T V spec) (s : S) (witness : W) (event : T → V → T → Prop) : ℝ≥0∞ :=
-  let pImpl : QueryImpl (oSpec + [spec.Challenge]ₒ) (StateT σ ProbComp) := impl.addLift challengeQueryImpl
-  Pr{let ⟨⟨_, (claimed, out)⟩, verified⟩ ← OptionT.mk do
-      (simulateQ pImpl (r.run s witness).run).run' (← init)}[event claimed out verified]
 
-omit [Fintype F] in
-/-- Run ArkLib's honest prover and verifier on a checked Clean witness. -/
-theorem spartan_perfectCompleteness (wit : Fin w → F) (ok : check rows pub wit = true) :
-    runProbability oSpec init impl (protocol).toReduction (spartanStatement rows pub w) wit
-      (fun claimed out verified => (verified, out) ∈ Spartan.Terminal.relOut params ∧ claimed = verified) = 1 := by
+/-- Encode the public prefix and the verifier-owned matrices at the protocol's dimensions. -/
+noncomputable def spartanStatement :
+    R1CS.Statement F (params).toSizeR1CS × (Spartan.matrixOracle F params (params).ℓ_m).Data :=
+  (Spartan.embedStatement sz (statement pub),
+   Spartan.encodeMatrices (pp := params) (Spartan.embedMatrices sz (matrices rows)))
+
+variable {w}
+
+/-- Even a witness chosen directly in the padded space gives a checked private suffix. -/
+theorem spartanStatement_iff (bound : inRange (sz).n rows = true)
+    (padded : R1CS.Witness F (params).toSizeR1CS) :
+    Spartan.r1csRelation F params (spartanStatement rows pub w) padded ↔
+      check (w := w) rows pub (Spartan.pullbackWitness sz padded) = true := by
+  rw [spartanStatement, Spartan.r1csRelation_encodeMatrices, Spartan.embedding_relation_iff]
+  refine Iff.trans ?_ (check_iff (w := w) rows pub (Spartan.pullbackWitness sz padded)).symm
+  simp only [ofConstraints?, bound, ↓reduceIte, Option.some.injEq, exists_eq_left']
+
+/-- A checked private suffix extends to a padded witness with the same public statement. -/
+theorem spartanStatement_of_check (wit : Fin w → F) (ok : check rows pub wit = true) :
+    Spartan.r1csRelation F params (spartanStatement rows pub w) (Spartan.embedWitness sz wit) := by
   have bound := ((relation_iff rows pub wit).mp ((check_iff rows pub wit).mp ok)).1
-  have valid := (spartanStatement_iff rows pub bound wit).mpr ok
-  exact (Reduction.perfectCompleteness_eq_prob_one init impl).mp
-    (Spartan.perfectCompleteness (R := F) sz oSpec init impl) _ _ valid
+  apply (spartanStatement_iff rows pub bound _).mpr
+  exact (congrArg (check (w := w) rows pub) (Spartan.pullback_embedWitness sz wit)).trans ok
 
-/-- Every adversarial prover of an unsatisfiable Clean input faces ArkLib's Spartan
-knowledge-error bound, for the exact public input and verifier matrices. -/
+/-- Feasibility for the submitted public prefix is invariant under padding. -/
+theorem spartan_language_iff (bound : inRange (sz).n rows = true) :
+    (∃ wit : Fin w → F, check rows pub wit = true) ↔
+      ∃ padded, Spartan.r1csRelation F params (spartanStatement rows pub w) padded := by
+  constructor
+  · rintro ⟨wit, checked⟩
+    exact ⟨_, spartanStatement_of_check rows pub wit checked⟩
+  · rintro ⟨padded, accepted⟩
+    exact ⟨_, (spartanStatement_iff rows pub bound padded).mp accepted⟩
+
+/-- Honest executions accept and agree on the output, for every supported observation. -/
+def HonestSpartan (wit : Fin w → F) : Prop :=
+  let q := spartanStatement rows pub w
+  ∀ obs ∈ support (Choreo.jointRun (Spartan.spartan F params) q.1 q.2 (Spartan.embedWitness sz wit)),
+    obs.2.2 = some obs.2.1.1
+
+/-- A satisfying private assignment makes every honest run accept. -/
+theorem spartan_perfectCompleteness (wit : Fin w → F) (ok : check rows pub wit = true) :
+    HonestSpartan rows pub wit := by
+  intro obs seen
+  exact (Spartan.spartan_perfectlyComplete F params _ _
+    (spartanStatement_of_check rows pub wit ok) obs seen).1
+
+variable (w) [Fintype F] [SampleableType F]
+
+/-- The fixed-statement error bound for a uniform challenge at every round.
+The prover chooses its private randomness and strategy. -/
+def SpartanBound : Prop :=
+  let q := spartanStatement rows pub w
+  let protocol := Spartan.spartanProtocolSpec F params
+  let draw : StatefulOracle unifSpec (challengeSpec oracleRoles protocol) :=
+    .ofStateless ⟨Choreo.uniformDraw protocol⟩
+  let verifier := Choreo.oracleVerifier (Spartan.spartan F params)
+  ∀ P : OracleTranscript protocol → Type,
+    letI : MeasurableSpace (Outcome oracleRoles protocol P
+      (OracleVerifier.Output Unit OracleBundle.empty)) := ⊤
+    ∀ prover : OracleProverStrategy unifSpec protocol P,
+      𝒟[draw.experiment (verifier.run q.1 q.2 prover)]
+        {⟨_, _, decision⟩ : Outcome oracleRoles protocol P (OracleVerifier.Output Unit OracleBundle.empty) |
+          ∃ out, decision = some out} ≤
+      (((4 * (params).ℓ_m + 2 * (params).ℓ_n + 1 : ℝ≥0) / Fintype.card F : ℝ≥0) : ℝ≥0∞)
+
+variable {w}
+
+/-- If the sparse checker rejects every completion of this prefix, ArkLib's
+non-adaptive soundness theorem applies to its padded encoding. -/
 theorem spartan_falseStatement (bound : inRange (sz).n rows = true)
-    (impossible : ∀ wit : Fin w → F, check rows pub wit = false) {Aux : Type} (aux : Aux)
-    (prover : Prover oSpec _ Aux _ Unit (Spartan.pSpec (R := F) sz)) :
-    runProbability oSpec init impl (Reduction.mk prover (protocol).verifier.toVerifier)
-      (spartanStatement rows pub w) aux (fun _ out verified => (verified, out) ∈ Spartan.Terminal.relOut params) ≤
-      Spartan.totalError (params).ℓ_m (params).ℓ_n (Fintype.card F) := by
-  have bad : spartanStatement rows pub w ∉ (Spartan.WitnessAttachment.relIn sz).language := by
-    rw [Set.not_mem_language_iff]
-    intro wit satisfied
-    exact Bool.noConfusion (((spartanStatement_iff rows pub bound wit).mp satisfied).symm.trans (impossible wit))
-  exact Verifier.relationSoundness_of_knowledgeSoundnessWith init impl
-    (Spartan.knowledgeSoundnessWith_straightlineExtractor (R := F) sz oSpec init impl) Aux _ bad aux prover
+    (impossible : ∀ wit : Fin w → F, check rows pub wit = false) :
+    SpartanBound rows pub w := by
+  have bad : ¬ ∃ padded, Spartan.r1csRelation F params (spartanStatement rows pub w) padded := by
+    rw [← spartan_language_iff rows pub bound]
+    simp [impossible]
+  intro P prover
+  have received := (OracleVerifier.nonAdaptiveSoundness_iff ..).mp
+    (Spartan.spartan_nonAdaptiveSoundness F params) P (spartanStatement rows pub w) bad prover
+  simpa only [Set.mem_univ, and_true] using received
 
 end CleanArkLib
