@@ -22,8 +22,12 @@ open LogUpCircuit
 /-- The same message `M` supplies every channel indexed by `I`. Repeated keys and zero
 weights occupy separate positions. A round draws `d` independent field elements. -/
 structure ChannelSource (F : Type) (I M : Type*) (d : Nat) where
+  /-- Number of field coordinates in each message, excluding its weight. -/
   arity : I → Nat
+  /-- Number of physical occurrences, including vacant and zero-weight slots. -/
   capacity : I → Nat
+  /-- Distinct challenge coordinates for the offset and tuple entries of one channel.
+  Different channels may reuse coordinates. -/
   position : (i : I) → Fin (arity i + 1) ↪ Fin d
   /-- `Thunk.pure` keeps a shared precomputation outside the channel loop.
   A plain curried getter lets the compiler move it inside the loop. -/
