@@ -11,6 +11,13 @@ namespace CleanArkLibTest.MemoryCases
 
 open Clean.Air.Flat.MemoryExample CleanArkLib.Memory
 
+-- A backend requiring an empty verifier cannot take this example unchanged.
+-- The initial and final states both participate, even with zero private rows.
+example : ensemble.verifier ≠ .empty F Header := by
+  intro eq
+  have count := congrArg (fun v => v.circuitOperations.interactions.length) eq
+  exact (by decide : (2 : Nat) ≠ 0) count
+
 private def leftWrite : Access := ⟨false, true, 7⟩
 private def leftRead : Access := ⟨false, false, 7⟩
 private def rightRead : Access := ⟨true, false, 2⟩
