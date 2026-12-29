@@ -67,15 +67,15 @@ private theorem full_eq (hp : 2^8 < p) (xs : List (List (BitVec 8))) (h : cost x
   rw [flags, fillZero_tail x.1.2 z.1, fillZero_tail x.2 z.2]
   exact opened_pack hp h.le
 
-private def prefixLens (p n : ℕ) [Fact p.Prime] :
-    Lens (monomial (Col × Fin n) (F p)) (monomial (Col × Fin (n+1)) (F p)) :=
+private def prefixLens (K : Type) (n : ℕ) :
+    Lens (monomial (Col × Fin n) K) (monomial (Col × Fin (n + 1)) K) :=
   Lens.monomialMapFst (fun i => (i.1, i.2.castSucc))
 
 /-- With a checked prefix, finding the last occupied slot determines all flags. -/
 @[no_expose] def decodeChecked : (q : ℕ) → Program p q
   | 0 => pure []
   | n+1 => .liftBind (.live, Fin.last n) fun flag =>
-    if flag = 1 then full n else (decodeChecked n).mapLens (prefixLens p n)
+    if flag = 1 then full n else (decodeChecked n).mapLens (prefixLens (F p) n)
 
 /-- This price also covers inconsistent or malicious answers. -/
 theorem decodeChecked_cost (n : ℕ) :
@@ -90,7 +90,7 @@ theorem decodeChecked_cost (n : ℕ) :
       intro path
       rw [full_charge]
       omega
-    · exact (IsChargeBound.mapLens (prefixLens p n) ((ih.add_left 1).mono (by omega)))
+    · exact (IsChargeBound.mapLens (prefixLens (F p) n) ((ih.add_left 1).mono (by omega)))
 
 private theorem prefix_cell (xs : List (List (BitVec 8))) (i : Col × Fin n) :
     cell (pack (p := p) (n + 1) xs) (i.1, i.2.castSucc) = cell (pack n xs) i := by
@@ -111,7 +111,7 @@ theorem decodeChecked_pack (hp : 2^8 < p) (xs : List (List (BitVec 8))) (h : cos
     let a := cell (pack (p := p) (n+1) xs)
     rw [decodeChecked]
     change run a (if a (.live, Fin.last n) = 1 then full n else
-      (decodeChecked n).mapLens (prefixLens p n)) = xs
+      (decodeChecked n).mapLens (prefixLens (F p) n)) = xs
     by_cases last : n < cost xs
     · rw [show a _ = 1 from flag.trans (ite_eq_left last), ite_eq_left rfl]
       exact full_eq hp xs (by omega)
