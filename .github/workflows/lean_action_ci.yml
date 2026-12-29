@@ -275,6 +275,8 @@ jobs:
         with:
           path: ${{ env.NATIVE_CACHE_PATHS }}
           key: ${{ steps.native-cache.outputs.cache-primary-key }}
+      - name: Exclude transient compiler inputs from the cache and PR handoff
+        run: python3 scripts/ci/trim_lean_cache.py --apply
       - name: Save the project build cache
         if: success() || failure()
         uses: actions/cache/save@v4

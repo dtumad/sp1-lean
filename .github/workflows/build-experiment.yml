@@ -205,6 +205,9 @@ jobs:
             mathlib-closure.txt
             exp/
           retention-days: 30
+      - name: Exclude transient compiler inputs from the experiment cache
+        if: inputs.save == true
+        run: python3 scripts/ci/trim_lean_cache.py --apply
       - name: Save (experiment key)
         if: inputs.save == true && (success() || failure())
         uses: actions/cache/save@v4

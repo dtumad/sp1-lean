@@ -183,6 +183,12 @@ AIR and witness fixtures are also regenerated outside Git. Keep independent revi
 inventories and handwritten conformance cases versioned.
 Do not ignore lockfiles, provenance or reviewed contract snapshots.
 
+After every build has stopped, `python3 scripts/ci/trim_lean_cache.py` reports
+the disk space occupied by Lean's per-module setup files. Add `--apply` to
+remove those inputs from the root and its local dependency builds. Lake
+writes them again before elaboration. CI omits them from successful build
+archives. Compiled modules, native objects, hashes and traces stay in place.
+
 Before starting another heavy build, check for existing build workers. Never switch branches
 while a build is reading that checkout. Preserve the measured concurrency settings and never kill
 the Lean language server to stop a build.
