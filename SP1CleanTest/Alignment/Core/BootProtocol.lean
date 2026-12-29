@@ -5,6 +5,7 @@ module
 
 public import SP1CleanTest.Alignment.Core.BootPublic
 public import BootTables.Practical
+import ToClean.Gadgets.CheckedByteChunkReads
 
 /-! # One public installation, two tapes and both verifier paths
 
@@ -68,7 +69,15 @@ private def replay (s : Setup) (hint : BitVec 8) (expectedEdits : Nat) : IO Unit
   let proofs : Vector (Combined.Proof SP1Field 15) 9 := fields.map Combined.Proof.decode
   let coins (i : Fin 9) : s.byte.Tape := Combined.Tape.decode (tape s i).encode
   let encoding := Opening.equiv s.claim (policy s.claim)
-  let opened := encoding.symm (encoding w)
+  let wire := encoding w
+  unless Opening.readEncoded s.claim (policy s.claim) wire == [[hint]] do
+    throw (IO.userError "reader returned the wrong tape from the encoded opening")
+  let answer := Opening.queueCell s.claim (policy s.claim) wire
+  let reader := Gadgets.ByteChunks.Reader.decodeChecked (p := SP1Prime) (policy s.claim).advice.queue
+  unless Gadgets.ByteChunks.Reader.run answer reader == [[hint]] &&
+      Gadgets.ByteChunks.Reader.reads answer reader == 3 do
+    throw (IO.userError "checked reader failed to recover the tape in three field reads")
+  let opened := encoding.symm wire
   unless s.byte.verify w opened (scan s 7) coins (fun i => proofs[i.val]) do
     throw (IO.userError "combined verifier rejected the opening")
   let t ← record t "seven residual scans and nine dense trials passed"

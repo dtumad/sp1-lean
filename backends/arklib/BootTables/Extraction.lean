@@ -24,6 +24,8 @@ open Clean PFunctor FreeM Interactive OracleComp OracleSpec
 open Semantics FormalModel BootExecution Gadgets.ByteChunks
 open CleanArkLib.Extraction
 
+attribute [local irreducible] NativeShard.SpatialReads.Payload.assembly
+
 variable {ι : Type} (ambient : OracleSpec ι) (protocol : ProtocolSpec)
   (layout : Packed.Policy)
 
@@ -79,14 +81,37 @@ theorem target_iff (c : BootClaim) (elf : ElfBootClaim) (w : Committed.Message l
   rw [Committed.target]
   simp only [run_eq, Option.some.injEq, exists_eq_left']
 
+-- The existing advice constraint supplies canonicality. No extra check or
+-- trusted input to the reader is needed, including at zero capacity.
+private theorem queue_accepted (b : Option BootClaim) (w : Packed.Assignment layout b)
+    (valid : Public.accepts layout b w) :
+    (Gadgets.ByteChunks.circuit (capacity layout b) (by decide : 2 ^ 8 < SP1Prime)).Spec
+      (source layout b w) := by
+  cases b with
+  | none => cases w
+  | some c =>
+    have h : Advice.Valid w.advice := ((GuardRead.satisfies_iff layout c w).mp valid).1.2.1.2
+    exact h.1
+
+/-- The cheaper program offers the same recovery guarantee on every accepted
+assignment. Its budget bound holds even if the verifier rejects. -/
+theorem run_checked (c : BootClaim) (w : Committed.Message layout c)
+    (good : Public.Satisfies layout c w) (tr : Transcript protocol) (lp lv : QueryLog ambient) :
+    (access ambient protocol (source layout (some c))).run
+      (checkedProgram SP1Prime (capacity layout (some c))) ⟨(), tr, w, lp, lv⟩ =
+      some (readSuffix layout (some c) w) := by
+  erw [checkedProgram, Extractor.Access.run_map]
+  exact congrArg some ((Reader.decodeChecked_eq _ (queue_accepted layout (some c) w good)).trans
+    (Reader.decode_eq _).symm)
+
 /-- A single tape executes the ELF and is recovered both by direct indexed
-reads and by the fixed ArkLib program for every transcript and pair of logs.
+reads and by the adaptive ArkLib program for every transcript and pair of logs.
 Keeping the direct result makes the claim meaningful for an empty transcript type. -/
 def Recovered (c : BootClaim) (elf : ElfBootClaim) (w : Committed.Message layout c) : Prop :=
   Public.Satisfies layout c w ∧ ∃ hs,
     Opening.readEncoded c (layout c) (Opening.equiv c (layout c) w) = hs ∧
     elf.Executes hs ∧ ∀ tr lp lv, (access ambient protocol (source layout (some c))).run
-      (program SP1Prime (capacity layout (some c))) ⟨(), tr, w, lp, lv⟩ = some hs
+      (checkedProgram SP1Prime (capacity layout (some c))) ⟨(), tr, w, lp, lv⟩ = some hs
 
 /-- Replacing the execution target by measured recovery changes no event,
 whether the opening is honest, adaptive, malformed or invalid. -/
@@ -98,9 +123,16 @@ theorem recovered_iff (c : BootClaim) (elf : ElfBootClaim) (w : Committed.Messag
     rfl
   unfold Recovered Committed.target
   rw [direct]
-  refine and_congr_right fun _ => ⟨?_, fun ok => ⟨_, rfl, ok, run_eq ambient protocol layout c w⟩⟩
+  refine and_congr_right fun good =>
+    ⟨?_, fun ok => ⟨_, rfl, ok, run_checked ambient protocol layout c w good⟩⟩
   rintro ⟨_, rfl, ok, _⟩
   exact ok
+
+private theorem opened_sound (elf : ElfBootClaim) (v : Packed.Assignment layout elf.resolve?)
+    (ok : (Public.system layout).satisfies elf () () v) :
+    elf.Executes (opened (source layout elf.resolve? v)) := by
+  rw [← Reader.decode_eq]
+  exact readSuffix_sound layout elf v ok
 
 /-- Fix the ELF and policy before the game. Only the output relation has
 to certify the table assignment. There is no additional native premise. -/
@@ -112,10 +144,21 @@ theorem knowledge (elf : ElfBootClaim) (V : Verifier ambient protocol Unit Unit)
       (project ambient protocol (opened ∘ source layout elf.resolve?)) 0
       (access ambient protocol (source layout elf.resolve?))
       (program SP1Prime (capacity layout elf.resolve?))
-      (fun _ => 3 * capacity layout elf.resolve? - 1) := by
-  apply CleanArkLib.Extraction.knowledge
-  intro v ok
-  rw [← Reader.decode_eq]
-  exact readSuffix_sound layout elf v ok
+      (fun _ => 3 * capacity layout elf.resolve? - 1) :=
+  CleanArkLib.Extraction.knowledge ambient protocol V oracle _ _ _ (opened_sound layout elf)
+
+/-- A single program fixed before the game recovers the same executing tape
+from every valid output, with at most two reads per slot minus one. -/
+theorem knowledge_checked (elf : ElfBootClaim) (V : Verifier ambient protocol Unit Unit)
+    (oracle : StatefulOracle unifSpec (ambient + challengeSpec plainRoles protocol)) :
+    V.nonAdaptiveKnowledgeSoundnessWithUniformResources oracle
+      {z | elf.Executes z.2} {z | (Public.system layout).satisfies elf () () z.2}
+      (decoder protocol (Packed.Assignment layout elf.resolve?))
+      (project ambient protocol (checked ∘ source layout elf.resolve?)) 0
+      (access ambient protocol (source layout elf.resolve?))
+      (checkedProgram SP1Prime (capacity layout elf.resolve?))
+      (fun _ => 2 * capacity layout elf.resolve? - 1) :=
+  CleanArkLib.Extraction.checked_knowledge ambient protocol V oracle _ _ _
+    (by decide : 2 ^ 8 < SP1Prime) (queue_accepted layout elf.resolve?) (opened_sound layout elf)
 
 end SP1Clean.Export.BootTables.FieldReads
