@@ -1,6 +1,7 @@
 module
 
 import ToClean.Air.NeutralScan
+import CleanArkLib.LogUp.Ledger
 
 /-! # The counts and selectors must be fixed by the opening
 
@@ -28,6 +29,16 @@ private theorem unbalanced (a : F) : ¬ Balanced (ledger a) := by
   change (if (#v[0] : Vector F 1) = #v[1] then a else 0) +
     (if (#v[1] : Vector F 1) = #v[1] then -1 else 0) = 0 at bad
   simp [ne] at bad
+
+-- Exact tuple encoding detects this difference. A compression that identifies
+-- the two keys makes their opposite weights cancel in ArkLib's sum.
+open CleanArkLib.LogUp in
+example : logDerivative (ledger (1 : F)) ≠ 0 ∧
+    RatFunc.logDerivSum (terms (RingHom.id F) (fun _ => 0) (ledger 1)) = 0 := by
+  refine ⟨mt (logDerivative_eq_zero_iff _).mp (unbalanced _), ?_⟩
+  rw [RatFunc.logDerivSum_eq_zero_iff]
+  intro a
+  by_cases h : 0 = a <;> simp [terms, List.ofFn_succ, List.netMult_cons, ledger, h]
 
 private theorem numerator (a t : F) : check (ledger a) (draw t) = a - t := by
   simp [check, Fin.foldl_succ_last, ledger, step, linear, draw]

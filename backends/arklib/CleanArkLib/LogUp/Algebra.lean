@@ -1,6 +1,6 @@
 module
 
-public import ToClean.Air.BalancePolynomial
+public import CleanArkLib.LogUp.Ledger
 public import Mathlib.Algebra.MvPolynomial.CommRing
 
 /-! # A weighted LogUp claim with perfect completeness at poles
@@ -85,18 +85,10 @@ private theorem quotient (d w : F) :
 
 private theorem sum_quotients {x : Input w k F} (h : Balanced x) (r : Fin (w + 1) → F) :
     (∑ i : Fin k, x.2[i] / linear r x.1[i]) = 0 := by
-  let key := fun i : Fin k => x.1[i]
-  let keys := univ.image key
-  have mem (i) (_ : i ∈ univ) : key i ∈ keys := mem_image_of_mem key (mem_univ i)
-  rw [← sum_fiberwise_of_maps_to mem]
-  apply sum_eq_zero
-  intro v hv
-  obtain ⟨i, _, rfl⟩ := mem_image.mp hv
-  trans (∑ j : Fin k with key j = key i, x.2[j]) / linear r (key i)
-  · simp only [div_eq_mul_inv, sum_mul]
-    exact sum_congr rfl fun j hj => congrArg (fun v => x.2[j] * v⁻¹) (congrArg (linear r) (mem_filter.mp hj).2)
-  · rw [sum_filter, show (∑ j : Fin k, if key j = key i then x.2[j] else 0) = 0 from h i,
-      zero_div]
+  exact weighted_sum_eq_zero (M := F) h fun v =>
+    { toFun := fun a => a / linear r v
+      map_zero' := zero_div _
+      map_add' := fun a b => add_div a b _ }
 
 private theorem sum_padded (room : k ≤ 2 ^ n) (x : Input w k F) (r) :
     let c := columns room x r

@@ -9,6 +9,10 @@ meta import CleanArkLib.LogUp.Lookup
 namespace CleanArkLibTest.LogUp
 open CleanArkLib.LogUp Clean.Air.Flat.LogUpCircuit
 
+example {F : Type} [FiniteField F] (k : Vector F 2) (mult : F) :
+    logDerivative (Lookup.input k mult) = 0 ↔ mult = 2 :=
+  (logDerivative_eq_zero_iff _).trans (Lookup.balanced_iff_two k mult)
+
 /-- Replaying a fixed challenge tape cannot certify ledger balance.
 One publisher serving two reads passes at the zero tuple challenge. -/
 public theorem badCount_at_pole {F : Type} [FiniteField F] (k : Vector F 2)
