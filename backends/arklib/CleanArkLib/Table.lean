@@ -33,15 +33,16 @@ theorem value_eq (r : Array F) :
 
 /-- Fixed columns are the index-dependent equations of the preallocation program. -/
 def Fixed (c : Component F) (rows : List (Array F)) : Prop :=
-  match c.generation with
-  | .demand _ => True
-  | .preallocated mode => rows.length = mode.height.toNat ∧ ∀ i (h : i < rows.length),
-      ∀ e ∈ FixedCellConstraints.expressions mode (UInt64.ofNat i), value rows[i] e = 0
+  match FixedCellConstraints.columns c with
+  | none => True
+  | some (height, exprs) => rows.length = height ∧ ∀ i (h : i < rows.length),
+      ∀ e ∈ exprs (UInt64.ofNat i), value rows[i] e = 0
 
 /-- The inverse lowering to Clean's preallocation equations preserves every cell. -/
 theorem fixed_iff (c : Component F) (rows : List (Array F)) :
     Fixed c rows ↔ FixedCellConstraints.TableHolds c rows := by
-  cases g : c.generation <;> simp only [Fixed, FixedCellConstraints.TableHolds, g, value_eq]
+  cases g : FixedCellConstraints.columns c <;>
+    simp only [Fixed, FixedCellConstraints.TableHolds, g, value_eq]
   rfl
 
 /-- All coordinates of a query must match the same row of the installed finite table. -/

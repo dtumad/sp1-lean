@@ -60,16 +60,27 @@ theorem circuit_iff (mode : PreallocatedMode F Input) (i : UInt64) {width : Nat}
       apply (equation_iff _ col.val (toElements cells)[col.val] row.toArray).mpr _ e found
       simpa [rowPrefix] using h col.val col.isLt col.isLt
 
-/-- Check the preallocated height and its fixed-column equations on raw physical arrays.
-Demand tables have no fixed cells or preallocated height. -/
-def TableHolds (c : Component F) (rows : List (Array F)) : Prop :=
+/-- The part of a row generator that a verifier needs for fixed cells.
+A height fixes the occupancy prefix even when there are no column equations. -/
+def columns (c : Component F) : Option (Nat × (UInt64 → List (Expression F))) :=
   match c.generation with
-  | .demand _ => True
-  | .preallocated mode => rows.length = mode.height.toNat ∧ ∀ i (h : i < rows.length),
-      (circuit mode (UInt64.ofNat i) rows[i].size).Spec ⟨rows[i], rfl⟩
+  | .demand _ => none
+  | .preallocated mode => some (mode.height.toNat, expressions mode)
+
+/-- Check the public height and indexed equations on the original physical rows. -/
+def TableHolds (c : Component F) (rows : List (Array F)) : Prop :=
+  match columns c with
+  | none => True
+  | some (height, exprs) => rows.length = height ∧ ∀ i (h : i < rows.length),
+      (RowConstraints.assertions rows[i].size (exprs (UInt64.ofNat i))).Spec ⟨rows[i], rfl⟩
 
 theorem tableHolds_iff (c : Component F) (rows : List (Array F)) :
     TableHolds c rows ↔ c.FixedRowsMatch rows := by
-  cases g : c.generation <;> simp [TableHolds, Component.FixedRowsMatch, g, circuit_iff]
+  cases gen : c.generation with
+  | demand _ => simp [TableHolds, columns, Component.FixedRowsMatch, gen]
+  | preallocated mode =>
+    simp only [TableHolds, columns, Component.FixedRowsMatch, gen]
+    exact and_congr Iff.rfl (forall_congr' fun i => forall_congr' fun hi =>
+      circuit_iff mode (UInt64.ofNat i) ⟨rows[i], rfl⟩)
 
 end Clean.Air.Flat.FixedCellConstraints

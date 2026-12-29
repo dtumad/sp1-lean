@@ -73,30 +73,31 @@ theorem Block.slotValues_eq (b : Block F) (env : Environment F) :
 /-- Evaluate the original fixed-input equations at each occupied public index.
 The flag checks also reject any wrong preallocated height, including overflow. -/
 def Block.checkFixed (b : Block F) (env : Environment F) : Bool :=
-  match b.component.generation with
-  | .demand _ => true
-  | .preallocated mode =>
-    if mode.height.toNat ≤ b.capacity then
+  match FixedCellConstraints.columns b.component with
+  | none => true
+  | some (height, exprs) =>
+    if height ≤ b.capacity then
       let flags := b.flags env
       (List.finRange b.capacity).all fun i =>
-        let present := i.val < mode.height.toNat
+        let present := i.val < height
         flags[i] == (if present then 1 else 0) &&
           if present then
             let row := Environment.fromArray (b.rowAt env i).toArray (.empty F)
-            (FixedCellConstraints.expressions mode (UInt64.ofNat i.val)).all fun e => row e == 0
+            (exprs (UInt64.ofNat i.val)).all fun e => row e == 0
           else true
     else false
 
 theorem Block.checkFixed_iff (b : Block F) (env : Environment F) :
     b.checkFixed env = true ↔ ∀ e ∈ b.fixed, e.eval env = 0 := by
-  cases gen : b.component.generation with
-  | demand _ => simp [checkFixed, fixed, gen]
-  | preallocated mode =>
-    by_cases room : mode.height.toNat ≤ b.capacity
+  cases gen : FixedCellConstraints.columns b.component with
+  | none => simp [checkFixed, fixed, gen]
+  | some data =>
+    obtain ⟨height, exprs⟩ := data
+    by_cases room : height ≤ b.capacity
     · simp only [checkFixed, fixed, gen, room, ↓reduceIte, List.all_eq_true, List.forall_mem_flatMap,
         fixedAt_iff, Bool.and_eq_true, beq_iff_eq, flags_eq, rowAt_eq, Fin.getElem_fin, getElem_eval_vector]
       refine forall₂_congr fun i _ => and_congr_right fun _ => ?_
-      by_cases present : i.val < mode.height.toNat
+      by_cases present : i.val < height
       · simp only [present, ↓reduceIte, true_implies, List.all_eq_true, beq_iff_eq]
         rfl
       · simp [present]

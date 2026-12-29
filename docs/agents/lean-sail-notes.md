@@ -61,6 +61,24 @@ constant constructor as `Clean.const`, witness contexts as `Clean.Ctx` and the a
 evaluation lemmas under `ProvableType.Clean`. The counter has no dependency on RISC-V
 sources. Treat a successful counter build as evidence about this interface only.
 
+The [fixed-height proposal](https://github.com/Verified-zkEVM/clean/pull/542)
+adds a special case to demand generation. A demand table can have a fixed
+physical height even when none of its rows are active. In that case
+[`FixedCellConstraints.columns`](../../ToClean/Air/FixedCellConstraints.lean)
+must return that height and an empty list of column equations at each
+position. The public slot equations, executable checker and ArkLib
+installation all use this projection. Use the upstream
+`EnsembleWitness.ofTables` when it becomes available and delete
+[the temporary constructor](../../ToClean/Air/EnsembleBuild.lean).
+Check the statement at the physical heights, including interaction
+limits, before using the proposal's equivalence with active prefixes.
+
+The [CompStark bridge at 0beabbb1](https://github.com/Verified-zkEVM/clean/blob/0beabbb1671e9c1dda4884b07c666a87ab93736f/backends/compstark/CleanCompStark/Batch.lean#L40)
+requires an empty verifier. The [two-cell test](../../backends/arklib/CleanArkLibTest/Memory.lean)
+proves this premise impossible for the example. An adapter must retain the
+two state interactions or move them into authenticated rows tied to the
+same public header. Neither proposal is required by the release pins.
+
 Clean's [generator correctness proposal](https://github.com/Verified-zkEVM/clean/pull/480)
 uses prover assumptions to establish generation. To use that result in a semantic compiler,
 derive those assumptions from admissible traces and prove agreement with the requested events.

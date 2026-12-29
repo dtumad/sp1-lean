@@ -52,7 +52,7 @@ private theorem payloadAt (ctx : InstalledAssembly.Context) :
   rw [(appended ctx).tables, List.getElem?_append_right (by omega), len]
   rfl
 
-open Installation (columns)
+open FixedCellConstraints (columns)
 
 private theorem readers (x y : InstalledAssembly.Context) (ram : Bool) :
     columns (TraceGen.MixedTargetMemory.checkComponent x.target.sail.memorySnapshot ram) =
@@ -72,7 +72,7 @@ private theorem close_fixed (x y : InstalledAssembly.Context) :
 private theorem payload_fixed (l a b u v : Nat) :
     columns (BoundaryPayload.endpointsComponent (p := SP1Prime) l a b) =
       columns (BoundaryPayload.endpointsComponent l u v) := by
-  unfold Installation.columns
+  unfold FixedCellConstraints.columns
   rfl
 
 private theorem fixed_eq (c : BootClaim) (hs : List Bytes) (t : ExecutionSnapshot)

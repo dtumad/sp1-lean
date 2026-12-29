@@ -16,26 +16,25 @@ open Circuit WitnessGeneration
 
 variable {F : Type} [FiniteField F]
 
-/-- Fixed equations and occupancy at a single original preallocated index. -/
-def fixedAt {I : TypeMap} [ProvableType I] (mode : PreallocatedMode F I) (b : Block F)
-    (i : Fin b.capacity) : List (Expression F) :=
-  let present := i.val < mode.height.toNat
-  (b.input.1[i] - .const (if present then 1 else 0)) ::
-    (if present then (FixedCellConstraints.expressions mode (UInt64.ofNat i.val)).map
-      (RowConstraints.onRow b.input.2[i]) else [])
+/-- Rebind the public occupancy bit and fixed equations to a physical slot. -/
+def fixedAt {w n : Nat} (x : Var (TableSlots.Input w n) F) (height : Nat)
+    (exprs : UInt64 → List (Expression F)) (i : Fin n) : List (Expression F) :=
+  let present := i.val < height
+  (x.1[i] - .const (if present then 1 else 0)) ::
+    (if present then (exprs (UInt64.ofNat i.val)).map (RowConstraints.onRow x.2[i]) else [])
 
-/-- Per-index equations use the native fixed expression program exactly at its original index. -/
-theorem fixedAt_iff {I : TypeMap} [ProvableType I] (mode : PreallocatedMode F I)
-    (b : Block F) (i : Fin b.capacity) (env : Environment F) :
-    (∀ e ∈ fixedAt mode b i, e.eval env = 0) ↔
-      (eval env b.input.1)[i.val] = (if i.val < mode.height.toNat then 1 else 0) ∧
-      (i.val < mode.height.toNat → (FixedCellConstraints.circuit mode (UInt64.ofNat i.val) b.component.width).Spec
+/-- Per-index equations retain their original public index. -/
+theorem fixedAt_iff (b : Block F) (height : Nat) (exprs : UInt64 → List (Expression F))
+    (i : Fin b.capacity) (env : Environment F) :
+    (∀ e ∈ fixedAt b.input height exprs i, e.eval env = 0) ↔
+      (eval env b.input.1)[i.val] = (if i.val < height then 1 else 0) ∧
+      (i.val < height → (RowConstraints.assertions b.component.width (exprs (UInt64.ofNat i.val))).Spec
         (eval env b.input.2)[i.val]) := by
   simp only [fixedAt, List.forall_mem_cons]
   simp only [circuit_norm, sub_eq_zero, ProvableType.Clean.getElem_eval_fields]
   apply and_congr_right
   intro _
-  by_cases h : i.val < mode.height.toNat
+  by_cases h : i.val < height
   · simp only [h, ↓reduceIte, true_implies, List.mem_map, forall_exists_index, and_imp,
       forall_apply_eq_imp_iff₂, RowConstraints.eval_onRow, getElem_eval_vector]
     rfl
@@ -44,10 +43,10 @@ theorem fixedAt_iff {I : TypeMap} [ProvableType I] (mode : PreallocatedMode F I)
 /-- Fixed column equations in their final positions in the verifier's assignment.
 If the fixed provider cannot fit, the constant equation makes setup unsatisfiable. -/
 def Block.fixed (b : Block F) : List (Expression F) :=
-  match b.component.generation with
-  | .demand _ => []
-  | .preallocated mode =>
-    if mode.height.toNat ≤ b.capacity then (List.finRange b.capacity).flatMap fun i => fixedAt mode b i
+  match FixedCellConstraints.columns b.component with
+  | none => []
+  | some (height, exprs) =>
+    if height ≤ b.capacity then (List.finRange b.capacity).flatMap (fixedAt b.input height exprs)
     else [1]
 
 private theorem rowWidths (b : Block F) (env : Environment F) :
@@ -72,34 +71,30 @@ theorem Block.fixed_iff (b : Block F) (env : Environment F) (cap : b.capacity �
   have activity (i : Fin b.capacity) : (eval env b.input.1)[i.val] = if i.val < k then 1 else 0 := by
     simpa only [circuit_norm] using flags i
   simp only [WitnessGeneration.Fits, count, and_iff_right (room.trans cap), and_iff_right (rowWidths b env)]
-  cases gen : b.component.generation with
-  | demand _ => simp [Block.fixed, gen, FixedCellConstraints.TableHolds]
-  | preallocated mode =>
+  cases gen : FixedCellConstraints.columns b.component with
+  | none => simp [Block.fixed, gen, FixedCellConstraints.TableHolds]
+  | some data =>
+    obtain ⟨height, exprs⟩ := data
     simp only [Block.fixed, gen, FixedCellConstraints.TableHolds, count]
     split
     next enough =>
-      rw [show (∀ e ∈ (List.finRange b.capacity).flatMap (fixedAt mode b), e.eval env = 0) ↔
-        ∀ i : Fin b.capacity, ∀ e ∈ fixedAt mode b i, e.eval env = 0 from by
-          constructor
-          · intro checked i e he; exact checked e (List.mem_flatMap.mpr ⟨i, List.mem_finRange _, he⟩)
-          · intro checked e he; obtain ⟨i, _, hi⟩ := List.mem_flatMap.mp he; exact checked i e hi]
-      simp only [fixedAt_iff]
+      simp only [List.forall_mem_flatMap, List.mem_finRange, true_implies, fixedAt_iff]
       constructor
       · intro valid
         have mask' (i : Fin b.capacity) :
-            (eval env b.input).1[i] = if i.val < mode.height.toNat then 1 else 0 := by
+            (eval env b.input).1[i] = if i.val < height then 1 else 0 := by
           simpa only [circuit_norm] using (valid i).1
         have same := (TableSlots.height_eq _ room flags).symm.trans (TableSlots.height_eq _ enough mask')
         refine ⟨same, ?_⟩
         intro i hi
         have h := (valid ⟨i, hi.trans_le room⟩).2 (same ▸ hi)
-        simpa only [FixedCellConstraints.circuit, RowConstraints.assertions, get i hi] using h
+        simpa only [RowConstraints.assertions, get i hi] using h
       · rintro ⟨same, valid⟩ i
         refine ⟨same ▸ activity i, ?_⟩
         intro hi
         have hk : i.val < k := same ▸ hi
-        simpa only [FixedCellConstraints.circuit, RowConstraints.assertions, get i.val hk] using valid i.val hk
-    next small => simp [show k ≠ mode.height.toNat by omega, circuit_norm]
+        simpa only [RowConstraints.assertions, get i.val hk] using valid i.val hk
+    next small => simp [show k ≠ height by omega, circuit_norm]
 
 private theorem layout_capacities (off : Nat) (xs : List (Component F × Nat)) :
     (layout off xs).map Block.capacity = xs.map Prod.snd := by

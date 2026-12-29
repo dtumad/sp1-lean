@@ -70,37 +70,13 @@ def count (name : String) (cells : Array F) : Nat :=
 variable {P : TypeMap} [ProvableType P] (ens : Ensemble F P) (caps : Vector Nat ens.tables.length)
   (ch : RawChannel F) (checks : List FixedCheck)
 
-/-- The fixed part of a provider depends on its mode alone. In particular
-it does not depend on the proof, the typed input or the witness function. -/
-def columns (a : Component F) : Option (Nat × (UInt64 → List (Expression F))) :=
-  match a.generation with
-  | .demand _ => none
-  | .preallocated mode => some (mode.height.toNat, FixedCellConstraints.expressions mode)
-
-private def atBlock (off cap w : Nat) (data : Option (Nat × (UInt64 → List (Expression F)))) :
-    List (Expression F) :=
-  let x := varFromOffset (F := F) (TableSlots.Input w cap) off
-  match data with
-  | none => []
-  | some (h, exprs) =>
-    if h ≤ cap then (List.finRange cap).flatMap fun i =>
-      let present := i.val < h
-      (x.1[i] - .const (if present then 1 else 0)) ::
-        (if present then (exprs (UInt64.ofNat i.val)).map (RowConstraints.onRow x.2[i]) else [])
-    else [1]
-
-private theorem fixed_eq (b : Block F) :
-    b.fixed = atBlock b.offset b.capacity b.component.width (columns b.component) := by
-  unfold Block.fixed columns
-  cases b.component.generation <;> rfl
-
 /-- Obligations at a single position. Fixed columns may be omitted only if
 the same check will also replace them on the native side. -/
 structure Matches (i : Nat) (a b : Component F) : Prop where
   gates : (s.row i a).constraints = b.operations.constraints
   ports : Same (s.row i a).interactions b.operations.interactions
   fixed : (∀ check ∈ checks, i ∉ check.positions) →
-    columns a = columns b
+    FixedCellConstraints.columns a = FixedCellConstraints.columns b
 
 /-- The external channel receives a separate ledger, so only the other
 verifier channels need to agree. Channel names are unique in the ensemble. -/
@@ -208,7 +184,8 @@ private theorem Aligned.rows_iff (h : s.Aligned ens caps ch checks) (cells : Arr
     refine and_congr Iff.rfl (imp_congr_right fun outside => ?_)
     simp only [Prod.mk.injEq] at geo
     have fixed : a.fixed = b.fixed := by
-      rw [fixed_eq a, fixed_eq b, geo.1, geo.2.1, geo.2.2, same.fixed outside]
+      unfold Block.fixed Block.input
+      rw [geo.1, geo.2.1, geo.2.2, same.fixed outside]
     rw [fixed]
   constructor
   · rintro ⟨valid, localRows⟩
