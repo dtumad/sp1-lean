@@ -1,5 +1,6 @@
 module
 
+import CleanArkLibTest.ChannelSource
 import CleanArkLibTest.CommittedCheck
 import CleanArkLibTest.Counter
 import CleanArkLibTest.Extraction
