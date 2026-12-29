@@ -74,13 +74,11 @@ private theorem count_selection (d : Dispatch SP1Field) (route : WriteRoute)
     (advance : Address.toNat d.nextCounter =
       Address.toNat (d.oldCounter (routeFlags route)) + Address.toNat (d.increment (routeFlags route))) :
     StreamCounts.ofCursor (d.next (routeFlags route)) = (StreamCounts.ofCursor d.previous).record route (Address.toNat d.length) := by
-  cases route
-  all_goals
-    exact (by
-      simp [routeFlags,StreamCounts.record,StreamCounts.ofCursor,Dispatch.next,DispatchFlags.hook,
-        Dispatch.oldCounter,Dispatch.outputPosition,Dispatch.increment,copy_limbs,repack,zero_index,
-        show Address.toNat (#v[1,0,0] : fields 3 SP1Field) = 1 by decide] at advance ⊢
-      all_goals exact advance)
+  cases route <;>
+    simp [routeFlags, StreamCounts.record, StreamCounts.ofCursor, Dispatch.next, DispatchFlags.hook,
+      Dispatch.oldCounter, Dispatch.outputPosition, Dispatch.increment, copy_limbs, repack, zero_index,
+      show Address.toNat (#v[1,0,0] : fields 3 SP1Field) = 1 by decide] at advance ⊢ <;>
+    exact advance
 
 /-- All four natural cursor counters advance by the semantic effect of this real
 descriptor and its observed length. Address-sum constraints prevent field wraparound. -/
@@ -102,10 +100,9 @@ private theorem key_selection (d : Dispatch SP1Field) (route : WriteRoute) {key 
   cases route <;> simp only [destinationKey,Option.some.injEq,reduceCtorEq] at selected
   all_goals subst key
   all_goals
-    exact (by
-      simp [routeFlags,StreamCounts.offset,StreamCounts.ofCursor,Dispatch.start,Dispatch.owner,DispatchFlags.sink,
-        Dispatch.outputPosition,DispatchFlags.hook,StreamKey.coordinates,copy_limbs,zero_limbs]
-      all_goals decide)
+    simp [routeFlags, StreamCounts.offset, StreamCounts.ofCursor, Dispatch.start, Dispatch.owner, DispatchFlags.sink,
+      Dispatch.outputPosition, DispatchFlags.hook, StreamKey.coordinates, copy_limbs, zero_limbs]
+  decide
 
 /-- The actual placement uses the classified output prefix length, or zero for a fresh
 hook request, at the owner's exact reply ordinal. -/

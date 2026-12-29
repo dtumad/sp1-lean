@@ -51,7 +51,7 @@ private theorem tagged (op : ByteOpcode) (a b c : ZMod p) :
   cases op
   all_goals simp only [ByteOpcode.idx,byteLookupKey,cell,List.getD,List.getElem?_cons_zero,List.getElem?_cons_succ,
     Option.getD_some,List.cons.injEq,true_and,and_true,ByteOpcode.constrain]
-  all_goals try simp only [ZMod.val_natCast_of_lt (by omega : 0 < p),ZMod.val_natCast_of_lt (by omega : 1 < p),
+  all_goals simp only [ZMod.val_natCast_of_lt (by omega : 0 < p),ZMod.val_natCast_of_lt (by omega : 1 < p),
     ZMod.val_natCast_of_lt (by omega : 2 < p),ZMod.val_natCast_of_lt (by omega : 3 < p),
     ZMod.val_natCast_of_lt (by omega : 4 < p),ZMod.val_natCast_of_lt (by omega : 5 < p),ZMod.val_natCast_of_lt (by omega : 6 < p),true_and]
   · constructor
