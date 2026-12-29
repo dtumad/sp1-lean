@@ -50,6 +50,20 @@ example {ι X : Type} (ambient : OracleSpec ι) (protocol : ProtocolSpec)
   (knowledge ambient protocol V oracle source valid result sound).toMeasured
     (by intros; rfl)
 
+-- The adaptive reader cannot serve as a lossless projection on malformed
+-- data. A contradiction here would collapse the raw five-read lower bound.
+example : ∃ x : Input 2 (F 257), ¬ (circuit 2 (by decide : 2 ^ 8 < 257)).Spec x ∧
+    checked x ≠ opened x := by
+  by_contra! h
+  have eq : ∀ x : Input 2 (F 257), checked x = opened x := by
+    intro x
+    by_cases ok : (circuit 2 (by decide : 2 ^ 8 < 257)).Spec x
+    · exact Reader.decodeChecked_eq _ ok
+    · exact h x ok
+  have bad := (Reader.projection_budget_iff (by decide : 2 ^ 8 < 257) 2 3).mp
+    ⟨_, eq, Reader.decodeChecked_cost 2⟩
+  exact (by decide : ¬ 3 * 2 - 1 ≤ 3) bad
+
 -- Five is the exact budget on these two-slot outputs.
 example (b : Nat) :
     let protocol : ProtocolSpec := .pure ⟨⟩

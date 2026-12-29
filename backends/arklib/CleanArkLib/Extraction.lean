@@ -4,7 +4,7 @@ Authors: Devon Tuma
 module
 
 public import CleanArkLib.ToArkLib.UniformKnowledgeSoundness
-public import ToClean.Gadgets.ByteChunkReads
+public import ToClean.Gadgets.CheckedByteChunkReads
 
 /-! # Recovering a byte queue from a valid output assignment
 
@@ -21,6 +21,9 @@ in `access` specifies exactly which columns the handler uses. Applying the theor
 to an installation requires identifying that projection. This count excludes the
 cost of computing the projection, authenticating cells, running the verifier and
 decoding the local copies.
+
+`checked_knowledge` uses a different fixed program. Its cost on all paths is
+at most `2 * q - 1` and it agrees with the raw decoder on valid assignments.
 -/
 
 @[expose] public section
@@ -131,12 +134,37 @@ theorem program_charge (path : Path (program p q)) :
   (Path.charge_pullMap (c := fun _ => (1 : Nat)) some (decode (p := p) q) path).trans
     (decode_charge _ _)
 
-/-- The same budget applies to every source projection and transcript. -/
-theorem program_budget (source : X → Input q (F p)) :
-    (access ambient protocol source).CostAtMost (program p q) (fun _ => 3 * q - 1) := by
+omit [Fact p.Prime] in
+/-- Transfer a PolyFun read bound to ArkLib's fixed program. Neither the
+output witness nor its transcript can choose the code. -/
+theorem reader_budget (source : X → Input q (F p)) {r : Program p q} {b : ℕ}
+    (bounded : r.IsChargeBound (fun _ => 1) b) :
+    (access ambient protocol source).CostAtMost (some <$> r) (fun _ => b) := by
+  apply Extractor.Access.CostAtMost.map
   intro path i
   erw [Path.charge_apply]
-  exact (program_charge path).le
+  have h := Path.charge_le_of_isChargeBound bounded path
+  rw [zero_add] at h
+  exact h
+
+/-- A cheaper total projection. Its value on invalid queues can differ
+from the raw decoder. Only its behavior on valid outputs matters for knowledge. -/
+def checked (x : Input q (F p)) : Tape := Reader.run (cell x) (decodeChecked q)
+
+/-- No validity bit is provided to this program. It queries the same individual fields. -/
+def checkedProgram (p q : ℕ) [Fact p.Prime] :
+    FreeM (monomial (Col × Fin q) (F p)) (Option Tape) :=
+  some <$> decodeChecked q
+
+/-- The adaptive decoder's worst-case budget covers every answer sequence. -/
+theorem checked_budget (source : X → Input q (F p)) :
+    (access ambient protocol source).CostAtMost (checkedProgram p q) (fun _ => 2 * q - 1) :=
+  reader_budget ambient protocol source (decodeChecked_cost q)
+
+/-- The same budget applies to every source projection and transcript. -/
+theorem program_budget (source : X → Input q (F p)) :
+    (access ambient protocol source).CostAtMost (program p q) (fun _ => 3 * q - 1) :=
+  reader_budget ambient protocol source ((decode_cost q _).mpr le_rfl)
 
 /-- If every raw queue can occur as a projection of the output type, the fixed
 access interface has this exact minimum budget for realizing the projection.
@@ -188,6 +216,27 @@ theorem knowledge (V : Verifier ambient protocol Unit Unit)
       (program p q) (fun _ => 3 * q - 1) :=
   ⟨project_knowledge ambient protocol (opened ∘ source) V oracle valid result sound,
     realizes ambient protocol source, program_budget ambient protocol source⟩
+
+/-- If the existing output relation enforces the Clean assertion, a fixed
+adaptive reader realizes a cheaper total projection. The input relation
+and observed output of the verifier are unchanged. -/
+theorem checked_knowledge (V : Verifier ambient protocol Unit Unit)
+    (oracle : StatefulOracle unifSpec (ambient + challengeSpec plainRoles protocol))
+    (source : X → Input q (F p)) (valid : X → Prop) (result : Tape → Prop)
+    (hp : 2^8 < p) (canonical : ∀ v, valid v → (Gadgets.ByteChunks.circuit q hp).Spec (source v))
+    (sound : ∀ v, valid v → result (opened (source v))) :
+    V.nonAdaptiveKnowledgeSoundnessWithUniformResources oracle
+      {z | result z.2} {z | valid z.2} (decoder protocol X)
+      (project ambient protocol (checked ∘ source)) 0 (access ambient protocol source)
+      (checkedProgram p q) (fun _ => 2 * q - 1) := by
+  refine ⟨project_knowledge ambient protocol (checked ∘ source) V oracle valid result ?_, ?_,
+    checked_budget ambient protocol source⟩
+  · intro v ok
+    rw [Function.comp_apply, checked, decodeChecked_eq hp (canonical v ok)]
+    exact sound v ok
+  · intro stmt tr out lp lv
+    erw [checkedProgram, Extractor.Access.run_map]
+    rfl
 
 /-- Even one byte requires information from the output assignment. No lawful access
 interface realizes the projection on both zero and one with a zero budget. -/
