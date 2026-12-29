@@ -54,17 +54,22 @@ class LeanOnly(unittest.TestCase):
             with self.subTest(area=area, dep=dep), self.assertRaises(ValueError):
                 check_lean_default.check_entry_points({**sources, f"SP1Clean.{area}": f"import {dep}"})
 
-    def test_standalone_example_imports(self):
-        for example in ("Counter", "Memory", "LogUp", "Extraction"):
-            root = f"CleanArkLibTest.{example}"
-            sources = {root: f"import CleanArkLib.{example}",
-                       f"CleanArkLib.{example}": "public import ToClean.Example",
-                       "ToClean.Example": "import Clean.Air.FlatEnsemble"}
-            check_lean_default.check_example(sources, root)
-            for body in ("import SP1Clean.Core", "import Clean.Backends.Circom", "import Sail",
-                         "import ToClean.Missing", 'def x := include_bytes "elf"'):
-                with self.subTest(root=root, body=body), self.assertRaises(ValueError):
-                    check_lean_default.check_example({**sources, "ToClean.Example": body}, root)
+    def test_standalone_protocol_imports(self):
+        sources = {
+            "CleanArkLibTest.Protocols": "import CleanArkLibTest.Example",
+            "CleanArkLibTest.Example": "import CleanArkLib.Example",
+            "CleanArkLib.Example": "public import ToClean.Example",
+            "ToClean.Example": "import Clean.Air.FlatEnsemble",
+        }
+        check_lean_default.check_protocols(sources)
+        for body in ("import SP1Clean.Core", "meta import Clean.Backends.Circom", "import Sail",
+                     "import ToClean.Missing", 'def x := include_bytes "elf"'):
+            with self.subTest(body=body), self.assertRaises(ValueError):
+                check_lean_default.check_protocols({**sources, "ToClean.Example": body})
+
+    def test_missing_protocol_index(self):
+        with self.assertRaisesRegex(ValueError, "CleanArkLibTest.Protocols"):
+            check_lean_default.check_protocols({})
 
 
 class Changes(unittest.TestCase):

@@ -1,11 +1,6 @@
 module
 
-import CleanArkLibTest.ChannelSource
-import CleanArkLibTest.CommittedCheck
-import CleanArkLibTest.Counter
-import CleanArkLibTest.Extraction
-import CleanArkLibTest.Memory
-import CleanArkLibTest.LogUp
+import CleanArkLibTest.Protocols
 import CleanArkLibTest.Lowered
 import CleanArkLib.AssertionSpartan
 import CleanArkLib.Table

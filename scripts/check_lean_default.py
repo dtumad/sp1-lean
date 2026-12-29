@@ -74,9 +74,9 @@ def check_imports(sources, root, *, local, dependencies, forbidden):
         todo.extend(imports(sources[name]))
 
 
-def check_example(sources, root):
-    """Keep the standalone example independent of SP1, Sail and exporter code."""
-    check_imports(sources, root,
+def check_protocols(sources):
+    """Keep the standalone protocol index independent of SP1, Sail and exporters."""
+    check_imports(sources, "CleanArkLibTest.Protocols",
                   local={"SP1ToMathlib", "ToClean", "CleanArkLib", "CleanArkLibTest"},
                   dependencies={"Lean", "Std", "Mathlib", "Cslib", "Clean", "PolyFun", "VCVio", "ArkLib", "CompPoly"},
                   forbidden=BACKENDS)
@@ -127,9 +127,7 @@ def main():
     adapter = ROOT / "backends/arklib"
     sources.update({".".join(p.relative_to(adapter).with_suffix("").parts): p.read_text()
                     for tree in ("CleanArkLib", "CleanArkLibTest") for p in (adapter / tree).rglob("*.lean")})
-    for root in ("CleanArkLibTest.Counter", "CleanArkLibTest.Memory", "CleanArkLibTest.LogUp",
-                 "CleanArkLibTest.Extraction"):
-        check_example(sources, root)
+    check_protocols(sources)
     if stale:
         raise SystemExit(f"Stale indices {stale}. Run python3 scripts/check_lean_default.py --write")
 
