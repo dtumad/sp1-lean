@@ -1,7 +1,7 @@
 module
 
 public import BootTables.Public
-public import BootTables.Interactive
+public import BootTables.Language
 
 /-! # Bounded boot table relations and committed verifier
 
