@@ -111,9 +111,9 @@ def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertZero ((input.is_mulh + input.is_mulhu + input.is_mulhsu)
     * (cols.product[14] + cols.product[15] * (256 : ZMod p) - input.a[3]))
 
--- Hand-written fields: on the pinned Lean 4.35 / Clean pair, `elaborate_circuit` (and the `rfl`
--- default of `localLength_eq`) exceed the default heartbeat budget normalising this
--- sixteen-constraint `main`, while the structural simp closes each obligation in well under a second.
+-- On Lean 4.36, `elaborate_circuit_with` still exceeds the default heartbeat budget
+-- on this sixteen-constraint `main` even with the byte channel given explicitly.
+-- The structural proofs below avoid normalising the entire circuit.
 instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main where
   localLength _ := 0
   output _ _ := ()
