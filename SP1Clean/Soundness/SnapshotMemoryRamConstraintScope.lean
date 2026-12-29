@@ -53,7 +53,7 @@ private theorem compare_scope (a b : Var Word (ZMod p)) (n w : ℕ)
            rcases alternatives with used | used)
   all_goals subst e
   all_goals change Good w _
-  all_goals try simp only [goodAdd,goodMul,goodSub]
+  all_goals simp only [goodAdd,goodMul,goodSub]
   all_goals repeat' constructor
   all_goals first
     | exact left 0 | exact left 1 | exact left 2 | exact left 3

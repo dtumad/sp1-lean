@@ -22,19 +22,19 @@ private theorem packed_opcode {id : InstructionChipId} {decoded : instruction} {
     obtain ⟨_,_,made⟩ := Option.bind_eq_some_iff.mp made
     repeat' split at made
     all_goals cases made
-    all_goals rfl
+    rfl
   have aluReg {r : ALUTypeEvent} (made : aluRegisterEvent? decoded stamped clock pc op = some r) : r.opcode = op := by
     unfold aluRegisterEvent? at made
     obtain ⟨_,_,made⟩ := Option.bind_eq_some_iff.mp made
     repeat' split at made
     all_goals cases made
-    all_goals rfl
+    rfl
   have aluImm {rs rd : regidx} {imm : BitVec 64} {r : ALUTypeEvent}
       (made : aluImmediateEventOf? stamped clock pc op rs rd imm = some r) : r.opcode = op := by
     unfold aluImmediateEventOf? at made
     repeat' split at made
     all_goals cases made
-    all_goals rfl
+    rfl
   have alu {r : ALUTypeEvent} (made : aluTypeEvent? decoded stamped clock pc op = some r) : r.opcode = op := by
     unfold aluTypeEvent? at made
     split at made <;> first | exact aluImm made | exact aluReg made
@@ -43,7 +43,7 @@ private theorem packed_opcode {id : InstructionChipId} {decoded : instruction} {
     unfold iOperands? at made
     repeat' split at made
     all_goals cases made
-    all_goals rfl
+    rfl
   have imm {r : ITypeEvent} (made : iTypeEvent? decoded stamped clock pc op = some r) : r.opcode = op := by
     unfold iTypeEvent? at made
     split at made <;> first | exact operands made | cases made

@@ -55,7 +55,7 @@ theorem valid_via_parents {limits : ResourceLimits} {hints : List Bytes} {store 
     ∀ r ∈ rows,r.Valid limits := by
   have atPointer (i : ℕ) : ∀ r ∈ rows, Address.toNat r.node.pointer = i → r.Valid limits := by
     induction i using Nat.strong_induction_on with
-    | h i earlier =>
+    | ind i earlier =>
       intro r member root
       apply check r member
       rcases parents r member with fixed | ⟨q,paid,matchParent⟩

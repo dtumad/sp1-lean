@@ -30,8 +30,8 @@ theorem itype_program {decoded : instruction} {stamped : List StampedTouch} {clo
     unfold iOperands? at built
     repeat' split at built
     all_goals cases built
-    all_goals cases Option.some.inj projected
-    all_goals simp_all [sextNat]
+    cases Option.some.inj projected
+    simp_all [sextNat]
 
 private theorem packed_utype (imm : BitVec 20) :
     Word.ofNat (p := SP1Prime) (utypeImmediateNat imm) = Word.ofBitVec64 ((imm.signExtend 64) <<< 12) :=

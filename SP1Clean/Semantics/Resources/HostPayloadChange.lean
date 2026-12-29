@@ -85,9 +85,8 @@ theorem HostState.run_payload_balance {host : HostState} {policy : HostPolicy}
     rw [kind] at effect
     simp only [HostState.executeKind] at effect
     try split_ifs at effect
-    all_goals
-      have applied := (Option.some.inj effect).symm
-      exact ⟨⟨0, 0⟩, by simp [HostExecution.hostPayloadChange?, kind], by simp only [applied, HostState.payloadCost]⟩
+    have applied := (Option.some.inj effect).symm
+    exact ⟨⟨0, 0⟩, by simp [HostExecution.hostPayloadChange?, kind], by simp only [applied, HostState.payloadCost]⟩
 
 /-- Observe the change from the same register and guest-memory interface as the host interpreter. -/
 def HostState.eventPayloadChange? (host : HostState) (policy : HostPolicy) (context : HostReadContext) :

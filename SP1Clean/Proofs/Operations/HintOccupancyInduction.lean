@@ -33,7 +33,7 @@ theorem authenticated_fresh {limits : ResourceLimits} {hints : List Bytes} {stor
   have allAt (i : ℕ) : ∀ r ∈ rows, Address.toNat r.node.pointer = i →
       ∃ queue, Represents store i queue ∧ r.next.value = Occupancy.ofHints queue ∧ QueueFits limits queue := by
     induction i using Nat.strong_induction_on with
-    | h i earlier =>
+    | ind i earlier =>
       intro r member ptr
       obtain ⟨valid,original,bytes,same,found,length⟩ := localRows r member
       have descending : Address.toNat r.node.tail < Address.toNat r.node.pointer := well _ _ found

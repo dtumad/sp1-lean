@@ -46,8 +46,8 @@ private theorem executed_replies {host : HostState} {policy : HostPolicy} {conte
   | halt | commit | commitDeferred =>
     simp only [HostState.executeKind] at success
     split_ifs at success
-    all_goals cases success
-    all_goals rfl
+    cases success
+    rfl
 
 private theorem replayStep_replies {policy : HostPolicy} {program : GuestProgram} {a b : ExecutionState} {e : ExecutionEvent}
     (success : replayStep? policy program a e = some b) :
