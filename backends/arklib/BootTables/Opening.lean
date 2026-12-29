@@ -4,6 +4,7 @@ Authors: Devon Tuma
 module
 
 public import SP1Clean.Export.BootEditWitness
+public import ToClean.Gadgets.ByteChunkReads
 
 /-! # The field cost of disclosing one boot assignment
 
@@ -18,6 +19,7 @@ open Clean
 
 namespace SP1Clean.Export.BootTables.Opening
 open Circuit Semantics FormalModel BootExecution
+attribute [local irreducible] NativeShard.SpatialReads.Payload.assembly
 
 variable (c : BootClaim) (l : Layout)
 
@@ -57,5 +59,65 @@ def equiv : EditWitness c l ≃ Vector SP1Field (width c l) where
 commitment without a classical equality oracle. -/
 def same : DecidableEq (EditWitness c l) :=
   fun a b => decidable_of_iff (equiv c l a = equiv c l b) (equiv c l).injective.eq_iff
+
+open Gadgets.ByteChunks
+
+/-- Embed the queue cells as distinct addresses in the disclosed assignment. -/
+def queueAddress : Reader.Col × Fin l.advice.queue ↪ Fin (width c l) :=
+  Function.Embedding.trans
+    ⟨Reader.address, Reader.address_injective⟩ (Fin.castLEEmb (by rw [width_eq]; omega))
+
+/-- Read one field directly from the opening. The source queue occupies its
+first three columns. No other part of the assignment needs to be decoded. -/
+def queueCell (wire : Vector SP1Field (width c l)) (i : Reader.Col × Fin l.advice.queue) : SP1Field :=
+  wire[(queueAddress c l i).val]
+
+/-- Direct access and access through the typed assignment give identical answers
+on every field vector, even when the verifier would reject its contents. -/
+theorem queueCell_eq (wire : Vector SP1Field (width c l)) :
+    queueCell c l wire = Reader.cell ((equiv c l).symm wire).advice.source := by
+  obtain ⟨w, rfl⟩ := (equiv c l).surjective wire
+  rw [Equiv.symm_apply_apply]
+  funext i
+  have h : (Reader.address i).val < size (Advice l.advice c.publicInputs.replies.length) := by
+    have := (Reader.address i).isLt
+    rw [advice_size]
+    omega
+  rw [Reader.cell_eq_get]
+  unfold queueCell
+  trans (toElements (M := Advice l.advice c.publicInputs.replies.length) w.advice)[(Reader.address i).val]
+  · exact Vector.getElem_append_left
+      (xs := toElements (M := Advice l.advice c.publicInputs.replies.length) w.advice)
+      (ys := toElements (M := ProvablePair (FinalMemoryChange.Opening l.words)
+        (fields (cellCount c l.tables))) (w.edits, w.cells)) h
+  · change (ProvableStruct.structToElements (α := Advice l.advice c.publicInputs.replies.length)
+      w.advice)[(Reader.address i).val]'h = _
+    rw [ProvableStruct.structToElements_eq]
+    rcases w with ⟨⟨_, _, _, _, _, _, _, _⟩, _, _⟩
+    apply Vector.getElem_append_left (Reader.address i).isLt
+
+/-- Decode the private tape with only indexed reads from the disclosed vector. -/
+def readEncoded (wire : Vector SP1Field (width c l)) : List Bytes :=
+  Reader.run (queueCell c l wire) (Reader.decode l.advice.queue)
+
+/-- The encoded reader recovers the tape of this very opening at the same
+price as on typed queues. This does not charge obtaining the vector. -/
+theorem readEncoded_eq (wire : Vector SP1Field (width c l)) :
+    readEncoded c l wire = ((equiv c l).symm wire).hints ∧
+      Reader.reads (queueCell c l wire) (Reader.decode l.advice.queue) = 3 * l.advice.queue - 1 := by
+  constructor
+  · rw [readEncoded, queueCell_eq, Reader.decode_eq]
+    rfl
+  · exact Reader.decode_charge _ _
+
+/-- Even with random access to the entire opening, exact tape recovery on
+all raw assignments requires the same worst-case budget. This includes
+assignments rejected by the verifier. -/
+theorem readEncoded_budget_iff (b : ℕ) :
+    (∃ t : PFunctor.FreeM (PFunctor.monomial (Fin (width c l)) SP1Field) (List Bytes),
+      (∀ v : Vector SP1Field (width c l),
+        Reader.run (fun i : Fin (width c l) => v[i]) t = readEncoded c l v) ∧
+      t.IsChargeBound (fun _ => 1) b) ↔ 3 * l.advice.queue - 1 ≤ b :=
+  Reader.vector_budget_iff (by decide : 2 ^ 8 < SP1Prime) (queueAddress c l) b
 
 end SP1Clean.Export.BootTables.Opening
