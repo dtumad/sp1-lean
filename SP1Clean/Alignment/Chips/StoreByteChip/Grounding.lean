@@ -163,7 +163,7 @@ theorem StoreByteChip.limbFacts
         rw [bit1Zero, bit2One] at rmw0 rmw1 rmw2 rmw3
         ring_nf at rmw0 rmw1 rmw2 rmw3
         try assumption
-      all_goals exact rmw2.trans (add_comm _ _)
+      exact rmw2.trans (add_comm _ _)
   · refine ⟨1, ?_, ?_, ?_⟩
     · simp [addressOffset, bit1One, bit2Zero, ZMod.val_one]
     · rw [bit1One, bit2Zero] at select0 select1 select2 select3
@@ -178,7 +178,7 @@ theorem StoreByteChip.limbFacts
         rw [bit1One, bit2Zero] at rmw0 rmw1 rmw2 rmw3
         ring_nf at rmw0 rmw1 rmw2 rmw3
         try assumption
-      all_goals exact rmw1.trans (add_comm _ _)
+      exact rmw1.trans (add_comm _ _)
   · refine ⟨3, ?_, ?_, ?_⟩
     · simp [addressOffset, bit1One, bit2One, ZMod.val_one]
     · rw [bit1One, bit2One] at select0 select1 select2 select3
@@ -190,7 +190,7 @@ theorem StoreByteChip.limbFacts
         rw [bit1One, bit2One] at rmw0 rmw1 rmw2 rmw3
         ring_nf at rmw0 rmw1 rmw2 rmw3
         try assumption
-      all_goals exact rmw3.trans (add_comm _ _)
+      exact rmw3.trans (add_comm _ _)
 
 omit [Fact (2 ^ 25 < p)] in
 /-- The SB byte selectors and read-modify-write equations describe exactly one

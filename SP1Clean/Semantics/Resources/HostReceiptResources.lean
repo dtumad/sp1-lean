@@ -47,11 +47,10 @@ private theorem run_cost {host : HostState} {context : HostReadContext} {executi
     rw [kind] at effect
     simp only [HostState.executeKind] at effect
     try split_ifs at effect
-    all_goals
-      obtain eq := (Option.some.inj effect).symm
-      exact ⟨[], by simp [HostState.executionResources, HostExecution.readByteCount, HostExecution.readSpans?,
-        HostState.hintEvent, HintQueue.Event.allocations, HostExecution.writeByteCount,
-        HostExecution.writeSpans, eq, kind]⟩
+    obtain eq := (Option.some.inj effect).symm
+    exact ⟨[], by simp [HostState.executionResources, HostExecution.readByteCount, HostExecution.readSpans?,
+      HostState.hintEvent, HintQueue.Event.allocations, HostExecution.writeByteCount,
+      HostExecution.writeSpans, eq, kind]⟩
 
 /-- A single ordinary or non-WRITE host step incurs no allocation charge. Only a successful HINT_READ pops bytes. -/
 theorem step_cost {e : ExecutionEvent} (step : ExecutionStep policy program source e target)

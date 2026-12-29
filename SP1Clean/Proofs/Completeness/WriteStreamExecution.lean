@@ -31,9 +31,8 @@ private theorem of_run {host : HostState} {policy : HostPolicy} {context : HostR
     rw [kind] at effect
     simp only [HostState.executeKind] at effect
     try split_ifs at effect
-    all_goals
-      rw [← Option.some.inj effect]
-      exact ⟨{}, by constructor <;> simp, fun _ => rfl⟩
+    rw [← Option.some.inj effect]
+    exact ⟨{}, by constructor <;> simp, fun _ => rfl⟩
 
 /-- A non-WRITE syscall preserves all four WRITE streams, including the host reply transcript. -/
 theorem nonwrite_streams {policy : HostPolicy} {program : Semantics.GuestProgram}

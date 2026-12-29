@@ -45,7 +45,7 @@ private theorem HostState.executeKind_frame {host : HostState} {policy : HostPol
   | halt | commit | commitDeferred =>
       simp only [HostState.executeKind] at success
       split_ifs at success
-      all_goals cases success; rfl
+      cases success; rfl
 
 /-- Preserve every remaining host field while allowing hints, banks, and exit status to change. -/
 theorem ExecutionStep.host_frame {policy : HostPolicy} {program : GuestProgram}

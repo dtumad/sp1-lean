@@ -53,7 +53,7 @@ private theorem iType_registers {view : Trace.RowView SP1Field} {list : List (Me
   simp only [registerPriors, noC, one_ne_zero, ↓reduceIte, List.append_nil] at used
   split at used <;> simp_all only [List.append_nil, List.cons_append, List.nil_append,
     List.mem_cons, List.not_mem_nil, or_false]
-  all_goals tauto
+  tauto
 
 private theorem jType_registers {view : Trace.RowView SP1Field} {list : List (MemoryMsg SP1Field)}
     (noB : view.adapter.imm_b = 1) (noC : view.adapter.imm_c = 1)
@@ -88,7 +88,7 @@ private theorem alu_registers {row : DecodedInstructionRow SP1Prime} {data : Pro
     simp only [registerPriors, c, ↓reduceIte] at used
     split at used <;> simp_all only [List.append_nil, List.cons_append, List.nil_append,
       List.mem_cons, List.not_mem_nil, or_false]
-    all_goals tauto
+    tauto
   · exact iType_registers c (immediate c)
 
 /-- Every active register prior selected by the installed chip is present in its original

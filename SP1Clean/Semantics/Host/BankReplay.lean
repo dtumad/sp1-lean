@@ -65,8 +65,8 @@ theorem HostState.executeKind_bank {host : HostState} {policy : HostPolicy}
   | halt | commit | commitDeferred =>
       simp only [HostState.executeKind] at success
       split_ifs at success
-      all_goals cases success
-      all_goals cases deferred <;> simp_all [bankCall?, bankKind, SyscallKind.code, bankUpdate, HostState.bank]
+      cases success
+      cases deferred <;> simp_all [bankCall?, bankKind, SyscallKind.code, bankUpdate, HostState.bank]
 
 /-- The selected COMMIT directly performs one bounded bank update. -/
 theorem HostState.executeBank_bank {host : HostState} {policy : HostPolicy}
