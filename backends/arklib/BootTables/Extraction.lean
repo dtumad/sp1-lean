@@ -205,4 +205,136 @@ theorem knowledge_checked (elf : ElfBootClaim) (V : Verifier ambient protocol Un
   CleanArkLib.Extraction.checked_knowledge ambient protocol V oracle _ _ _
     (by decide : 2 ^ 8 < SP1Prime) (queue_accepted layout elf.resolve?) (opened_sound layout elf)
 
+/-! ## A one-read program selected by public execution
+
+A two-slot source can encode a single byte or a tape of empty chunks.
+Run the public claim on the three byte-free tapes. If all fail, it is
+enough to read the second value cell of a satisfying assignment.
+-/
+
+/-- Try the three public tests only at capacity two. This selection costs up
+to three bounded executions and uses no opening. Failure leaves the ordinary
+canonical reader available. -/
+def oneByte? (c : BootClaim) (q : ℕ) : Option (Reader.Program SP1Prime q) :=
+  if h : q = 2 then
+    if (c.run? []).isNone && (c.run? [[]]).isNone && (c.run? [[], []]).isNone then
+      some (.liftBind (.value, ⟨1, by omega⟩) fun z : SP1Field => .pure [[BitVec.ofNat 8 z.val]])
+    else none
+  else none
+
+private theorem single_of_cost {xs : List Bytes} (room : cost xs ≤ 2)
+    (ne : xs ≠ []) (one : xs ≠ [[]]) (two : xs ≠ [[], []]) :
+    ∃ b, xs = [[b]] := by
+  rcases xs with _ | ⟨a, _ | ⟨b, t⟩⟩
+  · exact (ne rfl).elim
+  · rcases a with _ | ⟨v, u⟩
+    · exact (one rfl).elim
+    · have : u.length = 0 := by
+        simp [Gadgets.ByteChunks.cost] at room
+        omega
+      exact ⟨v, by rw [List.eq_nil_of_length_eq_zero this]⟩
+  · simp only [Gadgets.ByteChunks.cost, List.length_cons, List.map_cons, List.sum_cons] at room
+    have ha : a.length = 0 := by omega
+    have hb : b.length = 0 := by omega
+    have ht : t.length = 0 := by omega
+    exact (two (by rw [List.eq_nil_of_length_eq_zero ha, List.eq_nil_of_length_eq_zero hb,
+      List.eq_nil_of_length_eq_zero ht])).elim
+
+private theorem oneByte_spec {c : BootClaim} {q : ℕ} {r : Reader.Program SP1Prime q}
+    (found : oneByte? c q = some r) :
+    r.IsChargeBound (fun _ => 1) 1 ∧
+    (∀ a, Reader.reads a r = 1) ∧
+    ∀ x : Input q SP1Field, cost (opened x) ≤ q → c.Executes (opened x) →
+      Reader.run (Reader.cell x) r = opened x := by
+  unfold oneByte? at found
+  split at found
+  · rename_i cap
+    subst q
+    split at found
+    · rename_i tests
+      cases Option.some.inj found
+      refine ⟨⟨le_rfl, fun _ => le_rfl⟩, fun _ => rfl, ?_⟩
+      intro x room ok
+      obtain ⟨es, target, ran, _⟩ := (executes_iff_run c _).mp ok
+      have avoid (xs : List Bytes) (fail : (c.run? xs).isNone) : opened x ≠ xs := by
+        rintro rfl
+        simp [ran] at fail
+      simp only [Bool.and_eq_true] at tests
+      obtain ⟨b, full⟩ := single_of_cost room (avoid _ tests.1.1)
+        (avoid _ tests.1.2) (avoid _ tests.2)
+      have data := (getElem_of_opened_full x full rfl ⟨1, by decide⟩).2
+      change _ = some b at data
+      rw [full]
+      change [[BitVec.ofNat 8 x.1.2[1].val]] = [[b]]
+      split at data
+      · exact congrArg (fun v => [[v]]) (Option.some.inj data)
+      · contradiction
+    · contradiction
+  · contradiction
+
+/-- The relation itself certifies the premise for the one-read program.
+The public tests need neither the private tape nor a successful compilation. -/
+theorem run_oneByte {elf : ElfBootClaim} {c : BootClaim} (loaded : elf.resolve? = some c)
+    {r : Reader.Program SP1Prime (capacity layout (some c))}
+    (found : oneByte? c _ = some r)
+    (w : Committed.Message layout c) (good : Public.Satisfies layout c w) :
+    Reader.run (Reader.cell (source layout (some c) w)) r = readSuffix layout (some c) w := by
+  have ex := (Committed.realizes layout c elf loaded w
+    ((Channels.valid_iff layout c w).mpr good)).2
+  obtain ⟨im, ok, executes⟩ := ex
+  have same : elf.withImage im = c := by
+    rw [ElfBootClaim.resolve?, ok, Option.map_some] at loaded
+    exact Option.some.inj loaded
+  rw [same] at executes
+  dsimp only [readSuffix] at executes ⊢
+  erw [Reader.decode_eq] at executes ⊢
+  apply (oneByte_spec found).2.2 _ _ executes
+  obtain ⟨xs, room, packed⟩ := queue_accepted layout (some c) w good
+  rw [packed, opened_pack (by decide : 2 ^ 8 < SP1Prime) room]
+  exact room
+
+/-- The writer records exactly one request, with the same output as the
+canonical reader on every satisfying assignment and for any transcript. -/
+theorem runWithCost_oneByte {elf : ElfBootClaim} {c : BootClaim} (loaded : elf.resolve? = some c)
+    {r : Reader.Program SP1Prime (capacity layout (some c))}
+    (found : oneByte? c _ = some r)
+    (w : Committed.Message layout c) (good : Public.Satisfies layout c w)
+    (tr : Transcript protocol) (lp lv : QueryLog ambient) :
+    (access ambient protocol (source layout (some c))).runWithCost (some <$> r)
+      ⟨(), tr, w, lp, lv⟩ = (some (readSuffix layout (some c) w), fun _ => 1) := by
+  rw [runWithCost_reader]
+  exact Prod.ext (congrArg some (run_oneByte layout loaded found w good))
+    (funext fun _ => (oneByte_spec found).2.1 _)
+
+/-- No transcript can cause a second request, even on a rejected opening. -/
+theorem oneByte_budget {c : BootClaim} {r : Reader.Program SP1Prime (capacity layout (some c))}
+    (found : oneByte? c _ = some r) :
+    (access ambient protocol (source layout (some c))).CostAtMost (some <$> r) (fun _ => 1) :=
+  reader_budget ambient protocol _ (oneByte_spec found).1
+
+/-- Even with access to the entire opening, zero requests suffice exactly
+when a single constant tape works for all satisfying assignments. If the
+public tests succeeded, one request always suffices. -/
+theorem satisfying_budget_iff {elf : ElfBootClaim} {c : BootClaim} (loaded : elf.resolve? = some c)
+    {r : Reader.Program SP1Prime (capacity layout (some c))}
+    (found : oneByte? c _ = some r) (b : ℕ) :
+    (∃ t : FreeM (monomial (Fin (Opening.width c (layout c))) SP1Field) (List Bytes),
+      (∀ w, Public.Satisfies layout c w →
+        Reader.run (fun i => (Opening.equiv c (layout c) w)[i]) t = readSuffix layout (some c) w) ∧
+      t.IsChargeBound (fun _ => 1) b) ↔
+      1 ≤ b ∨ ∃ xs, ∀ w, Public.Satisfies layout c w → xs = readSuffix layout (some c) w := by
+  constructor
+  · rintro ⟨t, correct, bound⟩
+    cases t with
+    | pure xs => exact Or.inr ⟨xs, correct⟩
+    | liftBind a k => exact Or.inl ((isChargeBound_liftBind_iff a k).mp bound).1
+  · rintro (pos | ⟨xs, same⟩)
+    · let e := Lens.monomialMapFst (B := SP1Field) (Opening.queueAddress c (layout c))
+      refine ⟨r.mapLens e, fun w good => ?_, IsChargeBound.mapLens e ((oneByte_spec found).1.mono pos)⟩
+      erw [Reader.run, FreeM.liftM_mapLens]
+      change Reader.run (Opening.queueCell c (layout c) (Opening.equiv c (layout c) w)) r = _
+      rw [Opening.queueCell_eq, Equiv.symm_apply_apply]
+      exact run_oneByte layout loaded found w good
+    · exact ⟨.pure xs, same, isChargeBound_pure _⟩
+
 end SP1Clean.Export.BootTables.FieldReads

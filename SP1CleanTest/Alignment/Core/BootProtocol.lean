@@ -5,7 +5,7 @@ module
 
 public import SP1CleanTest.Alignment.Core.BootPublic
 public import BootTables.Practical
-import BootTables.Extraction
+import BootTables.Language
 
 /-! # One public installation, two tapes and both verifier paths
 
@@ -57,7 +57,24 @@ private def mutations (s : Setup) (w : s.Assignment) : IO Unit := do
   if (CleanArkLib.CommittedCheck.disclose s.Assignment).verify () changed w () then
     throw (IO.userError "opened a disclosure with a different assignment")
 
-private def replay (s : Setup) (hint : BitVec 8) (expectedEdits : Nat) : IO Unit := do
+open PFunctor Gadgets.ByteChunks in
+-- The replay below checks each computational premise. This application
+-- also checks that the lower bound covers every address in the opening.
+example (s : Setup) {r : Reader.Program SP1Prime (policy s.claim).advice.queue}
+    (found : FieldReads.oneByte? s.claim _ = some r)
+    {u v : s.Assignment}
+    (zero : Packed.compile? policy [[0]] (some s.claim) = some u)
+    (one : Packed.compile? policy [[1]] (some s.claim) = some v) (b : ℕ) :
+    (∃ t : FreeM (monomial (Fin s.openingFields) SP1Field) (List Bytes),
+      (¬ s.CombinedAboveError (fun w => ¬ (Committed.target policy s.claim claim w ∧
+        Reader.run (fun i => (Opening.equiv s.claim (policy s.claim) w).get i) t = s.suffix w))) ∧
+      t.IsChargeBound (fun _ => 1) b) ↔ 1 ≤ b :=
+  s.oneByte_budget_iff found (by decide : ([[0]] : List Bytes) ≠ [[1]])
+    (s.above_of_compiled [[0]] u zero) (s.above_of_compiled [[1]] v one) b
+
+private def replay (s : Setup)
+    (selected : Gadgets.ByteChunks.Reader.Program SP1Prime (policy s.claim).advice.queue)
+    (hint : BitVec 8) (expectedEdits : Nat) : IO Unit := do
   let start ← IO.monoMsNow
   let some w := Packed.compile? policy [[hint]] (some s.claim) | throw (IO.userError "compilation failed")
   let w : s.Assignment := w
@@ -88,6 +105,9 @@ private def replay (s : Setup) (hint : BitVec 8) (expectedEdits : Nat) : IO Unit
   unless addresses reader == [5, 3] && addresses fixed == [0, 1, 3, 5] &&
       Gadgets.ByteChunks.Reader.run answer fixed == [[hint]] do
     throw (IO.userError "unexpected field addresses or fixed-schedule tape")
+  unless addresses selected == [3] && Gadgets.ByteChunks.Reader.run answer selected == [[hint]] &&
+      Gadgets.ByteChunks.Reader.reads answer selected == 1 do
+    throw (IO.userError "publicly selected reader failed at address 3")
   let opened := encoding.symm wire
   let access := CleanArkLib.Extraction.access unifSpec (.pure ⟨⟩)
     (FieldReads.source policy (some s.claim))
@@ -95,6 +115,10 @@ private def replay (s : Setup) (hint : BitVec 8) (expectedEdits : Nat) : IO Unit
   let measured := access.runWithCost code ⟨(), ⟨⟩, opened, [], []⟩
   unless measured.1 == some [[hint]] && measured.2 () == 2 do
     throw (IO.userError "ArkLib extractor and direct field reads disagree")
+  let single := access.runWithCost (some <$> selected) ⟨(), ⟨⟩, opened, [], []⟩
+  unless single.1 == some [[hint]] && single.2 () == 1 do
+    throw (IO.userError "selected extractor and direct field read disagree")
+  IO.println s!"hint {hint.toNat}, {single.2 ()} field read at {addresses selected}"
   unless s.byte.verify w opened (scan s 7) coins (fun i => proofs[i.val]) do
     throw (IO.userError "combined verifier rejected the opening")
   let t ← record t "seven residual scans and nine dense trials passed"
@@ -110,6 +134,14 @@ configuration and counts are verified before either private byte is chosen. -/
 def run : IO Unit := do
   let start ← IO.monoMsNow
   let some s := Practical.install? policy claim | throw (IO.userError "public installation failed")
+  let ready ← IO.monoMsNow
+  let some selected := FieldReads.oneByte? s.claim (policy s.claim).advice.queue
+    | throw (IO.userError "expected a one-read program")
+  let selectedAt ← record ready "selected a one-read program by testing three byte-free tapes"
+  let supplied := { s.claim with publicInputs.hints := [[0]] }
+  unless (FieldReads.oneByte? s.claim 3).isNone && (supplied.run? []).isSome &&
+      (FieldReads.oneByte? supplied 2).isNone do
+    throw (IO.userError "expected a different capacity and a public hint to block specialization")
   let capacities := (BootTables.Channels.plan s.claim layout).capacities
   let aux := Auxiliary.enumerate.val.map (Auxiliary.capacity s.claim layout)
   let src := BootTables.Channels.source s.claim layout
@@ -121,11 +153,13 @@ def run : IO Unit := do
       sites == 49128 && rest == 24124 && 8 * sites == 393024 && 7 * rest == 168868 &&
       9 * s.byte.count == 225036 && s.responseFields == 915725 && s.challengeFields == 569 do
     throw (IO.userError "public geometry or field budget changed")
-  let _ ← record start s!"public layout, {s.openingFields} opening fields, {s.byte.count} byte slots"
+  let _ ← record selectedAt "negative selection checks and public field counts"
+  IO.println s!"public layout, {s.openingFields} opening fields, {s.byte.count} byte slots"
+  IO.println s!"installed in {ready - start} ms"
   IO.println s!"reference, {8 * sites} scan positions, {s.openingFields} response fields"
   IO.println s!"combined, {7 * rest} scan positions, {9 * s.byte.count} byte positions, {s.responseFields} response fields"
-  replay s 0 2
-  replay s 1 5
+  replay s selected 0 2
+  replay s selected 1 5
   IO.println "PASS committed boot"
 
 end SP1CleanTest.Core.BootElf.Protocol

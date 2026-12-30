@@ -59291,6 +59291,20 @@
       "typeFingerprint": "4281129353"
     },
     {
+      "bodyFingerprint": "3577652342",
+      "local": true,
+      "module": "BootTables.Extraction",
+      "name": "SP1Clean.Export.BootTables.FieldReads.oneByte?",
+      "typeFingerprint": "287564064"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "BootTables.Extraction",
+      "name": "SP1Clean.Export.BootTables.FieldReads.oneByte?._proof_2",
+      "typeFingerprint": "442048143"
+    },
+    {
       "bodyFingerprint": null,
       "local": true,
       "module": "BootTables.Extraction",
@@ -60360,6 +60374,27 @@
       "module": "BootTables.Language",
       "name": "SP1Clean.Export.BootTables.Practical.Setup.measured_tapes_iff",
       "typeFingerprint": "2005792183"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "BootTables.Language",
+      "name": "SP1Clean.Export.BootTables.Practical.Setup.oneByte_budget_iff",
+      "typeFingerprint": "194056321"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "BootTables.Language",
+      "name": "SP1Clean.Export.BootTables.Practical.Setup.oneByte_extraction",
+      "typeFingerprint": "1445344539"
+    },
+    {
+      "bodyFingerprint": "1997844566",
+      "local": true,
+      "module": "BootTables.Practical",
+      "name": "SP1Clean.Export.BootTables.Practical.Setup.openingFields",
+      "typeFingerprint": "753514719"
     },
     {
       "bodyFingerprint": null,
@@ -183324,6 +183359,8 @@
     "SP1Clean.Export.BootTables.Practical.Setup.combined_above_iff",
     "SP1Clean.Export.BootTables.Practical.Setup.same_tapes",
     "SP1Clean.Export.BootTables.Practical.Setup.measured_tapes_iff",
+    "SP1Clean.Export.BootTables.Practical.Setup.oneByte_extraction",
+    "SP1Clean.Export.BootTables.Practical.Setup.oneByte_budget_iff",
     "SP1Clean.Export.BootTables.Practical.Setup.above_of_compiled",
     "SP1Clean.Export.BootTables.Practical.Setup.executes_of_above",
     "SP1Clean.Export.BootTables.Practical.Setup.combined_extraction",

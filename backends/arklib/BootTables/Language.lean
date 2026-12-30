@@ -10,9 +10,10 @@ public import BootTables.Interactive
 A prover can get an opening with a chosen property accepted with probability
 strictly above the error bound if and only if that property holds on some
 satisfying public table assignment. In particular the reference scan and
-the interactive verifier recognize exactly the same tapes. The cost of
-recovering each tape is determined by its length in tokens. This says
-nothing about the time needed to find an opening or about a single replay.
+the interactive verifier recognize exactly the same tapes. A tape's length
+in tokens determines the price of the canonical reader. A two-slot layout
+can use a cheaper program if public execution rules out byte-free tapes.
+These results give no time bound for finding an opening.
 -/
 
 @[expose] public section
@@ -143,5 +144,57 @@ theorem executes_of_above (hs : List Bytes)
   obtain ⟨w, valid, rfl⟩ := (s.combined_above_iff _).mp above
   exact (Committed.realizes layout s.claim elf s.loaded w
     ((Channels.valid_iff layout s.claim w).mpr valid)).2
+
+/-- A predicate can be required along with the execution target at the
+same disclosure error precisely when every satisfying assignment meets it. -/
+theorem combined_recovery_iff (P : s.Assignment → Prop) :
+    (¬ s.CombinedAboveError (fun w => ¬ (target layout s.claim elf w ∧ P w))) ↔
+    ∀ w, Public.Satisfies layout s.claim w → P w := by
+  rw [s.combined_above_iff]
+  constructor
+  · intro ok w good
+    exact (not_not.mp (fun fail => ok ⟨w, good, fail⟩)).2
+  · rintro h ⟨w, good, bad⟩
+    exact bad ⟨Committed.realizes layout s.claim elf s.loaded w
+      ((Channels.valid_iff layout s.claim w).mpr good), h w good⟩
+
+open Interactive Gadgets.ByteChunks in
+/-- A successful public specialization gives one measured field read.
+Every adaptive strategy has probability at most the disclosure error of
+accepting without recovery of the very tape that executes the ELF. -/
+theorem oneByte_extraction {ι : Type} (ambient : OracleSpec ι) (protocol : ProtocolSpec)
+    {r : Reader.Program SP1Prime (layout s.claim).advice.queue}
+    (found : FieldReads.oneByte? s.claim _ = some r) :
+    let A := Extraction.access ambient protocol (FieldReads.source layout (some s.claim))
+    A.CostAtMost (some <$> r) (fun _ => 1) ∧
+      ¬ s.CombinedAboveError (fun w => ¬ (target layout s.claim elf w ∧
+        Reader.run (Reader.cell (FieldReads.source layout (some s.claim) w)) r = s.suffix w ∧
+        ∀ tr lp lv, A.runWithCost (some <$> r) ⟨(), tr, w, lp, lv⟩ =
+          (some (s.suffix w), fun _ => 1))) := by
+  intro A
+  refine ⟨FieldReads.oneByte_budget ambient protocol layout found, (s.combined_recovery_iff _).mpr ?_⟩
+  exact fun w good => ⟨FieldReads.run_oneByte layout s.loaded found w good,
+    FieldReads.runWithCost_oneByte ambient protocol layout s.loaded found w good⟩
+
+open PFunctor Gadgets.ByteChunks in
+/-- If two different tapes can each cross the error threshold, a constant
+answer cannot meet it against every prover. After successful specialization
+the exact minimum is one request. Compiling both tapes is sufficient by
+`above_of_compiled`. A candidate reader can use any field in the disclosure. -/
+theorem oneByte_budget_iff {r : Reader.Program SP1Prime (layout s.claim).advice.queue}
+    (found : FieldReads.oneByte? s.claim _ = some r)
+    {xs ys : List Bytes} (distinct : xs ≠ ys)
+    (left : s.CombinedAboveError (fun w => s.suffix w = xs))
+    (right : s.CombinedAboveError (fun w => s.suffix w = ys)) (b : ℕ) :
+    (∃ t : FreeM (monomial (Fin s.openingFields) SP1Field) (List Bytes),
+      (¬ s.CombinedAboveError (fun w => ¬ (target layout s.claim elf w ∧
+        Reader.run (fun i => (Opening.equiv s.claim (layout s.claim) w).get i) t = s.suffix w))) ∧
+      t.IsChargeBound (fun _ => 1) b) ↔ 1 ≤ b := by
+  simp only [s.combined_recovery_iff]
+  refine (FieldReads.satisfying_budget_iff layout s.loaded found b).trans (or_iff_left ?_)
+  rintro ⟨zs, same⟩
+  obtain ⟨u, gu, hu⟩ := (s.combined_above_iff _).mp left
+  obtain ⟨v, gv, hv⟩ := (s.combined_above_iff _).mp right
+  exact distinct (((same u gu).trans hu).symm.trans ((same v gv).trans hv))
 
 end SP1Clean.Export.BootTables.Practical.Setup

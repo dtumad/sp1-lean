@@ -1052,6 +1052,8 @@ def roots : Array Name := #[
   ``SP1Clean.Export.BootTables.Practical.Setup.combined_above_iff,
   ``SP1Clean.Export.BootTables.Practical.Setup.same_tapes,
   ``SP1Clean.Export.BootTables.Practical.Setup.measured_tapes_iff,
+  ``SP1Clean.Export.BootTables.Practical.Setup.oneByte_extraction,
+  ``SP1Clean.Export.BootTables.Practical.Setup.oneByte_budget_iff,
   ``SP1Clean.Export.BootTables.Practical.Setup.above_of_compiled,
   ``SP1Clean.Export.BootTables.Practical.Setup.executes_of_above,
   ``SP1Clean.Export.BootTables.Practical.Setup.combined_extraction,

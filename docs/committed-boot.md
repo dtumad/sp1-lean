@@ -311,11 +311,34 @@ when all queues occur as outputs and the protocol has a transcript.
 allows queries anywhere in the disclosure. The minimum stays the same
 when only the queue must be canonical. The other fields are unrestricted,
 so any read outside the queue can be answered by copying a queue cell.
-The lower bound concerns all canonical queues. Under a promise that the tape
-is one of the two demonstrated here, field 3 alone distinguishes the bytes.
-The [replay](../SP1CleanTest/Alignment/Core/BootProtocol.lean) checks that
-the adaptive reader visits fields `[5, 3]` on each opening and that the fixed
-reader visits `[0, 1, 3, 5]` and returns the same tape.
+The lower bound concerns all canonical queues. The guest can restrict
+which queues satisfy the tables.
+
+At capacity two the only tapes without bytes are `[]`, `[[]]` and `[[], []]`.
+[`FieldReads.oneByte?`](../backends/arklib/BootTables/Extraction.lean) runs
+the public claim on those tapes before it sees the opening. If none reaches
+HALT, any satisfying assignment contains a single chunk of one byte.
+Reading the second value cell recovers that byte. This test needs up to
+three bounded executions outside the field count. If any run reaches HALT
+or the capacity differs, the test declines and the general reader remains
+available.
+
+[`Setup.combined_recovery_iff`](../backends/arklib/BootTables/Language.lean)
+lets us require an extra property along with the execution target at the
+same error bound exactly when all satisfying assignments have that property.
+`Setup.oneByte_extraction` applies this to both the direct result and the
+writer output of the selected program, with exactly one field request. If two distinct tapes can each cross
+the error threshold, `Setup.oneByte_budget_iff` proves this is optimal among
+fixed deterministic programs allowed to read any field of the opening.
+With no requests a program must return the same tape on both. This lower
+bound requires recovering the opening's own suffix.
+
+The [replay](../SP1CleanTest/Alignment/Core/BootProtocol.lean) selects the
+program once and compiles both `[[0]]` and `[[1]]`. It checks the three
+address lists `[3]`, `[5, 3]` and `[0, 1, 3, 5]` for the selected, adaptive
+and fixed readers on each opening. The example instantiates the theorem
+conditionally on successful selection and both compilations. The replay
+checks those premises at runtime.
 
 What if every canonical input must produce the same list of addresses?
 `Reader.canonical_fixed_budget_iff` gives the exact cost. The full tape
