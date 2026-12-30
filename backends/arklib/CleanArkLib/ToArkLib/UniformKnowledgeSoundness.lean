@@ -13,8 +13,8 @@ public import ArkLib.Interactive.Security.MeasuredKnowledgeSoundness
 
 `nonAdaptiveKnowledgeSoundnessWithUniformResources` fixes the program, its operations and a
 budget before the statement, transcript, output witness and query logs are given to the
-extractor. Only the operation handler sees these inputs. The prover and verifier logs are
-available in the plain game. Oracle extractors have no logs.
+extractor. Only the operation handler sees these inputs. The handler can read both the prover and
+verifier logs.
 
 The program can depend on public parameters such as a field or an evaluation domain. Its
 budget bounds the declared operations on every path at those parameters. As in
@@ -22,9 +22,8 @@ budget bounds the declared operations on every path at those parameters. As in
 work of answering operations and computation between calls. A client must name the access
 interface to say how much information a single operation returns.
 
-Both forms specialize to the existing measured contracts at the same error and budget.
-The plain specialization requires that the extractor ignore the logs, as the existing
-realization predicate requires.
+For an extractor that ignores the logs, this specializes to ArkLib's measured contract
+at the same error and budget.
 
 Parts of this file were produced with Codex.
 -/
@@ -52,16 +51,6 @@ structure PlainInput {ι : Type} (ambient : OracleSpec ι) (protocol : ProtocolS
   /-- Queries and answers of the verifier. -/
   verifyLog : QueryLog ambient
 
-/-- The inputs supplied to an oracle extractor. The statement includes the input oracles. -/
-structure OracleInput (protocol : OracleProtocolSpec) (StmtIn : Type)
-    (WitOut : OracleTranscript protocol → Type) where
-  /-- The input statement and input oracle data. -/
-  stmt : StmtIn
-  /-- The completed transcript, including the oracle messages. -/
-  tr : OracleTranscript protocol
-  /-- The prover's output witness passed to the extractor. -/
-  out : WitOut tr
-
 section Plain
 
 variable {ι : Type} {ambient : OracleSpec ι} {protocol : ProtocolSpec}
@@ -81,24 +70,6 @@ def Access.plainProgram (A : Access (PlainInput ambient protocol StmtIn WitOut) 
 
 end Plain
 
-section Oracle
-
-variable {protocol : OracleProtocolSpec} {StmtIn WitIn Kind : Type}
-  {WitOut : OracleTranscript protocol → Type}
-
-/-- The program gives the oracle extractor's result at every input. -/
-def OracleStraightLine.UniformlyRealizedBy (E : OracleStraightLine protocol StmtIn WitIn WitOut)
-    (A : Access (OracleInput protocol StmtIn WitOut) Kind)
-    (code : FreeM A.ops (Option WitIn)) : Prop :=
-  ∀ stmt tr out, (E stmt tr out).run = pure (A.run code ⟨stmt, tr, out⟩)
-
-/-- Fix the statement and transcript in the handler of an oracle extractor. -/
-def Access.oracleProgram (A : Access (OracleInput protocol StmtIn WitOut) Kind)
-    (code : FreeM A.ops (Option WitIn)) :
-    StraightLineProgram oracleRoles protocol StmtIn WitIn WitOut (Kind → ℕ) :=
-  fun stmt tr => (A.measured code).contramap fun out => ⟨stmt, tr, out⟩
-
-end Oracle
 end Extractor
 
 section Plain
@@ -153,47 +124,4 @@ theorem Verifier.nonAdaptiveKnowledgeSoundnessWithUniformResources.toMeasured
 
 end Plain
 
-namespace OracleVerifier
-
-variable {protocol : OracleProtocolSpec} {StmtIn WitIn StmtOut DecodedWit Kind : Type}
-  {inputOracles outputOracles : OracleBundle}
-  {ProverOut WitOut : OracleTranscript protocol → Type}
-
-/-- Non-adaptive knowledge soundness of an oracle verifier with one program and one budget
-across all statements, oracle data, transcripts and output witnesses. -/
-def nonAdaptiveKnowledgeSoundnessWithUniformResources
-    (V : OracleVerifier protocol StmtIn StmtOut inputOracles outputOracles)
-    (oracle : StatefulOracle unifSpec (challengeSpec oracleRoles protocol))
-    (inputRelation : Set ((StmtIn × inputOracles.Data) × WitIn))
-    (outputRelation : Set (Output StmtOut outputOracles × DecodedWit))
-    (D : Extractor.OutputDecoder (roles := oracleRoles) (ProverOut := ProverOut) (WitOut := WitOut)
-      (Output StmtOut outputOracles) DecodedWit)
-    (E : Extractor.OracleStraightLine protocol (StmtIn × inputOracles.Data) WitIn WitOut)
-    (ε : ℝ≥0∞)
-    (A : Extractor.Access
-      (Extractor.OracleInput protocol (StmtIn × inputOracles.Data) WitOut) Kind)
-    (code : FreeM A.ops (Option WitIn)) (budget : Kind → ℕ) : Prop :=
-  V.nonAdaptiveKnowledgeSoundnessWith oracle inputRelation outputRelation D E ε ∧
-    E.UniformlyRealizedBy A code ∧ A.CostAtMost code budget
-
-/-- The same extractor and budget also meet the statement- and transcript-indexed contract. -/
-theorem nonAdaptiveKnowledgeSoundnessWithUniformResources.toMeasured
-    {V : OracleVerifier protocol StmtIn StmtOut inputOracles outputOracles}
-    {oracle : StatefulOracle unifSpec (challengeSpec oracleRoles protocol)}
-    {inputRelation : Set ((StmtIn × inputOracles.Data) × WitIn)}
-    {outputRelation : Set (Output StmtOut outputOracles × DecodedWit)}
-    {D : Extractor.OutputDecoder (roles := oracleRoles) (ProverOut := ProverOut) (WitOut := WitOut)
-      (Output StmtOut outputOracles) DecodedWit}
-    {E : Extractor.OracleStraightLine protocol (StmtIn × inputOracles.Data) WitIn WitOut}
-    {ε : ℝ≥0∞}
-    {A : Extractor.Access
-      (Extractor.OracleInput protocol (StmtIn × inputOracles.Data) WitOut) Kind}
-    {code : FreeM A.ops (Option WitIn)} {budget : Kind → ℕ}
-    (h : V.nonAdaptiveKnowledgeSoundnessWithUniformResources oracle inputRelation outputRelation D
-      E ε A code budget) :
-    V.nonAdaptiveKnowledgeSoundnessWithResources oracle inputRelation outputRelation D E ε
-      (A.oracleProgram code) (fun _ _ => budget) :=
-  ⟨h.1, h.2.1, fun _ _ => h.2.2.measured.contramap _⟩
-
-end OracleVerifier
 end Interactive

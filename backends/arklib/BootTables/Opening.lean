@@ -4,7 +4,7 @@ Authors: Devon Tuma
 module
 
 public import SP1Clean.Export.BootEditWitness
-public import ToClean.Gadgets.ByteChunkReads
+public import ToClean.Gadgets.CheckedByteChunkReads
 
 /-! # The field cost of disclosing one boot assignment
 
@@ -119,5 +119,16 @@ theorem readEncoded_budget_iff (b : ℕ) :
         Reader.run (fun i : Fin (width c l) => v[i]) t = readEncoded c l v) ∧
       t.IsChargeBound (fun _ => 1) b) ↔ 3 * l.advice.queue - 1 ≤ b :=
   Reader.vector_budget_iff (by decide : 2 ^ 8 < SP1Prime) (queueAddress c l) b
+
+/-- The best uniform budget with random access to the entire opening when just the
+source queue must be canonical. The other fields need not satisfy the boot relation. -/
+theorem readEncoded_canonical_budget_iff (b : ℕ) :
+    (∃ t : PFunctor.FreeM (PFunctor.monomial (Fin (width c l)) SP1Field) (List Bytes),
+      (∀ v : Vector SP1Field (width c l),
+        (∃ x, (circuit l.advice.queue (by decide : 2 ^ 8 < SP1Prime)).Spec x ∧
+          queueCell c l v = Reader.cell x) →
+        Reader.run (fun i : Fin (width c l) => v[i]) t = readEncoded c l v) ∧
+      t.IsChargeBound (fun _ => 1) b) ↔ Reader.checkedBudget l.advice.queue ≤ b :=
+  Reader.canonical_vector_budget_iff (by decide : 2 ^ 8 < SP1Prime) (queueAddress c l) b
 
 end SP1Clean.Export.BootTables.Opening

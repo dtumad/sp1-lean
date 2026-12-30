@@ -2,12 +2,13 @@ module
 
 public import CleanArkLib.Extraction
 import Mathlib.Tactic.NormNum.Prime
+meta import ToClean.Gadgets.CheckedByteChunkReads
 
 /-! # Two private branches of a fixed measured byte reader
 
-Both queues admit a code with five requests. Four cannot suffice uniformly
-on all raw outputs. The costed game also retains the ordinary measured
-guarantee at the same budget.
+Two slots require five requests for the raw projection and three for the
+checked projection. Both agree on valid assignments. The costed game also
+retains the ordinary measured guarantee at the same budget.
 -/
 
 namespace CleanArkLibTest.Extraction
@@ -74,6 +75,88 @@ example (b : Nat) :
        A.CostAtMost code (fun _ => b)) ↔ 5 ≤ b :=
   budget_iff unifSpec (.pure ⟨⟩) (by decide : 2 ^ 8 < 257) ⟨⟩
     (id (α := Input 2 (F 257))) Function.surjective_id b
+
+-- The same field interface implements the checked projection in three reads.
+example (b : Nat) :
+    let protocol : ProtocolSpec := .pure ⟨⟩
+    let source := id (α := Input 2 (F 257))
+    let A := access unifSpec protocol source
+    (∃ code : FreeM A.ops (Option Tape),
+       (project unifSpec protocol checked).UniformlyRealizedBy A code ∧
+       A.CostAtMost code (fun _ => b)) ↔ 3 ≤ b :=
+  checked_budget_iff unifSpec (.pure ⟨⟩) (by decide : 2 ^ 8 < 257) ⟨⟩
+    (id (α := Input 2 (F 257))) Function.surjective_id b
+
+private def observed (q : Nat) (xs : Tape) : Option Tape × (Unit → ℕ) :=
+  let A := access unifSpec (.pure ⟨⟩) (id (α := Input q (F 257)))
+  A.runWithCost (checkedProgram 257 q) ⟨(), ⟨⟩, pack q xs, [], []⟩
+
+private theorem observed_eq (q : Nat) (xs : Tape) (h : Gadgets.ByteChunks.cost xs ≤ q) :
+    observed q xs = (some xs, fun _ => Reader.checkedReads q (Gadgets.ByteChunks.cost xs)) := by
+  unfold observed
+  erw [checkedProgram, runWithCost_reader]
+  dsimp only [id_eq]
+  rw [Reader.decodeChecked_pack (by decide : 2 ^ 8 < 257) xs h,
+    Reader.decodeChecked_pack_reads (by decide : 2 ^ 8 < 257) xs h]
+
+-- An empty tape, an empty chunk, a zero byte and a second marker are distinct.
+example : observed 0 [] = (some [], fun _ => 0) :=
+  observed_eq _ _ (by decide)
+
+example : observed 2 [] = (some [], fun _ => 3) :=
+  observed_eq _ _ (by decide)
+
+example : observed 2 [[]] = (some [[]], fun _ => 3) :=
+  observed_eq _ _ (by decide)
+
+example : observed 2 [[], []] = (some [[], []], fun _ => 2) :=
+  observed_eq _ _ (by decide)
+
+example (x : BitVec 8) : observed 2 [[x]] = (some [[x]], fun _ => 2) :=
+  observed_eq _ _ (by simp [Gadgets.ByteChunks.cost])
+
+-- Only the first padding slot is needed once the tape contains a byte.
+example : observed 10 [[0]] = (some [[0]], fun _ => 4) :=
+  observed_eq _ _ (by decide)
+
+example (b : Nat) :
+    (∃ t : Reader.Program 257 5,
+      (∀ x, (circuit 5 (by decide : 2 ^ 8 < 257)).Spec x →
+        Reader.run (Reader.cell x) t = opened x) ∧
+      t.IsChargeBound (fun _ => 1) b) ↔ 8 ≤ b :=
+  Reader.canonical_budget_iff (by decide : 2 ^ 8 < 257) 5 b
+
+-- Fixing the address list costs five more reads at this capacity.
+example (b : Nat) :
+    (∃ (t : Reader.Program 257 5) (xs : List (Reader.Col × Fin 5)),
+      (∀ x, (circuit 5 (by decide : 2 ^ 8 < 257)).Spec x →
+        Reader.run (Reader.cell x) t = opened x) ∧
+      (∀ x, (circuit 5 (by decide : 2 ^ 8 < 257)).Spec x →
+        Path.positions t (Path.ofHandler (Reader.cell x) t) = xs) ∧
+      t.IsChargeBound (fun _ => 1) b) ↔ 13 ≤ b :=
+  Reader.canonical_fixed_budget_iff (by decide : 2 ^ 8 < 257) 5 b
+
+example (b : Nat) :
+    (∃ t : Reader.Program 257 5, (∀ x, Reader.run (Reader.cell x) t = opened x) ∧
+      t.IsChargeBound (fun _ => 1) b) ↔ 14 ≤ b :=
+  Reader.projection_budget_iff (by decide : 2 ^ 8 < 257) 5 b
+
+-- Two queues of the same length can have different adaptive address lists.
+private def addresses (t : Reader.Program 257 5) (xs : Tape) : List (Reader.Col × Fin 5) :=
+  Path.positions t (Path.ofHandler (Reader.cell (pack (p := 257) 5 xs)) t)
+
+#guard
+  let xs := addresses (Reader.decodeChecked 5) [[1, 2], []]
+  let ys := addresses (Reader.decodeChecked 5) [[1], [2]]
+  xs.length == 8 && ys.length == 8 && xs != ys
+#guard
+  let xs := addresses (Reader.decodeFixed 5) [[1, 2], []]
+  let ys := addresses (Reader.decodeFixed 5) [[1], [2]]
+  xs.length == 13 && xs == ys
+#guard Reader.run (Reader.cell (pack (p := 257) 5 [[1, 2], []])) (Reader.decodeFixed 5) ==
+  [[1, 2], []]
+#guard Reader.run (Reader.cell (pack (p := 257) 5 [[1], [2]])) (Reader.decodeFixed 5) ==
+  [[1], [2]]
 
 private def allowed (x : Input 2 (F 257)) : Prop := x = pack 2 [[0]] ∨ x = pack 2 [[1]]
 private def branch (xs : Tape) : Prop := xs = [[0]] ∨ xs = [[1]]

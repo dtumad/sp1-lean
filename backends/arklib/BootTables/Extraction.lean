@@ -46,6 +46,17 @@ theorem output_budget_iff (c : BootClaim) (tr : Transcript protocol) (b : Nat) :
   CleanArkLib.Extraction.budget_iff ambient protocol (by decide : 2 ^ 8 < SP1Prime) tr _
     (source_surjective layout c) b
 
+/-- Fixing the checked decoder on the output type gives the same minimum
+budget as requiring recovery on every canonical queue. A particular
+guest may have fewer executing tapes. -/
+theorem checked_output_budget_iff (c : BootClaim) (tr : Transcript protocol) (b : Nat) :
+    let A := access ambient protocol (source layout (some c))
+    (∃ code : FreeM A.ops (Option Tape),
+      (project ambient protocol (checked ∘ source layout (some c))).UniformlyRealizedBy A code ∧
+        A.CostAtMost code (fun _ => b)) ↔ Reader.checkedBudget (layout c).advice.queue ≤ b :=
+  CleanArkLib.Extraction.checked_budget_iff ambient protocol (by decide : 2 ^ 8 < SP1Prime) tr _
+    (source_surjective layout c) b
+
 /-- The fixed program always reads the same suffix as the boot verifier,
 even for invalid rows or a malformed queue. -/
 theorem run_eq (c : BootClaim) (w : Committed.Message layout c)
@@ -67,6 +78,24 @@ theorem run_encoded (c : BootClaim) (wire : Vector SP1Field (Opening.width c (la
       some (Opening.readEncoded c (layout c) wire) := by
   rw [run_eq, Opening.readEncoded, Opening.queueCell_eq]
   rfl
+
+/-- The adaptive extractor returns exactly the result of querying the encoded
+opening, and pays for exactly those reads. This includes malformed openings.
+Agreement with the original tape requires validity in `run_checked` below. -/
+theorem run_checked_encoded (c : BootClaim) (wire : Vector SP1Field (Opening.width c (layout c)))
+    (tr : Transcript protocol) (lp lv : QueryLog ambient) :
+    let A := access ambient protocol (source layout (some c))
+    let code := checkedProgram SP1Prime (capacity layout (some c))
+    let y : Extractor.PlainInput ambient protocol Unit (fun _ => Committed.Message layout c) :=
+      ⟨(), tr, (Opening.equiv c (layout c)).symm wire, lp, lv⟩
+    let answer := Opening.queueCell c (layout c) wire
+    let reader := Reader.decodeChecked (p := SP1Prime) (layout c).advice.queue
+    A.runWithCost code y =
+      (some (Reader.run answer reader), fun _ => Reader.reads answer reader) := by
+  intro A code y answer reader
+  dsimp only [A, answer, code]
+  rw [Opening.queueCell_eq]
+  exact runWithCost_reader ambient protocol (source layout (some c)) reader y
 
 /-- The success predicate used by both commitment experiments is exactly
 validity of the opened assignment and recovery of an executing tape by
@@ -93,6 +122,19 @@ private theorem queue_accepted (b : Option BootClaim) (w : Packed.Assignment lay
     have h : Advice.Valid w.advice := ((GuardRead.satisfies_iff layout c w).mp valid).1.2.1.2
     exact h.1
 
+/-- On an assignment satisfying the relation, the length of the recovered tape
+including chunk markers determines the exact price that the writer records. -/
+theorem runWithCost_checked (c : BootClaim) (w : Committed.Message layout c)
+    (good : Public.Satisfies layout c w) (tr : Transcript protocol) (lp lv : QueryLog ambient) :
+    let xs := readSuffix layout (some c) w
+    (access ambient protocol (source layout (some c))).runWithCost
+      (checkedProgram SP1Prime (capacity layout (some c))) ⟨(), tr, w, lp, lv⟩ =
+      (some xs, fun _ => Reader.checkedReads (capacity layout (some c)) (Gadgets.ByteChunks.cost xs)) := by
+  have ok := queue_accepted layout (some c) w good
+  dsimp only [readSuffix]
+  erw [checkedProgram, runWithCost_reader, Reader.decodeChecked_eq _ ok,
+    Reader.decodeChecked_reads _ ok, Reader.decode_eq]
+
 /-- The cheaper program offers the same recovery guarantee on every accepted
 assignment. Its budget bound holds even if the verifier rejects. -/
 theorem run_checked (c : BootClaim) (w : Committed.Message layout c)
@@ -100,18 +142,20 @@ theorem run_checked (c : BootClaim) (w : Committed.Message layout c)
     (access ambient protocol (source layout (some c))).run
       (checkedProgram SP1Prime (capacity layout (some c))) ⟨(), tr, w, lp, lv⟩ =
       some (readSuffix layout (some c) w) := by
-  erw [checkedProgram, Extractor.Access.run_map]
-  exact congrArg some ((Reader.decodeChecked_eq _ (queue_accepted layout (some c) w good)).trans
-    (Reader.decode_eq _).symm)
+  have h := runWithCost_checked ambient protocol layout c w good tr lp lv
+  dsimp only at h
+  erw [Extractor.Access.runWithCost_eq] at h
+  exact congrArg Prod.fst h
 
 /-- A single tape executes the ELF and is recovered both by direct indexed
-reads and by the adaptive ArkLib program for every transcript and pair of logs.
+reads and by the adaptive ArkLib program at its exact charge for every transcript and pair of logs.
 Keeping the direct result makes the claim meaningful for an empty transcript type. -/
 def Recovered (c : BootClaim) (elf : ElfBootClaim) (w : Committed.Message layout c) : Prop :=
   Public.Satisfies layout c w ∧ ∃ hs,
     Opening.readEncoded c (layout c) (Opening.equiv c (layout c) w) = hs ∧
-    elf.Executes hs ∧ ∀ tr lp lv, (access ambient protocol (source layout (some c))).run
-      (checkedProgram SP1Prime (capacity layout (some c))) ⟨(), tr, w, lp, lv⟩ = some hs
+    elf.Executes hs ∧ ∀ tr lp lv, (access ambient protocol (source layout (some c))).runWithCost
+      (checkedProgram SP1Prime (capacity layout (some c))) ⟨(), tr, w, lp, lv⟩ =
+        (some hs, fun _ => Reader.checkedReads (capacity layout (some c)) (Gadgets.ByteChunks.cost hs))
 
 /-- Replacing the execution target by measured recovery changes no event,
 whether the opening is honest, adaptive, malformed or invalid. -/
@@ -124,7 +168,7 @@ theorem recovered_iff (c : BootClaim) (elf : ElfBootClaim) (w : Committed.Messag
   unfold Recovered Committed.target
   rw [direct]
   refine and_congr_right fun good =>
-    ⟨?_, fun ok => ⟨_, rfl, ok, run_checked ambient protocol layout c w good⟩⟩
+    ⟨?_, fun ok => ⟨_, rfl, ok, runWithCost_checked ambient protocol layout c w good⟩⟩
   rintro ⟨_, rfl, ok, _⟩
   exact ok
 
@@ -148,7 +192,7 @@ theorem knowledge (elf : ElfBootClaim) (V : Verifier ambient protocol Unit Unit)
   CleanArkLib.Extraction.knowledge ambient protocol V oracle _ _ _ (opened_sound layout elf)
 
 /-- A single program fixed before the game recovers the same executing tape
-from every valid output, with at most two reads per slot minus one. -/
+from every valid output within the optimal budget for canonical queues. -/
 theorem knowledge_checked (elf : ElfBootClaim) (V : Verifier ambient protocol Unit Unit)
     (oracle : StatefulOracle unifSpec (ambient + challengeSpec plainRoles protocol)) :
     V.nonAdaptiveKnowledgeSoundnessWithUniformResources oracle
@@ -157,7 +201,7 @@ theorem knowledge_checked (elf : ElfBootClaim) (V : Verifier ambient protocol Un
       (project ambient protocol (checked ∘ source layout elf.resolve?)) 0
       (access ambient protocol (source layout elf.resolve?))
       (checkedProgram SP1Prime (capacity layout elf.resolve?))
-      (fun _ => 2 * capacity layout elf.resolve? - 1) :=
+      (fun _ => Reader.checkedBudget (capacity layout elf.resolve?)) :=
   CleanArkLib.Extraction.checked_knowledge ambient protocol V oracle _ _ _
     (by decide : 2 ^ 8 < SP1Prime) (queue_accepted layout elf.resolve?) (opened_sound layout elf)
 

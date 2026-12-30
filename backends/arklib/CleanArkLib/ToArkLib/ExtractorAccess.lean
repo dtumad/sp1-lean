@@ -6,7 +6,7 @@ Authors: Devon Tuma
 module
 
 public import PolyFun.PFunctor.Free.Cost.Measured
-public import Mathlib.Algebra.BigOperators.Fin
+public import VCVio.OracleComp.QueryTracking.DeterminedCost
 
 /-!
 # Fixed programs with charged access to their inputs
@@ -15,9 +15,12 @@ A program over `Extractor.Access` receives the input only through answers to ope
 The program, the types of the answers and the price list are fixed before any input is supplied.
 An operation that costs zero must give the same answer on every input.
 
-`Access.run_eq_of_agree` shows what a budget lets a program distinguish. Two inputs give
-the same result if they agree on the answers to all operations affordable within the budget.
-In particular, a program with budget zero returns a constant.
+`Access.runWithCost` uses VCVio's writer to charge each request when the program makes it.
+`Access.runWithCost_eq` identifies the recorded cost with the charge of the selected path.
+
+`Access.path_eq_of_agree_of_charge_le` shows what the charge of a single run tells us. Any
+other input agreeing on answers to operations affordable within that charge selects the same
+path. In particular, a program with budget zero returns a constant.
 
 The choice of operations still matters. A field lookup and a request for the entire witness
 can each cost one in different interfaces. The budget counts declared operations only. It
@@ -52,10 +55,22 @@ variable {Input Kind α β : Type} (A : Access Input Kind)
 def run (code : FreeM A.ops α) (x : Input) : α :=
   (code.liftM fun op => (pure (A.answer x op) : Id _)).run
 
+open OracleComp in
+/-- Answer and charge each request in a single run. -/
+def runWithCost (code : FreeM A.ops α) (x : Input) : α × (Kind → ℕ) :=
+  (simulateQ ((QueryImpl.ofFn (spec := A.ops.B) (A.answer x)).withAddCost A.cost) code).runAdd
+
+/-- The writer preserves the result and records the charge of the path selected by the input. -/
+theorem runWithCost_eq (code : FreeM A.ops α) (x : Input) :
+    A.runWithCost code x =
+      (A.run code x, Path.charge A.cost code (Path.ofHandler (A.answer x) code)) := by
+  rw [runWithCost, AddWriterT.runAdd, QueryImpl.run_simulateQ_withAddCost_id, output_ofHandler]
+  rfl
+
 /-- Every path through the fixed program fits `budget`, even if no input gives that sequence
 of answers. -/
-def CostAtMost (code : FreeM A.ops α) (budget : Kind → ℕ) : Prop :=
-  ∀ path : Path code, Path.charge A.cost code path ≤ budget
+abbrev CostAtMost (code : FreeM A.ops α) (budget : Kind → ℕ) : Prop :=
+  WorstCaseCostBound (spec := A.ops.B) code ⟨A.cost⟩ budget
 
 /-- Package the program and handler using PolyFun's unrestricted interface. Its input view
 determines only the answers. -/
@@ -77,20 +92,14 @@ theorem CostAtMost.measured (h : A.CostAtMost code budget) :
     (A.measured code).CostAtMost budget :=
   fun _ => h
 
-theorem CostAtMost.mono (h : A.CostAtMost code budget)
-    {larger : Kind → ℕ} (hle : budget ≤ larger) : A.CostAtMost code larger :=
-  fun p => (h p).trans hle
-
-theorem CostAtMost.bind {f : α → FreeM A.ops β} {B : Kind → ℕ}
-    (h : A.CostAtMost code budget) (hf : ∀ a, A.CostAtMost (f a) B) :
-    A.CostAtMost (code >>= f) (budget + B) := by
-  intro p
-  exact (Path.charge_splitBind (c := A.cost) code f p).trans_le
-    (add_le_add (h _) (hf _ _))
+/-- The recorded charge of each run fits the program's budget. -/
+theorem CostAtMost.runWithCost_le (h : A.CostAtMost code budget) (x : Input) :
+    (A.runWithCost code x).2 ≤ budget :=
+  OracleComp.worstCaseCostBound_runAdd_withAddCost_le h (QueryImpl.ofFn (A.answer x))
 
 theorem CostAtMost.map (h : A.CostAtMost code budget) (f : α → β) :
     A.CostAtMost (f <$> code) budget :=
-  fun p => (Path.charge_pullMap (c := A.cost) f code p).trans_le (h _)
+  (worstCaseCostBound_map_iff (spec := A.ops.B) code f ⟨A.cost⟩ budget).mpr h
 
 variable (A)
 
@@ -104,102 +113,43 @@ theorem run_bind (code : FreeM A.ops α) (f : α → FreeM A.ops β) (x : Input)
   rfl
 
 @[simp]
-theorem run_lift (op : A.ops.A) (x : Input) : A.run (FreeM.lift op) x = A.answer x op :=
-  rfl
-
-/-- A bound for the program that requests no operation. -/
-theorem costAtMost_pure (a : α) : A.CostAtMost (pure a) 0 :=
-  fun _ => le_rfl
-
-/-- A single request costs its declared price. -/
-theorem costAtMost_lift (op : A.ops.A) : A.CostAtMost (FreeM.lift op) (A.cost op) := by
-  rintro ⟨_, _⟩
-  exact le_of_eq (add_zero _)
-
-@[simp]
 theorem run_map (f : α → β) (code : FreeM A.ops α) (x : Input) :
     A.run (f <$> code) x = f (A.run code x) := by
   rw [← LawfulMonad.bind_pure_comp, run_bind, run_pure]
 
-@[simp]
-theorem run_ofFnM {n : ℕ} (f : Fin n → FreeM A.ops α) (x : Input) :
-    A.run (Vector.ofFnM f) x = Vector.ofFn fun i => A.run (f i) x := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Vector.ofFnM_succ, Vector.ofFn_succ, run_bind, ih, run_bind, run_pure]
-    rfl
+/-- An input agreeing with `x` on every individually affordable operation selects the same
+path. Only the charge of the run on `x` needs a bound. -/
+theorem path_eq_of_agree_of_charge_le (x y : Input)
+    (h : Path.charge A.cost code (Path.ofHandler (A.answer x) code) ≤ budget)
+    (agree : ∀ op, A.cost op ≤ budget → A.answer x op = A.answer y op) :
+    Path.ofHandler (A.answer x) code = Path.ofHandler (A.answer y) code := by
+  refine (Path.ofHandler_eq_of_agree_positions _ _ _ ?_).symm
+  intro op hop
+  apply Eq.symm
+  apply agree
+  obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hop
+  rw [Path.charge_eq_traceList_charge, TraceList.charge] at h
+  exact (List.le_sum_of_mem (List.mem_map.mpr ⟨i, hi, rfl⟩)).trans h
 
-/-- A vector of computations costs at most the sum of the individual budgets. -/
-theorem costAtMost_ofFnM {n : ℕ} (f : Fin n → FreeM A.ops α) (B : Fin n → Kind → ℕ)
-    (hf : ∀ i, A.CostAtMost (f i) (B i)) :
-    A.CostAtMost (Vector.ofFnM f) (∑ i, B i) := by
-  induction n with
-  | zero => simpa using A.costAtMost_pure (#v[] : Vector α 0)
-  | succ n ih =>
-    rw [Vector.ofFnM_succ, Fin.sum_univ_castSucc]
-    refine (ih _ _ fun i => hf i.castSucc).bind ?_
-    intro v
-    rw [LawfulMonad.bind_pure_comp]
-    exact (hf _).map _
-
-/-- If two inputs agree on all individually affordable operations, the program cannot
-distinguish them. This holds even when later operations depend on earlier answers. -/
-theorem run_eq_of_agree (h : A.CostAtMost code budget) (x y : Input)
+/-- The same agreement suffices for the two results to coincide. -/
+theorem run_eq_of_agree_of_charge_le (x y : Input)
+    (h : Path.charge A.cost code (Path.ofHandler (A.answer x) code) ≤ budget)
     (agree : ∀ op, A.cost op ≤ budget → A.answer x op = A.answer y op) :
     A.run code x = A.run code y := by
-  induction code using FreeM.rec with
-  | pure a => rfl
-  | liftBind op next ih =>
-    have price : A.cost op ≤ budget := by
-      let path := Path.ofHandler (A.answer x) (next (A.answer x op))
-      exact le_self_add.trans (h ⟨A.answer x op, path⟩)
-    change A.run (next (A.answer x op)) x = A.run (next (A.answer y op)) y
-    rw [agree op price]
-    exact ih _ fun path => le_add_self.trans (h ⟨_, path⟩)
+  have eq := congrArg (output code) (A.path_eq_of_agree_of_charge_le x y h agree)
+  rw [output_ofHandler, output_ofHandler] at eq
+  exact eq
+
+/-- A uniform budget suffices for the comparison at any pair of inputs. -/
+theorem run_eq_of_agree (h : A.CostAtMost code budget) (x y : Input)
+    (agree : ∀ op, A.cost op ≤ budget → A.answer x op = A.answer y op) :
+    A.run code x = A.run code y :=
+  A.run_eq_of_agree_of_charge_le x y (h _) agree
 
 /-- Every program that fits the zero budget gives the same result on every input. -/
 theorem run_eq_of_zero (h : A.CostAtMost code 0) (x y : Input) :
     A.run code x = A.run code y :=
   A.run_eq_of_agree h x y fun op hop => A.zero_eq op (le_zero_iff.mp hop) x y
-
-/-! ## Local computation on the results of charged reads -/
-
-variable (M : MeasuredProgram α β (Kind → ℕ))
-
-/-- Combine the access operations with those of a local measured program. A local operation
-carries the view on which it runs. Its answer has no further access to the input. -/
-def withLocal : Access Input Kind where
-  ops := ⟨A.ops.A ⊕ (Σ _ : M.View, M.Op), fun
-    | .inl op => A.ops.B op
-    | .inr ⟨v, op⟩ => M.spec v op⟩
-  answer x
-    | .inl op => A.answer x op
-    | .inr ⟨v, op⟩ => M.answer v op
-  cost
-    | .inl op => A.cost op
-    | .inr ⟨_, op⟩ => M.cost op
-  zero_eq
-    | .inl op => A.zero_eq op
-    | .inr _ => fun _ _ _ => rfl
-
-/-- Run a fixed access program and give its result to a measured local computation. The
-local program's uncharged view is a function only of what the first program returned. -/
-def postprocess (code : FreeM A.ops α) : FreeM (A.withLocal M).ops β := do
-  let a ← code.mapLens (Q := (A.withLocal M).ops) ⟨Sum.inl, fun _ b => b⟩
-  (M.program (M.view a)).mapLens ⟨fun op => Sum.inr ⟨M.view a, op⟩, fun _ b => b⟩
-
-theorem run_postprocess (code : FreeM A.ops α) (x : Input) :
-    (A.withLocal M).run (A.postprocess M code) x = M.run (A.run code x) := by
-  simp only [run, postprocess, FreeM.liftM_bind, FreeM.liftM_mapLens]
-  rfl
-
-/-- The two path budgets add, including for views selected by any sequence of answers. -/
-theorem costAtMost_postprocess {code : FreeM A.ops α} {B : Kind → ℕ}
-    (h : A.CostAtMost code budget) (hM : M.CostAtMost B) :
-    (A.withLocal M).CostAtMost (A.postprocess M code) (budget + B) :=
-  Path.charge_bind_mapLens_le _ _ _ _ (fun _ => rfl) (fun _ _ => rfl) h
-    fun a => hM (M.view a)
 
 end Access
 end Interactive.Extractor

@@ -71,8 +71,8 @@ keys and all 1,676 zero-weight positions stay fixed. The exact residual is
 
 The [ELF replay](../SP1CleanTest/Alignment/Core/BootProtocol.lean) then installs
 one public policy, compiles `[[0]]` and `[[1]]` and checks both verifiers.
-It checks both readers on the encoded opening, including the three-read
-budget on both branches. It also tests an invalid start marker, a change
+It checks the result and the two reads on each branch against both the
+encoded opening and VCVio’s instrumented run. It also tests an invalid start marker, a change
 to an unused RAM value, a different opening of a disclosed assignment and a forged round polynomial.
 A zero tuple challenge deliberately exercises a pole. The replay is a release
 check and can take several minutes. Its fixed challenges make the test
@@ -262,27 +262,74 @@ source values. It gives no verifier speedup claim.
 ## What the extractor reads
 
 The [fixed adaptive program](../ToClean/Gadgets/CheckedByteChunkReads.lean)
-uses at most `2q − 1` field requests for queue capacity `q`, with natural
-subtraction. This bound holds for **every** sequence of answers. Clean
-checks that live positions form a prefix and a nonempty encoding begins
-with a chunk marker. The reader searches backwards for the last live
-position and then requests the values and data bits after the first marker.
-It recovers the exact tape on every accepted assignment.
+uses the public queue capacity `q`. Clean checks that the occupied slots form
+a prefix and a nonempty encoding starts with a chunk marker. Starting at
+the second slot, the reader asks for the data bit. A byte needs its value.
+A zero bit needs the live flag to distinguish a marker from padding. The
+first padding slot ends the scan. Only an empty tail requires the first
+live flag, to distinguish `[]` from `[[]]`.
 
-In the example both tapes fill the two slots. With zero-based indexing in
-the disclosed vector the reader asks for the second live flag at 1, the
-second byte at 3 and its data bit at 5. `Opening.queueCell_eq` proves that
-each direct read agrees with the typed assignment. The reader never needs
-to unpack the other 619,997 fields after the queue.
+The minimum worst-case budget depends on which inputs must decode correctly
+and whether the program can change its next address after seeing an answer.
 
-`Reader.two_slot_budget_iff` proves that three reads are optimal for **all
-canonical two-slot queues** on this interface. Five different tapes have
-encodings using only zeros and ones. Two adaptive questions can distinguish
-at most four of them. This lower bound does not apply to the two tapes
-of this particular guest.
+| Capacity | Canonical, adaptive | Canonical, fixed addresses | All raw inputs |
+| --- | --- | --- | --- |
+| 0 | 0 | 0 | 0 |
+| 1 | 1 | 1 | 2 |
+| 2 | 3 | 4 | 5 |
+| `q ≥ 3` | `2(q − 1)` | `3q − 2` | `3q − 1` |
 
-A [second program](../ToClean/Gadgets/ByteChunkReads.lean) reproduces the
-raw decoder even on malformed inputs. It makes exactly `3q − 1` requests.
+`Reader.decodeChecked_cost` bounds every sequence of answers.
+`Reader.decodeChecked_reads` counts the requests on each checked input.
+If `q > 0` and the tape has `L` tokens, counting both bytes and markers,
+the scan reads two fields at each of `min(q − 1, max(1, L))` slots.
+It asks for one more field when `L ≤ 1`. In the example both tapes fill
+the two slots with a marker and a byte. The reader asks for the second
+data bit at index 5 and the byte value at index 3 of the disclosed vector,
+using zero-based indices. `Opening.queueCell_eq` proves that each indexed
+read agrees with the typed assignment.
+
+`Reader.canonical_budget_iff` proves optimality over **all canonical queues**
+at each capacity. On a full tape with one chunk of zero bytes, changing a
+byte to one changes only its value field. Turning that byte into a marker
+changes only its data bit. Both changes affect the tape, so an adaptive
+program must read both fields of every byte on this same input. At capacity
+two a separate argument forces three reads. Five different tapes use only
+zeros and ones, so two adaptive questions distinguish at most four of them.
+Kraft's inequality gives a stronger result for this family. Since the answers
+must distinguish the tapes, their sequences form a prefix-free binary code.
+The lengths sum to at least 12. The reader pays 3, 3, 2, 2 and 2 on
+`[]`, `[[]]`, `[[], []]`, `[[0]]` and `[[1]]` respectively
+(`binaryTapes_lower` and `decodeChecked_binaryTapes`). This sum is optimal
+for those five equally weighted inputs. Other distributions can favor
+reading a different field first.
+
+[`checked_budget_iff`](../backends/arklib/CleanArkLib/Extraction.lean) transfers
+the minimum worst-case budget (three at capacity two) to fixed ArkLib programs
+when all queues occur as outputs and the protocol has a transcript.
+[`Opening.readEncoded_canonical_budget_iff`](../backends/arklib/BootTables/Opening.lean)
+allows queries anywhere in the disclosure. The minimum stays the same
+when only the queue must be canonical. The other fields are unrestricted,
+so any read outside the queue can be answered by copying a queue cell.
+The lower bound concerns all canonical queues. Under a promise that the tape
+is one of the two demonstrated here, field 3 alone distinguishes the bytes.
+The [replay](../SP1CleanTest/Alignment/Core/BootProtocol.lean) checks that
+the adaptive reader visits fields `[5, 3]` on each opening and that the fixed
+reader visits `[0, 1, 3, 5]` and returns the same tape.
+
+What if every canonical input must produce the same list of addresses?
+`Reader.canonical_fixed_budget_iff` gives the exact cost. The full tape
+forces every data bit and byte value after the first marker. A run of
+empty chunks can end at any slot. Adding one more empty chunk changes
+only that slot's live flag, so the list must also cover every live flag.
+[`Reader.decodeFixed`](../ToClean/Gadgets/ByteChunkReads.lean) visits each
+of these fields once in a fixed order. At capacity five,
+[`[[1, 2], []]` and `[[1], [2]]`](../backends/arklib/CleanArkLibTest/Extraction.lean)
+both cost eight adaptive reads, but the addresses differ. The fixed schedule
+uses thirteen on both. The theorem gives no timing or zero-knowledge guarantee.
+
+The [raw reader](../ToClean/Gadgets/ByteChunkReads.lean) returns the value of
+`opened` even on malformed inputs. It makes exactly `3q − 1` requests.
 Only the first byte value is irrelevant in general.
 [`Opening.readEncoded_budget_iff`](../backends/arklib/BootTables/Opening.lean)
 shows that even a reader allowed to query **any** of the 620,003 fields needs
@@ -290,17 +337,20 @@ five in the worst case on **all raw openings**. It reads both live flags,
 the second byte and both chunk markers. The proof reindexes a PolyFun
 program through the distinct addresses of the three columns. On arbitrary
 raw inputs we can fill every unrelated address with a copy of a single
-queue field. The zero-capacity case needs no queries in either program.
+queue field. All three programs make zero requests at capacity zero.
 
-For accepted assignments [`accepted_family`](../backends/arklib/BootTables/FieldReads.lean)
-bounds the number of distinct executing tapes by `p^b` when a reader
-uses at most `b` field answers per accepting path on the release layout. The
+For an ELF within the release preset,
+[`accepted_family`](../backends/arklib/BootTables/FieldReads.lean)
+bounds the number of distinct executing tapes by `p^b` if a reader recovers
+each satisfying assignment’s own tape using at most `b` field answers on
+that assignment. The
 [two-branch test](../backends/arklib/CleanArkLibTest/Extraction.lean)
-repeats the [FRI regression](https://github.com/dtumad/ArkLib/blob/ef31536d9c3e289f3ff8b46a46dd693b2ae53673/ArkLibTest/ProofSystem/Fri/UniformKnowledgeSoundness.lean#L71-L103)
-with the same decoder, extractor, correctness claim and prices in both
-games. A program chosen after seeing the output can return the answer
-for free. A fixed program on a lawful access interface requires information
-about the output even to distinguish these two tapes.
+repeats the [FRI regression](https://github.com/dtumad/ArkLib/blob/d4a8f12e917c8095df869fe966baa638db8ec810/ArkLibTest/ProofSystem/Fri/UniformKnowledgeSoundness.lean#L72-L105)
+with a different source of free information. In FRI the statement and
+transcript can determine the program. Here a program chosen after seeing
+the output queue can return the answer for free. A fixed program on a
+lawful access interface requires information about the output even to
+distinguish these two tapes.
 
 The reader assumes an available assignment. Its charge excludes verification,
 opening and authenticating cells, answering a request and local computation.
@@ -314,16 +364,28 @@ puts the read budget and the statistical bound in one theorem. Fix any
 adaptive strategy. The probability that the combined protocol accepts
 and either the opened assignment is invalid or the reader fails to
 recover a single executing tape for every transcript and pair of query
-logs is at most `2⁻¹²⁸`. Every path costs at most `2q − 1` field reads.
+logs is at most `2⁻¹²⁸`. Every path meets the read bound above.
 It assumes the opened data are available, with no assumption that they
 are valid. With a general commitment, `Setup.combined_extraction_le`
 adds the same binding loss as `Setup.combined_le`. Authentication of the
 opening is a premise of the verifier's decision and has no assigned price.
 
-[`FieldReads.run_checked`](../backends/arklib/BootTables/Extraction.lean)
-identifies the adaptive program's result with the actual suffix when the
-assignment is valid. `FieldReads.recovered_iff` proves that requiring this
-agreement with an executing tape preserves the original success condition.
+[`FieldReads.run_checked_encoded`](../backends/arklib/BootTables/Extraction.lean)
+identifies the result and cost recorded by VCVio's writer with those of the
+adaptive program querying the encoded fields. This holds even on malformed
+openings. For valid assignments, `FieldReads.runWithCost_checked` identifies
+the tape with the actual suffix and the charge with the formula above.
+`FieldReads.recovered_iff` proves that requiring recovery of this executing
+tape at this exact cost preserves the original success condition.
+
+[`Setup.measured_tapes_iff`](../backends/arklib/BootTables/Language.lean) gives
+the corresponding statement about the two experiments. Some strategy makes
+the joint probability of acceptance and a given writer result `(hs, b)` strictly
+greater than `2⁻¹²⁸` exactly when some strategy crosses that threshold on
+tape `hs` in the reference scan and `b` is its adaptive read count. This
+probability includes rejected runs in the sample space. It says nothing
+about how to find the strategy or the cost of verification.
+
 The specification names the raw suffix directly to cover protocols with
 no possible transcript. The extractor runs just the adaptive program.
 The raw reader remains available separately. `run_eq` and `run_encoded`
@@ -332,15 +394,16 @@ exact budget in ArkLib whenever a transcript exists.
 
 `FieldReads.knowledge_checked` and `FieldReads.knowledge` apply to ArkLib's
 plain nonadaptive game. The adversary's output witness is the entire assignment.
-Given acceptance and a valid output witness, the probability of failing to
-extract a valid tape is zero. This result presumes availability of the output
-witness. It cannot retrieve a hidden assignment from a commitment. The
-statistical loss for accepting a bad assignment belongs to the randomized
-checks above.
+The event that the verifier accepts, the assignment satisfies the relation
+and extraction fails has probability zero. The program charges field requests
+once the assignment is available. It cannot retrieve a hidden assignment
+from a commitment. The statistical loss for accepting a bad assignment
+belongs to the randomized checks above.
 
 The [fixed-program interface](../backends/arklib/CleanArkLib/ToArkLib/UniformKnowledgeSoundness.lean)
-adds a uniformity requirement to ArkLib's measured contract. The same reader
-also realizes the upstream measured API at the stated cost. See
+fixes one program across statements, transcripts, outputs and query logs.
+Because this extractor ignores the logs, the same reader also realizes
+the upstream measured API at the stated cost. See
 [the dependency boundary](agents/lean-sail-notes.md) for the two extensions
 awaiting upstream support.
 

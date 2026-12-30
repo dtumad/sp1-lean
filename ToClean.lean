@@ -96,6 +96,7 @@ public import ToClean.Gadgets.TablePadding
 public import ToClean.Gadgets.PrefixLookup
 public import ToClean.Gadgets.PrefixSelection
 public import ToClean.Gadgets.ByteBuffer
+public import ToClean.Gadgets.ReadCodes
 public import ToClean.Gadgets.ByteChunkReads
 public import ToClean.Gadgets.ByteChunks
 public import ToClean.Gadgets.CheckedByteChunkReads

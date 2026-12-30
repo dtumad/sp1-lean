@@ -5,7 +5,7 @@ module
 
 public import SP1CleanTest.Alignment.Core.BootPublic
 public import BootTables.Practical
-import ToClean.Gadgets.CheckedByteChunkReads
+import BootTables.Extraction
 
 /-! # One public installation, two tapes and both verifier paths
 
@@ -47,6 +47,10 @@ private def mutations (s : Setup) (w : s.Assignment) : IO Unit := do
   let broken := {w with advice := {w.advice with
     source := (w.advice.source.1, w.advice.source.2.setIfInBounds 0 1)}}
   if GuardRead.check broken then throw (IO.userError "accepted a malformed start marker")
+  -- The faster reader assumes the initial marker when the second slot contains a byte.
+  -- The raw decoder discards all data before the first marker.
+  unless s.suffix broken == [] && CleanArkLib.Extraction.checked broken.advice.source == [[0]] do
+    throw (IO.userError "expected the two readers to disagree on a missing initial marker")
   let some ram := unusedValue? s.claim w.cells true | throw (IO.userError "no unused RAM row")
   let changed := {w with cells := ram}
   if (Auxiliary.prepare changed).check then throw (IO.userError "accepted an altered zero-demand RAM value")
@@ -75,9 +79,22 @@ private def replay (s : Setup) (hint : BitVec 8) (expectedEdits : Nat) : IO Unit
   let answer := Opening.queueCell s.claim (policy s.claim) wire
   let reader := Gadgets.ByteChunks.Reader.decodeChecked (p := SP1Prime) (policy s.claim).advice.queue
   unless Gadgets.ByteChunks.Reader.run answer reader == [[hint]] &&
-      Gadgets.ByteChunks.Reader.reads answer reader == 3 do
-    throw (IO.userError "checked reader failed to recover the tape in three field reads")
+      Gadgets.ByteChunks.Reader.reads answer reader == 2 do
+    throw (IO.userError "checked reader failed to recover the tape in two field reads")
+  let addresses (t : Gadgets.ByteChunks.Reader.Program SP1Prime (policy s.claim).advice.queue) :=
+    (PFunctor.FreeM.Path.positions t (PFunctor.FreeM.Path.ofHandler answer t)).map
+      fun i => (Opening.queueAddress s.claim (policy s.claim) i).val
+  let fixed := Gadgets.ByteChunks.Reader.decodeFixed (p := SP1Prime) (policy s.claim).advice.queue
+  unless addresses reader == [5, 3] && addresses fixed == [0, 1, 3, 5] &&
+      Gadgets.ByteChunks.Reader.run answer fixed == [[hint]] do
+    throw (IO.userError "unexpected field addresses or fixed-schedule tape")
   let opened := encoding.symm wire
+  let access := CleanArkLib.Extraction.access unifSpec (.pure ⟨⟩)
+    (FieldReads.source policy (some s.claim))
+  let code := CleanArkLib.Extraction.checkedProgram SP1Prime (policy s.claim).advice.queue
+  let measured := access.runWithCost code ⟨(), ⟨⟩, opened, [], []⟩
+  unless measured.1 == some [[hint]] && measured.2 () == 2 do
+    throw (IO.userError "ArkLib extractor and direct field reads disagree")
   unless s.byte.verify w opened (scan s 7) coins (fun i => proofs[i.val]) do
     throw (IO.userError "combined verifier rejected the opening")
   let t ← record t "seven residual scans and nine dense trials passed"

@@ -105,7 +105,7 @@ theorem combined_extraction_le {ι : Type} (ambient : OracleSpec ι) (protocol :
     let code := Extraction.checkedProgram SP1Prime (FieldReads.capacity layout (some s.claim))
     let p := Pr{let out ← s.experiment helper play cs a}[
         out.2 ∧ ¬ FieldReads.Recovered ambient protocol layout s.claim elf out.1]
-    A.CostAtMost code (fun _ => 2 * (layout s.claim).advice.queue - 1) ∧
+    A.CostAtMost code (fun _ => Gadgets.ByteChunks.Reader.checkedBudget (layout s.claim).advice.queue) ∧
       p.toReal ≤ 1 / 2 ^ 128 +
         Real.sqrt (cs.bindingAdvantage (CommittedCheck.bindingProver cs a.erase ($ᵗ (s.Coins 7)))).toReal := by
   refine ⟨Extraction.checked_budget ambient protocol _, ?_⟩
@@ -118,7 +118,7 @@ theorem combined_extraction {ι : Type} (ambient : OracleSpec ι) (protocol : Pr
     (a : Combined.Opening Unit s.Assignment s.Assignment Unit S T (s.Coins 7)) :
     let A := Extraction.access ambient protocol (FieldReads.source layout (some s.claim))
     let code := Extraction.checkedProgram SP1Prime (FieldReads.capacity layout (some s.claim))
-    A.CostAtMost code (fun _ => 2 * (layout s.claim).advice.queue - 1) ∧
+    A.CostAtMost code (fun _ => Gadgets.ByteChunks.Reader.checkedBudget (layout s.claim).advice.queue) ∧
       Pr{let out ← s.experiment helper play (CommittedCheck.disclose s.Assignment) a}[
           out.2 ∧ ¬ FieldReads.Recovered ambient protocol layout s.claim elf out.1] ≤ 1 / 2 ^ 128 := by
   refine ⟨Extraction.checked_budget ambient protocol _, ?_⟩

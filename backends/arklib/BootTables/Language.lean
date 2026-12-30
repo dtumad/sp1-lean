@@ -10,7 +10,8 @@ public import BootTables.Interactive
 A prover can get an opening with a chosen property accepted with probability
 strictly above the error bound if and only if that property holds on some
 satisfying public table assignment. In particular the reference scan and
-the interactive verifier recognize exactly the same tapes. This says
+the interactive verifier recognize exactly the same tapes. The cost of
+recovering each tape is determined by its length in tokens. This says
 nothing about the time needed to find an opening or about a single replay.
 -/
 
@@ -102,6 +103,30 @@ theorem same_tapes (hs : List Bytes) :
     s.CombinedAboveError (fun w => s.suffix w = hs) ↔
       s.ReferenceAboveError (fun w => s.suffix w = hs) := by
   rw [s.combined_above_iff, s.reference_above_iff]
+
+open Interactive OracleSpec Gadgets.ByteChunks in
+/-- The interactive disclosure game can cross the error threshold with an exact
+writer result if and only if the scan game can do so on that tape and its length
+gives the claimed charge. The transcript and logs can be fixed arbitrarily. -/
+theorem measured_tapes_iff {ι : Type} (ambient : OracleSpec ι) (protocol : ProtocolSpec)
+    (tr : Transcript protocol) (lp lv : QueryLog ambient) (hs : List Bytes) (b : Nat) :
+    let A := Extraction.access ambient protocol (FieldReads.source layout (some s.claim))
+    let q := FieldReads.capacity layout (some s.claim)
+    s.CombinedAboveError (fun w => A.runWithCost (Extraction.checkedProgram SP1Prime q)
+      ⟨(), tr, w, lp, lv⟩ = (some hs, fun _ => b)) ↔
+      s.ReferenceAboveError (fun w => s.suffix w = hs) ∧ b = Reader.checkedReads q (cost hs) := by
+  intro A q
+  rw [s.combined_above_iff, s.reference_above_iff]
+  constructor
+  · rintro ⟨w, valid, ran⟩
+    have eq := (FieldReads.runWithCost_checked ambient protocol layout s.claim w valid tr lp lv).symm.trans
+      ran
+    have same : s.suffix w = hs := Option.some.inj (congrArg Prod.fst eq)
+    refine ⟨⟨w, valid, same⟩, ?_⟩
+    rw [← same]
+    exact (congrFun (congrArg Prod.snd eq) ()).symm
+  · rintro ⟨⟨w, valid, rfl⟩, rfl⟩
+    exact ⟨w, valid, FieldReads.runWithCost_checked ambient protocol layout s.claim w valid tr lp lv⟩
 
 /-- A successful compilation is enough to cross the threshold with the
 specified tape. This is a sufficient condition for the smaller layout. -/

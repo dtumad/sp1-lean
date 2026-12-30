@@ -25,11 +25,27 @@ generated namespaces, memory result types and every symbolically reduced proof. 
 This toolchain uses [upstream ArkLib](https://github.com/Verified-zkEVM/ArkLib/commit/5ef00c63169a9e5a51afcc72930b8eefc8a1a5cc)
 directly. The [access handler](../../backends/arklib/CleanArkLib/ToArkLib/ExtractorAccess.lean)
 and [uniformity contract](../../backends/arklib/CleanArkLib/ToArkLib/UniformKnowledgeSoundness.lean)
-come from the [ArkLib proposal](https://github.com/dtumad/ArkLib/commit/ef31536d9c3e289f3ff8b46a46dd693b2ae53673).
-Only the local import path differs. The proposal also exercises the same
-interface with FRI. Delete the two extension files and switch the extraction
-client to upstream imports when ArkLib exposes the fixed-program contract.
-Keep the checked specialization to the upstream measured game.
+come from the [ArkLib proposal](https://github.com/dtumad/ArkLib/commit/b155d90fd74a01fbaef02cdfb491cb35b3469a10).
+This Lean 4.36 adapter keeps only the plain game and the operations needed
+by the field reader. It constructs `MeasuredProgram` directly on the older
+PolyFun pin. FRI also uses the oracle game and local arithmetic on Lean 4.37.
+Delete the two extension files and switch the extraction client to upstream
+imports when ArkLib exposes the fixed-program contract. Keep the checked
+specialization to the upstream measured game.
+
+The [byte reader](../../ToClean/Gadgets/ByteChunkReads.lean) uses the path
+API available on this pin. When the dependency graph includes the
+[PolyFun sensitivity lemmas](https://github.com/dtumad/PolyFun/tree/92b4181cd8316aa20f6a12ae337e479eff75d153/PolyFun/PFunctor/Free/Path),
+use `Path.mem_positions_of_output_ne` for one required address and
+`Path.sum_le_charge_of_sensitive` for a finite set. The queue-specific
+proofs still supply the changes of input that affect just one answer.
+
+[ReadCodes](../../ToClean/Gadgets/ReadCodes.lean) carries the
+[PolyFun reply-code lemmas](https://github.com/dtumad/PolyFun/commit/9c7b807821c21294b3bb74219363034d3e262a84)
+for this Lean 4.36 pin. The two-slot proof uses the binary bound on
+the sum of the path charges. The single-chunk proof uses the bound
+on the number of distinct outputs at a given budget. Remove the local
+module and import `PolyFun.PFunctor.Free.Path.Kraft` when available.
 
 The [Clean compatibility branch](https://github.com/dtumad/clean/commit/e9f4cc77da1cdddc920af2f5061ef8273f88c158)
 ports existing circuit operations, arithmetic and Halo2 proofs to Lean 4.36

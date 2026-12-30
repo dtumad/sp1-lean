@@ -23,7 +23,10 @@ cost of computing the projection, authenticating cells, running the verifier and
 decoding the local copies.
 
 `checked_knowledge` uses a different fixed program. Its cost on all paths is
-at most `2 * q - 1` and it agrees with the raw decoder on valid assignments.
+at most `Reader.checkedBudget q`. It agrees with the raw decoder on valid assignments.
+`reader_budget_iff` transports the least budget of either projection to
+the uniform game. With two slots, the checked projection needs three
+reads and the raw projection needs five.
 -/
 
 @[expose] public section
@@ -135,17 +138,31 @@ theorem program_charge (path : Path (program p q)) :
     (decode_charge _ _)
 
 omit [Fact p.Prime] in
+/-- The fixed extractor incurs exactly the charge of the selected reader path,
+including on malformed inputs and paths that finish before the worst case. -/
+theorem runWithCost_reader (source : X → Input q (F p)) (r : Program p q)
+    (y : Extractor.PlainInput ambient protocol Unit (fun _ => X)) :
+    (access ambient protocol source).runWithCost (some <$> r) y =
+      (some (Reader.run (cell (source y.out)) r), fun _ => reads (cell (source y.out)) r) := by
+  erw [Extractor.Access.runWithCost_eq, Extractor.Access.run_map]
+  refine Prod.ext rfl ?_
+  funext i
+  dsimp only
+  erw [Path.charge_apply]
+  change Path.charge (fun _ => 1) (r.map some) (Path.ofHandler (cell (source y.out)) _) = _
+  rw [← FreeM.bind_pure_comp, Path.ofHandler_bind, Path.charge_joinBind,
+    Function.comp_apply, Path.charge_pure, add_zero]
+  rfl
+
+omit [Fact p.Prime] in
 /-- Transfer a PolyFun read bound to ArkLib's fixed program. Neither the
 output witness nor its transcript can choose the code. -/
 theorem reader_budget (source : X → Input q (F p)) {r : Program p q} {b : ℕ}
     (bounded : r.IsChargeBound (fun _ => 1) b) :
     (access ambient protocol source).CostAtMost (some <$> r) (fun _ => b) := by
   apply Extractor.Access.CostAtMost.map
-  intro path i
-  erw [Path.charge_apply]
-  have h := Path.charge_le_of_isChargeBound bounded path
-  rw [zero_add] at h
-  exact h
+  intro path
+  exact (zero_add _).symm.trans_le (Path.charge_le_of_isChargeBound (bounded.const Unit) path)
 
 /-- A cheaper total projection. Its value on invalid queues can differ
 from the raw decoder. Only its behavior on valid outputs matters for knowledge. -/
@@ -158,7 +175,7 @@ def checkedProgram (p q : ℕ) [Fact p.Prime] :
 
 /-- The adaptive decoder's worst-case budget covers every answer sequence. -/
 theorem checked_budget (source : X → Input q (F p)) :
-    (access ambient protocol source).CostAtMost (checkedProgram p q) (fun _ => 2 * q - 1) :=
+    (access ambient protocol source).CostAtMost (checkedProgram p q) (fun _ => checkedBudget q) :=
   reader_budget ambient protocol source (decodeChecked_cost q)
 
 /-- The same budget applies to every source projection and transcript. -/
@@ -166,27 +183,30 @@ theorem program_budget (source : X → Input q (F p)) :
     (access ambient protocol source).CostAtMost (program p q) (fun _ => 3 * q - 1) :=
   reader_budget ambient protocol source ((decode_cost q _).mpr le_rfl)
 
-/-- If every raw queue can occur as a projection of the output type, the fixed
-access interface has this exact minimum budget for realizing the projection.
-A transcript witnesses that the uniformity condition has an input. The claim
-concerns all outputs, including ones rejected by the verifier. -/
-theorem budget_iff (hp : 2 ^ 8 < p) (tr : Transcript protocol)
-    (source : X → Input q (F p)) (onto : Function.Surjective source) (b : Nat) :
+omit [Fact p.Prime] in
+/-- A uniform implementation of a specified decoder has the same achievable
+budgets as a PolyFun field reader. Surjectivity makes every queue observable.
+A transcript witnesses that the uniformity condition has an input. -/
+theorem reader_budget_iff (tr : Transcript protocol)
+    (source : X → Input q (F p)) (onto : Function.Surjective source)
+    (f : Input q (F p) → Tape) (b : Nat) :
     let A := access ambient protocol source
     (∃ code : FreeM A.ops (Option Tape),
-      (project ambient protocol (opened ∘ source)).UniformlyRealizedBy A code ∧
-        A.CostAtMost code (fun _ => b)) ↔ 3 * q - 1 ≤ b := by
+      (project ambient protocol (f ∘ source)).UniformlyRealizedBy A code ∧
+        A.CostAtMost code (fun _ => b)) ↔
+      ∃ t : Program p q, (∀ x, Reader.run (cell x) t = f x) ∧
+        t.IsChargeBound (fun _ => 1) b := by
   intro A
   constructor
   · rintro ⟨code, correct, budget⟩
     let get : Option Tape → Tape := fun x => x.getD []
     let t : Program p q := get <$> code
-    refine (Reader.projection_budget_iff hp q b).mp ⟨t, ?_, ?_⟩
+    refine ⟨t, ?_, ?_⟩
     · intro x
       obtain ⟨v, rfl⟩ := onto x
       let y : Extractor.PlainInput ambient protocol Unit (fun _ => X) := ⟨(), tr, v, [], []⟩
       have h := correct () tr v [] []
-      change (pure (some (opened (source v))) : OracleComp (unifSpec + ambient) (Option Tape)) =
+      change (pure (some (f (source v))) : OracleComp (unifSpec + ambient) (Option Tape)) =
         pure (A.run code y) at h
       change A.run (get <$> code) y = _
       rw [OracleComp.pure_inj] at h
@@ -198,9 +218,39 @@ theorem budget_iff (hp : 2 ^ 8 < p) (tr : Transcript protocol)
       erw [Path.charge_apply] at h
       rw [zero_add]
       exact h
-  · intro hb
-    exact ⟨program p q, realizes ambient protocol source,
-      (program_budget ambient protocol source).mono (fun _ => hb)⟩
+  · rintro ⟨t, correct, budget⟩
+    refine ⟨some <$> t, ?_, reader_budget ambient protocol source budget⟩
+    intro stmt hist out lp lv
+    erw [Extractor.Access.run_map]
+    exact congrArg (fun x => (pure (some x) : OracleComp (unifSpec + ambient) (Option Tape)))
+      (correct (source out)).symm
+
+/-- The projection of all raw queues has an exact minimum budget. Its specification
+includes the output on every malformed queue. -/
+theorem budget_iff (hp : 2 ^ 8 < p) (tr : Transcript protocol)
+    (source : X → Input q (F p)) (onto : Function.Surjective source) (b : Nat) :
+    let A := access ambient protocol source
+    (∃ code : FreeM A.ops (Option Tape),
+      (project ambient protocol (opened ∘ source)).UniformlyRealizedBy A code ∧
+        A.CostAtMost code (fun _ => b)) ↔ 3 * q - 1 ≤ b :=
+  (reader_budget_iff ambient protocol tr source onto opened b).trans
+    (projection_budget_iff hp q b)
+
+/-- The checked projection achieves the minimum budget at every capacity.
+The lower bound already holds on canonical queues.
+A particular guest can restrict the possible tapes further. -/
+theorem checked_budget_iff (hp : 2 ^ 8 < p) (tr : Transcript protocol)
+    (source : X → Input q (F p)) (onto : Function.Surjective source) (b : Nat) :
+    let A := access ambient protocol source
+    (∃ code : FreeM A.ops (Option Tape),
+      (project ambient protocol (checked ∘ source)).UniformlyRealizedBy A code ∧
+        A.CostAtMost code (fun _ => b)) ↔ checkedBudget q ≤ b := by
+  refine (reader_budget_iff ambient protocol tr source onto checked b).trans ?_
+  constructor
+  · rintro ⟨t, correct, budget⟩
+    exact (canonical_budget_iff hp q b).mp
+      ⟨t, fun x ok => (correct x).trans (decodeChecked_eq hp ok), budget⟩
+  · exact fun hb => ⟨decodeChecked q, fun _ => rfl, (decodeChecked_cost q).mono hb⟩
 
 /-- At one fixed public claim, projecting a valid assignment to its source queue and
 decoding the queue yields a valid witness. The plain game keeps its actual verifier,
@@ -228,7 +278,7 @@ theorem checked_knowledge (V : Verifier ambient protocol Unit Unit)
     V.nonAdaptiveKnowledgeSoundnessWithUniformResources oracle
       {z | result z.2} {z | valid z.2} (decoder protocol X)
       (project ambient protocol (checked ∘ source)) 0 (access ambient protocol source)
-      (checkedProgram p q) (fun _ => 2 * q - 1) := by
+      (checkedProgram p q) (fun _ => checkedBudget q) := by
   refine ⟨project_knowledge ambient protocol (checked ∘ source) V oracle valid result ?_, ?_,
     checked_budget ambient protocol source⟩
   · intro v ok

@@ -72,6 +72,18 @@ private theorem emit_parse {α : Type} (ts : List (Option α)) :
     cases t <;> simp only [parse_none, parse_some, tokens, List.map_cons, List.map_nil, List.flatMap_cons,
       List.nil_append, List.cons_append] at ih ⊢ <;> rw [ih]
 
+/-- Split at the markers, ignoring any bytes before the first marker. -/
+@[no_expose] def ofTokens {α : Type} (ts : List (Option α)) : List (List α) :=
+  (parse ts).2
+
+theorem ofTokens_tokens {α : Type} (xs : List (List α)) : ofTokens (tokens xs) = xs :=
+  congrArg Prod.snd (parse_tokens xs)
+
+/-- A stream that begins with a marker loses no tokens when split into chunks. -/
+theorem tokens_ofTokens {α : Type} (ts : List (Option α)) :
+    tokens (ofTokens (none :: ts)) = none :: ts :=
+  emit_parse (none :: ts)
+
 variable {p n : Nat} [Fact p.Prime]
 
 private def put (n : Nat) (ts : List (Option (BitVec 8))) : Input n (F p) :=
@@ -97,7 +109,7 @@ private def mark (data : Vector (F p) n) (bs : List (BitVec 8)) : List (Option (
 
 /-- Read each string in order from the same three vectors. -/
 @[no_expose] def opened (x : Input n (F p)) : List (List (BitVec 8)) :=
-  (parse (mark x.2 (ByteBuffer.opened x.1))).2
+  ofTokens (mark x.2 (ByteBuffer.opened x.1))
 
 private theorem read_bit (d : Vector (F p) n) (i : Fin n) :
     ByteBuffer.read d i.val = d[i] := by simp [ByteBuffer.read]
@@ -119,7 +131,7 @@ theorem opened_pack (hp : 2^8 < p) {xs : List (List (BitVec 8))} (room : cost xs
         Option.join_some]
       cases ts[i] <;> simp
   unfold opened pack
-  rw [eq, parse_tokens]
+  rw [eq, ofTokens_tokens]
 
 /-- Even a malformed empty queue contains no chunks. -/
 theorem opened_empty (x : Input 0 (F p)) : opened x = [] := by
