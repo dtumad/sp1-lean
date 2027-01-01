@@ -26,10 +26,12 @@ fallback cold build still fits the build job's 350-minute limit.
 from __future__ import annotations
 
 import argparse
+from contextlib import ExitStack
 import json
 from pathlib import Path
 import subprocess
 import sys
+import tempfile
 import time
 
 ARTIFACT_PREFIX = "lake-full-build-"
@@ -80,13 +82,30 @@ def check_inputs(manifest: Path) -> None:
         raise OSError("hand-off input manifest does not match this checkout")
 
 
-def restore(repo: str, artifact_id: int) -> None:
-    with open("handoff.zip", "wb") as out:
-        subprocess.run(["gh", "api", f"repos/{repo}/actions/artifacts/{artifact_id}/zip"], check=True, stdout=out)
-    subprocess.run(["unzip", "-q", "handoff.zip", "lake-build.tar.zst", "lake-inputs.sha256"], check=True)
-    check_inputs(Path("lake-inputs.sha256"))
-    subprocess.run(["tar", "--zstd", "-xf", "lake-build.tar.zst"], check=True)
-    subprocess.run(["rm", "-f", "handoff.zip", "lake-build.tar.zst", "lake-inputs.sha256"], check=True)
+def restore(repo: str, artifact_id: int, *, lake: Path = Path(".lake")) -> None:
+    # Keep the download and extraction on the destination filesystem. Even a truncated
+    # archive must leave the lineage restore a clean checkout and no partial build.
+    lake.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="handoff-", dir=lake) as tmp:
+        stage = Path(tmp)
+        with (stage / "handoff.zip").open("wb") as out:
+            subprocess.run(["gh", "api", f"repos/{repo}/actions/artifacts/{artifact_id}/zip"],
+                           check=True, stdout=out)
+        subprocess.run(["unzip", "-q", "handoff.zip", "lake-inputs.sha256"], cwd=stage, check=True)
+        check_inputs(stage / "lake-inputs.sha256")
+        subprocess.run(["unzip", "-q", "handoff.zip", "lake-build.tar.zst"], cwd=stage, check=True)
+        subprocess.run(["tar", "--zstd", "-xf", "lake-build.tar.zst"], cwd=stage, check=True)
+        # CI prepares .lake/ci first. Publish just the two cache trees, keeping it intact.
+        with ExitStack() as rollback:
+            for name in ("build", "packages"):
+                source, target = stage / ".lake" / name, lake / name
+                if source.is_symlink() or not source.is_dir():
+                    raise OSError(f"hand-off missing directory {name}")
+                if target.exists() or target.is_symlink():
+                    raise OSError(f"refusing to replace {target}")
+                source.rename(target)
+                rollback.callback(target.rename, source)
+            rollback.pop_all()
 
 
 def main() -> None:

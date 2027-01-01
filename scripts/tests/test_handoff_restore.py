@@ -1,6 +1,8 @@
 """Regressions for scripts/ci/handoff_restore.py: which hand-off a run may use, and when to wait."""
 
+import contextlib
 import importlib.util
+import io
 from pathlib import Path
 import tempfile
 import unittest
@@ -29,6 +31,73 @@ class ManifestTests(unittest.TestCase):
                 manifest.write_bytes(bad)
                 with self.assertRaises(OSError):
                     hr.check_inputs(manifest)
+
+    def test_stacked_pr_with_different_pins_falls_back_and_removes_download(self):
+        artifact = {"id": 1, "name": hr.ARTIFACT_PREFIX + A, "workflow_run": {"id": 23}}
+        parent = dict(PARENT, status="completed", conclusion="success")
+        stdout, stderr = io.StringIO(), io.StringIO()
+        download = None
+
+        def run(command, **kwargs):
+            nonlocal download
+            if command[0] == "git":
+                return hr.subprocess.CompletedProcess(command, 0, stdout=f"merge {A} {B}")
+            if command[0] == "gh":
+                download = Path(kwargs["stdout"].name)
+                kwargs["stdout"].write(b"parent archive")
+                return
+            # Check the manifest before unpacking any build outputs.
+            self.assertEqual(command, ["unzip", "-q", "handoff.zip", "lake-inputs.sha256"])
+            self.assertEqual(kwargs["cwd"], download.parent)
+            (download.parent / "lake-inputs.sha256").write_bytes(b"parent pins")
+
+        args = ["restore", "--mode", "pr", "--repo", "owner/repo", "--base-ref", "parent"]
+        with patch.object(hr.sys, "argv", args), patch.object(hr, "lookup", return_value=([artifact], [parent])), \
+                patch.object(hr.subprocess, "run", side_effect=run), \
+                patch.object(hr.subprocess, "check_output", return_value=b"child pins"), \
+                contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            hr.main()
+        self.assertEqual(stdout.getvalue(), "")
+        self.assertIn("manifest does not match this checkout", stderr.getvalue())
+        self.assertIn("lineage restore", stderr.getvalue())
+        self.assertFalse(download.parent.exists())
+
+
+class ExtractTests(unittest.TestCase):
+    def test_restore_publishes_only_complete_trees(self):
+        def run(command, **kwargs):
+            if command[0] == "gh":
+                return
+            stage = kwargs["cwd"]
+            if command[0] == "unzip":
+                (stage / command[-1]).write_bytes(b"pins")
+                return
+            self.assertEqual(command, ["tar", "--zstd", "-xf", "lake-build.tar.zst"])
+            (stage / ".lake/build").mkdir(parents=True)
+            (stage / ".lake/build/proof.olean").touch()
+            if case == "truncated":
+                raise hr.subprocess.CalledProcessError(2, command)
+            if case != "missing":
+                (stage / ".lake/packages").mkdir()
+
+        for case in ("truncated", "missing", "conflict", "complete"):
+            with self.subTest(case=case), tempfile.TemporaryDirectory() as directory, \
+                    patch.object(hr.subprocess, "run", side_effect=run), \
+                    patch.object(hr.subprocess, "check_output", return_value=b"pins"):
+                lake = Path(directory) / ".lake"
+                (lake / "ci").mkdir(parents=True)
+                if case == "complete":
+                    hr.restore("owner/repo", 1, lake=lake)
+                    self.assertTrue((lake / "build/proof.olean").is_file())
+                    self.assertEqual({p.name for p in lake.iterdir()}, {"ci", "build", "packages"})
+                else:
+                    if case == "conflict":
+                        (lake / "packages").mkdir()
+                        (lake / "packages/local").touch()
+                    before = set(lake.rglob("*"))
+                    with self.assertRaises((OSError, hr.subprocess.CalledProcessError)):
+                        hr.restore("owner/repo", 1, lake=lake)
+                    self.assertEqual(set(lake.rglob("*")), before)
 
 
 class WantedShaTests(unittest.TestCase):
