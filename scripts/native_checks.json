@@ -1,6 +1,11 @@
 {
   "smoke": [
     "StockPreprocessing.elf_key",
+    "StockCommitmentChain.released_base",
+    "StockCommitmentChain.released_mprotect",
+    "StockCommitmentChain.coordinates_base",
+    "StockCommitmentChain.coordinates_mprotect",
+    "StockCommitmentChain.independent",
     "LocalCore.activeLocalShard",
     "LocalCore.rejectsWrongEndpoints",
     "LocalCore.rejectsWrongSource",

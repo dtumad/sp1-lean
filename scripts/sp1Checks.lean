@@ -1,5 +1,6 @@
 module
 
+import SP1CleanTest.Integration.StockFixtures
 import SP1CleanTest.Integration.StockPreprocessing
 import SP1CleanTest.Alignment.Core.BootExecution
 import SP1CleanTest.Alignment.Core.BootElf
@@ -10,45 +11,61 @@ import SP1CleanTest.Integration.StockGlobalMemory
 
 /-! # Compiled whole-assembly regression checks
 
-Each check evaluates complete local assemblies over `ZMod SP1Prime`. As `native_decide` theorems they
-ran in Lean's interpreter, which spent 173 of `LocalCore`'s 180 s on them; this driver runs the same
-decisions as compiled code. It prints one line per check and exits with status 1 if any fails.
+The driver selects the suite before evaluating the checks or reading external data.
+It prints one line per decision and exits with status 1 if any decision fails.
 -/
 
-private def inventory : List (String × List (String × (Unit → Bool))) :=
-  [("StockPreprocessing", [("elf_key", SP1CleanTest.Integration.StockPreprocessing.check)]),
-    ("LocalCore", SP1CleanTest.Core.LocalCore.checks),
-    ("BootExecution", SP1CleanTest.Core.BootExecution.checks),
-    ("BootElf", SP1CleanTest.Core.BootElf.checks),
-    ("BoundaryPayload", SP1CleanTest.Alignment.Core.SparseBoundaryPayload.checks),
-    ("StockExecutionChain", [("guest", SP1CleanTest.Integration.StockExecutionChain.checkGuest)]),
-    ("StockGlobalMemory", [("packed", fun _ => SP1CleanTest.Integration.StockGlobalMemory.checkGuest true),
-      ("split", fun _ => SP1CleanTest.Integration.StockGlobalMemory.checkGuest false),
-      ("hint", SP1CleanTest.Integration.StockGlobalMemory.checkHint),
-      ("elf_inventory", SP1CleanTest.Integration.StockGlobalMemory.checkElf),
-      ("elf_loader", SP1CleanTest.Integration.StockGlobalMemory.checkElfLoader),
-      ("elf_public_output", SP1CleanTest.Integration.StockGlobalMemory.checkElfPublicOutput),
-      ("program_setup", SP1CleanTest.Integration.StockGlobalMemory.checkProgramSetup),
-      ("pages", SP1CleanTest.Integration.StockGlobalMemory.checkPages),
-      ("exceptional_digest", SP1CleanTest.Integration.StockGlobalMemory.checkExceptional)])]
+open SP1CleanTest.Integration
+
+private abbrev Checks := List (String × (Unit → IO Bool))
+
+private def localChecks (checks : List (String × (Unit → Bool))) : Checks :=
+  checks.map fun (name, test) => (name, fun _ => pure (test ()))
+
+private def withFixture (name : String) (test : Lean.Json → Bool) (_ : Unit) : IO Bool := do
+  return test (← StockFixtures.read name)
+
+private def withGuestKey (test : ByteArray → Lean.Json → Bool) (_ : Unit) : IO Bool := do
+  let file ← IO.ofExcept (StockFixtures.elfBytes (← StockFixtures.read "public-output/core.json"))
+  return test file (← StockFixtures.read "public-output/key.json")
+
+private def inventory : List (String × Checks) :=
+  let chain := withFixture "commitment-chain.json"
+  let memory := withFixture "global-memory-chain.json"
+  [("StockPreprocessing", [("elf_key", withGuestKey StockPreprocessing.check)]),
+    ("StockCommitmentChain", [
+      ("released_base", chain (StockCommitmentChain.released .base)),
+      ("released_mprotect", chain (StockCommitmentChain.released .mprotect)),
+      ("coordinates_base", chain (StockCommitmentChain.coordinates .base)),
+      ("coordinates_mprotect", chain (StockCommitmentChain.coordinates .mprotect)),
+      ("independent", chain StockCommitmentChain.independent)]),
+    ("LocalCore", localChecks SP1CleanTest.Core.LocalCore.checks),
+    ("BootExecution", localChecks SP1CleanTest.Core.BootExecution.checks),
+    ("BootElf", localChecks SP1CleanTest.Core.BootElf.checks),
+    ("BoundaryPayload", localChecks SP1CleanTest.Alignment.Core.SparseBoundaryPayload.checks),
+    ("StockExecutionChain", [("guest", chain StockExecutionChain.checkGuest)]),
+    ("StockGlobalMemory", [
+      ("packed", memory (StockGlobalMemory.checkGuest true)),
+      ("split", memory (StockGlobalMemory.checkGuest false)),
+      ("hint", withFixture "global-hint-chain.json" StockGlobalMemory.checkHint),
+      ("elf_inventory", withFixture "global-elf-inventory.json" StockGlobalMemory.checkElf),
+      ("elf_loader", withFixture "elf-loader.json" StockGlobalMemory.checkElfLoader),
+      ("elf_public_output", withFixture "public-output/core.json" StockGlobalMemory.checkElfPublicOutput),
+      ("program_setup", withFixture "program-setup.json" StockGlobalMemory.checkProgramSetup),
+      ("pages", withFixture "global-page-records.json" StockGlobalMemory.checkPages),
+      ("exceptional_digest", fun _ => pure (StockGlobalMemory.checkExceptional ()))])]
 
 private def tier (suite : String) : String :=
   match suite with
-  | "LocalCore" | "StockPreprocessing" => "smoke"
+  | "LocalCore" | "StockPreprocessing" | "StockCommitmentChain" => "smoke"
   | "BootExecution" | "BootElf" => "boot"
   | "BoundaryPayload" => "boundary"
   | _ => "stock"
 
-private def fullKey : IO Bool := do
-  let data ← IO.FS.readFile "rust/sp1-comparison/tests/fixtures/public-output/core.json"
-  let guest ← IO.ofExcept (Lean.Json.parse data)
-  let bytes ← IO.ofExcept (guest.getObjValAs? (Array Nat) "elf")
-  return SP1CleanTest.Integration.StockPreprocessing.checkFullKey ⟨bytes.map UInt8.ofNat⟩
-
 /-- Run a named suite or case. No arguments run every regular regression. -/
 public def main (args : List String) : IO UInt32 := do
   if args == ["--full-elf-key"] then
-    let ok ← fullKey
+    let ok ← withGuestKey StockPreprocessing.checkFullKey ()
     IO.println s!"{if ok then "PASS" else "FAIL"} StockPreprocessing.full_elf_key"
     return if ok then 0 else 1
   let mut failed := 0
@@ -66,7 +83,7 @@ public def main (args : List String) : IO UInt32 := do
       names := key :: names
       if args == ["--list"] then continue
       let start ← IO.monoMsNow
-      let passed := run ()
+      let passed ← run ()
       let stop ← IO.monoMsNow
       IO.println s!"{if passed then "PASS" else "FAIL"} {key} ({stop - start} ms)"
       (← IO.getStdout).flush

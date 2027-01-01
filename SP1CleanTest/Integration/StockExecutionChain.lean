@@ -26,9 +26,9 @@ open SP1Clean.Export.NativeShard.SpatialReads
 /-- Replay the Rust labels on the guest ROM, compile and verify all three native witnesses,
 and check the original Rust fields against their endpoints. A consistent change to the final
 clock or cumulative exit code still fails to open the native execution. -/
-@[expose] def checkGuest (_ : Unit) : Bool := Id.run do
+@[expose] def checkGuest (doc : Lean.Json) : Bool := Id.run do
   let image := guestImage []
-  let .ok (events, raw) := fixture | return false
+  let .ok (events, raw) := fixture doc | return false
   let [first, active, last] := raw | return false
   let source : ExecutionSnapshot := { sail := { registers := (Semantics.configuredState image.entry).regs,
                                                 memory := image.initialMemory }, host := {}, clock := 1 }

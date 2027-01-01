@@ -66,18 +66,9 @@ private def trapSlots (file : ByteArray) : Bool := Id.run do
     trap.enable_trap_handler == 1 && trap.trap_context ==
       #v[#v[0xfff0,0x5678,0x1234], #v[0xfff8,0x5678,0x1234], #v[0,0x5679,0x1234]]
 
-private def guestFile : Except String ByteArray := do
-  let guest ← Lean.Json.parse (include_str "../../rust/sp1-comparison/tests/fixtures/public-output/core.json")
-  return ⟨(← guest.getObjValAs? (Array Nat) "elf").map UInt8.ofNat⟩
-
-private def reference : Except String Lean.Json :=
-  Lean.Json.parse (include_str "../../rust/sp1-comparison/tests/fixtures/public-output/key.json")
-
 /-- Full compact BaseFold computation, and sampled authenticated symbols of the actual
 eight-million-leaf Core commitment. The two file mutations exercise separate setup inputs. -/
-def check (_ : Unit) : Bool := (do
-  let file ← guestFile
-  let fixture ← reference
+def check (file : ByteArray) (fixture : Lean.Json) : Bool := (do
   let expected ← digest fixture "small"
   let domain := CompPoly.CPolynomial.NTT.KoalaBear.domainOfLogN 5 (by decide)
   let cols := Array.ofFn fun j : Fin 11 => Array.ofFn fun i : Fin 8 =>
@@ -88,8 +79,8 @@ def check (_ : Unit) : Bool := (do
   : Except String Bool).toOption.getD false
 
 /-- Evaluate every leaf at the pinned release parameters and compare the resulting key. -/
-def checkFullKey (file : ByteArray) : Bool := (do
-  let expected ← (← reference).getObjValAs? (List Lean.Json) "cases"
+def checkFullKey (file : ByteArray) (fixture : Lean.Json) : Bool := (do
+  let expected ← fixture.getObjValAs? (List Lean.Json) "cases"
   let some guest := expected.head? | return false
   let some key := Export.NativeShard.SpatialReads.Payload.elfMachineKey? file .base | return false
   let initial ← vector 14 (← guest.getObjVal? "initial")

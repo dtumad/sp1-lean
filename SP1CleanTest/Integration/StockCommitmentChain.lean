@@ -29,14 +29,14 @@ open SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.FormalModel.StockComm
   | _ => throw "expected the seven fields of one released syscall event"
 
 /-- The exact event labels and independently produced physical records of the released guest. -/
-@[expose] def fixture : Except String (List ExecutionEvent × List (Array SP1Field)) := do
-  let doc ← Lean.Json.parse (include_str "../../rust/sp1-comparison/tests/fixtures/commitment-chain.json")
+@[expose] def fixture (doc : Lean.Json) : Except String (List ExecutionEvent × List (Array SP1Field)) := do
   let labels ← doc.getObjValAs? (List (Option (List Nat))) "labels"
   let words ← doc.getObjValAs? (List (Array Nat)) "records"
   return (← labels.mapM label, words.map fun row => row.map Nat.cast)
 
-private def released (layout : SP1PublicValuesLayout) : Bool := Id.run do
-  let .ok (events, raw) := fixture | return false
+/-- Check the three records and reject mutations of the tape, records and commitment banks. -/
+def released (layout : SP1PublicValuesLayout) (doc : Lean.Json) : Bool := Id.run do
+  let .ok (events, raw) := fixture doc | return false
   let [first, active, last] := raw | return false
   let tapes := [[], events, []]
   let ok := checkProofValues layout banks tapes
@@ -49,14 +49,11 @@ private def released (layout : SP1PublicValuesLayout) : Bool := Id.run do
     !checkProofValues layout {banks with deferred := banks.deferred.set 7 1} tapes raw &&
     !checkProofValues layout {banks with commit := false} tapes raw
 
-example : released .base = true := by native_decide
-example : released .mprotect = true := by native_decide
-
 /-- The stock guest starts at 0x78000000, runs from clock one to 945 and parks at PC one.
 Changing a link, moving the first marker onto an inactive shard, or dropping the cumulative
 exit code after a nonzero HALT changes the Core result. -/
-private def coordinates (layout : SP1PublicValuesLayout) : Bool := Id.run do
-  let .ok (events, raw) := fixture | return false
+def coordinates (layout : SP1PublicValuesLayout) (doc : Lean.Json) : Bool := Id.run do
+  let .ok (events, raw) := fixture doc | return false
   let [first, active, last] := raw | return false
   let check := fun (experimental : Bool) (rows : List (Array SP1Field)) =>
     FormalModel.StockExecutionChain.checkProofValues layout #v[0,30720,0] experimental banks [[],events,[]] rows
@@ -76,13 +73,10 @@ private def coordinates (layout : SP1PublicValuesLayout) : Bool := Id.run do
     !check true [first,panicked,last] && !check true [first,panicked,carried.set! 87 0] &&
     !FormalModel.StockExecutionChain.checkProofValues layout #v[0,0,30720] false banks [[],events,[]] raw
 
-example : coordinates .base = true := by native_decide
-example : coordinates .mprotect = true := by native_decide
-
 /-- A separately published public bank followed by a deferred bank on the rest of the same
 Rust tape. A reversed schedule, malformed flag or changed previously nonzero digest fails. -/
-private def independent : Bool := Id.run do
-  let .ok (events, raw) := fixture | return false
+def independent (doc : Lean.Json) : Bool := Id.run do
+  let .ok (events, raw) := fixture doc | return false
   let some [_, core, tail] := raw.mapM (SP1PublicValues.decode? .base) | return false
   let both := published (p := SP1Prime) banks
   let publicOnly := { both with deferredFlag := 0, deferredDigest := .replicate 8 0 }
@@ -99,8 +93,6 @@ private def independent : Bool := Id.run do
     !check banks [[]] [write {core with is_execution_shard := 0} initial both] &&
     !check (p := SP1Prime) banks [] [] &&
     check banks [[.ordinary]] [write core initial both]
-
-example : independent = true := by native_decide
 
 /-- The verifier layout selects the offset of the nonce and the optional trap fields. -/
 example :

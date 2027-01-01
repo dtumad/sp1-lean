@@ -6,6 +6,7 @@ meta import SP1CleanTest.Integration.StockExecutionChain
 public import SP1Clean.Export.ElfBoot
 public import SP1Clean.Export.ShardCoreRecords
 public import SP1CleanTest.Integration.StockExecutionChain
+public import SP1CleanTest.Integration.StockFixtures
 
 /-! # Released global memory records for a boot-to-HALT guest
 
@@ -36,9 +37,8 @@ private def row : List Nat → Except String Event
   | [key, value, clock] => pure ⟨key,value,clock⟩
   | _ => throw "expected one global address, value and clock"
 
-private def fixture (json : String) (layout : SP1PublicValuesLayout) (packed : Bool) :
+private def fixture (doc : Lean.Json) (layout : SP1PublicValuesLayout) (packed : Bool) :
     Except String (List ExecutionEvent × List Rows × List (Array SP1Field)) := do
-  let doc ← Lean.Json.parse json
   let labels ← doc.getObjValAs? (List (Option (List Nat))) "labels"
   let records ← doc.getObjValAs? (List Lean.Json) (if packed then "packed" else "split")
   let parts ← records.mapM fun v => do
@@ -90,10 +90,9 @@ private def checkMessageBalance (image : ProgramImage) (traffic : List Interacti
     decide (received.Perm (setup ++ first :: rest)) &&
       !decide (received.Perm (setup ++ first.set 0 (first[0] + 1) :: rest))
 
-private def checkCase (image : ProgramImage) (hints : List Bytes) (json : String) (packed : Bool)
+private def checkCase (image : ProgramImage) (hints : List Bytes) (doc : Lean.Json) (packed : Bool)
     (address : Nat) (elf : Option ByteArray := none) : Bool := Id.run do
-  let .ok (events, baseChunks, baseRaw) := fixture json .base packed | return false
-  let .ok doc := Lean.Json.parse json | return false
+  let .ok (events, baseChunks, baseRaw) := fixture doc .base packed | return false
   let .ok initial := digest doc "initialDigest" | return false
   let key := fun layout => (⟨Payload.corePc image.entry,initial,(),config layout⟩ : SP1MachineVerifyingKey SP1Field Unit)
   let input : HostInputs := { hints }
@@ -108,7 +107,7 @@ private def checkCase (image : ProgramImage) (hints : List Bytes) (json : String
   if Payload.checkBootCore .base (config .base) false ctx input 1 shards baseChunks baseRaw then return false
   if Payload.checkBootCore .base (config .base) false ctx {hints := [] :: hints} 0 shards baseChunks baseRaw then return false
   return [SP1PublicValuesLayout.base, .mprotect].all fun layout => Id.run do
-    let .ok (_, chunks, raw) := fixture json layout packed | return false
+    let .ok (_, chunks, raw) := fixture doc layout packed | return false
     let some fields := Payload.coreRecordFields? image banks (config layout) #v[3,5,7,11] shards generated | return false
     unless fields.map (·.encode.toArray) == raw do return false
     let ok := fun cs words => Payload.checkGlobalOpenings layout (config layout) false ctx
@@ -142,21 +141,19 @@ private def checkCase (image : ProgramImage) (hints : List Bytes) (json : String
       (layout == .base || !ok chunks (change 153))
 
 /-- Verify all native arrays and both wire layouts against packed or deferred store/load records. -/
-def checkGuest (packed : Bool) : Bool :=
-  checkCase image [] (include_str "../../rust/sp1-comparison/tests/fixtures/global-memory-chain.json") packed 0x123400
+def checkGuest (packed : Bool) (doc : Lean.Json) : Bool :=
+  checkCase image [] doc packed 0x123400
 
 /-- HINT_READ seeds two words. A later LD stamps only the second. Compare the two final
 clocks and the exact values against both layouts of the released proof record. -/
-def checkHint (_ : Unit) : Bool :=
+def checkHint (doc : Lean.Json) : Bool :=
   let program := guestImage [0x00120537, 0x00900593, 0x0f100293, 0x73, 0x00853183]
-  checkCase program [[1,2,3,4,5,6,7,8,9]] (include_str "../../rust/sp1-comparison/tests/fixtures/global-hint-chain.json") true 0x120000
+  checkCase program [[1,2,3,4,5,6,7,8,9]] doc true 0x120000
 
 /-- Compare the loaded executable words, file bytes, zero-filled BSS and hinted memory
 against the actual Rust loader and global records, including untouched zero-clock words. -/
-def checkElf (_ : Unit) : Bool := (do
-  let json := include_str "../../rust/sp1-comparison/tests/fixtures/global-elf-inventory.json"
-  let doc ← Lean.Json.parse json
-  let file : ByteArray := ⟨(← doc.getObjValAs? (Array Nat) "elf").map UInt8.ofNat⟩
+def checkElf (doc : Lean.Json) : Bool := (do
+  let file ← StockFixtures.elfBytes doc
   let some program := Elf.supervisor? file | return false
   let hints ← doc.getObjValAs? (List (List Nat)) "hints"
   let privateHints := hints.map fun xs => xs.map (BitVec.ofNat 8)
@@ -164,15 +161,15 @@ def checkElf (_ : Unit) : Bool := (do
   let some w := ElfBoot.compile? claim privateHints | return false
   unless ElfBoot.check claim w do return false
   if (ElfBoot.compile? {claim with output := [1]} privateHints).isSome then return false
-  return checkCase program privateHints json true 0x120008 (some file)
+  return checkCase program privateHints doc true 0x120008 (some file)
   : Except String Bool).toOption.getD false
 
 /-- Compare both ELF classes with the released loader, including partial chunks, shared
 pages, untrusted code and a note after an unrelated padded note. -/
-@[expose] def checkElfLoader (_ : Unit) : Bool := (do
-  let cases ← (← Lean.Json.parse (include_str "../../rust/sp1-comparison/tests/fixtures/elf-loader.json")).getArr?
+@[expose] def checkElfLoader (doc : Lean.Json) : Bool := (do
+  let cases ← doc.getArr?
   for c in cases do
-    let file : ByteArray := ⟨(← c.getObjValAs? (Array Nat) "elf").map UInt8.ofNat⟩
+    let file ← StockFixtures.elfBytes c
     let some p := Elf.load? file | return false
     let entry ← c.getObjValAs? Nat "entry"
     let base ← c.getObjValAs? Nat "base"
@@ -301,9 +298,8 @@ private def checkPublicRun (file : ByteArray) (image : ProgramImage) (initial : 
 
 /-- A compiled Rust guest branches on private data, writes its public byte, and commits
 its SHA-256 digest. Stock and native records agree across two nonempty execution shards. -/
-def checkElfPublicOutput (_ : Unit) : Bool := (do
-  let doc ← Lean.Json.parse (include_str "../../rust/sp1-comparison/tests/fixtures/public-output/core.json")
-  let file : ByteArray := ⟨(← doc.getObjValAs? (Array Nat) "elf").map UInt8.ofNat⟩
+def checkElfPublicOutput (doc : Lean.Json) : Bool := (do
+  let file ← StockFixtures.elfBytes doc
   let some image := Elf.supervisor? file | return false
   let initial ← digest doc "initialDigest"
   let runs ← doc.getObjValAs? (List Lean.Json) "runs"
@@ -312,8 +308,7 @@ def checkElfPublicOutput (_ : Unit) : Bool := (do
 
 /-- The same program has distinct keys with its page map enabled and disabled.
 Both coordinates are compared with released setup, including all high address and word limbs. -/
-def checkProgramSetup (_ : Unit) : Bool := (do
-  let doc ← Lean.Json.parse (include_str "../../rust/sp1-comparison/tests/fixtures/program-setup.json")
+def checkProgramSetup (doc : Lean.Json) : Bool := (do
   let address ← doc.getObjValAs? Nat "address"
   let word := BitVec.ofNat 64 (← doc.getObjValAs? Nat "word")
   let page := BitVec.ofNat 36 (← doc.getObjValAs? Nat "page")
@@ -348,8 +343,7 @@ example :
 
 /-- Open the two page-only records produced by the released splitter and page chips.
 Both page indices exercise all three address limbs. -/
-def checkPages (_ : Unit) : Bool := (do
-  let doc ← Lean.Json.parse (include_str "../../rust/sp1-comparison/tests/fixtures/global-page-records.json")
+def checkPages (doc : Lean.Json) : Bool := (do
   let [a,b] ← Lean.fromJson? (α := List Lean.Json) doc | throw "expected two page records"
   let parse := fun (j : Lean.Json) => do
     let init ← (← j.getObjValAs? (List (List Nat)) "init").mapM row
