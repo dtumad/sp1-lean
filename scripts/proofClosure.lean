@@ -1,5 +1,4 @@
 import Lean
-import SP1Clean
 
 /-! # Proof closure of the headline results
 
@@ -15,8 +14,8 @@ every lemma a tactic consulted: a definitional (`rfl`) simp lemma can rewrite by
 no constant behind. Such a lemma may be reported unreachable although a live proof names it, so a
 deletion is only established by rebuilding its consumers.
 
-Run through `scripts/proof_closure.py`, which supplies `PROOF_CLOSURE_OUT` and optional
-`PROOF_CLOSURE_ROOTS` (comma-separated declaration names).
+Run through `scripts/proof_closure.py`. It adds imports for the selected roots and sets
+`PROOF_CLOSURE_OUT` and optionally `PROOF_CLOSURE_ROOTS` (comma-separated declaration names).
 -/
 
 open Clean
@@ -25,8 +24,12 @@ namespace ProofClosureAudit
 
 open Lean
 
-/-- The headline soundness theorem, the capstone targets and the machine they interpret. -/
+/-- The four README entry points together with the native trace and its machine. -/
 def defaultRoots : Array Name := #[
+  ``CleanArkLib.Counter.language_iff,
+  ``SP1Clean.Export.NativeShard.SpatialReads.Payload.exact_execution,
+  ``SP1Clean.Export.BootTables.Public.elf_executes_iff,
+  ``SP1Clean.Export.BootTables.Practical.Setup.same_tapes,
   ``SP1Clean.Soundness.Shard.sail_trace,
   ``SP1Clean.Soundness.Shard.statement_iff,
   ``SP1Clean.FormalModel.Shard.AdmissibleExecution,

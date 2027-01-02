@@ -35,13 +35,10 @@ that contribute to both payload terminals. -/
     Packed.sharedProviders layout c w cells
 
 private theorem covers (cells : Array SP1Field) :
-    ∀ i ∈ RowInstallation.replaced, ∃ check ∈ checks layout c w z cells, i ∈ check.positions := by
+    ∀ i ∈ Retained.providers, ∃ check ∈ checks layout c w z cells, i ∈ check.positions := by
   intro i member
-  have order : (checks layout c w z cells).flatMap FixedCheck.positions = [96, 97, 86, 123, 87, 108, 105, 110] := rfl
-  have perm : RowInstallation.replaced.Perm [96, 97, 86, 123, 87, 108, 105, 110] := by decide
   apply List.mem_flatMap.mp
-  rw [order]
-  exact perm.mem_iff.mp member
+  exact member
 
 /-- The sole demand outside the ordinary verifier ports. Its count charges
 only live entries. The same edits are checked against the source and target banks. -/
@@ -144,8 +141,8 @@ theorem holds_iff (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
   c.limits.LE InstalledAssembly.fixedProviderPreset ∧ (layout c).Safe c ∧
     ∃ q z, Holds layout c w q z
 
-/-- Public bounds are checked once at setup. They are never obligations
-on a submitted witness or conditions on the native execution. -/
+/-- Public bounds depend only on setup. Rechecking them during a scan imposes
+no additional condition on the contents of the witness. -/
 theorem satisfies_iff :
     Satisfies layout c w ↔ c.limits.LE InstalledAssembly.fixedProviderPreset ∧
       (layout c).Safe c ∧ Packed.Satisfies layout c w := by

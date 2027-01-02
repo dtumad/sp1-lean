@@ -1,7 +1,11 @@
 import SP1CleanTest.Alignment.Core.BootProtocol
 import SP1CleanTest.Alignment.Core.ByteMutation
 
-/-! Run the weighted-byte mutation and the two full-disclosure ELF replays. -/
+/-! # Replay the two ELF branches and check a weighted byte mutation
+
+Fixed challenges exercise the implementations. They cannot establish the
+probability premise in the companion proof in BootRelease.lean.
+-/
 
 def main : IO Unit := do
   unless SP1CleanTest.Core.ByteMutation.check () do

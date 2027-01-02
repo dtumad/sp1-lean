@@ -250,8 +250,7 @@ namespace CapstoneContractAudit
 
 open Lean
 
-/-- Exact declarations whose types/definitions determine the audited target and machine view. -/
-def roots : Array Name := #[
+private def assemblyRoots : Array Name := #[
   ``SP1Clean.FormalModel.StockPublicOutput.acceptsCore,
   ``SP1Clean.FormalModel.StockPublicOutput.commitment_projection,
   ``SP1Clean.Soundness.Shard.statement_iff,
@@ -348,7 +347,9 @@ def roots : Array Name := #[
   ``SP1Clean.Export.WriteObservationAssembly.joint_publicInput,
   ``SP1Clean.Export.WriteMixedSourceTables.ofExecution_publicInput,
   ``SP1Clean.Export.NativeShard.table_count,
-  ``SP1Clean.Export.NativeShard.compiled_rows,
+  ``SP1Clean.Export.NativeShard.compiled_rows]
+
+private def accountingRoots : Array Name := #[
   -- Original 118-table endpoint and its one-HINT_READ obstruction
   ``SP1Clean.Export.NativeShard.soundness,
   ``SP1Clean.Export.NativeShard.endpoint_statement_events,
@@ -430,7 +431,9 @@ def roots : Array Name := #[
   ``SP1Clean.Export.WriteObservationAssembly.native_returned_buffer,
   ``SP1Clean.Export.WriteObservationAssembly.native_hook_batch,
   ``SP1Clean.WriteEffects.closeTable_valid,
-  ``SP1Clean.Export.WriteObservationAssembly.native_allocation_walks,
+  ``SP1Clean.Export.WriteObservationAssembly.native_allocation_walks]
+
+private def constructionRoots : Array Name := #[
   ``SP1Clean.Export.WriteObservationAssembly.native_ordered_queue,
   ``SP1Clean.Export.WriteObservationAssembly.native_allocation_frontier,
   ``SP1Clean.Export.WriteObservationAssembly.native_allocation_word_walks,
@@ -548,7 +551,9 @@ def roots : Array Name := #[
   ``SP1Clean.TraceGen.admissibleExecution_observationData,
   ``SP1Clean.TraceGen.admissibleExecution_observationFits,
   ``SP1Clean.TraceGen.admissibleExecution_hintInventory,
-  ``SP1Clean.HostControl.noop_spec_of_run,
+  ``SP1Clean.HostControl.noop_spec_of_run]
+
+private def executionRoots : Array Name := #[
   ``SP1Clean.HostNoopChip.run_of_spec,
   ``SP1Clean.HostControl.choice_spec_of_run,
   ``SP1Clean.Soundness.HostRegisteredCalls.noopTable_component,
@@ -639,7 +644,9 @@ def roots : Array Name := #[
   ``SP1Clean.Export.NativeShard.SpatialReads.CompilerFunding,
   ``SP1Clean.Export.NativeShard.SpatialReads.HostResources.compiled_witness,
   ``SP1Clean.Export.NativeShard.SpatialReads.HostResources.channels_eq,
-  ``SP1CleanTest.Alignment.HintWriteBudget.raw_rejects,
+  ``SP1CleanTest.Alignment.HintWriteBudget.raw_rejects]
+
+private def spatialMemoryRoots : Array Name := #[
   ``SP1Clean.Export.NativeShard.SpatialReads.StatementCheck.ledger_iff,
   ``SP1Clean.Export.NativeShard.SpatialReads.ExecutionBoundaryCheck.registry,
   ``SP1Clean.Export.NativeShard.SpatialReads.ExecutionBoundaryCheck.ledger_iff,
@@ -726,7 +733,9 @@ def roots : Array Name := #[
   ``SP1Clean.Semantics.ByteMemory.indexedWord_eq,
   ``SP1Clean.Semantics.ProgramImage.mem_loadedWordMap,
   ``SP1Clean.Semantics.ProgramImage.loadedWordMap_keys_nodup,
-  ``SP1Clean.FormalModel.StockGlobalInteraction.trial?_eq_some_iff,
+  ``SP1Clean.FormalModel.StockGlobalInteraction.trial?_eq_some_iff]
+
+private def stockAndElfRoots : Array Name := #[
   ``SP1Clean.FormalModel.StockGlobalInteraction.lift?_eq_some_iff,
   ``SP1Clean.FormalModel.StockProgramSetup.initial?_perm,
   ``SP1Clean.FormalModel.StockProgramSetup.initial?_eq_some_iff,
@@ -824,7 +833,9 @@ def roots : Array Name := #[
   ``SP1Clean.Export.BootRamCharge.checked_iff,
   ``SP1Clean.Export.BootHostCheck.valid_iff,
   ``SP1Clean.Export.BootPayload.checked_iff,
-  ``SP1Clean.Export.BootTotals.delta_iff,
+  ``SP1Clean.Export.BootTotals.delta_iff]
+
+private def bootCellsRoots : Array Name := #[
   ``SP1Clean.Export.BootRamEdges.ledger_iff,
   ``SP1Clean.Export.BootRamEdges.ports_legal,
   ``SP1Clean.Export.BootRamEdges.canonical_iff,
@@ -926,7 +937,9 @@ def roots : Array Name := #[
   ``SP1Clean.Export.BootBlockRows.nodup_blocks,
   ``SP1Clean.Export.BootBlockCells.installed_iff,
   ``SP1Clean.Export.BootBlockCells.ledger_fits,
-  ``SP1Clean.Export.BootTables.Streams.blocks_match,
+  ``SP1Clean.Export.BootTables.Streams.blocks_match]
+
+private def bootTablesRoots : Array Name := #[
   ``SP1Clean.Export.BootExecution.releaseSlotBudget_blocks,
   ``SP1Clean.Export.BootExecution.Advice.unpack,
   ``SP1Clean.Export.BootExecution.Advice.valid_iff,
@@ -999,6 +1012,10 @@ def roots : Array Name := #[
   ``SP1Clean.Export.BootTables.Practical.Setup.reference_le,
   ``SP1Clean.Export.BootTables.Practical.Setup.reference,
   ``SP1Clean.Export.BootTables.Practical.Setup.combined_of_sumcheck,
+  ``SP1Clean.Export.BootTables.Practical.install?,
+  ``SP1Clean.Export.BootTables.Practical.Setup.install?_eq_some_iff]
+
+private def interactiveRoots : Array Name := #[
   ``CleanArkLib.LogUp.balanced_iff_entries,
   ``CleanArkLib.LogUp.weighted_sum_eq_zero,
   ``CleanArkLib.LogUp.logDerivSum_eq_zero,
@@ -1065,7 +1082,9 @@ def roots : Array Name := #[
   ``SP1Clean.Export.BootTables.satisfies_iff,
   ``SP1Clean.Export.BootTables.executes_iff,
   ``SP1Clean.Export.BootTables.elf_satisfiable_iff,
-  ``SP1Clean.Export.BootTables.elf_executes_iff,
+  ``SP1Clean.Export.BootTables.elf_executes_iff]
+
+private def coreAndReleaseRoots : Array Name := #[
   ``SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfBootCore_sound,
   ``SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfBootCore_authenticatedLedger,
   ``SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfPublicCore_sound,
@@ -1191,6 +1210,13 @@ def roots : Array Name := #[
   ``SP1Clean.FormalModel.Shard.ReleaseStatementExecution,
   ``SP1Clean.FormalModel.Shard.sp1Machine,
   ``Air.Flat.Realizes]
+
+/-- Exact declarations whose types/definitions determine the audited target and machine view. -/
+def roots : Array Name :=
+  assemblyRoots ++ accountingRoots ++ constructionRoots ++
+  executionRoots ++ spatialMemoryRoots ++ stockAndElfRoots ++
+  bootCellsRoots ++ bootTablesRoots ++ interactiveRoots ++
+  coreAndReleaseRoots
 
 /-- The owning module is used rather than the namespace, which is decoupled from paths. -/
 def moduleOf (env : Environment) (name : Name) : Name :=

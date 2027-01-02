@@ -768,6 +768,8 @@ EXPECTED_ROOTS = {
     "SP1Clean.Export.BootTables.Practical.Setup.reference_le",
     "SP1Clean.Export.BootTables.Practical.Setup.reference",
     "SP1Clean.Export.BootTables.Practical.Setup.combined_of_sumcheck",
+    "SP1Clean.Export.BootTables.Practical.install?",
+    "SP1Clean.Export.BootTables.Practical.Setup.install?_eq_some_iff",
     "CleanArkLib.LogUp.balanced_iff_entries",
     "CleanArkLib.LogUp.weighted_sum_eq_zero",
     "CleanArkLib.LogUp.logDerivSum_eq_zero",

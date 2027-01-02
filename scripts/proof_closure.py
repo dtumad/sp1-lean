@@ -67,6 +67,11 @@ def summarize(data, names=()):
     for entry in data["reachable"]:
         reachable_modules[entry["module"]] += 1
         reachable_names.add(entry["name"])
+    missing = set(names) - reachable_names
+    if missing:
+        missing.difference_update(entry["name"] for entry in data["unreachable"])
+        if missing:
+            raise ValueError(f"not in the loaded production declarations: {', '.join(sorted(missing))}")
     modules = list(data["modules"])
     outside = sorted(module for module in modules if module not in reachable_modules)
     return {
@@ -88,14 +93,17 @@ def group(modules):
     return dict(sorted(groups.items()))
 
 
-def capstone_inputs(snapshot):
-    """Import every reviewed root owner outside the main production indices."""
+def capstone_inputs(snapshot, selected=()):
+    """Keep extra imports to the selected owners when the snapshot identifies them."""
     roots = snapshot["roots"]
     if not roots:
         raise ValueError("capstone snapshot has no roots")
     owners = {entry["name"]: entry["module"] for entry in snapshot["declarations"]}
-    extra_modules = {owners[name] for name in roots if owners[name].split(".")[0] not in MAIN_ROOTS}
-    return roots, sorted(extra_modules)
+    # A proof-only lemma may not occur in the semantic manifest. Preserve the full
+    # search space for those requests, including the modules imported by test roots.
+    imports = selected if selected and all(name in owners for name in selected) else roots
+    extra_modules = {owners[name] for name in imports if owners[name].split(".")[0] not in MAIN_ROOTS}
+    return selected or roots, sorted(extra_modules)
 
 
 def main() -> int:
@@ -107,7 +115,7 @@ def main() -> int:
     roots.add_argument("--root", action="append", default=[],
                         help="override the default roots (repeatable)")
     parser.add_argument("--name", action="append", default=[],
-                        help="report whether this declaration is reachable (repeatable)")
+                        help="report whether this local production declaration is reachable (repeatable)")
     parser.add_argument("--module", action="append", default=[],
                         help="list this module's declarations outside the closure (repeatable)")
     parser.add_argument("--json", type=Path, help="also write the raw report here")
@@ -116,10 +124,9 @@ def main() -> int:
     snapshot = None
     if args.view == "capstone" or args.root:
         snapshot = json.loads((ROOT / "docs/snapshots/capstone-contract.json").read_text())
-        roots, extra_modules = capstone_inputs(snapshot)
-    if args.root:
-        roots = args.root
-    modules = [*MAIN_ROOTS, *extra_modules]
+        roots, extra_modules = capstone_inputs(snapshot, args.root)
+    # The standalone example is independent of the two boot clients.
+    modules = list(dict.fromkeys([*MAIN_ROOTS, "CleanArkLib.Counter", *extra_modules]))
     if not args.no_build:
         build = subprocess.run(["lake", "build", "--wfail", "--iofail", *modules],
                                cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -134,7 +141,7 @@ def main() -> int:
         if roots:
             environment["PROOF_CLOSURE_ROOTS"] = ",".join(roots)
         probe = Path(temporary) / "proofClosure.lean"
-        imports = "".join(f"import {module}\n" for module in modules if module != "SP1Clean")
+        imports = "".join(f"import {module}\n" for module in modules)
         probe.write_text(imports + (ROOT / "scripts/proofClosure.lean").read_text())
         result = subprocess.run(["lake", "env", "lean", str(probe)], cwd=ROOT,
                                 env=environment, capture_output=True, text=True)
@@ -146,20 +153,24 @@ def main() -> int:
         data = json.loads(output.read_text())
     try:
         validate(data, require_proofs=not args.root, capstone=None if args.root else snapshot)
+        summary = summarize(data, args.name)
+        for module in args.module:
+            if module not in data["modules"]:
+                raise ValueError(f"not in the loaded production modules: {module}")
     except ValueError as error:
         print(f"FAIL: {error}")
         return 1
-    summary = summarize(data, args.name)
     if args.json:
         args.json.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
     label = "custom" if args.root else args.view
     print(f"{label} view: {len(data['roots'])} roots")
-    if args.root:
+    if args.root or args.view == "headline":
         print(", ".join(data["roots"]))
     print(f"{summary['declarations']} reachable declarations ({data['proofOnly']} only through proofs); "
           f"{summary['inside']} of {summary['modules']} repository modules inside the closure")
-    for prefix, members in group(summary["outside"]).items():
-        print(f"outside {prefix} ({len(members)}): {', '.join(sorted(members))}")
+    if not args.name and not args.module:
+        for prefix, members in group(summary["outside"]).items():
+            print(f"outside {prefix} ({len(members)}): {', '.join(sorted(members))}")
     for name, inside in summary["names"].items():
         print(f"{'inside ' if inside else 'outside'} {name}")
     for module in args.module:

@@ -6,6 +6,7 @@ module
 public import SP1CleanTest.Alignment.Core.BootPublic
 public import BootTables.Practical
 import BootTables.Language
+import SP1Clean.Export.BootSlotCapacity
 
 /-! # One public installation, two tapes and both verifier paths
 
@@ -23,6 +24,14 @@ open SP1Clean SP1Clean.Semantics SP1Clean.FormalModel SP1Clean.Export
 open SP1Clean.Export.BootExecution SP1Clean.Export.BootTables
 open CleanArkLib.LogUp
 open scoped SP1Clean.Export.BootTables.Committed
+
+-- The preset-wide layout covers all bounded executions in the deterministic
+-- relation. Its snapshot alone exceeds the scan bound of the practical verifier.
+example (elf : ElfBootClaim) (s : Practical.Setup releaseLayout elf) : False := by
+  have h := (Channels.degree_le s.claim (releaseLayout s.claim) (.inr .snapshot)).trans s.full
+  change (releaseLayout s.claim).advice.queue + (releaseSlotBudget s.claim)[108] - 1 ≤ 25_003 at h
+  rw [releaseSlotBudget_snapshot] at h
+  omega
 
 abbrev Setup := Practical.Setup policy claim
 

@@ -86,7 +86,7 @@ theorem run_checked_encoded (c : BootClaim) (wire : Vector SP1Field (Opening.wid
     (tr : Transcript protocol) (lp lv : QueryLog ambient) :
     let A := access ambient protocol (source layout (some c))
     let code := checkedProgram SP1Prime (capacity layout (some c))
-    let y : Extractor.PlainInput ambient protocol Unit (fun _ => Committed.Message layout c) :=
+    let y : Extractor.PlainInput ambient protocol Unit (Committed.Message layout c) :=
       ⟨(), tr, (Opening.equiv c (layout c)).symm wire, lp, lv⟩
     let answer := Opening.queueCell c (layout c) wire
     let reader := Reader.decodeChecked (p := SP1Prime) (layout c).advice.queue
@@ -182,7 +182,7 @@ private theorem opened_sound (elf : ElfBootClaim) (v : Packed.Assignment layout 
 to certify the table assignment. There is no additional native premise. -/
 theorem knowledge (elf : ElfBootClaim) (V : Verifier ambient protocol Unit Unit)
     (oracle : StatefulOracle unifSpec (ambient + challengeSpec plainRoles protocol)) :
-    V.nonAdaptiveKnowledgeSoundnessWithUniformResources oracle
+    V.nonAdaptiveKnowledgeSoundnessWithUniformResourcesWithOracle oracle
       {z | elf.Executes z.2} {z | (Public.system layout).satisfies elf () () z.2}
       (decoder protocol (Packed.Assignment layout elf.resolve?))
       (project ambient protocol (opened ∘ source layout elf.resolve?)) 0
@@ -195,7 +195,7 @@ theorem knowledge (elf : ElfBootClaim) (V : Verifier ambient protocol Unit Unit)
 from every valid output within the optimal budget for canonical queues. -/
 theorem knowledge_checked (elf : ElfBootClaim) (V : Verifier ambient protocol Unit Unit)
     (oracle : StatefulOracle unifSpec (ambient + challengeSpec plainRoles protocol)) :
-    V.nonAdaptiveKnowledgeSoundnessWithUniformResources oracle
+    V.nonAdaptiveKnowledgeSoundnessWithUniformResourcesWithOracle oracle
       {z | elf.Executes z.2} {z | (Public.system layout).satisfies elf () () z.2}
       (decoder protocol (Packed.Assignment layout elf.resolve?))
       (project ambient protocol (checked ∘ source layout elf.resolve?)) 0
@@ -272,22 +272,18 @@ private theorem oneByte_spec {c : BootClaim} {q : ℕ} {r : Reader.Program SP1Pr
     · contradiction
   · contradiction
 
-/-- The relation itself certifies the premise for the one-read program.
-The public tests need neither the private tape nor a successful compilation. -/
-theorem run_oneByte {elf : ElfBootClaim} {c : BootClaim} (loaded : elf.resolve? = some c)
+/-- The public table relation certifies execution of the opened tape directly
+at the boot claim. No ELF loader or successful compilation is required. -/
+theorem run_oneByte {c : BootClaim}
     {r : Reader.Program SP1Prime (capacity layout (some c))}
     (found : oneByte? c _ = some r)
     (w : Committed.Message layout c) (good : Public.Satisfies layout c w) :
     Reader.run (Reader.cell (source layout (some c) w)) r = readSuffix layout (some c) w := by
-  have ex := (Committed.realizes layout c elf loaded w
-    ((Channels.valid_iff layout c w).mpr good)).2
-  obtain ⟨im, ok, executes⟩ := ex
-  have same : elf.withImage im = c := by
-    rw [ElfBootClaim.resolve?, ok, Option.map_some] at loaded
-    exact Option.some.inj loaded
-  rw [same] at executes
-  dsimp only [readSuffix] at executes ⊢
-  erw [Reader.decode_eq] at executes ⊢
+  have checked := (Public.check_iff layout c w good.1 good.2.1).mpr good
+  have executes : c.Executes (opened (source layout (some c) w)) :=
+    SlotWitness.sound (w := w.packed) ((EditWitness.check_iff w).mp checked).2
+  dsimp only [readSuffix]
+  erw [Reader.decode_eq]
   apply (oneByte_spec found).2.2 _ _ executes
   obtain ⟨xs, room, packed⟩ := queue_accepted layout (some c) w good
   rw [packed, opened_pack (by decide : 2 ^ 8 < SP1Prime) room]
@@ -295,7 +291,7 @@ theorem run_oneByte {elf : ElfBootClaim} {c : BootClaim} (loaded : elf.resolve? 
 
 /-- The writer records exactly one request, with the same output as the
 canonical reader on every satisfying assignment and for any transcript. -/
-theorem runWithCost_oneByte {elf : ElfBootClaim} {c : BootClaim} (loaded : elf.resolve? = some c)
+theorem runWithCost_oneByte {c : BootClaim}
     {r : Reader.Program SP1Prime (capacity layout (some c))}
     (found : oneByte? c _ = some r)
     (w : Committed.Message layout c) (good : Public.Satisfies layout c w)
@@ -303,7 +299,7 @@ theorem runWithCost_oneByte {elf : ElfBootClaim} {c : BootClaim} (loaded : elf.r
     (access ambient protocol (source layout (some c))).runWithCost (some <$> r)
       ⟨(), tr, w, lp, lv⟩ = (some (readSuffix layout (some c) w), fun _ => 1) := by
   rw [runWithCost_reader]
-  exact Prod.ext (congrArg some (run_oneByte layout loaded found w good))
+  exact Prod.ext (congrArg some (run_oneByte layout found w good))
     (funext fun _ => (oneByte_spec found).2.1 _)
 
 /-- No transcript can cause a second request, even on a rejected opening. -/
@@ -315,7 +311,7 @@ theorem oneByte_budget {c : BootClaim} {r : Reader.Program SP1Prime (capacity la
 /-- Even with access to the entire opening, zero requests suffice exactly
 when a single constant tape works for all satisfying assignments. If the
 public tests succeeded, one request always suffices. -/
-theorem satisfying_budget_iff {elf : ElfBootClaim} {c : BootClaim} (loaded : elf.resolve? = some c)
+theorem satisfying_budget_iff {c : BootClaim}
     {r : Reader.Program SP1Prime (capacity layout (some c))}
     (found : oneByte? c _ = some r) (b : ℕ) :
     (∃ t : FreeM (monomial (Fin (Opening.width c (layout c))) SP1Field) (List Bytes),
@@ -334,7 +330,7 @@ theorem satisfying_budget_iff {elf : ElfBootClaim} {c : BootClaim} (loaded : elf
       erw [Reader.run, FreeM.liftM_mapLens]
       change Reader.run (Opening.queueCell c (layout c) (Opening.equiv c (layout c) w)) r = _
       rw [Opening.queueCell_eq, Equiv.symm_apply_apply]
-      exact run_oneByte layout loaded found w good
+      exact run_oneByte layout found w good
     · exact ⟨.pure xs, same, isChargeBound_pure _⟩
 
 end SP1Clean.Export.BootTables.FieldReads

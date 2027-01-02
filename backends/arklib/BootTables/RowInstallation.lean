@@ -25,9 +25,6 @@ open CleanArkLib.TableSystem.Slots
 
 attribute [local irreducible] assembly
 
-/-- These eight physical positions have shared fixed-column checks. -/
-@[expose] def replaced : List Nat := [86, 87, 96, 97, 105, 108, 110, 123]
-
 /-- The circuit at each position, parametrized by the field terms supplied
 to the two boundary ledgers and to the payload endpoints. -/
 @[expose] def row (terms : BootVerifier.Terms) (z : Var BootPayload.Measurements SP1Field)
@@ -76,14 +73,14 @@ private theorem payload_fixed (l a b u v : Nat) :
   rfl
 
 private theorem fixed_eq (c : BootClaim) (hs : List Bytes) (t : ExecutionSnapshot)
-    {i : Nat} {a b : Component SP1Field} (outside : i ∉ replaced)
+    {i : Nat} {a b : Component SP1Field} (outside : i ∉ Retained.providers)
     (ref : (assembly (context c [] (c.boot []))).tables[i]? = some a)
     (hit : (assembly (context c hs t)).tables[i]? = some b) :
     columns a = columns b := by
   by_cases special : i ∈ Retained.replaced
-  · have exceptional : i ∈ [94, 95, 109, 112, 129] := by
-      have partition : Retained.replaced.Perm (replaced ++ [94, 95, 109, 112, 129]) := by decide
-      exact (List.mem_append.mp (partition.mem_iff.mp special)).resolve_left outside
+  · rw [Retained.replaced, List.append_assoc, List.mem_append] at special
+    have exceptional := special.resolve_left outside
+    change i ∈ [94, 95, 109, 112, 129] at exceptional
     simp only [List.mem_cons, List.not_mem_nil, or_false] at exceptional
     have read (ctx : InstalledAssembly.Context) (ram : Bool) :=
       List.getElem?_eq_getElem (targetCheckSlot ctx ram).index.isLt |>.trans
@@ -117,7 +114,7 @@ private theorem fixed_eq (c : BootClaim) (hs : List Bytes) (t : ExecutionSnapsho
 theorem aligned (c : BootClaim) (caps : Vector Nat 130) (hs : List Bytes) (t : ExecutionSnapshot)
     (small : Gadgets.ByteChunks.cost t.host.io.hints < SP1Prime)
     (pre : Gadgets.ByteChunks.cost c.publicInputs.hints < SP1Prime)
-    (checks : List FixedCheck) (cover : ∀ i ∈ replaced, ∃ check ∈ checks, i ∈ check.positions)
+    (checks : List FixedCheck) (cover : ∀ i ∈ Retained.providers, ∃ check ∈ checks, i ∈ check.positions)
     {z : BootPayload.Measurements SP1Field} (measured : BootPayload.Measured c.limits.boundaryBytes
       ((c.boot hs).resources .boundaryBytes) (t.resources .boundaryBytes) z) :
     (setup c caps (BootVerifier.literals c hs t)
@@ -135,8 +132,8 @@ theorem aligned (c : BootClaim) (caps : Vector Nat 130) (hs : List Bytes) (t : E
         intro member
         obtain ⟨k, hk, contains⟩ := cover i member
         exact outside k hk contains) ha hb
-    by_cases terminal : i ∈ Stable.terminals
-    · simp only [Stable.terminals, List.mem_cons, List.not_mem_nil, or_false] at terminal
+    by_cases terminal : i ∈ Retained.terminals
+    · simp only [Retained.terminals, List.mem_cons, List.not_mem_nil, or_false] at terminal
       rcases terminal with rfl | rfl | rfl
       · rw [SlotCapacity.sealAt, Option.some.injEq] at hb
         subst b
@@ -153,7 +150,7 @@ theorem aligned (c : BootClaim) (caps : Vector Nat 130) (hs : List Bytes) (t : E
         exact ⟨(BootPayload.constraints_eq measured.1).symm,
           congrArg (List.map CleanArkLib.TableSystem.Wiring.site) (BootPayload.ports_eq measured).symm, fixed⟩
     · have same := Stable.row c hs t small pre terminal hb ha
-      simp only [Stable.terminals, List.mem_cons, List.not_mem_nil, or_false, not_or] at terminal
+      simp only [Retained.terminals, List.mem_cons, List.not_mem_nil, or_false, not_or] at terminal
       refine ⟨?_, ?_, fixed⟩
       · simp only [setup, row, ite_eq_right terminal.1, ite_eq_right terminal.2.1, ite_eq_right terminal.2.2,
           Equations.ofComponent, same.gates]

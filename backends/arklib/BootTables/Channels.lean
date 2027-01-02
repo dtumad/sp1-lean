@@ -91,17 +91,13 @@ theorem degree_le (i : Index c l) : (source c l).capacity i - 1 ≤ degreeBound 
 
 variable {c l}
 
-/-- Every fixed column either remains checked by its row or is assigned a
-mandatory provider. The positions are justified by reduction in 'tables_iff'. -/
-def replaced : List Nat := [96, 97, 86, 123, 87, 108, 105, 110]
-
 /-- Online deterministic tests only. Neither native execution nor a balance
 predicate is called here. -/
 def check (w : EditWitness c l) : Bool :=
   GuardRead.check w && (Auxiliary.prepare w).check &&
     let prog := Parameters.program c l
     let s := prog.bind (Parameters.assignment w (GuardRead.queues w) (GuardRead.totals w))
-    s.checkRows w.cells.toArray replaced &&
+    s.checkRows w.cells.toArray Retained.providers &&
       prog.plan.checkChannels s (BootChangePorts.count w.edits) w.cells.toArray
 
 variable (layout : Packed.Policy) (c : BootClaim) (w : EditWitness c (layout c))
@@ -109,7 +105,7 @@ variable (layout : Packed.Policy) (c : BootClaim) (w : EditWitness c (layout c))
 private theorem tables_iff (ok : GuardRead.Ok w) :
     Public.Tables layout c w (GuardRead.queues w) (GuardRead.totals w) ↔
       Auxiliary.Valid (Auxiliary.prepare w) ∧
-      (bind w).checkRows w.cells.toArray replaced = true ∧
+      (bind w).checkRows w.cells.toArray Retained.providers = true ∧
       (plan c (layout c)).checkChannels (bind w) (BootChangePorts.count w.edits) w.cells.toArray = true ∧
       ∀ i, Balanced ((installed c (layout c)).read i w) := by
   let p := plan c (layout c)

@@ -22,6 +22,14 @@ class ProofClosureTests(unittest.TestCase):
             {"name": "P.b", "module": "SP1Clean.Production"}]}
         self.assertEqual(capstone_inputs(snapshot), (snapshot["roots"], ["SP1CleanTest.One"]))
 
+    def test_selecting_a_production_theorem_skips_test_roots(self):
+        snapshot = {"roots": ["T.a", "P.b"], "declarations": [
+            {"name": "T.a", "module": "SP1CleanTest.One"},
+            {"name": "P.b", "module": "BootTables.Public"}]}
+        self.assertEqual(capstone_inputs(snapshot, ["P.b"]), (["P.b"], []))
+        self.assertEqual(capstone_inputs(snapshot, ["T.a"]), (["T.a"], ["SP1CleanTest.One"]))
+        self.assertEqual(capstone_inputs(snapshot, ["T.helper"]), (["T.helper"], ["SP1CleanTest.One"]))
+
     def test_backend_owners_come_from_modules_and_include_the_boot_clients(self):
         snapshot = {"roots": ["SP1Clean.Export.BootTables.fact", "Library.fact", "Library.other"],
                     "declarations": [
@@ -65,12 +73,17 @@ class ProofClosureTests(unittest.TestCase):
 
     def test_modules_without_reachable_declarations_are_outside(self):
         data = report([("A.x", "SP1Clean.A"), ("A.y", "SP1Clean.A"), ("B.z", "SP1Clean.B")],
-                      ["SP1Clean.A", "SP1Clean.B", "SP1Clean.C"])
+                      ["SP1Clean.A", "SP1Clean.B", "SP1Clean.C"], [("C.w", "SP1Clean.C")])
         summary = summarize(data, ["A.x", "C.w"])
         self.assertEqual(summary["outside"], ["SP1Clean.C"])
         self.assertEqual((summary["modules"], summary["inside"], summary["declarations"]), (3, 2, 3))
         self.assertEqual(summary["names"], {"A.x": True, "C.w": False})
         self.assertEqual(summary["reachable_modules"]["SP1Clean.A"], 2)
+
+    def test_unknown_declaration_is_not_a_negative_result(self):
+        data = report([("A.x", "SP1Clean.A")], ["SP1Clean.A"])
+        with self.assertRaisesRegex(ValueError, "A.typo"):
+            summarize(data, ["A.x", "A.typo"])
 
     def test_incomplete_reports_are_rejected(self):
         validate(report([], ["SP1Clean.A"]))

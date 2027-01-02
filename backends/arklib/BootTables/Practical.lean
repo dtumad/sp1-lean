@@ -59,9 +59,43 @@ theorem loaded : elf.resolve? = some s.claim := s.property.1
 
 theorem bounds : GuardRead.setup s.claim (layout s.claim) := s.property.2.1
 
+include s in
+/-- Resolving the ELF preserves its public limits, so the setup also supplies the
+preset hypothesis of the release equivalence. -/
+theorem preset : elf.limits.LE InstalledAssembly.fixedProviderPreset := by
+  obtain ⟨_, _, same⟩ := Option.map_eq_some_iff.mp s.loaded
+  have limits := s.bounds.1
+  rw [← same] at limits
+  exact limits
+
 theorem full : degreeBound s.claim (layout s.claim) ≤ 25_003 := s.property.2.2.1
 
 theorem other : s.byte.degreeBound ≤ 5_055 := s.property.2.2.2
+
+/-- An abstract setup is returned by the public installer exactly when its byte
+partition is the one selected from the actual channel registry. The loader and
+the capacity tests already follow from the setup's data. -/
+theorem install?_eq_some_iff :
+    Practical.install? layout elf = some s ↔
+      BytePlan.install? s.claim (layout s.claim) 15 = some s.byte := by
+  obtain ⟨⟨c, plan⟩, loaded, bounds, room⟩ := s
+  change _ ↔ BytePlan.install? c (layout c) 15 = some plan
+  unfold Practical.install?
+  split
+  · rename_i failed
+    rw [loaded] at failed
+    contradiction
+  · rename_i c' resolved
+    have same : c' = c := Option.some.inj (resolved.symm.trans loaded)
+    subst c'
+    rw [dif_pos bounds]
+    cases selected : BytePlan.install? c (layout c) 15 with
+    | none => simp
+    | some chosen =>
+      by_cases fits : degreeBound c (layout c) ≤ 25_003 ∧ chosen.degreeBound ≤ 5_055
+      · simp [fits]
+      · have different : chosen ≠ plan := fun eq => fits (eq ▸ room)
+        simp [fits, different]
 
 abbrev Assignment := Committed.Message layout s.claim
 

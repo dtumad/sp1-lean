@@ -36,6 +36,11 @@ class SourceGuards(unittest.TestCase):
         return subprocess.run([str(self.root / f"scripts/check_{script}.sh"), *args],
                               cwd=self.root, text=True, capture_output=True)
 
+    def test_release_example_uses_production_guards(self):
+        file = self.root / "scripts/examples/BootRelease.lean"
+        file.write_text("example : True := by native_decide\n")
+        self.assertNotEqual(self.guard("no_native_decide").returncode, 0)
+
     def test_boot_submodules_are_checked(self):
         file = self.root / "backends/arklib/BootTables/Provider.lean"
         for script, args, source in [

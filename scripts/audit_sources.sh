@@ -1,6 +1,7 @@
 # Sourced by the Lean source guards after changing to the repository root.
 # Include module roots and their submodules. Avoid package caches under .lake.
 main_sources=(SP1Clean.lean SP1Clean SP1Lean.lean ToClean.lean ToClean SP1ToMathlib.lean SP1ToMathlib
+  scripts/examples/BootRelease.lean
   backends/arklib/BootR1CS.lean backends/arklib/BootTables.lean backends/arklib/BootTables
   backends/arklib/CleanArkLib.lean backends/arklib/CleanArkLib)
 proof_sources=("${main_sources[@]}" SP1LeanTest.lean SP1CleanTest

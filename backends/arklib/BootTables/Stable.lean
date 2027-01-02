@@ -23,12 +23,6 @@ open Clean.Air.Flat Gadgets Semantics FormalModel Soundness Machine BootExecutio
 open NativeShard.SpatialReads.Payload
 open CleanArkLib.TableSystem.Wiring
 
-/-- Only these rows take terminal values from outside the block. -/
-@[expose] def terminals : List Nat := [109,112,129]
-
-/-- The same-row comparison handles these roles via their individual providers. -/
-@[expose] def providers : List Nat := [86,87,94,95,96,97,105,108,110,123]
-
 attribute [local irreducible] assembly
 
 private theorem lookup {ts : List (Component SP1Field)} {a : Component SP1Field} (slot : TableSlot ts a) :
@@ -80,36 +74,36 @@ private theorem suffix : PairAt ctx other 123 :=
 private theorem provider_at
     (small : ByteChunks.cost ctx.target.host.io.hints < SP1Prime)
     (small' : ByteChunks.cost other.target.host.io.hints < SP1Prime)
-    {i : Nat} (selected : i ∈ providers) : PairAt ctx other i := by
-  simp only [providers, List.mem_cons, List.not_mem_nil, or_false] at selected
+    {i : Nat} (selected : i ∈ Retained.providers ++ Retained.readers) : PairAt ctx other i := by
+  simp only [List.mem_append, Retained.providers, Retained.readers, List.mem_cons,
+    List.not_mem_nil, or_false, or_assoc] at selected
   rcases selected with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact nodes ctx other
-  · exact words ctx other
-  · exact registerReader ctx other
-  · exact memoryReader ctx other
   · exact registers ctx other
   · exact ram ctx other
-  · exact transport (SlotCapacity.streamAt ctx) (SlotCapacity.streamAt other) (ProviderWiring.streams ..)
+  · exact nodes ctx other
+  · exact suffix ctx other
+  · exact words ctx other
   · exact transport (SlotCapacity.outgoingAt ctx) (SlotCapacity.outgoingAt other)
       (ProviderWiring.snapshot _ _ small small')
+  · exact transport (SlotCapacity.streamAt ctx) (SlotCapacity.streamAt other) (ProviderWiring.streams ..)
   · exact transport (SlotCapacity.blocksAt ctx) (SlotCapacity.blocksAt other) (ProviderWiring.blocks ..)
-  · exact suffix ctx other
+  · exact registerReader ctx other
+  · exact memoryReader ctx other
 
 /-- The reference boot uses only public hints for both queues. Its endpoint need
 not be reachable. -/
 theorem row (c : BootClaim) (hs : List Bytes) (t : ExecutionSnapshot)
     (small : ByteChunks.cost t.host.io.hints < SP1Prime)
     (pre : ByteChunks.cost c.publicInputs.hints < SP1Prime)
-    {i : Nat} {a b : Component SP1Field} (ordinary : i ∉ terminals)
+    {i : Nat} {a b : Component SP1Field} (ordinary : i ∉ Retained.terminals)
     (hit : (assembly (context c hs t)).tables[i]? = some a)
     (ref : (assembly (context c [] (c.boot []))).tables[i]? = some b) : Row a b := by
-  by_cases selected : i ∈ providers
+  by_cases selected : i ∈ Retained.providers ++ Retained.readers
   · refine provider_at _ _ small ?_ selected hit ref
     change ByteChunks.cost (c.publicInputs.hints ++ []) < SP1Prime
     rwa [List.append_nil]
   · have outside : i ∉ Retained.replaced := by
-      have partition : Retained.replaced.Perm (providers ++ terminals) := by decide
-      rw [partition.mem_iff, List.mem_append]
+      rw [Retained.replaced, List.mem_append]
       exact not_or_intro selected ordinary
     have same := Retained.table_eq c hs t (Registry.pc_name _ _ rfl) (Registry.host_names _ _ rfl) outside
     rw [hit, ref] at same

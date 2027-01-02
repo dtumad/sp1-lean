@@ -173,8 +173,8 @@ theorem oneByte_extraction {ι : Type} (ambient : OracleSpec ι) (protocol : Pro
           (some (s.suffix w), fun _ => 1))) := by
   intro A
   refine ⟨FieldReads.oneByte_budget ambient protocol layout found, (s.combined_recovery_iff _).mpr ?_⟩
-  exact fun w good => ⟨FieldReads.run_oneByte layout s.loaded found w good,
-    FieldReads.runWithCost_oneByte ambient protocol layout s.loaded found w good⟩
+  exact fun w good => ⟨FieldReads.run_oneByte layout found w good,
+    FieldReads.runWithCost_oneByte ambient protocol layout found w good⟩
 
 open PFunctor Gadgets.ByteChunks in
 /-- If two different tapes can each cross the error threshold, a constant
@@ -191,7 +191,7 @@ theorem oneByte_budget_iff {r : Reader.Program SP1Prime (layout s.claim).advice.
         Reader.run (fun i => (Opening.equiv s.claim (layout s.claim) w).get i) t = s.suffix w))) ∧
       t.IsChargeBound (fun _ => 1) b) ↔ 1 ≤ b := by
   simp only [s.combined_recovery_iff]
-  refine (FieldReads.satisfying_budget_iff layout s.loaded found b).trans (or_iff_left ?_)
+  refine (FieldReads.satisfying_budget_iff layout found b).trans (or_iff_left ?_)
   rintro ⟨zs, same⟩
   obtain ⟨u, gu, hu⟩ := (s.combined_above_iff _).mp left
   obtain ⟨v, gv, hv⟩ := (s.combined_above_iff _).mp right

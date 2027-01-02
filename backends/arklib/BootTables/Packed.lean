@@ -25,8 +25,8 @@ import SP1Clean.FormalModel.ShardHeader
 
 There is one assignment of physical cells. In particular the public declaration flags
 are constrained by the ECALL cells, without a second event tape. The opening supplies
-the private boundary used to specialize the installation. Compiling this specialization
-itself to public, fixed provider wiring is a separate obligation.
+the private boundary used to specialize the installation. The public wiring in `BootTables.Public`
+eliminates this specialization from the verifier and preserves the same assignment.
 -/
 
 public section
