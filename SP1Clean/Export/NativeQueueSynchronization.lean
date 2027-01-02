@@ -27,11 +27,9 @@ theorem SailWrites.queue_at_cuts {valid : image.Valid} {c : GroundingCarrier (cp
       ∀ cut ≤ limit, ∃ state, QueueStateAt store c valid cut state := by
   obtain ⟨ops,pos,allOps,walk,inc,placed⟩ := tape.queue_positions c checked fit raw
   let stamp := fun op : QueueOperation => c.timeline.stepOf (HostQueueOrder.time (queueEdge op).2)
-  have atStart (n : Nat) : c.timeline.stepOf (c.timeline.start n) = n :=
-    c.timeline.stepOf_eq le_rfl (c.timeline.start_lt_of_lt (Nat.lt_succ_self _))
   have rank (j : Fin ops.length) : stamp ops[j.val] = (pos j).val := by
     change c.timeline.stepOf _ = _
-    rw [← (placed j).1.1,atStart]
+    rw [← (placed j).1.1, c.timeline.stepOf_start]
   have chronological : ops.Pairwise (fun a b => stamp a < stamp b) := by
     apply List.pairwise_iff_getElem.mpr
     intro i j hi hj early
@@ -67,14 +65,14 @@ theorem SailWrites.queue_at_cuts {valid : image.Valid} {c : GroundingCarrier (cp
       intro op m same
       apply missing op (allOps.mem_iff.mpr m)
       change c.timeline.stepOf _ = _
-      rw [same,atStart])
+      rw [same, c.timeline.stepOf_start])
   have result := Multiset.Walk.synchronize queueEdge stamp ops walk chronological limit (QueueStateAt store c valid) start step stay
   refine ⟨?_,?_,result.2.2⟩
   · intro i before row atRow q matched
     have m : Sum.inl q ∈ ops := allOps.mem_iff.mpr (List.mem_append_left _ (List.mem_map_of_mem (f := Sum.inl) matched.1))
     have eq : stamp (.inl q) = i.val := by
       change c.timeline.stepOf (HostQueueOrder.time (HostQueueOrder.edge q).2) = _
-      rw [← matched.time atRow,atStart]
+      rw [← matched.time atRow, c.timeline.stepOf_start]
     exact eq ▸ result.1 _ m (eq ▸ before)
   · intro endAt
     apply result.2.1

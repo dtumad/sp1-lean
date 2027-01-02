@@ -131,7 +131,7 @@ theorem packet_origin_of_calls (w : EnsembleWitness (assembly image source targe
       apply List.mem_map.mpr
       refine ⟨row,List.mem_filter.mpr ⟨m,decide_eq_true ?_⟩,?_⟩
       · change env (varFromOffset WritePacket.Row 0).2 = 1
-        simpa only [Guarded.eval_activity,eval_varFromOffset_valueFromOffset] using act
+        simpa only [Guarded.eval_activity_at] using act
       · change eval env (varFromOffset WritePacket.Row 0).1.call = input.1.call
         have projection (v : Var WritePacket.Row SP1Field) : eval env v.1.call = (eval env v).1.call := by
           simp only [WritePacket.Inputs.call,ClockParts.high24,ClockParts.low24,circuit_norm]

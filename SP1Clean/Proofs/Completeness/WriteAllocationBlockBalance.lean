@@ -99,7 +99,7 @@ theorem native_allocation_block_balance {image : ProgramImage} {source target : 
   let fixedPayload := fun i : Fin provider.height => (provider.fixedEntry i.val).payload
   have groupOK := native_direct_groups_valid run readers collected
   have wordOK := fundedWords_valid rows direct honest.words
-  have fixedOK := provider.buildPayload_valid blockChannel (by intros; trivial) hf _ data (fixedCounts_eligible returned returnedOn)
+  have fixedOK := provider.buildPayload_valid blockChannel (by intros; trivial) hf _ data (ReaderCounts.zero_or_eligible returned returnedOn)
   have fixedTransfers := provider.buildPayload_interactions blockChannel (by intros; trivial) hf (fun i => ((ReaderCounts.counts returned)[i] : SP1Field)) data
   refine ⟨fund,directOrder,returnedOrder,groupTable_valid _ groupOK data hg,?_,⟨rfl,fixedOK⟩,?_,?_⟩
   · change (Words.wordTable updated data tableFit).Constraints ∧ (Words.wordTable updated data tableFit).Guarantees

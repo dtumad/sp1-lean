@@ -52,7 +52,7 @@ theorem generated_register_priors {program : GuestProgram} {located : LocatedTra
     let e := result.routed.event
     let cells := (installedInstruction id).buildRow (InstalledInstructionTables.activeInput id e) data hint
     let r : DecodedInstructionRow SP1Prime := ⟨supportedChipFor id, cells⟩
-    WriteProbe.OrdinarySources.registerPriors (r.toChipRow evaluation).view =
+    registerPriors (r.toChipRow evaluation).view =
       (registerEntries result.routed).reverse.map MemRecordEntry.toMemoryMsg := by
   intro id e cells r
   obtain ⟨state, adapter⟩ := GeneratedInstructionView.of_cells id e evaluation cells
@@ -87,11 +87,11 @@ theorem priors {program : GuestProgram} {located : LocatedTransition} {view : SP
   have real := InstalledInstructionTables.active_is_real id e valid data evaluation hint
   have checked := active_constraints id e valid data evaluation hint
   have shape := (OrdinaryMemory.active id row evaluation rfl checked real (adapter ▸ event_imm id e valid)).1
-  have physical : WriteProbe.OrdinarySources.registerPriors v = _ :=
+  have physical : registerPriors v = _ :=
     generated_register_priors projected made phase canonical valid data evaluation hint
   have ram := WriteSourceRegistry.generated_ram_priors id e valid data evaluation hint
   rw [shape, opened]
-  change (_ ++ WriteProbe.OrdinarySources.registerPriors v).Perm _
+  change (_ ++ registerPriors v).Perm _
   rw [physical, ram]
   have chron : result.stamped.map (fun t => (operandPredecessor t).toMemoryMsg (p := SP1Prime)) =
       result.routed.predecessors.map MemRecordEntry.toMemoryMsg := by

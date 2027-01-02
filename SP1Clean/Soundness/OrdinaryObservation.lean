@@ -282,7 +282,7 @@ attribute [local instance 2000] FiniteField.instDecidableEq
     (input.previous, input.next)
   activity_binary := by
     intro env valid
-    rw [Guarded.eval_activity, eval_varFromOffset_valueFromOffset]
+    rw [Guarded.eval_activity_at]
     exact valid.1
   activity_of_constraints := by
     intro env valid
@@ -290,7 +290,7 @@ attribute [local instance 2000] FiniteField.instDecidableEq
     exact Guarded.activity_of_constraints circuit guardSupported (varFromOffset RowInput 0) (size RowInput) env valid
   interactions := by
     intro env
-    rw [Guarded.eval_activity, eval_varFromOffset_valueFromOffset]
+    rw [Guarded.eval_activity_at]
     exact guarded_state_values env
 
 /-- Decode every physical input, including its activity. -/

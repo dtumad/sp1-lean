@@ -5,8 +5,7 @@ public import SP1Clean.Native.Operations.CommitmentBoundary
 import SP1Clean.Proofs.Operations.CommitmentStatement
 public import SP1Clean.Semantics.Host.BankReplay
 public import ToClean.Air.Authentication
-public import ToClean.Air.EnsembleProjection
-public import ToClean.Air.LookupFree
+public import ToClean.Air.AppendedTables
 
 /-! # Installing the immutable commitment statement
 
@@ -87,21 +86,21 @@ end Declared
 @[expose] def withSource (statement : CommitmentStatement) (base : Ensemble (ZMod p) SP1PublicIO)
     (fresh : (CommitmentDeclaration.source (p := p) statement).circuit.name ∉ base.tables.map (·.circuit.name))
     (declarations : CommitmentDeclaration.channel.toRaw ∈ base.channels := by assumption) :
-    Ensemble (ZMod p) SP1PublicIO where
-  tables := base.tables ++ [CommitmentDeclaration.source statement]
-  unique_names := by
-    simpa only [List.map_append, List.map_cons, List.map_nil, List.concat_eq_append] using base.unique_names.concat fresh
-  channels := base.channels
-  unique_channel_names := base.unique_channel_names
-  tables_channels := by
-    intro table member channel used
-    rcases List.mem_append.mp member with original | provider
-    · exact base.tables_channels table original used
-    · obtain rfl := List.mem_singleton.mp provider
+    Ensemble (ZMod p) SP1PublicIO :=
+  base.appendTables [CommitmentDeclaration.source statement] (by simp)
+    (by simpa using fresh)
+    (by
+      intro table member channel used
+      obtain rfl := List.mem_singleton.mp member
       change channel ∈ [CommitmentDeclaration.channel.toRaw] at used
-      exact (List.mem_singleton.mp used) ▸ declarations
-  verifier := base.verifier
-  verifier_channels := base.verifier_channels
+      exact (List.mem_singleton.mp used) ▸ declarations)
+
+/-- The declaration source occupies the only new physical slot. -/
+theorem sourceLayout (statement : CommitmentStatement) (base : Ensemble (ZMod p) SP1PublicIO)
+    (fresh : (CommitmentDeclaration.source (p := p) statement).circuit.name ∉ base.tables.map (·.circuit.name))
+    (declarations : CommitmentDeclaration.channel.toRaw ∈ base.channels) :
+    Ensemble.AppendedTables base (withSource statement base fresh declarations)
+      [CommitmentDeclaration.source statement] := ⟨rfl, rfl⟩
 
 /-- Public bytes, deferred elements and flags are bound to the same fixed provider. -/
 @[expose] def install (statement : CommitmentStatement) (base : Ensemble (ZMod p) SP1PublicIO)
@@ -115,10 +114,7 @@ end Declared
     {fresh : (CommitmentDeclaration.source (p := p) statement).circuit.name ∉ base.tables.map (·.circuit.name)}
     {declarations : CommitmentDeclaration.channel.toRaw ∈ base.channels}
     (witness : EnsembleWitness (install statement base fresh declarations)) : EnsembleWitness base :=
-  ((CommitmentBoundary.checker statement).project witness).projectPrefix base
-    (by simp [withSource])
-    (fun index => by simp [withSource, List.getElem_append_left index.isLt])
-    (fun index => by simp [withSource, List.getElem_append_left index.isLt])
+  (sourceLayout statement base fresh declarations).project ((CommitmentBoundary.checker statement).project witness)
 
 variable {statement : CommitmentStatement} {base : Ensemble (ZMod p) SP1PublicIO}
   {fresh : (CommitmentDeclaration.source (p := p) statement).circuit.name ∉ base.tables.map (·.circuit.name)}
@@ -130,15 +126,9 @@ variable {statement : CommitmentStatement} {base : Ensemble (ZMod p) SP1PublicIO
 /-- Lookup-free original components keep their constraints across the changed canonical data. -/
 theorem project_constraints (witness : EnsembleWitness (install statement base fresh declarations))
     (lookupFree : LookupFree base.tables) (checked : witness.Constraints) :
-    (project witness).Constraints := by
-  apply EnsembleWitness.projectPrefix_constraints_of _ _ _ _ ?_
+    (project witness).Constraints :=
+  (sourceLayout statement base fresh declarations).constraints _ lookupFree
     (((CommitmentBoundary.checker statement).project_constraints witness).mp checked)
-  intro index row width valid
-  have same : (withSource statement base fresh declarations).tables[index.val]'(by simp [withSource]) =
-      base.tables[index.val] := List.getElem_append_left index.isLt
-  rw [same] at valid width
-  rw [← width, Array.extract_size]
-  exact lookupFree.constraintsHold_setData (List.getElem_mem _) valid
 
 /-- Every original channel except the declarations keeps its complete ledger and balance. -/
 theorem project_balancedChannel (witness : EnsembleWitness (install statement base fresh declarations))
@@ -146,39 +136,15 @@ theorem project_balancedChannel (witness : EnsembleWitness (install statement ba
     (registered : channel ∈ base.channels) (different : channel ≠ CommitmentDeclaration.channel.toRaw) :
     (project witness).BalancedChannel channel := by
   have source := (((CommitmentBoundary.checker statement).project_balanced_iff witness).mp balanced).1
-  let retained := (CommitmentBoundary.checker statement).project witness
-  have preserves : ∀ index : Fin base.tables.length, ∀ row,
-      row.size = ((withSource statement base fresh declarations).tables[index.val]'(by simp [withSource])).width →
-      base.tables[index.val].operations.interactionValuesWith channel
-          (Environment.fromArray (row.extract 0 base.tables[index.val].width) (project witness).data) =
-        ((withSource statement base fresh declarations).tables[index.val]'(by simp [withSource])).operations.interactionValuesWith
-          channel (Environment.fromArray row retained.data) := by
-    intro index row width
-    have same : (withSource statement base fresh declarations).tables[index.val]'(by simp [withSource]) =
-        base.tables[index.val] := List.getElem_append_left index.isLt
-    rw [same] at width ⊢
-    rw [← width, Array.extract_size]
-    exact Component.interactionValuesWith_setData _ channel
-  have silent : (retained.tables.drop base.tables.length).flatMap (·.interactionsWith channel) = [] := by
-    apply List.flatMap_eq_nil_iff.mpr
-    intro table member
-    apply table.interactionsWith_nil_of_channel_not_mem
-    have components := congrArg (List.drop base.tables.length) retained.tables_map_component
-    rw [← List.map_drop] at components
-    change _ = (base.tables ++ [CommitmentDeclaration.source statement]).drop base.tables.length at components
-    rw [List.drop_left] at components
-    have provider : table.component = CommitmentDeclaration.source statement := by
-      have mapped := List.mem_map_of_mem (f := fun table : Table (ZMod p) => table.component) member
-      rw [components] at mapped
-      exact List.mem_singleton.mp mapped
-    rw [provider]
-    simp only [CommitmentDeclaration.source, StaticTable.payloadComponent, StaticTable.payloadProvider]
-    simp only [circuit_norm, List.mem_singleton]
-    exact different
-  have ledger : (project witness).interactionsWith channel = retained.interactionsWith channel :=
-    retained.projectPrefix_interactions (target := base) _ _ _ rfl channel preserves silent
+  have ledger := (sourceLayout statement base fresh declarations).ledger_of_silent
+    ((CommitmentBoundary.checker statement).project witness) channel (by
+      intro component member
+      obtain rfl := List.mem_singleton.mp member
+      change channel ∉ [CommitmentDeclaration.channel.toRaw]
+      exact fun h => different (List.mem_singleton.mp h))
   change BalancedInteractions ((project witness).interactionsWith channel)
-  rw [ledger]
+  unfold project
+  rw [← ledger]
   exact source channel registered
 
 /-- The statement checks establish its public encoding, including well-formedness. -/
@@ -199,38 +165,19 @@ private theorem verifier_declarations (witness : EnsembleWitness (install statem
 
 /-- Requests of the original components survive forgetting the provider and the checks. -/
 theorem project_declaration_mem (witness : EnsembleWitness (install statement base fresh declarations))
-    (silent : ∀ env, base.verifierOperations.interactionValuesWith CommitmentDeclaration.channel.toRaw env = [])
     {interaction : Interaction (ZMod p)}
     (member : interaction ∈ (project witness).interactionsWith CommitmentDeclaration.channel.toRaw) :
     interaction ∈ witness.interactionsWith CommitmentDeclaration.channel.toRaw := by
-  let retained := (CommitmentBoundary.checker statement).project witness
-  have preserves : ∀ index : Fin base.tables.length, ∀ row,
-      row.size = ((withSource statement base fresh declarations).tables[index.val]'(by simp [withSource])).width →
-      base.tables[index.val].operations.interactionValuesWith CommitmentDeclaration.channel.toRaw
-          (Environment.fromArray (row.extract 0 base.tables[index.val].width) (project witness).data) =
-        ((withSource statement base fresh declarations).tables[index.val]'(by simp [withSource])).operations.interactionValuesWith
-          CommitmentDeclaration.channel.toRaw (Environment.fromArray row retained.data) := by
-    intro index row width
-    have same : (withSource statement base fresh declarations).tables[index.val]'(by simp [withSource]) =
-        base.tables[index.val] := List.getElem_append_left index.isLt
-    rw [same] at width ⊢
-    rw [← width, Array.extract_size]
-    exact Component.interactionValuesWith_setData _ _
-  have tables : (project witness).tables.flatMap (·.interactionsWith CommitmentDeclaration.channel.toRaw) =
-      (retained.tables.take base.tables.length).flatMap (·.interactionsWith CommitmentDeclaration.channel.toRaw) :=
-    retained.projectPrefix_tables_interactions (target := base) _ _ _ CommitmentDeclaration.channel.toRaw preserves
-  have projectedSilent : (project witness).verifierInteractionsWith CommitmentDeclaration.channel.toRaw = [] :=
-    silent _
-  rcases EnsembleWitness.mem_interactionsWith.mp member with emitted | ⟨table, tableMem, emitted⟩
-  · rw [projectedSilent] at emitted
-    contradiction
-  · have inPrefix : interaction ∈ (retained.tables.take base.tables.length).flatMap
-        (·.interactionsWith CommitmentDeclaration.channel.toRaw) := by
-      rw [← tables]
-      exact List.mem_flatMap.mpr ⟨table, tableMem, emitted⟩
-    obtain ⟨original, originalMem, originalEmitted⟩ := List.mem_flatMap.mp inPrefix
-    exact EnsembleWitness.mem_interactionsWith.mpr
-      (Or.inr ⟨original, List.mem_of_mem_take originalMem, originalEmitted⟩)
+  let check := CommitmentBoundary.checker (p := p) statement
+  have different : check.channel (withSource statement base fresh declarations) ≠
+      CommitmentDeclaration.channel.toRaw := by
+    intro eq
+    apply check.channel_not_mem (withSource statement base fresh declarations)
+    rw [eq]
+    exact declarations
+  have split := (check.project_interactions witness _ different).symm.trans
+    ((sourceLayout statement base fresh declarations).ledger (check.project witness) _)
+  exact (congrArg (fun entries => interaction ∈ entries) split).mpr (List.mem_append_left _ member)
 
 /-- When the original components only pull declarations and its verifier is silent on them, the
 fixed provider authenticates every request in the balanced ledger. -/

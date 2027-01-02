@@ -60,13 +60,6 @@ private theorem snapshotKey {record : MemoryMsg (ZMod p)} {snapshot : MemorySnap
     MemoryBoundary.SnapshotAtSpec snapshot key record :=
   ⟨spec, spec.canonical.2.2.trans (Nat.add_right_cancel indexed).symm⟩
 
-omit [Fact (2 ^ 17 < p)] in
-theorem eval_gate {Payload : TypeMap} [ProvableType Payload] (env : Environment (ZMod p)) :
-    env (varFromOffset (OrderedMemoryProvider.RowInput Payload) 0).2 =
-      (valueFromOffset (OrderedMemoryProvider.RowInput Payload) 0 env).2 := by
-  rw [← eval_varFromOffset_valueFromOffset, eval_pair (α := OrderedMemoryProvider.Inputs Payload) (β := field)]
-  simp only [ProvableType.Clean.eval_field]
-
 /-- The original physical source word as returned by the two installed source components. -/
 @[expose] def sourceRecord (snapshot : MemorySnapshot) (ram : Bool) (env : Environment (ZMod p)) : MemoryMsg (ZMod p) :=
   if ram then (SnapshotMemoryEnsemble.ramView snapshot).component.rowOutput env
@@ -133,7 +126,7 @@ private theorem registerSource (snapshot : MemorySnapshot) (previous : ℕ) (ord
       c.rowInput_buildRow input data data hint
     have stored := congrArg (fun r : OrderedMemoryProvider.RowInput RegisterSnapshotRow (ZMod p) => r.2) decoded
     have active : env (varFromOffset (OrderedMemoryProvider.RowInput RegisterSnapshotRow) 0).2 = 1 :=
-      (eval_gate (Payload := RegisterSnapshotRow) env).trans stored
+      (Guarded.eval_activity_at (Input := OrderedMemoryProvider.Inputs RegisterSnapshotRow) env 0).trans stored
     exact source_live snapshot false env active
   have sound := (c.buildRow_spec_requirements input data hint valid (by intro _; trivial)).1
   change c.circuit.Spec (c.rowInput env) (c.rowOutput env) data at sound
@@ -171,7 +164,7 @@ private theorem ramSource (snapshot : MemorySnapshot) (previous key : ℕ) (orde
       c.rowInput_buildRow input data data hint
     have stored := congrArg (fun r : OrderedMemoryProvider.RowInput Word (ZMod p) => r.2) decoded
     have active : env (varFromOffset (OrderedMemoryProvider.RowInput Word) 0).2 = 1 :=
-      (eval_gate (Payload := Word) env).trans stored
+      (Guarded.eval_activity_at (Input := OrderedMemoryProvider.Inputs Word) env 0).trans stored
     exact source_live snapshot true env active
   have sound := (c.buildRow_spec_requirements input data hint valid (by intro _; trivial)).1
   change c.circuit.Spec (c.rowInput env) (c.rowOutput env) data at sound
@@ -409,7 +402,7 @@ theorem buildAll_keys (snapshot : MemorySnapshot) (touched requested : List ℕ)
   change _ = ks.filter _
   rw [← addresses, ← filter_unused]
   simp only [buildAll, List.map_filterMap]
-  apply List.filterMap_congr
+  apply List.filterMap_congr rfl
   rintro ⟨key, previous⟩ member
   simp only [Std.HashSet.contains_ofList]
   by_cases used : key ∈ touched

@@ -1,7 +1,7 @@
 module
 
 public import SP1Clean.Soundness.SystemMemoryRows
-public import SP1Clean.Soundness.StateChronology
+public import SP1Clean.Soundness.TypedTimeContracts
 public import SP1Clean.Soundness.SyscallGrounding
 import SP1Clean.Soundness.TypedSelectors
 import ToClean.Air.TableBuild

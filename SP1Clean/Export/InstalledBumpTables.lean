@@ -48,8 +48,7 @@ theorem bumpTables_registerLength (registers : List MemoryBumpEvent) (states : L
     (data : ProverData SP1Field) (mh : demandHeight registers.length ≤ UInt64.size)
     (sh : demandHeight states.length ≤ UInt64.size) :
     (bumpTables registers states data mh sh).1.length = demandHeight registers.length := by
-  simp only [bumpTables, Table.length, Table.build]
-  refine Eq.trans (List.length_map ..) ?_
+  simp only [bumpTables, Table.build_length]
   refine (demandRows_length (memoryBumpTraceInputs (p := SP1Prime) registers) MemoryBumpChip.paddingInputs).trans ?_
   simp only [memoryBumpTraceInputs, List.length_map]
 
@@ -61,7 +60,7 @@ theorem bumpTables_registerRows (registers : List MemoryBumpEvent) (states : Lis
     source.table = ((memoryBumpTraceInputs registers) ++
       List.replicate (demandPadding registers.length) MemoryBumpChip.paddingInputs).map
         (fun input => (providerTableFor (p := SP1Prime) .memoryBump).buildRow input source.data (ProverHint.empty _)) := by
-  simp only [bumpTables, Table.build, demandRows, memoryBumpTraceInputs, List.length_map]
+  simp only [bumpTables, Table.build_table, Table.build_data, demandRows, memoryBumpTraceInputs, List.length_map]
 
 /-- The generated register refresh table satisfies its installed constraints for every
 well-formed event, including its canonical disabled padding. -/
@@ -78,8 +77,7 @@ theorem bumpTables_registerValid (registers : List MemoryBumpEvent) (states : Li
 theorem bumpTables_stateLength (registers : List MemoryBumpEvent) (states : List StateBumpEvent) (data : ProverData SP1Field)
     (mh : demandHeight registers.length ≤ UInt64.size) (sh : demandHeight states.length ≤ UInt64.size) :
     (bumpTables registers states data mh sh).2.length = demandHeight states.length := by
-  simp only [bumpTables, Table.length, Table.build]
-  refine Eq.trans (List.length_map ..) ?_
+  simp only [bumpTables, Table.build_length]
   refine (demandRows_length (stateBumpTraceInputs (p := SP1Prime) states) StateBumpChip.paddingInputs).trans ?_
   simp only [stateBumpTraceInputs, List.length_map]
 

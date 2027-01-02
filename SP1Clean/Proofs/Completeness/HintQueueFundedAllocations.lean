@@ -78,8 +78,8 @@ private theorem lookup_funding {image : ProgramImage} {source target : Execution
   let w := fundedWords (inputs entries).words s.direct
   have ws : w.map (fun r => (r.wordReads,r.word)) = supplies.words.map (fun v => (uses.readers.words v,v)) :=
     (fundedWords_queue ..).trans words
-  have nEmit := congrArg (List.map (fun (count,record) => HostHintQueue.nodeChannel.emittedValue count record)) nodes
-  have wEmit := congrArg (List.map (fun (count,record) => HostHintQueue.wordChannel.emittedValue count record)) ws
+  have nEmit := congrArg (List.map (fun (count,record) => HostHintQueue.nodeChannel.pushedIfValue count record)) nodes
+  have wEmit := congrArg (List.map (fun (count,record) => HostHintQueue.wordChannel.pushedIfValue count record)) ws
   simp only [List.map_map,Function.comp_def] at nEmit wEmit
   have rawN := stepTable_nodes n data s.nodeFit
   have rawW := wordTable_queueWords w data (show WitnessGeneration.demandHeight w.length ≤ UInt64.size by

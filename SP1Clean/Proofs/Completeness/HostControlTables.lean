@@ -161,7 +161,7 @@ private theorem cpu_messages {compiled : List MixedCompiledRow}
   have compact := congrArg (List.filterMap id) same
   simp only [List.filterMap_map, Function.id_comp] at compact
   rw [compact, calls, List.map_filterMap]
-  apply List.filterMap_congr
+  apply List.filterMap_congr rfl
   intro e _
   cases e with
   | ordinary => rfl

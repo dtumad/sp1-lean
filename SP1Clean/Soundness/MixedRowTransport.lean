@@ -28,8 +28,8 @@ of offsets zero through three; RAM reads occur at offset zero. -/
 
 omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
 /-- Paired touch shape places every read inside its pre-effect window. -/
-theorem RowOKCore.readsInWindow {initialClock : ℕ} {row : RowFacts p}
-    (ok : RowOKCore initialClock row) : ReadsInWindow row := by
+theorem RowOKCore.readsInWindow {row : RowFacts p}
+    (ok : RowOKCore row) : ReadsInWindow row := by
   intro pull member
   obtain ⟨_, _, touch⟩ := forall₂_exists_right ok.touches pull member
   exact ⟨touch.read_lo, touch.read_hi⟩

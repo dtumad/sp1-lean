@@ -146,7 +146,7 @@ theorem fundedTable_ledger (s : MemorySnapshot) (id : TableId) (t : Table (ZMod 
       t.table.map (fun r =>
         let e := t.environment r
         let v := viewFor (p := p) s id
-        OrderedMemoryGap.channel.emittedValue (e v.activity * (count reads (v.edge e) : ZMod p)) (v.edge e)) := by
+        OrderedMemoryGap.channel.pushedIfValue (e v.activity * (count reads (v.edge e) : ZMod p)) (v.edge e)) := by
   unfold Table.interactionsWith
   change (t.table.map (fundedRow s id t.data (count reads))).flatMap
     (fun r => (component s id).operations.interactionValuesWith OrderedMemoryGap.channel.toRaw
@@ -159,7 +159,7 @@ theorem fundedTable_ledger (s : MemorySnapshot) (id : TableId) (t : Table (ZMod 
   let amount : ZMod p := (count reads (v.edge (t.environment row)) : ZMod p)
   have below : v.component.width = row.size := same ▸ (t.uniform_width row used).symm
   obtain ⟨edge,selector⟩ := same_edge s id _ _ (input_push v.component row amount t.data below)
-  change OrderedMemoryGap.channel.emittedValue
+  change OrderedMemoryGap.channel.pushedIfValue
       ((Environment.fromArray (row.push amount) t.data) v.activity *
         (row.push amount)[v.component.width]?.getD 0)
       (v.edge (Environment.fromArray (row.push amount) t.data)) = _
@@ -205,12 +205,12 @@ theorem fundedInputs (s : MemorySnapshot) (id : TableId)
     (reads : List (Edge (ZMod p))) :
     let old := Table.ofInputs (viewFor (p := p) s id).component inputs data bound demand
     (fundedTable s id old rfl reads).interactionsWith OrderedMemoryGap.channel.toRaw =
-      inputs.map (fun i => OrderedMemoryGap.channel.emittedValue
+      inputs.map (fun i => OrderedMemoryGap.channel.pushedIfValue
         (inputActivity s id i * (count reads (inputEdge s id i) : ZMod p)) (inputEdge s id i)) := by
   intro old
   refine (fundedTable_ledger s id old rfl reads).trans ?_
   let c := (viewFor (p := p) s id).component
-  let publish := fun i : c.Input (ZMod p) => OrderedMemoryGap.channel.emittedValue
+  let publish := fun i : c.Input (ZMod p) => OrderedMemoryGap.channel.pushedIfValue
     (inputActivity s id i * (count reads (inputEdge s id i) : ZMod p)) (inputEdge s id i)
   have decoded : old.table.map (fun r => c.rowInput (old.environment r)) = inputs :=
     Table.build_inputs c inputs (c.inputData inputs data) (.empty _) bound (demand _) _ _

@@ -147,7 +147,7 @@ private theorem local_retirements {image : ProgramImage} {ss : List SubmittedSha
     {input : LocalMemoryInput} (occurs : input ∈ inputs) :
     ∃ s ∈ ss, ∃ out, SparseTape.retirements? image s.context.source s.tape = some (input.groups,out) := by
   obtain ⟨i,bound,atInput⟩ := List.getElem_of_mem occurs
-  obtain ⟨len,pairs⟩ := List.forall₂_iff_get.mp ((List.mapM_option_eq_some_iff ..).mp read)
+  obtain ⟨len,pairs⟩ := List.forall₂_iff_get.mp (List.mapM_eq_some_iff_forall₂.mp read)
   have one := pairs i (len ▸ bound) bound
   rw [List.get_eq_getElem, List.get_eq_getElem,atInput] at one
   have item := List.getElem_mem (len ▸ bound : i < (localMemorySchedule (ss.map SubmittedShard.piece)).length)

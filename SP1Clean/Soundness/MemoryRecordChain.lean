@@ -110,15 +110,9 @@ theorem exists_walk (rows : List (Pair p)) (initial final : Option (MemoryMsg (Z
     cases final with
     | none =>
       refine Or.inl ⟨rfl, rfl, ?_⟩
-      cases rows with
-      | nil => rfl
-      | cons e rest =>
-        have closed : EndpointBalanced (↑(e :: rest)) id e.1 e.1 := by
-          change (↑((e :: rest).map Prod.snd) : Multiset (MemoryMsg (ZMod p))) = (↑((e :: rest).map Prod.fst) : Multiset (MemoryMsg (ZMod p))) at balance
-          simpa only [EndpointBalanced, Multiset.map_coe, id_eq] using congrArg (Multiset.cons e.1) balance
-        have empty := eq_zero_of_endpointBalanced_self (↑(e :: rest)) id MemoryMsg.timeNat
-          (fun e h => increase e (Multiset.mem_coe.mp h)) closed
-        simp at empty
+      refine nil_of_strict_balance id MemoryMsg.timeNat rows ?_ increase
+      change (↑(rows.map Prod.snd) : Multiset (MemoryMsg (ZMod p))) = ↑(rows.map Prod.fst) at balance
+      exact Multiset.coe_eq_coe.mp balance
     | some last => simp [optMS] at count
   | some first =>
     cases final with

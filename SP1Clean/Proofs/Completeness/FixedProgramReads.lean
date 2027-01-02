@@ -71,11 +71,11 @@ private theorem indices_messages (image : ProgramImage) (valid : image.Valid) (f
 /-- Original row order, all padding multiplicities and the complete weighted Program ledger. -/
 theorem counted_interactions (image : ProgramImage) (ids : List (Fin (height (p := p) image))) (data : ProverData (ZMod p)) :
     (countedTable image ids data).interactionsWith programChannel.toRaw =
-      List.ofFn (fun i : Fin (height (p := p) image) => programChannel.emittedValue ((ReaderCounts.counts ids)[i] : ZMod p) (message image i.val)) := by
+      List.ofFn (fun i : Fin (height (p := p) image) => programChannel.pushedIfValue ((ReaderCounts.counts ids)[i] : ZMod p) (message image i.val)) := by
   unfold countedTable
   refine (Table.build_interactions _ _ _ _ _ _ _ programChannel.toRaw).trans ?_
   simp only [program_emission, Component.rowInput_buildRow]
-  let emit (r : Input (ZMod p)) := programChannel.emittedValue r.2 r.1
+  let emit (r : Input (ZMod p)) := programChannel.pushedIfValue r.2 r.1
   change (List.ofFn _).flatMap (fun r => [emit r]) = _
   rw [← List.map_eq_flatMap, List.map_ofFn]
   rfl

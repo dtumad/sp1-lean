@@ -2,8 +2,7 @@ module
 
 public import SP1Clean.Soundness.SystemTimestamps
 import SP1Clean.Soundness.StatePcClass
-public import SP1Clean.Soundness.StateCanon
-import SP1Clean.Soundness.GoodnessFilter
+public import SP1Clean.Soundness.StateChronology
 import SP1Clean.Proofs.Chips.SyscallInstrsChip.Ledger
 import SP1Clean.Soundness.TypedSelectors
 import ToClean.Circuit.SubcircuitProjection
@@ -921,24 +920,11 @@ theorem witness_realDecodedInstructionRows_time_increases
   rw [witness_realDecodedInstructionRows_timeStep witness constraints balanced decoded decodedMem]
   omega
 
-/-! ## The canonicalized State trail (W3, external report Finding 2)
+/-! ## Physical State edges and canonical chronology
 
-The StateBump table makes the raw decoded edge multiset unrankable — a bump edge carries the same
-semantic time on both sides, so no strict rank exists for it.  The exhaustive trail is therefore
-built over the **canonicalized** edges:
-
-1. start from the with-bump endpoint balance
-   (`realState_endpointBalanced_withBump_of_constraints`);
-2. goodness-filter pass 1 (`clk_high < 2^24`, rank `timeNat`): instruction edges preserve
-   `clk_high` literally and strictly advance the clock, bump pushes are range-checked in-circuit,
-   and the boundary is canonical by the verifier row's own byte pulls
-   (`witness_publicInput_limbBounds`);
-3. goodness-filter pass 2 (`pc1, pc2 < 2^16`): instruction edges split by
-   `witness_realDecodedRows_pcClass` into the limb-preserving and range-checked-target classes;
-4. with every pulled side good, `stateBump_canon_eq` cancels each bump edge as a self-loop of the
-   canonicalized balance (`endpointBalanced_of_cancel_loops`), the boundary endpoints reappear
-   verbatim (`canonState_eq_self`), and the strictly-ranked instruction residue feeds the unchanged
-   `Multiset.RankedGrounding` engine through `timeNat_canonState`. -/
+The public boundary supplies canonical endpoints. StateBump rows leave time
+unchanged, so the strict clock argument applies only after the shared
+`StateChronology` proof has ruled out out-of-range limbs and cancelled bumps. -/
 
 /-- The public verifier's own soundness contract bounds every committed boundary limb.
 Its Byte guarantees come from the finished channel; State and Exit guarantees are trivial. -/
@@ -1031,11 +1017,68 @@ theorem decodedStateEdge_snd_clk_high (data : ProverData (ZMod p))
     ((decodedStateEdge data decoded).2).clk_high = ((decodedStateEdge data decoded).1).clk_high :=
   rfl
 
-/-- **The goodness pack**: every active instruction edge's endpoints carry canonical `clk_high`
-and pc limbs, every active StateBump row's canonicalized pull equals its canonicalized push (the
-self-loop fact that cancels it from the trail), and — halt-table wave — the active halt row's
-endpoints carry canonical `clk_high` and its pulled pc limbs are canonical (its pushed pc is the
-literal `(1, 0, 0)`). -/
+/-- Physical labels retain the complete decoded instruction or raw system row.
+The two system constructors distinguish HALT from an inline syscall. -/
+abbrev TrailRow (p : ℕ) [Fact p.Prime] [Fact (2 ^ 17 < p)] :=
+  DecodedInstructionRow p ⊕ Array (ZMod p) ⊕ Array (ZMod p)
+
+private noncomputable def trailRows (w : EnsembleWitness (sp1Ensemble (p := p))) : List (TrailRow p) :=
+  (realDecodedInstructionRows w.data w.tables).map Sum.inl ++
+    ((realHaltRows w).map (fun r => .inr (.inl r)) ++
+      (realSyscallInstrsRows w).map (fun r => .inr (.inr r)))
+
+@[expose] noncomputable def trailEdge (w : EnsembleWitness (sp1Ensemble (p := p))) :
+    TrailRow p → StateMsg (ZMod p) × StateMsg (ZMod p)
+  | .inl row => decodedStateEdge w.data row
+  | .inr (.inl row) => (HaltChip.statePulledMessage (haltRow w.data row),
+      HaltChip.statePushedMessage (haltRow w.data row))
+  | .inr (.inr row) => (SyscallInstrsChip.statePulledMessage (syscallInstrsRow w.data row),
+      SyscallInstrsChip.statePushedMessage (syscallInstrsRow w.data row))
+
+/-- The canonicalized State edge of one trail row. -/
+@[expose] noncomputable def trailCanonEdge (w : EnsembleWitness (sp1Ensemble (p := p)))
+    (row : TrailRow p) : StateMsg (ZMod p) × StateMsg (ZMod p) :=
+  (canonState (trailEdge w row).1, canonState (trailEdge w row).2)
+
+private theorem trail_advance (w : EnsembleWitness (sp1Ensemble (p := p)))
+    (checked : w.Constraints) (balanced : w.BalancedChannels) :
+    ∀ row ∈ trailRows w, StateChronology.Advancing (trailEdge w row) := by
+  intro row member
+  rw [trailRows, List.mem_append, List.mem_append] at member
+  rcases member with h | h | h
+  · obtain ⟨r, hr, rfl⟩ := List.mem_map.mp h
+    exact ⟨witness_realDecodedInstructionRows_time_increases w checked balanced r hr,
+      decodedStateEdge_snd_clk_high _ _, witness_realDecodedRows_pcClass w checked balanced r hr⟩
+  · obtain ⟨r, hr, rfl⟩ := List.mem_map.mp h
+    refine ⟨witness_realHaltRows_time_increases w checked balanced r hr, rfl, .inr ⟨?_, ?_⟩⟩ <;>
+      change ZMod.val (0 : ZMod p) < 2 ^ 16 <;> simp
+  · obtain ⟨r, hr, rfl⟩ := List.mem_map.mp h
+    exact ⟨witness_realSyscallInstrsRows_time_increases w checked balanced r hr, rfl,
+      witness_realSyscallInstrsRows_pcClass w checked r hr⟩
+
+private theorem trail_bumps (w : EnsembleWitness (sp1Ensemble (p := p)))
+    (checked : w.Constraints) (balanced : w.BalancedChannels) :
+    ∀ row ∈ (realStateBumpRows w).map (stateBumpRow w.data), StateBumpChip.Spec row ∧ row.is_real = 1 := by
+  intro row member
+  obtain ⟨r, hr, rfl⟩ := List.mem_map.mp member
+  obtain ⟨tableMem, real⟩ := mem_realStateBumpRows w hr
+  exact ⟨stateBumpTable_spec w checked balanced r tableMem, real⟩
+
+private theorem trail_balance (w : EnsembleWitness (sp1Ensemble (p := p)))
+    (checked : w.Constraints) (balanced : w.BalancedChannels) :
+    Multiset.RankedGrounding.EndpointBalanced
+      ((↑((trailRows w).map (trailEdge w)) : Multiset _) +
+        (↑(((realStateBumpRows w).map (stateBumpRow w.data)).map
+          (fun row => (StateBumpChip.pulledMessage row, StateBumpChip.pushedMessage row))) : Multiset _))
+      id (initialBoundaryStateMessage w.publicInput) (finalBoundaryStateMessage w.publicInput) := by
+  have ledger := realState_endpointBalanced_withBump_of_constraints w checked balanced
+  rw [← add_assoc, add_right_comm] at ledger
+  simp only [trailRows, List.map_append, List.map_map, Function.comp_def, trailEdge,
+    ← Multiset.coe_add]
+  exact ledger
+
+/-- For every physical row the shared chronology argument bounds the high clock
+and PC limbs. Each active StateBump preserves the canonical State message. -/
 theorem witness_stateEdges_goodness
     (witness : EnsembleWitness (sp1Ensemble (p := p)))
     (constraints : witness.Constraints) (balanced : witness.BalancedChannels) :
@@ -1067,200 +1110,24 @@ theorem witness_stateEdges_goodness
             (syscallInstrsRow witness.data row)).pc1.val < 2 ^ 16 ∧
         (SyscallInstrsChip.statePushedMessage
             (syscallInstrsRow witness.data row)).pc2.val < 2 ^ 16) := by
-  classical
-  obtain ⟨ih, -, -, ip1, ip2⟩ := initialBoundaryStateMessage_bounds witness.publicInput
-    (witness_publicInput_limbBounds witness constraints balanced)
-  obtain ⟨fh, -, -, fp1, fp2⟩ := finalBoundaryStateMessage_bounds witness.publicInput
-    (witness_publicInput_limbBounds witness constraints balanced)
-  have balanced0 := realState_endpointBalanced_withBump_of_constraints witness constraints balanced
-  set instrM : Multiset (StateMsg (ZMod p) × StateMsg (ZMod p)) :=
-    ↑((realDecodedInstructionRows witness.data witness.tables).map
-      (decodedStateEdge witness.data)) with instrMDef
-  set bumpM : Multiset (StateMsg (ZMod p) × StateMsg (ZMod p)) :=
-    ↑((realStateBumpRows witness).map
-      (fun row =>
-        (StateBumpChip.pulledMessage (stateBumpRow witness.data row),
-         StateBumpChip.pushedMessage (stateBumpRow witness.data row)))) with bumpMDef
-  set haltM : Multiset (StateMsg (ZMod p) × StateMsg (ZMod p)) :=
-    ↑((realHaltRows witness).map
-      (fun row =>
-        (HaltChip.statePulledMessage (haltRow witness.data row),
-         HaltChip.statePushedMessage (haltRow witness.data row)))) with haltMDef
-  set syscallM : Multiset (StateMsg (ZMod p) × StateMsg (ZMod p)) :=
-    ↑((realSyscallInstrsRows witness).map
-      (fun row =>
-        (SyscallInstrsChip.statePulledMessage (syscallInstrsRow witness.data row),
-         SyscallInstrsChip.statePushedMessage
-           (syscallInstrsRow witness.data row)))) with syscallMDef
-  have reassoc : instrM + (bumpM + (haltM + syscallM))
-      = ((instrM + haltM) + syscallM) + bumpM := by abel
-  rw [reassoc] at balanced0
-  -- pass 1: `clk_high < 2^24` is preserved by instruction and halt edges and range-checked on
-  -- bump pushes
-  have pass1 := GoodnessFilter.good_of_endpointBalanced (fun e => e)
-    (fun m : StateMsg (ZMod p) => m.clk_high.val < 2 ^ 24) Semantics.StateMsg.timeNat
-    _ _ _ _ balanced0 ih fh ?pres1 ?cons1
-  case pres1 =>
-    intro e he
-    rcases Multiset.mem_add.mp he with he | he
-    · rcases Multiset.mem_add.mp he with he | he
-      · obtain ⟨decoded, dmem, rfl⟩ := List.mem_map.mp (Multiset.mem_coe.mp he)
-        exact ⟨by rw [decodedStateEdge_snd_clk_high], fun _ =>
-          witness_realDecodedInstructionRows_time_increases witness constraints balanced decoded
-            dmem⟩
-      · obtain ⟨row, rowMem, rfl⟩ := List.mem_map.mp (Multiset.mem_coe.mp he)
-        exact ⟨Iff.rfl, fun _ =>
-          witness_realHaltRows_time_increases witness constraints balanced row rowMem⟩
-    · obtain ⟨row, rowMem, rfl⟩ := List.mem_map.mp (Multiset.mem_coe.mp he)
-      exact ⟨Iff.rfl, fun _ =>
-        witness_realSyscallInstrsRows_time_increases witness constraints balanced row rowMem⟩
-  case cons1 =>
-    intro e he
-    obtain ⟨row, rowMem, rfl⟩ := List.mem_map.mp (Multiset.mem_coe.mp he)
-    obtain ⟨tableMem, real⟩ := mem_realStateBumpRows witness rowMem
-    exact (stateBump_pushedMessage_good
-      (stateBumpTable_spec witness constraints balanced row tableMem) real).1
-  -- pass 2: `pc1, pc2 < 2^16`; instruction edges split by the pc-limb classification, and the
-  -- halt edge's pushed pc is the literal `(1, 0, 0)`
-  have balanced1 := realState_endpointBalanced_withBump_of_constraints witness constraints balanced
-  -- Both instruction and syscall edges split the same way — some preserve the upper pc limbs and
-  -- some push bounded ones — so both filtered halves join the preserved side.
-  have split : instrM + (bumpM + (haltM + syscallM))
-      = (Multiset.filter (fun e : StateMsg (ZMod p) × StateMsg (ZMod p) => e.2.pc1 = e.1.pc1 ∧ e.2.pc2 = e.1.pc2) instrM + Multiset.filter (fun e : StateMsg (ZMod p) × StateMsg (ZMod p) => e.2.pc1 = e.1.pc1 ∧ e.2.pc2 = e.1.pc2) syscallM)
-        + (Multiset.filter (fun e => ¬ (fun e : StateMsg (ZMod p) × StateMsg (ZMod p) => e.2.pc1 = e.1.pc1 ∧ e.2.pc2 = e.1.pc2) e) instrM
-          + (Multiset.filter (fun e => ¬ (fun e : StateMsg (ZMod p) × StateMsg (ZMod p) => e.2.pc1 = e.1.pc1 ∧ e.2.pc2 = e.1.pc2) e) syscallM + (bumpM + haltM))) := by
-    conv_lhs =>
-      rw [← Multiset.filter_add_not (fun e : StateMsg (ZMod p) × StateMsg (ZMod p) => e.2.pc1 = e.1.pc1 ∧ e.2.pc2 = e.1.pc2) instrM, ← Multiset.filter_add_not (fun e : StateMsg (ZMod p) × StateMsg (ZMod p) => e.2.pc1 = e.1.pc1 ∧ e.2.pc2 = e.1.pc2) syscallM]
-    abel
-  rw [split] at balanced1
-  have pass2 := GoodnessFilter.good_of_endpointBalanced (fun e => e)
-    (fun m : StateMsg (ZMod p) => m.pc1.val < 2 ^ 16 ∧ m.pc2.val < 2 ^ 16)
-    Semantics.StateMsg.timeNat _ _ _ _ balanced1 ⟨ip1, ip2⟩ ⟨fp1, fp2⟩ ?pres2 ?cons2
-  case pres2 =>
-    intro e he
-    rcases Multiset.mem_add.mp he with he | he
-    · rw [Multiset.mem_filter] at he
-      obtain ⟨he, hq⟩ := he
-      obtain ⟨decoded, dmem, rfl⟩ := List.mem_map.mp (Multiset.mem_coe.mp he)
-      exact ⟨by rw [hq.1, hq.2], fun _ =>
-        witness_realDecodedInstructionRows_time_increases witness constraints balanced decoded dmem⟩
-    · rw [Multiset.mem_filter] at he
-      obtain ⟨he, hq⟩ := he
-      obtain ⟨row, rowMem, rfl⟩ := List.mem_map.mp (Multiset.mem_coe.mp he)
-      exact ⟨by rw [hq.1, hq.2], fun _ =>
-        witness_realSyscallInstrsRows_time_increases witness constraints balanced row rowMem⟩
-  case cons2 =>
-    intro e he
-    rcases Multiset.mem_add.mp he with he | he
-    · rw [Multiset.mem_filter] at he
-      obtain ⟨he, hnq⟩ := he
-      obtain ⟨decoded, dmem, rfl⟩ := List.mem_map.mp (Multiset.mem_coe.mp he)
-      rcases witness_realDecodedRows_pcClass witness constraints balanced decoded dmem
-        with hkeep | hbound
-      · exact absurd hkeep hnq
-      · exact hbound
-    rcases Multiset.mem_add.mp he with he | he
-    · rw [Multiset.mem_filter] at he
-      obtain ⟨he, hnq⟩ := he
-      obtain ⟨row, rowMem, rfl⟩ := List.mem_map.mp (Multiset.mem_coe.mp he)
-      rcases witness_realSyscallInstrsRows_pcClass witness constraints row rowMem
-        with hkeep | hbound
-      · exact absurd hkeep hnq
-      · exact hbound
-    rcases Multiset.mem_add.mp he with he | he
-    · obtain ⟨row, rowMem, rfl⟩ := List.mem_map.mp (Multiset.mem_coe.mp he)
-      obtain ⟨tableMem, real⟩ := mem_realStateBumpRows witness rowMem
-      exact (stateBump_pushedMessage_good
-        (stateBumpTable_spec witness constraints balanced row tableMem) real).2
-    · obtain ⟨row, rowMem, rfl⟩ := List.mem_map.mp (Multiset.mem_coe.mp he)
-      refine ⟨?_, ?_⟩ <;>
-        · show ZMod.val (0 : ZMod p) < 2 ^ 16
-          rw [ZMod.val_zero]
-          norm_num
-  refine ⟨fun decoded dmem => ?_, fun row rowMem => ?_, fun row rowMem => ?_,
-    fun row rowMem => ?_⟩
-  · have emem : decodedStateEdge witness.data decoded ∈ instrM :=
-      Multiset.mem_coe.mpr (List.mem_map_of_mem dmem)
-    refine ⟨pass1.1 _ (Multiset.mem_add.mpr (Or.inl (Multiset.mem_add.mpr (Or.inl emem)))), ?_⟩
-    by_cases hq : ((decodedStateEdge witness.data decoded).2.pc1 =
-          (decodedStateEdge witness.data decoded).1.pc1 ∧
-        (decodedStateEdge witness.data decoded).2.pc2 =
-          (decodedStateEdge witness.data decoded).1.pc2)
-    · exact pass2.1 _ (Multiset.mem_add.mpr (Or.inl (Multiset.mem_filter.mpr ⟨emem, hq⟩)))
-    · refine ⟨pass2.2 _ (Multiset.mem_add.mpr (Or.inl (Multiset.mem_filter.mpr ⟨emem, hq⟩))), ?_⟩
-      rcases witness_realDecodedRows_pcClass witness constraints balanced decoded dmem
-        with hkeep | hbound
-      · exact absurd hkeep hq
-      · exact hbound
-  · obtain ⟨tableMem, real⟩ := mem_realStateBumpRows witness rowMem
-    have h1 := pass1.2 _ (Multiset.mem_coe.mpr (List.mem_map_of_mem rowMem))
-    have h2 := pass2.2 _ (Multiset.mem_add.mpr (Or.inr (Multiset.mem_add.mpr (Or.inr
-      (Multiset.mem_add.mpr (Or.inl
-        (Multiset.mem_coe.mpr (List.mem_map_of_mem rowMem))))))))
-    exact stateBump_canon_eq_of_pulled_good
-      (stateBumpTable_spec witness constraints balanced row tableMem) real h1 h2.1 h2.2
-  · have hmemP : (HaltChip.statePulledMessage (haltRow witness.data row),
-        HaltChip.statePushedMessage (haltRow witness.data row)) ∈ haltM :=
-      Multiset.mem_coe.mpr (List.mem_map_of_mem rowMem)
-    have h1 := pass1.1 _ (Multiset.mem_add.mpr (Or.inl (Multiset.mem_add.mpr (Or.inr hmemP))))
-    have h2 := pass2.2 _ (Multiset.mem_add.mpr (Or.inr (Multiset.mem_add.mpr (Or.inr
-      (Multiset.mem_add.mpr (Or.inr hmemP))))))
-    exact ⟨h1, h2⟩
-  · -- syscall rows: same shape as the instruction rows, since the pc arm gives the same dichotomy
-    have emem : (SyscallInstrsChip.statePulledMessage
-          (syscallInstrsRow witness.data row),
-        SyscallInstrsChip.statePushedMessage
-          (syscallInstrsRow witness.data row)) ∈ syscallM :=
-      Multiset.mem_coe.mpr (List.mem_map_of_mem rowMem)
-    refine ⟨pass1.1 (SyscallInstrsChip.statePulledMessage (syscallInstrsRow witness.data row),
-        SyscallInstrsChip.statePushedMessage (syscallInstrsRow witness.data row)) (Multiset.mem_add.mpr (Or.inr emem)), ?_⟩
-    by_cases hq : ((SyscallInstrsChip.statePushedMessage
-            (syscallInstrsRow witness.data row)).pc1 =
-          (SyscallInstrsChip.statePulledMessage
-            (syscallInstrsRow witness.data row)).pc1 ∧
-        (SyscallInstrsChip.statePushedMessage
-            (syscallInstrsRow witness.data row)).pc2 =
-          (SyscallInstrsChip.statePulledMessage
-            (syscallInstrsRow witness.data row)).pc2)
-    · exact pass2.1 (SyscallInstrsChip.statePulledMessage (syscallInstrsRow witness.data row),
-        SyscallInstrsChip.statePushedMessage (syscallInstrsRow witness.data row)) (Multiset.mem_add.mpr (Or.inr (Multiset.mem_filter.mpr ⟨emem, hq⟩)))
-    · refine ⟨pass2.2 (SyscallInstrsChip.statePulledMessage (syscallInstrsRow witness.data row),
-        SyscallInstrsChip.statePushedMessage (syscallInstrsRow witness.data row)) (Multiset.mem_add.mpr (Or.inr (Multiset.mem_add.mpr (Or.inl
-        (Multiset.mem_filter.mpr ⟨emem, hq⟩))))), ?_⟩
-      rcases witness_realSyscallInstrsRows_pcClass witness constraints row rowMem
-        with hkeep | hbound
-      · exact absurd hkeep hq
-      · exact hbound
+  have bounds := witness_publicInput_limbBounds witness constraints balanced
+  obtain ⟨ih, -, -, ip1, ip2⟩ := initialBoundaryStateMessage_bounds witness.publicInput bounds
+  obtain ⟨fh, -, -, fp1, fp2⟩ := finalBoundaryStateMessage_bounds witness.publicInput bounds
+  obtain ⟨good, cancel⟩ := StateChronology.good_and_bumps_cancel _ _ _ _ _
+    (trail_balance witness constraints balanced) ⟨ih, ip1, ip2⟩ ⟨fh, fp1, fp2⟩
+    (trail_advance witness constraints balanced) (trail_bumps witness constraints balanced)
+  refine ⟨fun r hr => ?_, fun r hr => cancel _ (List.mem_map_of_mem hr), fun r hr => ?_, fun r hr => ?_⟩
+  · obtain ⟨a, b⟩ := good (.inl r) (List.mem_append_left _ (List.mem_map_of_mem hr))
+    exact ⟨⟨a.1, b.1⟩, a.2, b.2⟩
+  · obtain ⟨a, b⟩ := good (.inr (.inl r))
+      (List.mem_append_right _ (List.mem_append_left _ (List.mem_map_of_mem hr)))
+    exact ⟨⟨a.1, b.1⟩, a.2⟩
+  · obtain ⟨a, b⟩ := good (.inr (.inr r))
+      (List.mem_append_right _ (List.mem_append_right _ (List.mem_map_of_mem hr)))
+    exact ⟨⟨a.1, b.1⟩, a.2, b.2⟩
 
-/-- The trail row label: a decoded instruction row, an active halt-table row, or — since the
-`SyscallInstrs` table joined the ensemble — an active syscall row. The third arm is what makes the
-trail an *arbitrary interleaving* rather than "all instructions, optionally one terminal halt": a
-syscall row sits mid-shard and is walked like an instruction row, not cut out before the walk. -/
-abbrev TrailRow (p : ℕ) [Fact p.Prime] [Fact (2 ^ 17 < p)] :=
-  DecodedInstructionRow p ⊕ Array (ZMod p) ⊕ Array (ZMod p)
-
-/-- The canonicalized State edge of one trail row. -/
-@[expose] noncomputable def trailCanonEdge (witness : EnsembleWitness (sp1Ensemble (p := p))) :
-    haveI : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-    TrailRow p → StateMsg (ZMod p) × StateMsg (ZMod p)
-  | .inl decoded =>
-      (canonState (decodedStateEdge witness.data decoded).1,
-       canonState (decodedStateEdge witness.data decoded).2)
-  | .inr (.inl row) =>
-      (canonState (HaltChip.statePulledMessage (haltRow witness.data row)),
-       canonState (HaltChip.statePushedMessage (haltRow witness.data row)))
-  | .inr (.inr row) =>
-      (canonState (SyscallInstrsChip.statePulledMessage
-          (syscallInstrsRow witness.data row)),
-       canonState (SyscallInstrsChip.statePushedMessage
-          (syscallInstrsRow witness.data row)))
-
-/-- Physical constraints plus five-bus balance construct an exhaustive, clock-ordered trail of all
-active decoded instruction rows **and the active halt row** over their canonicalized State edges.
-The StateBump rows' re-limbing edges cancel as self-loops of the canonicalized balance, the
-boundary endpoints are canonical by the verifier row's own byte pulls, and selector booleanity,
-the pc-limb classes, and strict clock progress (eight-tick ordinary, `264`-tick halt) are all
-derived AIR facts; none remains a capstone premise. -/
+/-- The ordinary, HALT and syscall rows form an exhaustive walk between the
+original public endpoints. The ordering is derived from the physical ledger. -/
 theorem witness_realDecodedState_canonExhaustiveTrail
     (witness : EnsembleWitness (sp1Ensemble (p := p)))
     (constraints : witness.Constraints) (balanced : witness.BalancedChannels) :
@@ -1275,158 +1142,14 @@ theorem witness_realDecodedState_canonExhaustiveTrail
       (trailCanonEdge witness)
       (initialBoundaryStateMessage witness.publicInput)
       (finalBoundaryStateMessage witness.publicInput) := by
-  classical
-  obtain ⟨instrGood, bumpCanon, haltGood, syscallGood⟩ :=
-    witness_stateEdges_goodness witness constraints balanced
-  obtain ⟨-, il, ip0, ip1, -⟩ := initialBoundaryStateMessage_bounds witness.publicInput
-    (witness_publicInput_limbBounds witness constraints balanced)
-  obtain ⟨-, fl, fp0, fp1, -⟩ := finalBoundaryStateMessage_bounds witness.publicInput
-    (witness_publicInput_limbBounds witness constraints balanced)
-  have balanced0 := realState_endpointBalanced_withBump_of_constraints witness constraints balanced
-  have reassoc :
-      (↑((realDecodedInstructionRows witness.data witness.tables).map
-          (decodedStateEdge witness.data)) +
-        (↑((realStateBumpRows witness).map
-          (fun row =>
-            (StateBumpChip.pulledMessage (stateBumpRow witness.data row),
-             StateBumpChip.pushedMessage (stateBumpRow witness.data row)))) +
-         (↑((realHaltRows witness).map
-          (fun row =>
-            (HaltChip.statePulledMessage (haltRow witness.data row),
-             HaltChip.statePushedMessage (haltRow witness.data row))) : Multiset _) +
-        ↑((realSyscallInstrsRows witness).map
-          (fun row =>
-            (SyscallInstrsChip.statePulledMessage
-                (syscallInstrsRow witness.data row),
-             SyscallInstrsChip.statePushedMessage
-                (syscallInstrsRow witness.data row)))))) :
-        Multiset (StateMsg (ZMod p) × StateMsg (ZMod p))) =
-      (↑((realDecodedInstructionRows witness.data witness.tables).map
-          (decodedStateEdge witness.data)) +
-        (↑((realHaltRows witness).map
-          (fun row =>
-            (HaltChip.statePulledMessage (haltRow witness.data row),
-             HaltChip.statePushedMessage (haltRow witness.data row))) : Multiset _) +
-        ↑((realSyscallInstrsRows witness).map
-          (fun row =>
-            (SyscallInstrsChip.statePulledMessage
-                (syscallInstrsRow witness.data row),
-             SyscallInstrsChip.statePushedMessage
-                (syscallInstrsRow witness.data row)))))) +
-        ↑((realStateBumpRows witness).map
-          (fun row =>
-            (StateBumpChip.pulledMessage (stateBumpRow witness.data row),
-             StateBumpChip.pushedMessage (stateBumpRow witness.data row)))) := by
-    abel
-  rw [reassoc] at balanced0
-  have cancelled := GoodnessFilter.endpointBalanced_of_cancel_loops _ _ _ _ _ ?loops
-    (GoodnessFilter.endpointBalanced_map canonState _ _ _ _ balanced0)
-  case loops =>
-    intro l hl
-    obtain ⟨row, rowMem, rfl⟩ := List.mem_map.mp (Multiset.mem_coe.mp hl)
-    exact bumpCanon row rowMem
-  rw [canonState_eq_self il ip0 ip1, canonState_eq_self fl fp0 fp1] at cancelled
-  refine Multiset.RankedGrounding.exists_exhaustiveTrail_of_endpointBalanced _ _
-    Semantics.StateMsg.timeNat _ _ ?_ ?_
-  · have mapEq :
-        ((↑((realDecodedInstructionRows witness.data witness.tables).map (Sum.inl : DecodedInstructionRow p → TrailRow p)) +
-          (↑((realHaltRows witness).map (((fun row => Sum.inr (Sum.inl row)) : Array (ZMod p) → TrailRow p))) +
-          ↑((realSyscallInstrsRows witness).map
-            (((fun row => Sum.inr (Sum.inr row)) : Array (ZMod p) → TrailRow p))))) : Multiset (TrailRow p)).map
-            (fun e : TrailRow p =>
-              match e with
-              | .inl decoded => decodedStateEdge witness.data decoded
-              | .inr (.inl row) =>
-                  (HaltChip.statePulledMessage (haltRow witness.data row),
-                   HaltChip.statePushedMessage (haltRow witness.data row))
-                | .inr (.inr row) =>
-                  (SyscallInstrsChip.statePulledMessage (syscallInstrsRow witness.data row),
-                   SyscallInstrsChip.statePushedMessage (syscallInstrsRow witness.data row))) =
-          ↑((realDecodedInstructionRows witness.data witness.tables).map
-            (decodedStateEdge witness.data)) +
-          (↑((realHaltRows witness).map
-            (fun row =>
-              (HaltChip.statePulledMessage (haltRow witness.data row),
-               HaltChip.statePushedMessage (haltRow witness.data row))) : Multiset _) +
-          ↑((realSyscallInstrsRows witness).map
-            (fun row =>
-              (SyscallInstrsChip.statePulledMessage
-                  (syscallInstrsRow witness.data row),
-               SyscallInstrsChip.statePushedMessage
-                  (syscallInstrsRow witness.data row))))) := by
-      rw [Multiset.map_add, Multiset.map_add]
-      congr 1
-      · rw [Multiset.map_coe, List.map_map]; rfl
-      · congr 1 <;> · rw [Multiset.map_coe, List.map_map]; rfl
-    have converted := GoodnessFilter.endpointBalanced_of_map
-      (fun e : TrailRow p =>
-        match e with
-        | .inl decoded => decodedStateEdge witness.data decoded
-        | .inr (.inl row) =>
-            (HaltChip.statePulledMessage (haltRow witness.data row),
-             HaltChip.statePushedMessage (haltRow witness.data row))
-          | .inr (.inr row) =>
-            (SyscallInstrsChip.statePulledMessage (syscallInstrsRow witness.data row),
-             SyscallInstrsChip.statePushedMessage (syscallInstrsRow witness.data row)))
-      ((↑((realDecodedInstructionRows witness.data witness.tables).map (Sum.inl : DecodedInstructionRow p → TrailRow p)) +
-        (↑((realHaltRows witness).map (((fun row => Sum.inr (Sum.inl row)) : Array (ZMod p) → TrailRow p))) +
-          ↑((realSyscallInstrsRows witness).map
-            (((fun row => Sum.inr (Sum.inr row)) : Array (ZMod p) → TrailRow p))))) : Multiset (TrailRow p))
-      (fun e => (canonState e.1, canonState e.2))
-      (initialBoundaryStateMessage witness.publicInput)
-      (finalBoundaryStateMessage witness.publicInput)
-      (by rw [mapEq]; exact cancelled)
-    have edgeEq : ∀ e : TrailRow p,
-        (fun e : TrailRow p => (canonState
-            ((fun e : TrailRow p =>
-              match e with
-              | .inl decoded => decodedStateEdge witness.data decoded
-              | .inr (.inl row) =>
-                  (HaltChip.statePulledMessage (haltRow witness.data row),
-                   HaltChip.statePushedMessage (haltRow witness.data row))
-                | .inr (.inr row) =>
-                  (SyscallInstrsChip.statePulledMessage (syscallInstrsRow witness.data row),
-                   SyscallInstrsChip.statePushedMessage (syscallInstrsRow witness.data row))) e).1,
-          canonState
-            ((fun e : TrailRow p =>
-              match e with
-              | .inl decoded => decodedStateEdge witness.data decoded
-              | .inr (.inl row) =>
-                  (HaltChip.statePulledMessage (haltRow witness.data row),
-                   HaltChip.statePushedMessage (haltRow witness.data row))
-                | .inr (.inr row) =>
-                  (SyscallInstrsChip.statePulledMessage (syscallInstrsRow witness.data row),
-                   SyscallInstrsChip.statePushedMessage (syscallInstrsRow witness.data row))) e).2)) e =
-          trailCanonEdge witness e := by
-      intro e
-      rcases e with _ | (_ | _) <;> rfl
-    rw [show trailCanonEdge witness = _ from funext fun e => (edgeEq e).symm]
-    exact converted
-  · intro e emem
-    rcases Multiset.mem_add.mp emem with he | he
-    · obtain ⟨decoded, dmem, rfl⟩ := List.mem_map.mp (Multiset.mem_coe.mp he)
-      obtain ⟨⟨hclkPull, hclkPush⟩, -, -⟩ := instrGood decoded dmem
-      show Semantics.StateMsg.timeNat (canonState (decodedStateEdge witness.data decoded).1) <
-        Semantics.StateMsg.timeNat (canonState (decodedStateEdge witness.data decoded).2)
-      rw [timeNat_canonState hclkPull, timeNat_canonState hclkPush]
-      exact witness_realDecodedInstructionRows_time_increases witness constraints balanced decoded
-        dmem
-    · rcases Multiset.mem_add.mp he with he | he
-      · obtain ⟨row, rowMem, rfl⟩ := List.mem_map.mp (Multiset.mem_coe.mp he)
-        obtain ⟨⟨hclkPull, hclkPush⟩, -⟩ := haltGood row rowMem
-        show Semantics.StateMsg.timeNat
-            (canonState (HaltChip.statePulledMessage (haltRow witness.data row))) <
-          Semantics.StateMsg.timeNat
-            (canonState (HaltChip.statePushedMessage (haltRow witness.data row)))
-        rw [timeNat_canonState hclkPull, timeNat_canonState hclkPush]
-        exact witness_realHaltRows_time_increases witness constraints balanced row rowMem
-      · obtain ⟨row, rowMem, rfl⟩ := List.mem_map.mp (Multiset.mem_coe.mp he)
-        obtain ⟨⟨hclkPull, hclkPush⟩, -, -⟩ := syscallGood row rowMem
-        show Semantics.StateMsg.timeNat (canonState (SyscallInstrsChip.statePulledMessage
-              (syscallInstrsRow witness.data row))) <
-          Semantics.StateMsg.timeNat (canonState (SyscallInstrsChip.statePushedMessage
-              (syscallInstrsRow witness.data row)))
-        rw [timeNat_canonState hclkPull, timeNat_canonState hclkPush]
-        exact witness_realSyscallInstrsRows_time_increases witness constraints balanced row rowMem
+  have bounds := witness_publicInput_limbBounds witness constraints balanced
+  obtain ⟨ih, il, ip0, ip1, ip2⟩ := initialBoundaryStateMessage_bounds witness.publicInput bounds
+  obtain ⟨fh, fl, fp0, fp1, fp2⟩ := finalBoundaryStateMessage_bounds witness.publicInput bounds
+  obtain ⟨ordered, walk, covers⟩ := StateChronology.exhaustiveTrail _ _ _ _ _
+    (trail_balance witness constraints balanced) ⟨ih, ip1, ip2⟩ ⟨fh, fp1, fp2⟩
+    (trail_advance witness constraints balanced) (trail_bumps witness constraints balanced)
+  rw [canonState_eq_self il ip0 ip1, canonState_eq_self fl fp0 fp1] at walk
+  refine ⟨ordered, walk, ?_⟩
+  simpa only [trailRows, ← Multiset.coe_add] using Multiset.coe_eq_coe.mpr covers
 
 end SP1Clean.Soundness

@@ -57,7 +57,7 @@ theorem rebuild_checked (x : SourcePorts nodes bytes count SP1Field) (ok : (sour
     t.component = sourceWord (hints x.1) ∧ t.Constraints ∧ t.Guarantees ∧
       (t.interactionsWith wordChannel.toRaw).length = (sourceWordInventory (p := SP1Prime) (hints x.1)).height ∧
       ∀ key, balanceOf (t.interactionsWith wordChannel.toRaw) key =
-        balanceOf (x.2.toList.map fun e => wordChannel.emittedValue e.2 e.1) key :=
+        balanceOf (x.2.toList.map fun e => wordChannel.pushedIfValue e.2 e.1) key :=
   ⟨rfl, (sourceWordInventory (hints x.1)).weightedPayload_checked wordChannel (source_valid _) _ _ _ _⟩
 
 /-- Every checked native source produces a passing private port. The honest packing
@@ -67,7 +67,7 @@ theorem ofNative_checked (xs : List Bytes) (room : Fits nodes bytes xs)
     (space : physical.table.length ≤ count) :
     let x : SourcePorts nodes bytes count SP1Field := (pack nodes bytes xs, StaticTable.packPorts WordRecord count physical)
     (sourceCircuit nodes bytes count).Spec x ∧
-      ∀ key, balanceOf (x.2.toList.map fun e => wordChannel.emittedValue e.2 e.1) key =
+      ∀ key, balanceOf (x.2.toList.map fun e => wordChannel.pushedIfValue e.2 e.1) key =
         balanceOf (physical.interactionsWith wordChannel.toRaw) key := by
   intro x
   obtain ⟨members,balance⟩ := (sourceWordInventory xs).packPorts_checked wordChannel (source_valid xs)

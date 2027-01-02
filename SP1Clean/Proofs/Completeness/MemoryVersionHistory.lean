@@ -82,7 +82,7 @@ private theorem terminal (a : MemoryHistoryAccess) (rest : List MemoryHistoryAcc
 
 /-- The two complete physical Memory records determine the word transition and its exact
 natural timestamps. This projection also applies to refreshes, independently of CPU slots. -/
-@[expose] def ofRecords {p : ℕ} [NeZero p] (pair : Channels.MemoryMsg (ZMod p) × Channels.MemoryMsg (ZMod p)) : MemoryHistoryAccess where
+@[expose] def ofRecords {p : ℕ} (pair : Channels.MemoryMsg (ZMod p) × Channels.MemoryMsg (ZMod p)) : MemoryHistoryAccess where
   loc := MemoryMsg.locOf pair.1
   previous := MemoryMsg.timeNat pair.1
   current := MemoryMsg.timeNat pair.2
@@ -90,13 +90,13 @@ natural timestamps. This projection also applies to refreshes, independently of 
   pushed := pair.2.value.toBitVec64
 
 /-- The row's read-slot annotation is separate from both Memory-record timestamps. -/
-@[expose] def ofTouch {p : ℕ} [NeZero p] (touch : Soundness.TimedGrounding.Touch p) : MemoryHistoryAccess :=
+@[expose] def ofTouch {p : ℕ} (touch : Soundness.TimedGrounding.Touch p) : MemoryHistoryAccess :=
   ofRecords (touch.1.1, touch.2)
 
 /-- Physical per-location balance forces the head record and every intervening link,
 including aliases within one row; the live predecessor therefore determines every probe
 at its record time or later in this piece of the history. -/
-theorem matchingValues_of_balance {p : ℕ} [NeZero p] {loc : MemLoc} {rowTime : ℕ}
+theorem matchingValues_of_balance {p : ℕ} {loc : MemLoc} {rowTime : ℕ}
     {live : Option (Channels.MemoryMsg (ZMod p))} {touches : List (Soundness.TimedGrounding.Touch p)}
     (nonempty : touches ≠ []) (ordered : Soundness.TimedGrounding.ChainOK loc rowTime touches)
     {later remaining : Multiset (Channels.MemoryMsg (ZMod p))}

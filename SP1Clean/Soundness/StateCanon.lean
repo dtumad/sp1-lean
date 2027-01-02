@@ -6,7 +6,7 @@ public import SP1Clean.FormalModel.Contracts.SystemChips
 /-! # State-message canonicalization (W3 D2, external report Finding 2)
 
 The numeric re-limbing under which a StateBump row's pull and push become the *same* vertex, so its
-edge cancels from the endpoint balance (`GoodnessFilter.endpointBalanced_of_cancel_loops`) and the
+edge cancels from the endpoint balance (`Multiset.RankedGrounding.endpointBalanced_of_cancel_loops`) and the
 strictly-ranked instruction residue feeds the unchanged `Multiset.RankedGrounding` engine.
 
 `canonState` rebuilds a State message from its two semantic values — the ℕ time

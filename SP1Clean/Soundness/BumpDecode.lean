@@ -85,7 +85,7 @@ goal into `Expression.eval`-of-`varFromOffset` leaves without ever normalising t
 omit [Fact (2 ^ 24 < p)] in
 /-- The StateBump circuit's exact syntactic State pair: the possibly-non-canonical pull followed by
 the canonical push, both gated by the row selector. The six byte pulls filter out. -/
-theorem stateBumpMain_stateInteractions [Fact (2 ^ 17 < p)]
+theorem stateBumpMain_stateInteractions
     (r : Var StateBumpChip.Inputs (ZMod p)) (offset : ℕ) :
     ((StateBumpChip.main r).operations offset).interactionsWith stateChannel.toRaw =
       [(stateChannel.pulledIf r.is_real (StateBumpChip.pulledMsg r)).toRaw,
@@ -95,7 +95,7 @@ theorem stateBumpMain_stateInteractions [Fact (2 ^ 17 < p)]
 omit [Fact (2 ^ 24 < p)] in
 /-- The MemoryBump circuit's exact syntactic Memory pair: the old-record pull followed by the
 refreshed push, both gated by the row selector. The six byte pulls filter out. -/
-theorem memoryBumpMain_memoryInteractions [Fact (2 ^ 17 < p)]
+theorem memoryBumpMain_memoryInteractions
     (r : Var MemoryBumpChip.Inputs (ZMod p)) (offset : ℕ) :
     ((MemoryBumpChip.main r).operations offset).interactionsWith memoryChannel.toRaw =
       [(memoryChannel.pulledIf r.is_real (MemoryBumpChip.pulledMsg r)).toRaw,

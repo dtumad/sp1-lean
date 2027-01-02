@@ -74,7 +74,7 @@ theorem native_control_grounding (valid : image.Valid) (c : GroundingCarrier (cp
   rw [atRow] at time
   have incoming := pull
   obtain ⟨n,state,present,when_,_⟩ := pull
-  have same := start_injective c.timeline (when_.symm.trans time)
+  have same := c.timeline.strictMono_start.injective (when_.symm.trans time)
   subst n
   obtain ⟨current, paired, _⟩ := Option.map_eq_some_iff.mp present
   have cut := native_syscall_replay h valid c i row atRow paired incoming

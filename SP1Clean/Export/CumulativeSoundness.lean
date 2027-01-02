@@ -41,7 +41,7 @@ theorem source_bits (w : EnsembleWitness base) (ok : w.Constraints) :
   rw [slot.table_component] at checked
   have bit := Guarded.activity_of_constraints dispatchCircuit dispatchGuardSupported r (size ReadSource.Input) env
     ((Component.constraintsHold_iff _).mp checked)
-  rw [Guarded.eval_activity,eval_varFromOffset_valueFromOffset] at bit
+  rw [Guarded.eval_activity_at] at bit
   exact bit
 
 /-- The dispatcher-decorated prefix contains no funding for its fresh accumulator state. -/

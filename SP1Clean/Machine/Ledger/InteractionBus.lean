@@ -259,12 +259,9 @@ theorem isConsistentOnline_iff_isConsistentBalanced (accesses : LookupAccessList
 
 /-! ## The provider-cancels-sends lemma (the kernel of "balance ⟹ membership")
 
-For a **lookup** bus (a preprocessed table, e.g. `ByteChip`) the consumers all *send* with
-non-negative multiplicity and the table *receives* with negative multiplicity. The structural fact
-that drives every "a balanced lookup bus makes each looked-up row a table member" argument: a
-strictly-positive send at a key forces the provider to carry an entry at that key (it must, to
-cancel the send). Combined with "the provider only ever carries valid-table-row keys" (native, by
-the table's construction), this gives membership of every real send. -/
+When all consumer weights are nonnegative, a strictly positive weight forces a matching
+provider entry on a balanced bus. On the Byte bus consumers pull and `ByteChip` pushes.
+The corresponding result for nonpositive consumer weights is `provider_touches_neg_send`. -/
 
 /-- A key with a strictly-positive consumer send on a balanced bus is **touched by the provider**:
 the provider list has an entry at that key. (Consumers send non-negatively; the provider must

@@ -1,7 +1,7 @@
 module
 
 public import SP1Clean.Soundness.LocalCoreState
-public import SP1Clean.Soundness.StateChronology
+public import SP1Clean.Soundness.TypedTimeContracts
 import SP1Clean.Soundness.StatePcClass
 
 /-! # Clock ordering of the local shard assembly

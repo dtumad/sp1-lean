@@ -98,7 +98,7 @@ theorem hint_payload_cut {image : ProgramImage} {source target : ExecutionSnapsh
     rw [(c.ordered[i]).edge_setData (nativeHost w).data (cpuBoundary w).data,native_carrier_clock c ⟨i,hi⟩]
     exact ⟨fun h => by
       by_contra! late
-      exact (Nat.not_lt_of_ge (c.timeline.start_le_of_le late)) h,c.timeline.start_lt_of_lt⟩
+      exact (Nat.not_lt_of_ge (c.timeline.strictMono_start.monotone late)) h,c.timeline.strictMono_start⟩
   have chronological := mask_take (fun r : ExecutionRow SP1Prime => StateMsg.timeNat (r.edge (nativeHost w).data).1 < cut)
     (fun (r : ExecutionRow SP1Prime) => hintDebit r.event) c.ordered n cpu
   have charges := (filter_debits (fun r : ExecutionRow SP1Prime => StateMsg.timeNat (r.edge (nativeHost w).data).1)

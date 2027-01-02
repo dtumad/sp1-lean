@@ -70,7 +70,7 @@ theorem writeEntries_of_cuts (readers : Readers) : native? image source events r
 theorem writeEntries_packets (groups : List Retirement) (readers : Readers) :
     (inputs (writeEntries groups readers)).packets = observedPackets groups := by
   simp only [writeEntries,inputs,List.map_filterMap,List.filterMap_map,observedPackets,Function.comp_def]
-  apply List.filterMap_congr
+  apply List.filterMap_congr rfl
   intro r _
   cases eqn : r.host.write <;> rfl
 

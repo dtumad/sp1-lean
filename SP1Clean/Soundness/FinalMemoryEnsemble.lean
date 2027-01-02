@@ -229,27 +229,27 @@ theorem view_spec_setData (id : TableId) (row : Array (ZMod p))
   strict := by
     intro id env valid active
     cases id with
-    | registers =>
-      dsimp only [viewFor, registerView, ramView, OrderedMemoryEnsemble.providerView] at active
-      exact (valid.2 (OrderedMemoryEnsemble.active_input (Payload := MemoryMsg) active)).2.1.2.2
-    | ram =>
-      dsimp only [viewFor, registerView, ramView, OrderedMemoryEnsemble.providerView] at active
-      exact (valid.2 (OrderedMemoryEnsemble.active_input (Payload := MemoryMsg) active)).2.1.2.2
+    | registers | ram =>
+      simp only [viewFor, registerView, ramView, OrderedMemoryEnsemble.providerView,
+        Guarded.eval_activity_at] at active
+      exact (valid.2 active).2.1.2.2
     | terminal => exact valid.2
   recordFor_spec := by
     intro id env valid active record found
     cases id with
     | registers =>
       obtain rfl := Option.some.inj found
-      dsimp only [viewFor, registerView, ramView, OrderedMemoryEnsemble.providerView] at active
-      have child := valid.2 (OrderedMemoryEnsemble.active_input (Payload := MemoryMsg) active)
+      simp only [viewFor, registerView, OrderedMemoryEnsemble.providerView,
+        Guarded.eval_activity_at] at active
+      have child := valid.2 active
       have result := And.intro child.1 child.2.2
       simp only [viewFor, registerView_output] at result
       exact result
     | ram =>
       obtain rfl := Option.some.inj found
-      dsimp only [viewFor, registerView, ramView, OrderedMemoryEnsemble.providerView] at active
-      have child := valid.2 (OrderedMemoryEnsemble.active_input (Payload := MemoryMsg) active)
+      simp only [viewFor, ramView, OrderedMemoryEnsemble.providerView,
+        Guarded.eval_activity_at] at active
+      have child := valid.2 active
       have result := And.intro child.1.1 child.2.2
       simp only [viewFor, ramView_output] at result
       exact result

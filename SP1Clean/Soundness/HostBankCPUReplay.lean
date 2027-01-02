@@ -66,7 +66,7 @@ private theorem messages_project {Label : Type*} (views : List (HostLocalHandoff
       rw [ReceiverView.messages_cons, List.filterMap_append, List.filterMap_append]
       congr 1
       · simp only [ReceiverView.tableMessages, List.filterMap_map]
-        apply List.filterMap_congr
+        apply List.filterMap_congr rfl
         intro physical member
         obtain ⟨member, active⟩ := List.mem_filter.mp member
         exact same receiver (List.mem_cons_self ..) _
@@ -212,7 +212,7 @@ private theorem control_calls (deferred : Bool)
       (stamped deferred) =
       (ReceiverView.messages (List.ofFn fun slot => HostCallReceivers.commit deferred slot)
         (((controlTables witness).drop (if deferred then 10 else 2)).take 8)).map label := by
-  have aligned := ReceiverView.aligned_of_map_eq ((HostCallReceivers.available (p := p)).take 18)
+  have aligned := Table.aligned_of_map_eq ReceiverView.component ((HostCallReceivers.available (p := p)).take 18)
     (controlTables witness) (by
       simp only [controlTables, List.map_take, List.map_drop, HostLocalHandoff.receiverTables_components,
         List.map_cons, List.drop_succ_cons, List.drop_zero])

@@ -1,6 +1,7 @@
 module
 
 public import SP1Clean.Export.BootGeometry
+public import SP1Clean.Export.WriteMixedFixedResources
 
 /-! # Public tables retained by the boot installation
 
@@ -15,8 +16,21 @@ public section
 namespace SP1Clean.Export.BootExecution.Retained
 open Clean.Air.Flat Semantics FormalModel Machine Soundness NativeShard
 
-/-- Positions handled separately by the provider and terminal installations. -/
-@[expose] def replaced : List Nat := [86, 87, 94, 95, 96, 97, 105, 108, 109, 110, 112, 123, 129]
+/-- Order of the shared fixed-column checks. The suffix accompanies the hint nodes. -/
+@[expose] def providers : List Nat :=
+  [WriteMixedFixedResources.position (.final false), WriteMixedFixedResources.position (.final true),
+   WriteMixedFixedResources.position (.hint false), 123, WriteMixedFixedResources.position (.hint true),
+   108, 105, 110]
+
+/-- Target readers have unchanged fixed columns but use the new memory predicates. -/
+@[expose] def readers : List Nat :=
+  [WriteMixedFixedResources.position (.check false), WriteMixedFixedResources.position (.check true)]
+
+/-- The three terminals use expressions supplied by the boundary. -/
+@[expose] def terminals : List Nat := [109, 112, 129]
+
+/-- All physical positions handled separately when comparing two boot assemblies. -/
+@[expose] def replaced : List Nat := providers ++ readers ++ terminals
 
 -- Local indices are translated to their positions in the complete assembly.
 private def Agree (start : Nat) (xs ys : List (Component SP1Field)) : Prop :=

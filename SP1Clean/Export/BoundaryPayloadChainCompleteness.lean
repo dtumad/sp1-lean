@@ -33,7 +33,7 @@ The witness must also pass the independent check on the submitted tape. -/
 theorem Compiles.mapM_eq_some {pieces : List (Context × List ExecutionEvent)}
     {shards : List LocalStatement} (made : Compiles pieces shards) :
     pieces.mapM compileLocal? = some shards := by
-  apply (List.mapM_option_eq_some_iff ..).mpr
+  apply List.mapM_eq_some_iff_forall₂.mpr
   unfold Compiles at made
   apply made.imp
   rintro piece s ⟨w, built, rfl, _⟩

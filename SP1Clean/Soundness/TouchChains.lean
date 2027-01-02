@@ -2,49 +2,17 @@ module
 
 public import SP1Clean.Semantics.Transition.Truth
 
-/-! # Intra-row same-key touch chains — the SP-6 port
+/-! # Multiple memory accesses to the same location in a row
 
-The production port of the SP-6 de-risk spike (retired from `docs/spikes/`; in git history): within
-one row at window time `t`, the same-key Memory touches form a **slot-ordered chain** — the first
-pull claims a strictly pre-row record, each later pull re-claims the row's own previous push, and
-push times are strictly increasing inside the row window. This admits register-alias rows
-(`add x1, x1, x2`; `bne x1, x1`), which the previous `RowOK.locs_nodup` invariant excluded.
+The ordered list of touches pairs each pulled record with its push. The slot
+constraints and a bound on the timestamps of future pushes force the chain
+links from the per-location balance. The head is the incoming frontier record.
+No slot can follow a write at the same location, so each pull sees the incoming
+value. These facts apply even when two operands and the destination all alias.
 
-Everything here is restated over the real bus types: keys are `MemoryMsg.locOf`, times are
-`MemoryMsg.timeNat`/`StateMsg.timeNat`, rows are `RowFacts`. The multiset algebra is Fact-free, so
-this module carries no field assumptions. Contents:
-
-* the per-location schedule offsets (`writeOffset`/`readWindow`) and the `optMS` boundary coercion
-  (moved here from `TimedGrounding.lean`; same namespace, so all names are unchanged);
-* `Touch`/`TouchOK` — one positionally paired (pull, push) touch and its in-circuit per-slot facts.
-  Per SP-6 deviations D4/D5, `TouchOK` certifies **no** chain links and no pre-row head-pull bound:
-  the head-pull identification and the intra-row links are *derived* from balance. `pull_before`
-  (`pull.time < t`) is gone; the honest `prev_clk < access_clk` order is not a `TouchOK` field
-  either — it is carried separately by `RowOK.slotOfClkBound` and rederived inside the walk from
-  the per-key balance (the 1f currency break). The
-  read-back branch of `push_kind` pins the pushed record at the read micro-time (`timeNat q = mp.2`,
-  what SP1's memory argument actually does) — the production value-layer fact that makes
-  reads-after-write structurally impossible (see `readback_of_succ`);
-* `rowTouchesAt` — the row's same-key touch chain at a location (the filtered pull/push zip), with
-  the `rowPullsAt`/`rowPushesAt` filter equivalences;
-* `ChainOK` — the per-key chain bundle (keys, `prev_clk < clk` slots, read windows, push kinds,
-  slot-monotone push times), built from `RowOK` by `RowOK.chainOK` in `TimedGrounding.lean`;
-* the six spike theorems: `chain_shift`, `chainLinks_of_balance` (D4 — links from balance),
-  `chainForcing_step` (chain cancellation), `chainForcing_step_of_gap` (the walk's per-key step:
-  forcing + links + cancellation + the re-established frontier bound), and the state-bus pair
-  `stateBalance_unique_minimal` / `stateBalance_remaining_ge_eight` (invariants 2 + 1: the `t + 8`
-  gap for every remaining row, consumed as the other-rows' push gap);
-* the value layer the spike deliberately left to production: `chain_pull_values` (every pull in a
-  chain carries the frontier value — a write can never be followed by another same-key slot),
-  `chain_push_values` (with a read-back last slot, every push carries the frontier value — the
-  `FrameFact` input), and `chain_pull_head_or_push` (every pull is the head or a row-own push — the
-  `LocalMemTruth` routing).
-
-Production deviations from the spike, beyond re-typing: the memory-side frontier is threaded as an
-`Option` (`optMS live`) because the walk's per-key frontier map is partial, and the balance RHS
-folds the spike's `finM ::ₘ Q` into one unconstrained multiset `R`; the head-pull forcing lives in
-`chainLinks_of_balance` (not `chainForcing_step`) since `head_lt` is no longer certified — exactly
-the D4/D5 resolution. -/
+`TouchOK` records the circuit facts for one position. `ChainOK` adds slot
+ordering and the prior-time bound recovered from the ledger. The main step is
+`chainForcing_step_of_gap`. It cancels the chain and bounds its last push. -/
 
 public section
 
@@ -565,88 +533,5 @@ lemma chain_pull_head_or_push :
         · right
           rw [chainPushes_cons]
           exact List.mem_cons_of_mem _ h
-
-/-! ## The state-bus uniqueness of the minimal row -/
-
-private lemma coe_map_pop {α β : Type} (f : α → β) (l1 l2 : List α) (r : α) :
-    (↑((l1 ++ r :: l2).map f) : Multiset β) = f r ::ₘ ↑((l1 ++ l2).map f) :=
-  Multiset.coe_eq_coe.mpr (List.perm_middle.map f)
-
-/-- Re-insert the popped row into a batch membership. -/
-lemma mem_middle {α : Type} {l1 l2 : List α} (r₀ : α) {r : α} (h : r ∈ l1 ++ l2) :
-    r ∈ l1 ++ r₀ :: l2 :=
-  List.mem_append.mpr ((List.mem_append.mp h).imp id (List.mem_cons_of_mem _))
-
-/-- **State-balance uniqueness of the minimal row** (proved, not assumed — SP-6 invariant 2). With
-the `≥ +8` clock discipline (row windows at least eight ticks wide) and all pull times `≥ t`, once the popped row pulls the head record at
-time `t`, every *other* row's state-pull time is strictly greater than `t`: a second pull at time
-`t` could match no push (times `≥ t + 8`), so it would equal `head` — but then the pulls contain
-two copies of `head`, and after cancelling the left `head` some push must equal `head`, impossible
-by time. -/
-theorem stateBalance_unique_minimal {t : ℕ} {head fin : StateMsg (ZMod p)}
-    {l1 l2 : List (RowFacts p)} {r₀ : RowFacts p}
-    (htime8 : ∀ r ∈ l1 ++ r₀ :: l2,
-      StateMsg.timeNat r.statePull + 8 ≤ StateMsg.timeNat r.statePush)
-    (hmin : ∀ r ∈ l1 ++ r₀ :: l2, t ≤ StateMsg.timeNat r.statePull)
-    (hhead_t : StateMsg.timeNat head = t)
-    (hr₀ : r₀.statePull = head)
-    (hbal : head ::ₘ (↑((l1 ++ r₀ :: l2).map (·.statePush)) : Multiset (StateMsg (ZMod p)))
-      = fin ::ₘ ↑((l1 ++ r₀ :: l2).map (·.statePull))) :
-    ∀ r' ∈ l1 ++ l2, t < StateMsg.timeNat r'.statePull := by
-  intro r' hr'
-  by_contra hle
-  have hr'_full : r' ∈ l1 ++ r₀ :: l2 := mem_middle r₀ hr'
-  have ht' : StateMsg.timeNat r'.statePull = t :=
-    le_antisymm (Nat.not_lt.mp hle) (hmin r' hr'_full)
-  -- Step 1: the second pull at time `t` can only match `head` in the balance.
-  have hmem : r'.statePull
-      ∈ head ::ₘ (↑((l1 ++ r₀ :: l2).map (·.statePush)) : Multiset (StateMsg (ZMod p))) := by
-    rw [hbal]
-    exact Multiset.mem_cons_of_mem (Multiset.mem_coe.mpr (List.mem_map_of_mem hr'_full))
-  have hr'_head : r'.statePull = head := (Multiset.mem_cons.mp hmem).resolve_right fun h => by
-    obtain ⟨r'', hr''_mem, heq⟩ := List.mem_map.mp (Multiset.mem_coe.mp h)
-    have h8 := htime8 r'' hr''_mem
-    have hm := hmin r'' hr''_mem
-    rw [heq] at h8
-    omega
-  -- Step 2: two copies of `head` among the pulls sink the balance — cancelling the left `head`
-  -- forces some push to equal `head`, impossible by the `+8` time discipline.
-  have hpop : (↑((l1 ++ r₀ :: l2).map (·.statePull)) : Multiset (StateMsg (ZMod p)))
-      = r₀.statePull ::ₘ ↑((l1 ++ l2).map (·.statePull)) := coe_map_pop _ l1 l2 r₀
-  have hmem2 : head ∈ (↑((l1 ++ l2).map (·.statePull)) : Multiset (StateMsg (ZMod p))) := by
-    rw [← hr'_head]
-    exact Multiset.mem_coe.mpr (List.mem_map_of_mem hr')
-  obtain ⟨rest, hrest⟩ := Multiset.exists_cons_of_mem hmem2
-  rw [hpop, hr₀, hrest, Multiset.cons_swap fin head] at hbal
-  have hpushes := (Multiset.cons_inj_right head).mp hbal
-  have hhead_push : head
-      ∈ (↑((l1 ++ r₀ :: l2).map (·.statePush)) : Multiset (StateMsg (ZMod p))) := by
-    rw [hpushes]
-    exact Multiset.mem_cons_of_mem (Multiset.mem_cons_self _ _)
-  obtain ⟨r'', hr''_mem, heq⟩ := List.mem_map.mp (Multiset.mem_coe.mp hhead_push)
-  have h8 := htime8 r'' hr''_mem
-  have hm := hmin r'' hr''_mem
-  rw [heq] at h8
-  omega
-
-/-- **Composition with mod-8 window alignment** (SP-6 invariant 1): the balance-forced `> t` of
-`stateBalance_unique_minimal` lifts to `≥ t + 8` for every remaining row, which (with each row's
-own `push_lo`) supplies the other-rows' push gap consumed by `chainForcing_step_of_gap` and keeps
-every remaining push out of the popped row's window `[t, t + 4] ⊂ [t, t + 8)`. -/
-theorem stateBalance_remaining_ge_eight {t : ℕ} {head fin : StateMsg (ZMod p)}
-    {l1 l2 : List (RowFacts p)} {r₀ : RowFacts p}
-    (htime8 : ∀ r ∈ l1 ++ r₀ :: l2,
-      StateMsg.timeNat r.statePull + 8 ≤ StateMsg.timeNat r.statePush)
-    (hmin : ∀ r ∈ l1 ++ r₀ :: l2, t ≤ StateMsg.timeNat r.statePull)
-    (halign : ∀ r ∈ l1 ++ r₀ :: l2, StateMsg.timeNat r.statePull % 8 = t % 8)
-    (hhead_t : StateMsg.timeNat head = t)
-    (hr₀ : r₀.statePull = head)
-    (hbal : head ::ₘ (↑((l1 ++ r₀ :: l2).map (·.statePush)) : Multiset (StateMsg (ZMod p)))
-      = fin ::ₘ ↑((l1 ++ r₀ :: l2).map (·.statePull))) :
-    ∀ r' ∈ l1 ++ l2, t + 8 ≤ StateMsg.timeNat r'.statePull := by
-  intro r' hr'
-  have h1 := stateBalance_unique_minimal htime8 hmin hhead_t hr₀ hbal r' hr'
-  have h2 := halign r' (mem_middle r₀ hr')
-  omega
 
 end SP1Clean.Soundness.TimedGrounding

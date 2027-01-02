@@ -22,11 +22,11 @@ private theorem effect_index (timeline : Timeline) {j n : Nat} (loc : MemLoc)
   have upper := writeOffset_le loc
   have positive : 0 < writeOffset loc := by cases loc <;> simp
   rcases lt_trichotomy j n with lt | eq | gt
-  · have order := timeline.start_le_of_le (show j+1 ≤ n by omega)
+  · have order := timeline.strictMono_start.monotone (show j+1 ≤ n by omega)
     have gap := timeline.gap j
     omega
   · exact eq
-  · have order := timeline.start_le_of_le (show n+1 ≤ j by omega)
+  · have order := timeline.strictMono_start.monotone (show n+1 ≤ j by omega)
     omega
 
 private theorem changed_at (replay : RealizedMemoryReplay w paths) (h : ReplayInputs w)
@@ -73,7 +73,7 @@ private theorem initial_word (replay : RealizedMemoryReplay w paths) (h : Replay
     have clock := native_carrier_clock c ⟨j,bound⟩
     change StateMsg.timeNat (c.ordered[j].edge _).1 = c.timeline.start j at clock
     rw [eq] at clock
-    have later := c.timeline.start_le_of_le (Nat.zero_le j)
+    have later := c.timeline.strictMono_start.monotone (Nat.zero_le j)
     have positive : 0 < writeOffset (MemoryMsg.locOf e.2) := by cases MemoryMsg.locOf e.2 <;> simp
     omega
 
@@ -100,7 +100,7 @@ private theorem slot_word (replay : RealizedMemoryReplay w paths) (h : ReplayInp
     rcases (all loc).2.1 with ⟨_,_,empty⟩ | ⟨first,last,_,_,seed,walk,ordered⟩
     · simp only [MemoryPaths.wordAt,empty,List.map_nil,heldAt]
     · rw [MemoryPaths.wordAt,MemoryPaths.wordAt,seed,Option.map_some,Option.map_some]
-      exact congrArg some (memory_window_stable walk ordered (c.timeline.start_le_of_le (Nat.le_succ _)) (fun _ m => fixed m))
+      exact congrArg some (memory_window_stable walk ordered (c.timeline.strictMono_start.monotone (Nat.le_succ _)) (fun _ m => fixed m))
   | some msg =>
     obtain ⟨emitted,key,time⟩ := WriteObservationHistory.effectPush?_some effect
     rw [clock] at time

@@ -94,7 +94,7 @@ theorem advance (row : Row (p := p)) (upper : Store)
   | some empty =>
     simp only [view,lengthView] at active valid
     change env (varFromOffset HostHintLengthChip.RowInput 0).2 = 1 at active
-    rw [Guarded.eval_activity,eval_varFromOffset_valueFromOffset] at active
+    rw [Guarded.eval_activity_at] at active
     have sem : HostHintLengthChip.Spec empty (valueFromOffset HostHintLengthChip.RowInput 0 env).1 := valid.2 active
     rw [length_input] at sem
     change empty = false → (valueFromOffset HostHintLengthChip.Inputs 0 env).node.Binds upper at records

@@ -51,12 +51,6 @@ private theorem eval_current {Payload : TypeMap} [ProvableType Payload]
   rcases input with ⟨payload, previous, current, comparison⟩
   simp only [circuit_norm]
 
-omit [Fact (2 ^ 17 < p)] in
-private theorem eval_activity {Payload : TypeMap} [ProvableType Payload]
-    (env : Environment (ZMod p)) (input : Var (OrderedMemoryProvider.RowInput Payload) (ZMod p)) :
-    env input.2 = (Eval.eval env input).2 := by
-  simp only [circuit_norm]
-
 @[expose] def providerView {Payload : TypeMap} [ProvableType Payload] (name : String) (distinct : name ≠ "SP1Byte")
     (recordSpec : MemoryMsg (ZMod p) → Prop)
     (provider : GeneralFormalCircuit (ZMod p) Payload MemoryMsg) [Guarded.Supported provider]
@@ -75,7 +69,7 @@ private theorem eval_activity {Payload : TypeMap} [ProvableType Payload]
     (input.1.link.previous, input.1.link.current)
   activity_binary := by
     intro env valid
-    rw [eval_activity, eval_varFromOffset_valueFromOffset]
+    rw [Guarded.eval_activity_at]
     exact valid.1
   activity_of_constraints := by
     intro env valid
@@ -116,20 +110,8 @@ theorem provider_control {Payload : TypeMap} [ProvableType Payload] (name : Stri
     let row := valueFromOffset (OrderedMemoryProvider.RowInput Payload) 0 env
     view.component.operations.interactionValuesWith ch.toRaw env =
       [ch.pulledIfValue row.2 row.1.link.previous, ch.pushedIfValue row.2 row.1.link.current] := by
-  let view := providerView name distinct recordSpec provider binds canonical privateChannel
-  have gate : env view.activity = (valueFromOffset (OrderedMemoryProvider.RowInput Payload) 0 env).2 := by
-    rw [← eval_varFromOffset_valueFromOffset]
-    exact eval_activity env _
-  have raw := view.interactions env
-  rw [gate] at raw
-  exact raw
-
-omit [Fact (2 ^ 17 < p)] in
-/-- Reading a provider's physical activity agrees with the decoded input selector. -/
-theorem active_input {Payload : TypeMap} [ProvableType Payload] {env : Environment (ZMod p)}
-    (active : env (varFromOffset (OrderedMemoryProvider.RowInput Payload) 0).2 = 1) :
-    (valueFromOffset (OrderedMemoryProvider.RowInput Payload) 0 env).2 = (1 : ZMod p) := by
-  simpa only [eval_activity, eval_varFromOffset_valueFromOffset] using active
+  simpa only [providerView, Guarded.eval_activity_at] using
+    (providerView name distinct recordSpec provider binds canonical privateChannel).interactions env
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem eval_terminal_previous (env : Environment (ZMod p))

@@ -969,7 +969,7 @@ theorem DecodedInstructionRow.memoryInteractionMult_selectorGated
     (decodedInstructionRows_chip_mem tables decodedMem) data decoded.physical constraints
   unfold DecodedInstructionRow.interactionsWith typedInteractionValuesWith at interactionMem
   obtain ⟨source, sourceMem, rfl⟩ := List.mem_map.mp interactionMem
-  have gated := shape source.1 source.2
+  have gated := shape source.val source.property
   simpa only [TypedInteraction.mult, TypedInteraction.eval, AbstractInteraction.eval,
     DecodedInstructionRow.environment, ChipRow.is_real,
     DecodedInstructionRow.toChipRow_view] using gated

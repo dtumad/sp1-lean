@@ -63,7 +63,7 @@ private theorem registerRefresh_posts {s : ExecutionSnapshot} {a : Activity} (ma
   obtain ⟨posts,found,got⟩ := Option.bind_eq_some_iff.mp made
   cases Option.some.inj got
   have keys : posts.map Prod.fst = List.range 32 := by
-    have paired := (List.mapM_option_eq_some_iff read (List.range 32) posts).mp found
+    have paired := (List.mapM_eq_some_iff_forall₂ (f := read)).mp found
     clear made got found
     generalize List.range 32 = regs at paired ⊢
     induction paired with

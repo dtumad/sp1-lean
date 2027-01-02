@@ -1,5 +1,6 @@
 module
 
+import ToClean.Air.AppendedTables
 public import SP1Clean.Soundness.ProtectedLocalCoreProjection
 public import SP1Clean.Soundness.HostCallProjection
 public import SP1Clean.Soundness.HostCallOrder
@@ -415,13 +416,7 @@ theorem localWitness_other (channel : RawChannel (ZMod p))
     (notCall : channel ≠ HostCallChip.channel.toRaw) (notPermission : channel ≠ WritePermissionProvider.channel.toRaw)
     (silent : ∀ component ∈ auxiliary, channel ∉ component.circuit.channels) :
     (localWitness witness).interactionsWith channel = witness.interactionsWith channel := by
-  have empty : (auxiliaryTables witness).flatMap (·.interactionsWith channel) = [] := by
-    apply List.flatMap_eq_nil_iff.mpr
-    intro table member
-    apply table.interactionsWith_nil_of_channel_not_mem
-    apply silent table.component
-    rw [← auxiliaryTables_components witness]
-    exact List.mem_map_of_mem member
+  have empty := Ensemble.AppendedTables.silent_ledger (auxiliaryTables_components witness) channel silent
   rw [localWitness_interactions witness channel channelRegistered notCall notPermission, empty, List.append_nil]
 
 /-- Host effects preserve the complete State ledger, including every repeated or disabled edge. -/

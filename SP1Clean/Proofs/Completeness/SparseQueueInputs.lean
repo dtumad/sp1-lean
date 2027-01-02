@@ -53,17 +53,17 @@ theorem physical_inputs_of_rows {image : ProgramImage} {source target : Executio
   rw [← numbered,List.filterMap_map] at ordered
   have writes : rows.filterMap (fun r => r.write.map (·.entry readers)) = entries := by
     rw [← spine, List.filterMap_map, ordered]
-    apply List.filterMap_congr
+    apply List.filterMap_congr rfl
     intro i _
     exact (here i).write readers
   dsimp only
   refine ⟨?_,writes ▸ reported,?_⟩
   · rw [← spine, List.filterMap_map]
-    apply List.filterMap_congr
+    apply List.filterMap_congr rfl
     intro i _
     exact (here i).hint
   · simp only [Witness.inputs,List.map_filterMap,List.filterMap_filterMap]
-    apply List.filterMap_congr
+    apply List.filterMap_congr rfl
     intro r _
     simpa only [Option.map_bind,Option.bind_map,Function.comp_def] using r.opening?_eq readers
 

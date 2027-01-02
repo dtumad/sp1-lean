@@ -47,11 +47,11 @@ theorem incoming_covers_cut (history : MemoryLocationHistory) (chain : history.I
       MemoryHistoryAccess.heldAt history.first.pulled (timeline.start cut) history.accesses = touch.1.1.value.toBitVec64 := by
   have before : cut ≤ row := by
     by_contra! later
-    have next := timeline.start_le_of_le (show row + 1 ≤ cut by omega)
+    have next := timeline.strictMono_start.monotone (show row + 1 ≤ cut by omega)
     have gap := timeline.gap row
     have latest := shape.push_hi
     omega
-  have order := timeline.start_le_of_le before
+  have order := timeline.strictMono_start.monotone before
   exact ⟨order, history.heldAt_incoming chain strict shape member within.1 order⟩
 
 /-- Pick the first genuine access strictly after the requested clock. A missing selection uses

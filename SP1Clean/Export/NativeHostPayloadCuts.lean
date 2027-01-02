@@ -76,7 +76,7 @@ theorem NativeRealizedExecution.host_payload_prefix {valid : image.Valid} {c : G
   have ranked (k : Fin ds.length) : stamp ds[k.val] = (position k).val := by
     change c.timeline.stepOf _ = _
     rw [← (writes.atCall k).1]
-    exact c.timeline.stepOf_eq le_rfl (c.timeline.start_lt_of_lt (Nat.lt_succ_self _))
+    exact c.timeline.stepOf_start _
   have sorted : ds.Pairwise (fun a b => stamp a < stamp b) := by
     apply List.pairwise_iff_getElem.mpr
     intro i j hi hj early
@@ -139,9 +139,9 @@ theorem NativeRealizedExecution.host_payload_prefix {valid : image.Valid} {c : G
     obtain ⟨n,hn,rfl⟩ := List.mem_iff_getElem.mp m
     let k : Fin ds.length := ⟨n,hn⟩
     rw [ranked k,← (writes.atCall k).1]
-    exact ⟨c.timeline.start_lt_of_lt,fun early => by
+    exact ⟨c.timeline.strictMono_start,fun early => by
       by_contra! late
-      exact (Nat.not_lt_of_ge (c.timeline.start_le_of_le late)) early⟩
+      exact (Nat.not_lt_of_ge (c.timeline.strictMono_start.monotone late)) early⟩
   have rows := List.map_congr_left (fun d m => if_congr (atStamp d m) rfl rfl (x := dispatchDelta d) (y := (0 : ℤ)))
   rw [rows,(tape.exhaustive.map _).sum_eq] at total
   change cost cut - _ + _ = _ at total

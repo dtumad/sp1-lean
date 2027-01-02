@@ -106,12 +106,6 @@ the ones the table can actually emit on. That is supplied by the caller: it is a
 fact (SP1's four buses have four distinct names), not something a single table knows.
 -/
 
-private theorem filter_map_eq {α β : Type*} (l : List α) (f : α → β) (q : β → Bool) :
-    (l.map f).filter q = (l.filter fun a => q (f a)).map f := by
-  induction l with
-  | nil => rfl
-  | cons head tail ih => by_cases hq : q (f head) <;> simp [hq, ih]
-
 /-- **A table's ledger restricted to one bus IS that bus's own interaction list.**
 
 The multi-bus counterpart of the providers' route. A provider component names exactly one channel,
@@ -133,7 +127,8 @@ theorem tableCleanAccesses_filterKind (table : Table (ZMod p)) (channel : RawCha
     (honly : ∀ i ∈ table.interactions, kindOf i.channel.name = K → i.channel = channel) :
     (tableCleanAccesses table).filter (fun a => a.1 = K) =
       (table.interactionsWith channel).map Interaction.toAccess := by
-  rw [tableCleanAccesses, filter_map_eq, Air.Flat.Table.interactionsWith_eq_filter]
+  rw [tableCleanAccesses, List.filter_map, Air.Flat.Table.interactionsWith_eq_filter]
+  simp only [Function.comp_def]
   refine congrArg (List.map Interaction.toAccess) (List.filter_congr fun i hi => ?_)
   by_cases hc : i.channel = channel
   · simp only [hc, hkind, decide_true, Interaction.toAccess]
@@ -173,7 +168,7 @@ theorem tableCleanAccesses_build (component : Component (ZMod p))
         component.operations.interactions.map
           (AbstractInteraction.toAccess
             (Environment.fromArray (component.buildRow input data hint) data)) := by
-  simp only [tableCleanAccesses, Table.interactions, Table.build, Table.environment, List.flatMap_map,
+  simp only [tableCleanAccesses, Table.build_interactionValues,
     Operations.interactionValues, List.map_flatMap, List.map_map, Function.comp_def,
     interactionToAccess_eval]
 

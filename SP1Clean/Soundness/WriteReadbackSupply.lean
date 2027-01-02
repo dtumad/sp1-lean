@@ -61,7 +61,7 @@ theorem receipt_values (env : Environment (ZMod p)) :
 /-- Query multiplicity is the sole free field of this positive version occurrence. -/
 theorem version_values (env : Environment (ZMod p)) :
     component.operations.interactionValuesWith versionChannel.toRaw env =
-      [versionChannel.emittedValue (component.rowInput env).count (component.rowInput env).version] := by
+      [versionChannel.pushedIfValue (component.rowInput env).count (component.rowInput env).version] := by
   let input : Var Inputs (ZMod p) := varFromOffset Inputs 0
   have raw : component.operations.interactionsWith versionChannel.toRaw =
       [(versionChannel.emitted input.count input.version).toRaw] := by
@@ -71,8 +71,8 @@ theorem version_values (env : Environment (ZMod p)) :
     simp [readbackChannel, versionChannel, circuit_norm]
   rw [Operations.interactionValuesWith, raw]
   simp only [List.map_cons, List.map_nil, Channel.eval_emitted, eval_version]
-  change [versionChannel.emittedValue (env input.count) (ProvableStruct.Clean.eval env input).version] =
-    [versionChannel.emittedValue (valueFromOffset Inputs 0 env).count (valueFromOffset Inputs 0 env).version]
+  change [versionChannel.pushedIfValue (env input.count) (ProvableStruct.Clean.eval env input).version] =
+    [versionChannel.pushedIfValue (valueFromOffset Inputs 0 env).count (valueFromOffset Inputs 0 env).version]
   rw [← eval_varFromOffset_valueFromOffset]
   simp only [input, circuit_norm]
 

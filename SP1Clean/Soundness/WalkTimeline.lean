@@ -47,7 +47,7 @@ private theorem duration_step {rows : List (RowFacts p)}
   omega
 
 /-- A row at a known list position starts at that position's prefix-summed clock. -/
-theorem rowTimeline_pullTime_of_getElem? [Fact p.Prime]
+theorem rowTimeline_pullTime_of_getElem?
     {initial final : StateMsg (ZMod p)} {rows : List (RowFacts p)}
     (walk : Multiset.Walk.IsWalk (fun row : RowFacts p => (row.statePull, row.statePush)) initial final rows)
     (gap : ∀ row ∈ rows, StateMsg.timeNat row.statePull + 8 ≤ StateMsg.timeNat row.statePush)
@@ -63,42 +63,23 @@ theorem rowTimeline_pullTime_of_getElem? [Fact p.Prime]
   exact pull
 
 /-- Every row's State successor is the next index of the constructed timeline. -/
-theorem rowTimeline_step_of_walk [Fact p.Prime]
+theorem rowTimeline_step_of_walk
     {initial final : StateMsg (ZMod p)} {rows : List (RowFacts p)}
     (walk : Multiset.Walk.IsWalk (fun row : RowFacts p => (row.statePull, row.statePush)) initial final rows)
     (gap : ∀ row ∈ rows, StateMsg.timeNat row.statePull + 8 ≤ StateMsg.timeNat row.statePush) :
     ∀ row ∈ rows, ∀ n, StateMsg.timeNat row.statePull = (rowTimeline (StateMsg.timeNat initial) rows gap).start n →
       StateMsg.timeNat row.statePush = (rowTimeline (StateMsg.timeNat initial) rows gap).start (n + 1) := by
   intro row member n atIndex
-  obtain ⟨done, suffix, rowsEq⟩ := List.append_of_mem member
-  have pull := statePullTime_of_stateWalk_durations _ rowDuration walk (duration_step gap) done row suffix rowsEq
-  have prefixLength : done.length ≤ (rows.map rowDuration).length := by
-    simp only [List.length_map, rowsEq, List.length_append, List.length_cons]
-    omega
-  have prefixRows : ((rows.map rowDuration).take done.length) = done.map rowDuration := by
-    rw [rowsEq, List.map_append, ← List.length_map (f := rowDuration) (as := done), List.take_left]
-  have atPrefix : (rowTimeline (StateMsg.timeNat initial) rows gap).start done.length =
-      StateMsg.timeNat initial + (done.map rowDuration).sum := by
-    rw [rowTimeline, Timeline.ofDurations_start_le _ _ _ prefixLength, prefixRows]
-  have increasing : StrictMono (rowTimeline (StateMsg.timeNat initial) rows gap).start :=
-    fun _ _ less => Timeline.start_lt_of_lt _ less
-  have injective := increasing.injective
-  have index : n = done.length := injective (atIndex.symm.trans (pull.trans atPrefix.symm))
+  obtain ⟨k, hk, rfl⟩ := List.mem_iff_getElem.mp member
+  have pull := rowTimeline_pullTime_of_getElem? walk gap (List.getElem?_eq_getElem hk)
+  have index : n = k := (rowTimeline (StateMsg.timeNat initial) rows gap).strictMono_start.injective
+    (atIndex.symm.trans pull)
   subst n
-  have nextPrefix : done.length + 1 ≤ (rows.map rowDuration).length := by
-    simp only [List.length_map, rowsEq, List.length_append, List.length_cons]
-    omega
-  have next : ((rows.map rowDuration).take (done.length + 1)).sum =
-      (done.map rowDuration).sum + rowDuration row := by
-    rw [List.sum_take_succ _ _ (by omega), prefixRows]
-    congr 1
-    simp [rowsEq, List.getElem_append_right]
-  rw [rowTimeline, Timeline.ofDurations_start_le _ _ _ nextPrefix, next]
-  have step := duration_step gap row member
-  omega
+  rw [duration_step gap _ member, atIndex, rowTimeline,
+    Timeline.ofDurations_step _ _ _ (by simpa using hk), List.getElem_map]
 
 /-- The timeline's last covered index is exactly the public final State clock. -/
-theorem rowTimeline_end_of_walk [Fact p.Prime]
+theorem rowTimeline_end_of_walk
     {initial final : StateMsg (ZMod p)} {rows : List (RowFacts p)}
     (walk : Multiset.Walk.IsWalk (fun row : RowFacts p => (row.statePull, row.statePush)) initial final rows)
     (gap : ∀ row ∈ rows, StateMsg.timeNat row.statePull + 8 ≤ StateMsg.timeNat row.statePush) :

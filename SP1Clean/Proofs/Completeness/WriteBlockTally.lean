@@ -67,14 +67,14 @@ theorem wordTable_demand (rows : List (Words.Row SP1Field)) (valid : ∀ r ∈ r
     (data : ProverData SP1Field) (fit) (msg : Array SP1Field) :
     balanceOf ((Words.wordTable rows data fit).interactionsWith blockChannel.toRaw) msg =
       balanceOf ((returnedRequests rows).map blockChannel.pulledValue) msg +
-        balanceOf (rows.map (fun r => blockChannel.emittedValue (r.directGate*r.blockReads) r.direct)) msg := by
+        balanceOf (rows.map (fun r => blockChannel.pushedIfValue (r.directGate*r.blockReads) r.direct)) msg := by
   rw [Words.wordTable_blocks rows valid,WitnessGeneration.guardedRows_balanceOf]
   · clear fit
     induction rows with
     | nil => simp [balanceOf,returnedRequests]
     | cons r rest ih =>
       let pull := blockChannel.pulledIfValue r.hookGate r.returned
-      let push := blockChannel.emittedValue (r.directGate*r.blockReads) r.direct
+      let push := blockChannel.pushedIfValue (r.directGate*r.blockReads) r.direct
       have split : Words.blockTraffic (r,1) = [pull] ++ [push] := by simp [Words.blockTraffic,pull,push]
       have next := ih (fun x h => valid x (List.mem_cons_of_mem _ h))
       have side := gated r.hookGate (hook_binary r (valid r List.mem_cons_self)) r.returned msg
@@ -86,6 +86,6 @@ theorem wordTable_demand (rows : List (Words.Row SP1Field)) (valid : ∀ r ∈ r
       rw [side,balanceOf_append]
       ac_rfl
   · simp only [Words.blockTraffic,balanceOf_cons]
-    simp [Channel.pulledIfValue,Channel.emittedValue,Interaction.signedMult,balanceOf]
+    simp [Channel.pulledIfValue,Channel.pushedIfValue,Interaction.signedMult,balanceOf]
 
 end SP1Clean.WriteEffects.Witness

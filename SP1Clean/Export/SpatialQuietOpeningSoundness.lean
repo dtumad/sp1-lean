@@ -102,7 +102,7 @@ private theorem guarded_values (memory : ByteMemory) (env : Environment SP1Field
   change (((QuietOpening.main memory _).operations _).interactionValuesWith ch env).map _ = _
   rw [QuietOpening.row_values]
   have left (vars : Var QuietOpening.RowInput SP1Field) : eval env vars.1 = (eval env vars).1 := by simp only [circuit_norm]
-  simp only [r,left,Guarded.eval_activity,eval_varFromOffset_valueFromOffset]
+  simp only [r,left,Guarded.eval_activity_at]
 
 private theorem gap_values (memory : ByteMemory) (env : Environment SP1Field) :
     let r := valueFromOffset QuietOpening.RowInput 0 env
@@ -113,20 +113,20 @@ private theorem gap_values (memory : ByteMemory) (env : Environment SP1Field) :
   have fixed : (QuietOpening.source memory).channel.toRaw ≠ gap.toRaw := ne_of_apply_ne RawChannel.arity (of_decide_eq_true rfl)
   have version : (versionChannel (p := SP1Prime)).toRaw ≠ gap.toRaw := ne_of_apply_ne RawChannel.name (by decide)
   rw [guarded_values]
-  simp only [r,QuietOpening.rowLedger,List.filter_cons,Channel.pulledValue,Channel.emittedValue,fixed,version,
+  simp only [r,QuietOpening.rowLedger,List.filter_cons,Channel.pulledValue,Channel.pushedIfValue,fixed,version,
     show OrderedMemoryGap.channel.toRaw = gap.toRaw from rfl,decide_false,decide_true,Bool.false_eq_true,↓reduceIte,
     List.filter_nil,List.map_cons,List.map_nil,Channel.pulledIfValue,mul_one]
 
 private theorem version_values (memory : ByteMemory) (env : Environment SP1Field) :
     let r := valueFromOffset QuietOpening.RowInput 0 env
     (QuietOpening.component memory).operations.interactionValuesWith versionChannel.toRaw env =
-      [versionChannel.emittedValue (r.2 * r.1.2) r.1.1.version] := by
+      [versionChannel.pushedIfValue (r.2 * r.1.2) r.1.1.version] := by
   intro r
   let ch := versionChannel (p := SP1Prime)
   have fixed : (QuietOpening.source memory).channel.toRaw ≠ ch.toRaw := ne_of_apply_ne RawChannel.arity (of_decide_eq_true rfl)
   have gap : (OrderedMemoryGap.channel (p := SP1Prime)).toRaw ≠ ch.toRaw := ne_of_apply_ne RawChannel.name (by decide)
   rw [guarded_values]
-  simp only [QuietOpening.rowLedger,List.filter_cons,Channel.pulledValue,Channel.emittedValue,fixed,gap,
+  simp only [QuietOpening.rowLedger,List.filter_cons,Channel.pulledValue,Channel.pushedIfValue,fixed,gap,
     show versionChannel.toRaw = ch.toRaw from rfl,decide_false,decide_true,Bool.false_eq_true,↓reduceIte,
     List.filter_nil,List.map_cons,List.map_nil]
   rfl
@@ -137,7 +137,7 @@ private theorem activity (memory : ByteMemory) (env : Environment SP1Field)
   let vars := varFromOffset QuietOpening.RowInput 0 (F := SP1Field)
   have bit := Guarded.activity_of_constraints (QuietOpening.circuit memory) (QuietOpening.guardSupported memory)
     vars (size QuietOpening.RowInput) env ((Component.constraintsHold_iff _).mp checked)
-  simpa only [vars,Guarded.eval_activity,eval_varFromOffset_valueFromOffset] using bit
+  simpa only [vars,Guarded.eval_activity_at] using bit
 
 /-- A real physical opening issues a unit pull of exactly its two full-width ranks on
 the whole 123-table gap ledger. This fact uses only the row's presence and activity. -/
@@ -178,8 +178,8 @@ theorem opening_no_gap_push (w : EnsembleWitness (withCumulativeResources ctx)) 
   exact gap_value_not_push ctx.source.sail.memory _ valid i emitted
 
 private theorem live_version (r : QuietOpening.RowInput SP1Field) (i : Interaction SP1Field) (binary : IsBool r.2)
-    (emitted : i = versionChannel.emittedValue (r.2 * r.1.2) r.1.1.version) (live : i.mult ≠ 0) :
-    r.2 = 1 ∧ i = versionChannel.emittedValue r.1.2 r.1.1.version := by
+    (emitted : i = versionChannel.pushedIfValue (r.2 * r.1.2) r.1.1.version) (live : i.mult ≠ 0) :
+    r.2 = 1 ∧ i = versionChannel.pushedIfValue r.1.2 r.1.1.version := by
   rcases binary with off | on
   · rw [emitted] at live
     exact (live (by change r.2 * _ = 0; rw [off,zero_mul])).elim
@@ -190,14 +190,14 @@ private theorem live_row_version (memory : ByteMemory) (row : Array SP1Field) (d
     (checked : (QuietOpening.component memory).operations.ConstraintsHold (Environment.fromArray row data))
     (member : i ∈ (QuietOpening.component memory).operations.interactionValuesWith versionChannel.toRaw (Environment.fromArray row data))
     (live : i.mult ≠ 0) :
-    (openingInput row).2 = 1 ∧ i = versionChannel.emittedValue (openingInput row).1.2 (openingInput row).1.1.version := by
+    (openingInput row).2 = 1 ∧ i = versionChannel.pushedIfValue (openingInput row).1.2 (openingInput row).1.1.version := by
   let env := Environment.fromArray row data
   let r := valueFromOffset QuietOpening.RowInput 0 env
   have source : r = openingInput row := ProvableType.valueFromOffset_congr _ _ (fun _ _ => rfl)
-  have emitted : i = versionChannel.emittedValue (r.2 * r.1.2) r.1.1.version :=
+  have emitted : i = versionChannel.pushedIfValue (r.2 * r.1.2) r.1.1.version :=
     List.mem_singleton.mp ((version_values memory env) ▸ member)
   exact Eq.mp (congrArg (fun input : QuietOpening.RowInput SP1Field =>
-    input.2 = 1 ∧ i = versionChannel.emittedValue input.1.2 input.1.1.version) source)
+    input.2 = 1 ∧ i = versionChannel.pushedIfValue input.1.2 input.1.1.version) source)
     (live_version r i (activity memory env checked) emitted live)
 
 /-- Every live version publication on slot 118 identifies an active physical opening.
@@ -206,7 +206,7 @@ theorem opening_version_origin (w : EnsembleWitness (withCumulativeResources ctx
     (i : Interaction SP1Field) (member : i ∈ ((openingSlot ctx).table w).interactionsWith versionChannel.toRaw)
     (live : i.mult ≠ 0) :
     ∃ row ∈ ((openingSlot ctx).table w).table, (openingInput row).2 = 1 ∧
-      i = versionChannel.emittedValue (openingInput row).1.2 (openingInput row).1.1.version := by
+      i = versionChannel.pushedIfValue (openingInput row).1.2 (openingInput row).1.1.version := by
   obtain ⟨row,found,emitted⟩ := List.mem_flatMap.mp member
   have valid := (openingSlot ctx).table_constraints w checked row found
   rw [(openingSlot ctx).table_component w] at valid emitted

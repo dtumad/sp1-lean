@@ -139,9 +139,8 @@ private theorem fixed (t : MemorySnapshot) (i : Fin 32) :
   have inside := i.isLt.trans_eq length.symm
   have atRow (j : Nat) (h : j < tab.length) :
       tab.row ⟨j,h⟩ = t.registerRow (BitVec.ofNat 5 j) := by
-    change (t.registerTable (p := p)).row _ = _
-    unfold MemorySnapshot.registerTable
-    exact List.getElem_ofFn (f := fun k : Fin 32 => t.registerRow (p := p) (BitVec.ofNat 5 k.val)) (i := j) (by simpa [length] using h)
+    refine (StaticTable.row_eq_ofRows (MemorySnapshot.registerTable.eq_def (p := p) t) ⟨j, h⟩).trans ?_
+    exact List.getElem_ofFn _
   have distinct (j : Nat) (prior : j < i.val) (h : j < tab.length) :
       tab.row ⟨j,h⟩ ≠ tab.row ⟨i.val,inside⟩ := by
     intro eq

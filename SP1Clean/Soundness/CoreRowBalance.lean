@@ -55,8 +55,8 @@ theorem rowAggregates_of_permutation {left right : List (RowFacts p)}
 @[expose] def rowTouches (row : RowFacts p) : List (Touch p) := row.memPulls.zip row.memPushes
 
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
-theorem rowTouches_projections (initialClock : ℕ) (row : RowFacts p)
-    (ok : RowOKCore initialClock row) :
+theorem rowTouches_projections (row : RowFacts p)
+    (ok : RowOKCore row) :
     row.memPushes = (rowTouches row).map Prod.snd ∧
       row.memPulls = (rowTouches row).map Prod.fst ∧
       ∀ touch ∈ rowTouches row, MemoryMsg.locOf touch.2 = MemoryMsg.locOf touch.1.1 := by
@@ -70,7 +70,7 @@ representation. No enclosing ensemble or boot-state policy occurs in this statem
 theorem refresh_free_of_balance (rows : List (RowFacts p))
     (initialFrontier finalFrontier : MemLoc → Option (MemoryMsg (ZMod p)))
     (refreshes : List (MemoryMsg (ZMod p) × MemoryMsg (ZMod p)))
-    (initialClock : ℕ) (rowOK : ∀ row ∈ rows, RowOKCore initialClock row)
+    (rowOK : ∀ row ∈ rows, RowOKCore row)
     (balance : ∀ loc, optMS (initialFrontier loc) + pushesAt rows loc +
         Multiset.filter (fun message => MemoryMsg.locOf message = loc)
           (↑(refreshes.map Prod.snd) : Multiset _) =
@@ -89,7 +89,7 @@ theorem refresh_free_of_balance (rows : List (RowFacts p))
       (∀ loc message, finalFrontier loc = some message →
         ∃ earlier, final loc = some earlier ∧ MemoryMsg.locOf earlier = MemoryMsg.locOf message ∧
           earlier.value = message.value ∧ MemoryMsg.timeNat earlier ≤ MemoryMsg.timeNat message) := by
-  have touchFacts := fun row member => rowTouches_projections initialClock row (rowOK row member)
+  have touchFacts := fun row member => rowTouches_projections row (rowOK row member)
   have pushes := fun loc => pushesAt_of_touchLists rows id rowTouches
     (fun row member => (touchFacts row member).1) loc
   have pulls := fun loc => pullsAt_of_touchLists rows id rowTouches
@@ -98,7 +98,7 @@ theorem refresh_free_of_balance (rows : List (RowFacts p))
   have touchBalance := balance
   simp only [pushes, pulls] at touchBalance
   have refresh : ∀ pair ∈ refreshes,
-      RefreshElimination.IsRefresh (fun message : MemoryMsg (ZMod p) => (MemoryMsg.locOf message, message.value))
+      Multiset.Refresh.IsRefresh (fun message : MemoryMsg (ZMod p) => (MemoryMsg.locOf message, message.value))
         MemoryMsg.timeNat pair := fun pair member =>
     ⟨preserve pair member, refreshOrder pair member⟩
   obtain ⟨touches, final, rewritten, balance, finalRewrite⟩ := exists_refreshFreeTouchLists

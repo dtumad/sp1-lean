@@ -124,10 +124,10 @@ private theorem between_cuts (tl : Timeline) (i cut stamp : ℕ)
     decide (stamp < tl.start cut) = decide (i + 1 ≤ cut) ∧
     decide (tl.start cut < stamp) = decide (cut < i + 1) := by
   by_cases before : cut ≤ i
-  · have prior := (tl.start_le_of_le before).trans_lt lo
+  · have prior := (tl.strictMono_start.monotone before).trans_lt lo
     simp [prior, Nat.not_lt_of_ge prior.le, Nat.lt_succ_of_le before, Nat.not_le_of_lt (Nat.lt_succ_of_le before)]
   · have later := Nat.lt_of_not_ge before
-    have after := hi.trans_le (tl.start_le_of_le later)
+    have after := hi.trans_le (tl.strictMono_start.monotone later)
     simp [after, Nat.not_lt_of_ge after.le, Nat.succ_le_of_lt later, Nat.not_lt_of_ge (Nat.succ_le_of_lt later)]
 
 private theorem time_of_offset (tl : Timeline) (i cut time rowTime offset : ℕ)

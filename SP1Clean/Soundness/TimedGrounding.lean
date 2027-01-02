@@ -3,62 +3,22 @@ module
 public import SP1Clean.Semantics.Execution.SailStep
 public import SP1Clean.Soundness.TouchChains
 
-/-! # Timed grounding for the ordinary memory slice
+/-! # Memory ledgers for timed grounding
 
-This is the productionized ordinary-window grounding induction. Given a batch of row-fact records
-(each carrying its `LocalStepFact` and a `FrameFact`), a true
-boundary state push, per-key multiset balance of the state and memory records, and the in-circuit-style
-per-row ordering/shape facts, **every pull's guarantee holds** — and in particular the final state
-pull's `LocalStateTruth` and the memory finalize pulls' `LocalMemTruth`.
+Each row records a State edge and paired Memory accesses. The ledger at a location
+counts the initial record and pushes against the final record and pulls, retaining
+multiplicities. A missing boundary record contributes zero.
 
-All semantic facts are relative to the selected shard initial state and public initial clock. Boot
-reachability and zero-register initialization are intentionally outside this theorem; they are supplied
-only when a shard-local execution is anchored in the fixed machine model.
+`GenericWalk` follows a verified State walk. A row advances the clock by at least
+eight ticks. Its register writes land at offset four, its RAM writes at offset one.
+Hence later rows cannot supply a push required in this window. At each touched
+location `chainForcing_step_of_gap` identifies the first pull with the live
+record and links the remaining accesses in order. The last push becomes the next
+frontier record. Aliasing registers need no special case.
 
-Current scope, kept explicit rather than hidden behind a full-machine name:
-
-- **Balance representation**: plain `Multiset` equalities over lists of messages (no
-  `LookupAccessList`/`BalanceBridge` detour) — `genesis + pushes = final + pulls` per bus/key, where
-  the per-key genesis/final records are `Option`s (`optMS` — lists of length ≤ 1). The
-  field→ℤ→multiset translation from the real channel data is a separate seam
-  (`Machine/Ledger/BalanceBridge.lean` is the existing adapter).
-- **The full memory axis, straight-line, single row type**: the keys are `Semantics.MemLoc`
-  (registers *and* RAM word addresses). The frontier is **partial** — `live : MemLoc → Option _` —
-  because a total invariant over 2^64 RAM cells is not populatable; balance itself forces a `some`
-  genesis at every key the minimal row touches (the chain's head pull, whose only admissible match
-  is the frontier — every batch push is too late). **Intra-row same-key chains are admitted**
-  (the landed SP-6 refinement, `Soundness/TouchChains.lean`): a row may touch one location several
-  times (`add x1, x1, x2`; `bne x1, x1`) — its same-key touches form a slot-ordered chain whose
-  links (each later pull re-claims the row's own previous push) are *derived* from balance, never
-  certified by `TouchOK`.
-- **Location-dependent effect offsets** (SP1's ordinary schedule, matching `microValue`'s effect
-  convention): a register write lands at `t + 4`, a RAM write at `t + 1` (`writeOffset`); register
-  reads observe pre-write content anywhere in `[t, t + 3]`, while RAM reads are pinned at `δ = 0`
-  (`readWindow` — the RAM effect lands at `+1`, so only the window start observes pre-effect
-  content).
-- **The three layers collapse into one strong induction** on the remaining rows (`walk`): at each
-  step the row with **minimal state-pull time** is popped; state balance + the `+8`/mod-8
-  discipline force its state pull to equal the running head and give every remaining row the
-  `t + 8` gap (layer A: `stateBalance_remaining_ge_eight`); per touched key, that gap forces the
-  chain's head pull to equal the `live` frontier record, derives the intra-row links, and cancels
-  the whole chain (layer B: `chainForcing_step_of_gap`); and its `LocalStepFact`/`FrameFact` fire
-  to advance the head, the frontier (to each chain's **last** push), and the truth invariants
-  (layer C: step facts fire in time order).
-- **`FrameFact` is a required per-row record beyond `Truth.LocalStepFact`**, now over **all**
-  locations: the step fact alone cannot give the engine value-persistence across a window for
-  locations the row does not change — chips owe frames for RAM words as well as registers.
-- The `microValue` **epoch lemmas** — the register trio (`regEpoch`, `microValue_reg`,
-  `localValueAt_shift`) and the RAM trio (`ramEpoch`, `microValue_ram`, `localValueAt_shift_ram`) —
-  are the semantic crux of "chain linearity ⇒ currency": the trajectory content is constant on
-  each epoch (`[c0+8k+4, c0+8(k+1)+4)` for registers, `[c0+8k+1, c0+8(k+1)+1)` for RAM), so
-  intra-window shifts are free and cross-window persistence reduces to the rows' frames. Mid-chain
-  pull currency needs no shifting at all: nothing can follow a same-key write (the SP-6 production
-  value layer, `chain_pull_values`), so every chain pull carries the frontier value inside the
-  pre-effect read window.
-- **The SP-6 fields are load-bearing**: `RowOK.align8` (mod-8 window alignment of every state pull
-  to the public initial clock) feeds `stateBalance_remaining_ge_eight`'s `t + 8` gap — the one fact
-  the link derivation consumes — and `LiveOK`'s frontier-time bound (`timeNat m ≤ t` per `some`
-  record) is re-established from each chain's last-push bound (`≤ t + 4 < t + 8`). -/
+The walk also needs a local step and a frame for every unchanged location. Both
+are relative to the selected shard's initial state and timeline. Boot reachability
+is established separately when the shard is anchored in the machine model. -/
 
 public section
 
@@ -163,23 +123,19 @@ omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
     pullsAt (l ++ l') loc = pullsAt l loc + pullsAt l' loc := by
   rw [pullsAt, List.map_append, List.sum_append, ← pullsAt, ← pullsAt]
 
-/-! ## List/multiset helpers -/
+omit [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)] in
+/-- `pushesAt`/`pullsAt` are permutation-invariant in the row batch (a `List.sum` of per-row
+multisets). -/
+theorem pushesAt_perm {rows rows' : List (RowFacts p)} (h : rows.Perm rows') (loc : MemLoc) :
+    pushesAt rows loc = pushesAt rows' loc :=
+  (h.map _).sum_eq
 
-lemma exists_min_by {α : Type} (f : α → ℕ) :
-    ∀ (l : List α), l ≠ [] → ∃ r ∈ l, ∀ r' ∈ l, f r ≤ f r'
-  | [], h => absurd rfl h
-  | [a], _ => ⟨a, List.mem_singleton_self a, by simp⟩
-  | a :: b :: l, _ => by
-    obtain ⟨r, hr, hmin⟩ := exists_min_by f (b :: l) (List.cons_ne_nil b l)
-    by_cases hab : f a ≤ f r
-    · refine ⟨a, List.mem_cons_self, fun r' hr' => ?_⟩
-      rcases List.mem_cons.mp hr' with rfl | h
-      · exact le_refl _
-      · exact le_trans hab (hmin r' h)
-    · refine ⟨r, List.mem_cons_of_mem a hr, fun r' hr' => ?_⟩
-      rcases List.mem_cons.mp hr' with rfl | h
-      · omega
-      · exact hmin r' h
+omit [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)] in
+theorem pullsAt_perm {rows rows' : List (RowFacts p)} (h : rows.Perm rows') (loc : MemLoc) :
+    pullsAt rows loc = pullsAt rows' loc :=
+  (h.map _).sum_eq
+
+/-! ## List/multiset helpers -/
 
 private lemma forall₂_exists_left {α β : Type} {R : α → β → Prop} {l₁ : List α} {l₂ : List β}
     (h : List.Forall₂ R l₁ l₂) : ∀ b ∈ l₂, ∃ a ∈ l₁, R a b := by
@@ -206,38 +162,27 @@ lemma mem_listSum_map {α β : Type} (f : α → Multiset β) :
       · exact Or.inl hb
       · exact Or.inr ⟨a', ha', hb⟩
 
-private lemma listSum_map_pop {α β : Type} (f : α → Multiset β) (l1 l2 : List α) (r : α) :
-    ((l1 ++ r :: l2).map f).sum = f r + ((l1 ++ l2).map f).sum := by
-  simp only [List.map_append, List.map_cons, List.sum_append, List.sum_cons]
-  rw [add_left_comm]
-
-lemma coe_map_pop {α β : Type} (f : α → β) (l1 l2 : List α) (r : α) :
-    (↑((l1 ++ r :: l2).map f) : Multiset β) = f r ::ₘ ↑((l1 ++ l2).map f) := by
-  exact Multiset.coe_eq_coe.mpr (List.perm_middle.map f)
+omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
+lemma pushesAt_cons (r : RowFacts p) (rows : List (RowFacts p)) (loc : MemLoc) :
+    pushesAt (r :: rows) loc = (↑(rowPushesAt r loc) : Multiset (MemoryMsg (ZMod p))) +
+      pushesAt rows loc := by
+  simp only [pushesAt, List.map_cons, List.sum_cons]
 
 omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
-lemma pushesAt_pop (l1 l2 : List (RowFacts p)) (r : RowFacts p) (loc : MemLoc) :
-    pushesAt (l1 ++ r :: l2) loc
-      = (↑(rowPushesAt r loc) : Multiset (MemoryMsg (ZMod p))) + pushesAt (l1 ++ l2) loc := by
-  simp only [pushesAt]; exact listSum_map_pop _ l1 l2 r
-
-omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
-lemma pullsAt_pop (l1 l2 : List (RowFacts p)) (r : RowFacts p) (loc : MemLoc) :
-    pullsAt (l1 ++ r :: l2) loc
-      = (↑(rowPullsAt r loc) : Multiset (MemoryMsg (ZMod p))) + pullsAt (l1 ++ l2) loc := by
-  simp only [pullsAt]; exact listSum_map_pop _ l1 l2 r
+lemma pullsAt_cons (r : RowFacts p) (rows : List (RowFacts p)) (loc : MemLoc) :
+    pullsAt (r :: rows) loc = (↑(rowPullsAt r loc) : Multiset (MemoryMsg (ZMod p))) +
+      pullsAt rows loc := by
+  simp only [pullsAt, List.map_cons, List.sum_cons]
 
 /-! ## Engine carriers over a timeline
 
 The walk's row carriers and epoch-shift lemmas over a `Timeline`; the truth predicates they consume
 live in `Semantics/Transition/GenericTruth`. -/
 
-/-- The duration-generic core of `RowOK`: the exact `+8` window width is relaxed to a
-lower-bound gap, so rows of any width `≥ 8` (ordinary `8`, syscall `264`) satisfy it.  Every
-other field is verbatim `RowOK`'s. -/
-structure RowOKCore (initialClock : ℕ) (r : RowFacts p) : Prop where
+/-- A row can take any duration of at least eight ticks. The verified walk
+orders its successors, so no separate global clock residue is needed here. -/
+structure RowOKCore (r : RowFacts p) : Prop where
   timeGap : StateMsg.timeNat r.statePull + 8 ≤ StateMsg.timeNat r.statePush
-  align8 : StateMsg.timeNat r.statePull % 8 = initialClock % 8
   touches : List.Forall₂ (TouchOK (StateMsg.timeNat r.statePull)) r.memPulls r.memPushes
   chain_mono : ∀ loc : MemLoc, List.IsChain
     (fun a b : Touch p => MemoryMsg.timeNat a.2 < MemoryMsg.timeNat b.2) (rowTouchesAt r loc)
@@ -247,22 +192,16 @@ structure RowOKCore (initialClock : ℕ) (r : RowFacts p) : Prop where
     MemoryMsg.timeNat (pq : Touch p).1.1 < MemoryMsg.timeNat pq.2
 
 omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
-/-- `RowOKCore` transports across a time-preserving State re-spelling, for the same reason its
-eight-tick sibling does: every field either ignores the State messages entirely or reads only
-their ℕ time.  This is the form a 264-tick row needs, since it never satisfies `RowOK.time8`. -/
-theorem rowOKCore_stateRespell {initialClock : ℕ} {r : RowFacts p} {pull push : StateMsg (ZMod p)}
+/-- Only the two State times enter the local row conditions. -/
+theorem rowOKCore_stateRespell {r : RowFacts p} {pull push : StateMsg (ZMod p)}
     (hpull : StateMsg.timeNat pull = StateMsg.timeNat r.statePull)
     (hpush : StateMsg.timeNat push = StateMsg.timeNat r.statePush)
-    (h : RowOKCore initialClock r) :
-    RowOKCore initialClock (stateRespell r pull push) where
+    (h : RowOKCore r) :
+    RowOKCore (stateRespell r pull push) where
   timeGap := by
     show StateMsg.timeNat pull + 8 ≤ StateMsg.timeNat push
     rw [hpull, hpush]
     exact h.timeGap
-  align8 := by
-    show StateMsg.timeNat pull % 8 = initialClock % 8
-    rw [hpull]
-    exact h.align8
   touches := by
     show List.Forall₂ (TouchOK (StateMsg.timeNat pull)) r.memPulls r.memPushes
     rw [hpull]
@@ -272,8 +211,8 @@ theorem rowOKCore_stateRespell {initialClock : ℕ} {r : RowFacts p} {pull push 
   slotOfClkBound := h.slotOfClkBound
 
 omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
-/-- `RowOK.chainOK`, on the duration-generic core (same proof — no field it reads changed). -/
-lemma RowOKCore.chainOK {initialClock : ℕ} {r : RowFacts p} (hok : RowOKCore initialClock r)
+/-- The ledger supplies the bounds on pulled clocks needed to order each slot. -/
+lemma RowOKCore.chainOK {r : RowFacts p} (hok : RowOKCore r)
     (loc : MemLoc)
     (hclk : ∀ pq ∈ rowTouchesAt r loc,
       SP1Clean.Channels.MemoryMsg.ClkBound (pq : Touch p).1.1) :
@@ -299,8 +238,8 @@ lemma RowOKCore.chainOK {initialClock : ℕ} {r : RowFacts p} (hok : RowOKCore i
     exacts [Or.inl h, Or.inr (by rwa [(hmem pq hpq).2] at h)]
 
 omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
-/-- `push_time_ge`, on the duration-generic core. -/
-lemma pushTimeGe_core {c0 : ℕ} {r : RowFacts p} (hok : RowOKCore c0 r)
+/-- A push occurs no earlier than its row. -/
+lemma pushTimeGe_core {r : RowFacts p} (hok : RowOKCore r)
     {q : MemoryMsg (ZMod p)} (hq : q ∈ r.memPushes) :
     StateMsg.timeNat r.statePull ≤ MemoryMsg.timeNat q := by
   obtain ⟨mp, -, hto⟩ := forall₂_exists_left hok.touches q hq

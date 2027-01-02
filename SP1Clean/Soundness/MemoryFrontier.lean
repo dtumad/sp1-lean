@@ -6,7 +6,7 @@ public import SP1Clean.Soundness.TimedGrounding
 /-! # Memory frontiers for the timed grounding walk
 
 This adapter turns the complete typed Memory ledger into the per-location equation used by
-`TimedGrounding.walk`. Optional initial and final records come from unique boundary messages;
+`TimedGrounding.walk_ordered`. Optional initial and final records come from unique boundary messages;
 active ordinary rows and all refresh, HALT and syscall messages retain their multiplicities.
 Every physical table is evaluated with the ensemble's canonical prover data.
 

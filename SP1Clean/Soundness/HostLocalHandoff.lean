@@ -1,5 +1,6 @@
 module
 
+import ToClean.Air.AppendedTables
 public import SP1Clean.Soundness.HostLocalCoreLedger
 public import ToClean.Air.ReceiverView
 
@@ -59,7 +60,7 @@ theorem resourceTables_components (witness : EnsembleWitness (ensemble image sou
 
 theorem receiverTables_aligned (witness : EnsembleWitness (ensemble image source receivers resources channels names channelNames tableChannels)) :
     List.Forall₂ (fun view table => view.component = table.component) receivers (receiverTables witness) :=
-  ReceiverView.aligned_of_map_eq _ _ (receiverTables_components witness).symm
+  Table.aligned_of_map_eq ReceiverView.component _ _ (receiverTables_components witness).symm
 
 /-- A registered handler's actual physical table. -/
 @[expose] def receiverTable (witness : EnsembleWitness (ensemble image source receivers resources channels names channelNames tableChannels))
@@ -91,13 +92,8 @@ theorem hostCall_interactions (witness : EnsembleWitness (ensemble image source 
   have split : receiverTables witness ++ resourceTables witness = HostLocalCore.auxiliaryTables witness :=
     List.take_append_drop _ _
   rw [← split, List.flatMap_append]
-  have resourceSilent : (resourceTables witness).flatMap (·.interactionsWith HostCallChip.channel.toRaw) = [] := by
-    apply List.flatMap_eq_nil_iff.mpr
-    intro table member
-    apply table.interactionsWith_nil_of_channel_not_mem
-    apply silent table.component
-    rw [← resourceTables_components witness]
-    exact List.mem_map_of_mem (f := fun table : Table (ZMod p) => table.component) member
+  have resourceSilent := Ensemble.AppendedTables.silent_ledger
+    (resourceTables_components witness) HostCallChip.channel.toRaw silent
   rw [resourceSilent, List.append_nil]
 
 /-- Complete handler accounting needs only the actual HostCall channel balance. -/

@@ -21,7 +21,7 @@ theorem lane_public_ledger (deferred : Bool) (slot : Fin 8) (rows : List Entry) 
   intro env
   simp only [Operations.interactionValuesWith,Component.interactionsWith_eq,Component.rowOperations]
   change (((circuit deferred slot).main (varFromOffset (F := SP1Field) RowInput 0)).operations (size RowInput)).interactionValuesWith publicValuesChannel.toRaw env = _
-  rw [guarded_public,Guarded.eval_activity,eval_varFromOffset_valueFromOffset]
+  rw [guarded_public,Guarded.eval_activity_at]
   have first : Eval.eval env (varFromOffset (F := SP1Field) RowInput 0).1 = (valueFromOffset RowInput 0 env).1 := by
     rw [← eval_varFromOffset_valueFromOffset]
     simp only [circuit_norm]

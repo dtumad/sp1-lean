@@ -182,7 +182,7 @@ private theorem map_words_iff {source : SailState} {address length : ℕ} {buffe
     (List.range (wordCount address length)).mapM (fun i => ramWord64? source (cell address i).baseAddr) = some buffer ↔
       buffer.length = wordCount address length ∧
         ∀ i, i < buffer.length → ramWord64? source (cell address i).baseAddr = buffer[i]? := by
-  rw [List.mapM_option_eq_some_iff, List.forall₂_iff_get]
+  rw [List.mapM_eq_some_iff_forall₂, List.forall₂_iff_get]
   constructor
   · rintro ⟨same, each⟩
     have size : buffer.length = wordCount address length := by simpa using same.symm

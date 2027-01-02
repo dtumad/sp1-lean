@@ -1,6 +1,7 @@
 module
 
-public import SP1Clean.Soundness.WriteRegisterPredecessors
+public import SP1Clean.Math.SP1Field
+public import SP1Clean.Soundness.ChipContracts
 import SP1Clean.Alignment.Chips.LoadByteChip.Grounding
 import SP1Clean.Alignment.Chips.LoadDoubleChip.Grounding
 import SP1Clean.Alignment.Chips.LoadHalfChip.Grounding
@@ -23,7 +24,12 @@ public section
 
 namespace SP1Clean.TraceGen.OrdinaryMemory
 open Clean.Air.Flat Channels Semantics Soundness
-open WriteProbe.OrdinarySources
+
+/-- The register messages present on an active physical instruction, in original A/B/C order. -/
+@[expose] def registerPriors (view : Trace.RowView SP1Field) : List (MemoryMsg SP1Field) :=
+  [rtypePriorMessage view view.adapter.op_a view.adapter.op_a_memory] ++
+    (if view.adapter.imm_b = 0 then [rtypePriorMessage view view.adapter.op_b[0] view.adapter.op_b_memory] else []) ++
+    (if view.adapter.imm_c = 0 then [rtypePriorMessage view view.adapter.op_c[0] view.adapter.op_c_memory] else [])
 
 /-- These physical instruction shapes republish their prior A register as a read. -/
 @[expose] def readsA : InstructionChipId → Bool

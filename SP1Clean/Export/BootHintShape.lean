@@ -48,13 +48,13 @@ theorem valid_iff (flags : Vector SP1Field m) (bank : Bank m) (ns : List Nat) (r
   rw [Valid, bits, TablePadding.equations_spec]
   constructor
   · rintro ⟨⟨k, fit, tags, bound, mask⟩, ok⟩
-    rw [TablePadding.prefix_eq bank.tags fit tags] at ok
+    rw [PrefixMask.prefix_eq bank.tags fit tags] at ok
     obtain ⟨eq, shape⟩ := (checked_iff k (m-k) bank.spans.toList ns room small).mp ok
     subst k
     exact ⟨fit, tags, bound, mask, shape⟩
   · rintro ⟨fit, tags, bound, mask, shape⟩
     refine ⟨⟨ns.length, fit, tags, bound, mask⟩, ?_⟩
-    rw [TablePadding.prefix_eq bank.tags fit tags]
+    rw [PrefixMask.prefix_eq bank.tags fit tags]
     exact (checked_iff ns.length (m-ns.length) bank.spans.toList ns room small).mpr ⟨rfl, shape⟩
 
 theorem canonical_iff (ns : List Nat) (flags : Vector SP1Field m) :

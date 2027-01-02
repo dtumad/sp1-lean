@@ -39,7 +39,8 @@ private theorem gated (r : DecodedInstructionRow SP1Prime) (id : InstructionChip
   have shape := supportedChip_memorySelectorConstraintShape r.chip reg data r.physical checked
   obtain ⟨s, _, rfl⟩ := List.mem_map.mp member
   simpa only [TypedInteraction.mult, TypedInteraction.eval, AbstractInteraction.eval,
-    DecodedInstructionRow.environment, ChipRow.is_real, DecodedInstructionRow.toChipRow_view] using shape s.1 s.2
+    DecodedInstructionRow.environment, ChipRow.is_real, DecodedInstructionRow.toChipRow_view] using
+    shape s.val s.property
 
 /-- Choose the positive or negative unit messages without changing their physical order. -/
 @[expose] noncomputable def side (post : Bool) (rows : List (TypedInteraction (memoryChannel (p := SP1Prime)))) : List (MemoryMsg SP1Field) :=

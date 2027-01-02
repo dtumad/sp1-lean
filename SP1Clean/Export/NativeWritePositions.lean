@@ -57,7 +57,7 @@ theorem ObservedWriteTape.all_cpu_positions (checked : w.Constraints) (fit : w.I
     have atTime : c.timeline.start (position k).val = c.timeline.start i.val :=
       (atCall k).1.1.trans ((congrArg (fun item : Dispatch SP1Field => Address.toNat item.request.header.clock) eq).trans
         (headerClock.trans ((packet_clock checked p mp).symm.trans (callClock.trans clock))))
-    have same := Fin.ext (start_injective _ atTime)
+    have same := Fin.ext (c.timeline.strictMono_start.injective atTime)
     exact ⟨k,same,fun other also => increasing.injective (also.trans same.symm)⟩
   · rintro ⟨k,rfl,_⟩
     obtain ⟨_,input,eq,code,_,_,_⟩ := (atCall k).1

@@ -30,7 +30,7 @@ theorem readRows_lengths :
     _ = cuts.filterMap (fun i => ((at? image source events i.val).bind Row.read?).map (fun r => Word.toNat r.call.arg2)) := by
       simp only [readRows,history,List.map_filterMap,List.filterMap_filterMap,Function.comp_def,cuts,Option.map_bind]
     _ = cuts.filterMap (fun i => HintReadDemand.length? events[i.val]) := by
-      apply List.filterMap_congr
+      apply List.filterMap_congr rfl
       intro i _
       exact (at_complete run (List.getElem?_eq_getElem i.isLt)).2.2.2
     _ = _ := by

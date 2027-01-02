@@ -2,7 +2,7 @@ module
 
 public import SP1Clean.Proofs.Completeness.GeneratedInstructionView
 public import SP1Clean.Proofs.Completeness.InstructionPredecessors
-public import SP1Clean.Soundness.WriteRegisterPredecessors
+public import SP1Clean.Proofs.Completeness.OrdinaryMemoryMessageShape
 public import SP1Clean.Proofs.Completeness.Providers
 public import SP1Clean.Semantics.Execution.ExecutionEncoding
 public import SP1Clean.Proofs.Completeness.MemoryInstructionRows
@@ -20,7 +20,6 @@ open Clean
 namespace SP1Clean.TraceGen.OrdinaryMemory
 
 open Circuit Air.Flat Channels Semantics Soundness FormalModel.Shard
-open WriteProbe.OrdinarySources
 
 /-- The physical representation of a previous register at its CPU-relative offset. -/
 @[expose] def packedRegister (base offset : ℕ) (r : MemRecordEntry) : MemoryMsg SP1Field :=

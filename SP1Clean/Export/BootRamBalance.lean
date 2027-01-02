@@ -193,14 +193,14 @@ theorem rows_of_publications_iff {ctx : InstalledAssembly.Context}
     (ps : List BootRamLedger.Port)
     (funds : let ch := (TraceGen.MixedTargetMemory.targetMembers ctx.target.sail.memorySnapshot true).channel
       ∀ key, balanceOf (((BootExecution.targetMemorySlot ctx true).table w).interactionsWith ch.toRaw) key =
-        balanceOf (ps.map fun e => ch.emittedValue e.2 e.1) key)
+        balanceOf (ps.map fun e => ch.pushedIfValue e.2 e.1) key)
     (packed : pack? publishers rows ps ((BootExecution.targetCheckSlot ctx true).table w).table = some x) :
     (circuit publishers rows).Spec x ↔ LogUpBalanced (w.interactionsWith (SnapshotMembership.channel ctx true true)) := by
   let t : StaticTable SP1Field MemoryIntervalRow := TraceGen.MixedTargetMemory.targetMembers ctx.target.sail.memorySnapshot true
   let client := (BootExecution.targetCheckSlot ctx true).table w
   let bank := (BootExecution.targetMemorySlot ctx true).table w
   change ∀ key, balanceOf (bank.interactionsWith t.channel.toRaw) key =
-    balanceOf (ps.map fun e => t.channel.emittedValue e.2 e.1) key at funds
+    balanceOf (ps.map fun e => t.channel.pushedIfValue e.2 e.1) key at funds
   change pack? publishers rows ps client.table = some x at packed
   unfold pack? at packed
   split at packed
@@ -219,7 +219,7 @@ theorem rows_of_publications_iff {ctx : InstalledAssembly.Context}
     have fitsReads : (reads client.table).length ≤ 8*rows := by rw [reads_length]; exact Nat.mul_le_mul_left _ fits.2
     dsimp only [Prod.fst,Prod.snd]
     rw [balanceOf_append,balanceOf_append,
-      balance_pack (fun e => t.channel.emittedValue e.2 e.1) (by rfl) ps fits.1,
+      balance_pack (fun e => t.channel.pushedIfValue e.2 e.1) (by rfl) ps fits.1,
       balance_pack (fun e => t.channel.pulledIfValue e.2 e.1) (by simp [Channel.pulledIfValue,Interaction.signedMult]) _ fitsReads,
       funds key]
     simp only [reads,List.map_flatMap,add_comm]

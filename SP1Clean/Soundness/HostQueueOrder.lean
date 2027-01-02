@@ -71,7 +71,7 @@ theorem length_input (env : Environment (ZMod p)) :
   activity := (varFromOffset HostHintLengthChip.RowInput 0).2
   activity_binary := by
     intro env valid
-    rw [Guarded.eval_activity, eval_varFromOffset_valueFromOffset]
+    rw [Guarded.eval_activity_at]
     exact valid.1
   activity_of_constraints env valid := Guarded.activity_of_constraints (HostHintLengthChip.circuit empty) inferInstance
     (varFromOffset HostHintLengthChip.RowInput 0) (size HostHintLengthChip.RowInput) env ((Component.constraintsHold_iff env).mp valid)
@@ -114,7 +114,7 @@ theorem length_active_spec (empty : Bool) (env : Environment (ZMod p))
     HostHintLengthChip.Spec empty (valueFromOffset HostHintLengthChip.Inputs 0 env) := by
   simp only [view, lengthView] at valid active
   change env (varFromOffset HostHintLengthChip.RowInput 0).2 = 1 at active
-  rw [Guarded.eval_activity, eval_varFromOffset_valueFromOffset] at active
+  rw [Guarded.eval_activity_at] at active
   rw [← length_input]
   exact valid.2 active
 
@@ -134,7 +134,7 @@ theorem view_strict (index : Index) (env : Environment (ZMod p)) (valid : (view 
   | some empty =>
     simp only [view,lengthView] at valid active ⊢
     change env (varFromOffset HostHintLengthChip.RowInput 0).2 = 1 at active
-    rw [Guarded.eval_activity,eval_varFromOffset_valueFromOffset] at active
+    rw [Guarded.eval_activity_at] at active
     have sem : HostHintLengthChip.Spec empty (valueFromOffset HostHintLengthChip.RowInput 0 env).1 := valid.2 active
     rw [length_input] at sem
     exact length_strict empty _ sem
@@ -194,20 +194,6 @@ theorem ordered (tables : List (Table (ZMod p)))
       view_strict row.1 row.2 (rows_spec tables aligned valid row (Multiset.mem_coe.mp member))
         (TransitionView.mem_readIndexedActiveRows.mp (Multiset.mem_coe.mp member)).2)
   exact ⟨path, Multiset.coe_eq_coe.mp exhaustive, walk⟩
-
-omit [Fact p.Prime] [Fact (2 ^ 25 < p)] in
-private theorem nil_of_strict_balance {R V : Type*} (edge : R → V × V) (rank : V → ℕ) (rows : List R)
-    (closed : (rows.map (fun row => (edge row).2)).Perm (rows.map (fun row => (edge row).1)))
-    (strict : ∀ row ∈ rows, rank (edge row).1 < rank (edge row).2) : rows = [] := by
-  classical
-  cases rows with
-  | nil => rfl
-  | cons row rest =>
-    have endpoints : EndpointBalanced (↑(row :: rest)) edge (edge row).1 (edge row).1 := by
-      exact Quot.sound (closed.cons (edge row).1)
-    have empty := eq_zero_of_endpointBalanced_self _ edge rank
-      (fun row member => strict row (Multiset.mem_coe.mp member)) endpoints
-    simp at empty
 
 /-- Omitting queue endpoints forbids every active HINT_LEN/HINT_READ row; record sources alone
 cannot establish non-vacuity of the complete ensemble relation. -/

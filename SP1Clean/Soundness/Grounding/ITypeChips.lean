@@ -290,32 +290,6 @@ theorem rowAligned_itype {view : Trace.RowView (ZMod p)} {rf : Semantics.RowFact
         (by omega) bounds.clk0 bounds.clk1
   · exact hslots
 
-/-- The exact source-B pull supplies the register operand; immediate C is vacuous. -/
-theorem registerOperandPullShape_of_itypeShape {chip : SupportedChip p}
-    (shape : ITypeMemoryInteractionShape chip) :
-    DecodedInstructionRow.RegisterOperandPullShape chip := by
-  constructor
-  · intro data physical program state
-    dsimp only
-    intro ready _constraints real index immediate indexEq
-    let decoded : DecodedInstructionRow p := ⟨chip, physical⟩
-    let view := (decoded.toChipRow data).view
-    have consumed := consumedMemoryMessages_eq_of_itypeShape shape decoded data rfl real
-    let message := rtypePriorMessage view view.adapter.op_b[0] view.adapter.op_b_memory
-    refine ⟨message, ?_, ?_, rfl⟩
-    · change message ∈ decoded.consumedMemoryMessages data
-      rw [consumed]
-      exact List.mem_cons_of_mem _ List.mem_cons_self
-    · exact Semantics.MemoryMsg.locOf_register message index indexEq rfl rfl
-  · intro data physical program state
-    dsimp only
-    intro ready _constraints real index immediate indexEq
-    let decoded : DecodedInstructionRow p := ⟨chip, physical⟩
-    have immOne := shape.imm_c_eq_one decoded data rfl
-    change (decoded.toChipRow data).view.adapter.imm_c = 0 at immediate
-    rw [immOne] at immediate
-    exact absurd immediate one_ne_zero
-
 /-- The active source-B word inherits `isU64` from its exact pull and Memory guarantee. -/
 theorem itypeOperandB_isU64_of_shape {chip : SupportedChip p}
     (shape : ITypeMemoryInteractionShape chip) (decoded : DecodedInstructionRow p)

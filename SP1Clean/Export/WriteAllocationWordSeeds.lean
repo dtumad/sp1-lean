@@ -63,7 +63,7 @@ theorem native_word_seeds (w : EnsembleWitness (assembly image source target fin
     rw [s.table_component seen] at v
     have bit := Guarded.activity_of_constraints stepCircuit stepSupported
       (varFromOffset (ProvablePair Step field) 0) _ _ ((Component.constraintsHold_iff _).mp v)
-    rwa [Guarded.eval_activity,eval_varFromOffset_valueFromOffset] at bit
+    rwa [Guarded.eval_activity_at] at bit
   have seedGate : ∀ r ∈ heads, IsBool r.2 := by
     intro r m
     obtain ⟨row,mem,rfl⟩ := List.mem_map.mp m
@@ -71,7 +71,7 @@ theorem native_word_seeds (w : EnsembleWitness (assembly image source target fin
     rw [h.table_component seen] at v
     have bit := Guarded.activity_of_constraints Words.seedCircuit Words.seedSupported
       (varFromOffset (ProvablePair Contents field) 0) _ _ ((Component.constraintsHold_iff _).mp v)
-    rwa [Guarded.eval_activity,eval_varFromOffset_valueFromOffset] at bit
+    rwa [Guarded.eval_activity_at] at bit
   have authorized := contentsChannel.gated_perm_of_balanced steps Prod.snd (fun r => r.1.contents) heads Prod.snd Prod.fst
     stepGate seedGate paid
   simpa only [allocationInputs,allocationSeeds,enabledInputs,List.map_map,Function.comp_def,steps,heads,s,h,seen] using authorized

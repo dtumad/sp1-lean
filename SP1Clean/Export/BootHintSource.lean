@@ -68,7 +68,7 @@ theorem Witness.hintSource_checked (w : Witness c) (checked : w.check = true) {n
     let x := w.hintSource nodes bytes count
     let t := (hintSourceSlot (context c w.hints w.target)).table w.rows
     (sourceCircuit nodes bytes count).Spec x ∧ PrivateSource.hints x.1 = c.publicInputs.hints ++ w.hints ∧
-      ∀ key, balanceOf (x.2.toList.map fun e => wordChannel.emittedValue e.2 e.1) key =
+      ∀ key, balanceOf (x.2.toList.map fun e => wordChannel.pushedIfValue e.2 e.1) key =
         balanceOf (t.interactionsWith wordChannel.toRaw) key := by
   intro x t
   let ctx := context c w.hints w.target

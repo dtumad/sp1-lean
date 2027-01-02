@@ -59,6 +59,16 @@ private theorem endpoint_registered (image : ProgramImage) (source target : Exec
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State (ZMod p)}
 
+/-- Exactly the original supervisor rows remain installed. The verifier is still the
+Sail boundary verifier at this stage, before the observation endpoints are added. -/
+theorem producerRows :
+    Ensemble.SameRows (fun ch => ch ≠ InstructionReceipt.channel.toRaw)
+      (HostSailBoundary.ensemble image source target final HostCallReceivers.available
+        (HostHintReadLocal.sourceResources source.host.io.hints) (HostFinalMemory.sourceChannels target.sail.memorySnapshot)
+        (HostFinalMemory.source_unique_names image source target.sail.memorySnapshot))
+      (producers image source target final) :=
+  HostOrdinaryReceipts.sameRows
+
 /-- Receipt publication retains the positions of all existing tables. -/
 theorem observed_tables :
     (ensemble image source target final).tables =
@@ -98,29 +108,26 @@ theorem declarationsRegistered :
   external_registered (by simp [HostFinalMemory.externalChannels])
 
 /-- Receipt publication preserves the absence of legacy lookups in every physical component. -/
-theorem lookupFree : LookupFree (ensemble image source target final).tables := by
-  intro component member
-  simp only [ensemble, ClosedVerifier.withInteractions] at member
-  obtain ⟨original, included, _, lookups, _⟩ := HostOrdinaryReceipts.original_of_mem (image := image) (source := source) (target := target) (final := final) (others := HostCallReceivers.available)
-    (resources := HostHintReadLocal.sourceResources source.host.io.hints) (channels := HostFinalMemory.sourceChannels target.sail.memorySnapshot)
-    (names := HostFinalMemory.source_unique_names image source target.sail.memorySnapshot) component member
-  exact lookups.trans (HostFinalMemory.installed_lookupFree (image := image) (source := source) (target := target) (final := final) original included)
+theorem lookupFree : LookupFree (ensemble image source target final).tables :=
+  (producerRows (image := image) (source := source) (target := target) (final := final)).lookupFree
+    (HostFinalMemory.installed_lookupFree (image := image) (source := source) (target := target) (final := final))
 
 /-- Declaration pushes still have their original authenticated meaning. -/
 theorem declaration_sources (property : CommitmentDeclaration.Row (ZMod p) → Prop)
     (component : Component (ZMod p)) (member : component ∈ (ensemble image source target final).tables) :
     component.Authenticates CommitmentDeclaration.channel property := by
-  simp only [ensemble, ClosedVerifier.withInteractions] at member
-  obtain ⟨original, included, constraints, lookups, ledger⟩ := HostOrdinaryReceipts.original_of_mem (image := image) (source := source) (target := target) (final := final) (others := HostCallReceivers.available)
-    (resources := HostHintReadLocal.sourceResources source.host.io.hints) (channels := HostFinalMemory.sourceChannels target.sail.memorySnapshot)
-    (names := HostFinalMemory.source_unique_names image source target.sail.memorySnapshot) component member
+  have sameRows := producerRows (image := image) (source := source) (target := target) (final := final)
+  change component ∈ (producers image source target final).tables at member
+  obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp member
+  have prior := Nat.lt_of_lt_of_eq hi sameRows.length.symm
+  have row := sameRows.slot ⟨i, prior⟩
   intro env checked interaction traffic push
-  have same := ledger CommitmentDeclaration.channel.toRaw (by
+  have same := row.interactions CommitmentDeclaration.channel.toRaw (by
     simp [CommitmentDeclaration.channel, InstructionReceipt.channel, Channel.toRaw])
-  rw [Operations.ConstraintsHold, constraints, lookups] at checked
-  rw [Operations.interactionValuesWith, same] at traffic
+  rw [Operations.ConstraintsHold, ← row.constraints, ← row.lookups] at checked
+  rw [Operations.interactionValuesWith, ← same] at traffic
   exact HostFinalMemory.declaration_sources (image := image) (source := source) (target := target) (final := final)
-    property original included env checked interaction traffic push
+    property _ (List.getElem_mem prior) env checked interaction traffic push
 
 /-- The observed verifier adds exactly the start and final occurrences on its private channel. -/
 theorem verifier_interactions (env : Environment (ZMod p)) (channel : RawChannel (ZMod p)) :

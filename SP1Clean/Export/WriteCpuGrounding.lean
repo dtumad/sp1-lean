@@ -177,7 +177,7 @@ theorem ReplayInputs.grounding_carrier {w : EnsembleWitness (assembly image sour
     have ledger := rowAggregates_of_permutation (align.imp (fun _ _ x => x.memory)) loc
     rw [pushesAt_perm (exhaustive.map _) loc,pullsAt_perm (exhaustive.map _) loc] at ledger
     exact ledger
-  have chronology := memory_chronology_of_bounds (cpuBoundary w) h.coreChecked h.cpu ordered exhaustive walk rows align (by
+  have chronology := memory_chronology_of_bounds (cpuBoundary w) h.coreChecked h.cpu ordered exhaustive rows align (by
     intro loc msg mem
     rw [(aggregate loc).2] at mem
     exact h.bounds loc msg mem)

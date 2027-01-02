@@ -88,7 +88,7 @@ theorem fixedTables?_of_release :
     obtain ⟨_,written,_⟩ := host_inputs run.1 len atRows readers
     refine ⟨_,written,?_⟩
     simp only [Witness.inputs,List.map_filterMap,List.filterMap_map,observedPackets,Function.comp_def]
-    apply List.filterMap_congr
+    apply List.filterMap_congr rfl
     intro r _
     cases eqn : r.host.write <;> rfl
   · intro finish header bank id

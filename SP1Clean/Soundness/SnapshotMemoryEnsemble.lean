@@ -84,24 +84,22 @@ deriving DecidableEq
   recordFor := recordFor snapshot
   strict := by
     intro id env valid active
-    cases id
-    · dsimp only [viewFor, registerView, ramView, OrderedMemoryEnsemble.providerView] at active
-      exact (valid.2 (OrderedMemoryEnsemble.active_input (Payload := SnapshotRegisterProvider.Inputs) active)).2.1.2.2
-    · dsimp only [viewFor, registerView, ramView, OrderedMemoryEnsemble.providerView] at active
-      exact (valid.2 (OrderedMemoryEnsemble.active_input (Payload := Word) active)).2.1.2.2
-    · exact valid.2
+    cases id with
+    | registers | ram =>
+      simp only [viewFor, registerView, ramView, OrderedMemoryEnsemble.providerView,
+        Guarded.eval_activity_at] at active
+      exact (valid.2 active).2.1.2.2
+    | terminal => exact valid.2
   recordFor_spec := by
     intro id env valid active record found
-    cases id
-    · obtain rfl := Option.some.inj found
-      dsimp only [viewFor, registerView, ramView, OrderedMemoryEnsemble.providerView] at active
-      have child := valid.2 (OrderedMemoryEnsemble.active_input (Payload := SnapshotRegisterProvider.Inputs) active)
+    cases id with
+    | registers | ram =>
+      obtain rfl := Option.some.inj found
+      simp only [viewFor, registerView, ramView, OrderedMemoryEnsemble.providerView,
+        Guarded.eval_activity_at] at active
+      have child := valid.2 active
       exact ⟨child.1, child.2.2⟩
-    · obtain rfl := Option.some.inj found
-      dsimp only [viewFor, registerView, ramView, OrderedMemoryEnsemble.providerView] at active
-      have child := valid.2 (OrderedMemoryEnsemble.active_input (Payload := Word) active)
-      exact ⟨child.1, child.2.2⟩
-    · contradiction
+    | terminal => contradiction
 
 theorem views_eq (snapshot : MemorySnapshot) :
     (inventory (p := p) snapshot).views = [registerView snapshot, ramView snapshot, terminalView] := rfl

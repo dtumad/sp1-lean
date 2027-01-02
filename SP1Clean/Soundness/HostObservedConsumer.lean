@@ -64,22 +64,15 @@ of the other consumers sharing the final physical Byte ledger. -/
 theorem component_byte_requirements (component : Component (ZMod p))
     (member : component ∈ (ensemble image source target final).tables) (env : Environment (ZMod p))
     (checked : component.operations.ConstraintsHold env) : component.operations.ChannelRequirements byteChannel.toRaw env := by
-  simp only [ensemble, ClosedVerifier.withInteractions] at member
-  obtain ⟨old, included, constraints, lookups, traffic⟩ := HostOrdinaryReceipts.original_of_mem
-    (image := image) (source := source) (target := target) (final := final) (others := HostCallReceivers.available)
-    (resources := HostHintReadLocal.sourceResources source.host.io.hints)
-    (channels := HostFinalMemory.sourceChannels target.sail.memorySnapshot)
-    (names := HostFinalMemory.source_unique_names image source target.sail.memorySnapshot) component member
-  have before : old ∈ (HostFinalMemory.Installed image source target final).tables := included
-  have valid : old.operations.ConstraintsHold env := by simpa only [Operations.ConstraintsHold, constraints, lookups] using checked
-  apply Operations.channelRequirements_of_interactionsWith_subset _ _ _ _ env
-    (HostFinalMemory.component_byte_requirements (image := image) (source := source) (target := target.sail.memorySnapshot)
-      (final := final) (bankFinal := target.host) (others := HostCallReceivers.available)
-      (resources := HostHintReadLocal.sourceResources source.host.io.hints) (channels := HostFinalMemory.sourceChannels target.sail.memorySnapshot)
-      (names := HostFinalMemory.source_unique_names image source target.sail.memorySnapshot)
-      (registration := HostFinalMemory.source_registration image source target.sail.memorySnapshot)
-      (HostHintReadLocal.source_interface source.host.io.hints) old before env valid)
-  rw [traffic _ (by simp [byteChannel, InstructionReceipt.channel, Channel.toRaw])]
+  have same := producerRows (image := image) (source := source) (target := target) (final := final)
+  refine same.channelRequirements byteChannel.toRaw
+    (by simp [byteChannel, InstructionReceipt.channel, Channel.toRaw]) ?_ component member env checked
+  exact HostFinalMemory.component_byte_requirements (image := image) (source := source) (target := target.sail.memorySnapshot)
+    (final := final) (bankFinal := target.host) (others := HostCallReceivers.available)
+    (resources := HostHintReadLocal.sourceResources source.host.io.hints) (channels := HostFinalMemory.sourceChannels target.sail.memorySnapshot)
+    (names := HostFinalMemory.source_unique_names image source target.sail.memorySnapshot)
+    (registration := HostFinalMemory.source_registration image source target.sail.memorySnapshot)
+    (HostHintReadLocal.source_interface source.host.io.hints)
 
 private theorem registered_observed : byteChannel.toRaw ∈ (ensemble image source target final).channels :=
   List.mem_append_left _ (byteRegistered (image := image) (source := source) (target := target) (final := final))

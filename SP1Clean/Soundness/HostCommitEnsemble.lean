@@ -1,5 +1,6 @@
 module
 
+import ToClean.Air.AppendedTables
 public import SP1Clean.Soundness.HostCommitBank
 import ToClean.Air.EnsembleBuild
 import ToClean.Air.TableBuild
@@ -101,7 +102,7 @@ private theorem tables_aligned :
     List.Forall₂ (fun index table => (view deferred index).component = table.component) indices (bankTables witness) := by
   have viewsAligned : List.Forall₂ (fun view table => view.component = table.component)
       (views deferred) (bankTables witness) := by
-    apply TransitionView.aligned_of_map_eq
+    apply Table.aligned_of_map_eq TransitionView.component
     have same := congrArg (List.take (components (p := p) deferred).length) witness.tables_map_component
     simpa only [← List.map_take, ensemble, List.take_left', HostCommitBank.components, List.length_map, bankTables] using same.symm
   simpa only [views, List.forall₂_map_left_iff] using viewsAligned
@@ -110,19 +111,9 @@ private theorem auxiliary_silent
     (privateChannel : ∀ component ∈ auxiliary, (stateChannel deferred).toRaw ∉ component.circuit.channels) :
     (witness.tables.drop (components (p := p) deferred).length).flatMap
       (·.interactionsWith (stateChannel deferred).toRaw) = [] := by
-  apply List.flatMap_eq_nil_iff.mpr
-  intro table member
+  refine Ensemble.AppendedTables.silent_ledger ?_ _ privateChannel
   have same := congrArg (List.drop (components (p := p) deferred).length) witness.tables_map_component
-  have mapped : (witness.tables.drop (components (p := p) deferred).length).map (·.component) = auxiliary := by
-    simpa only [← List.map_drop, ensemble, List.drop_left'] using same
-  have componentMem := List.mem_map_of_mem (f := fun table : Table (ZMod p) => table.component) member
-  rw [mapped] at componentMem
-  rw [Table.interactionsWith_eq_filter]
-  apply List.filter_eq_nil_iff.mpr
-  intro interaction member equal
-  have sameChannel : interaction.channel = (stateChannel deferred).toRaw := by simpa using equal
-  exact privateChannel table.component componentMem
-    (sameChannel ▸ table.channel_mem_channels_of_mem_interactions interaction member)
+  simpa only [← List.map_drop, ensemble, List.drop_left'] using same
 
 /-- The public verifier fixes the final bank words without a boundary premise. -/
 theorem interactions_eq

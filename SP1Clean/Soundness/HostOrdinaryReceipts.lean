@@ -1,5 +1,6 @@
 module
 
+public import ToClean.Air.EnsembleRelabel
 public import SP1Clean.Soundness.HostSailBoundary
 public import SP1Clean.Soundness.ProtectedOrdinaryReceipt
 
@@ -107,8 +108,7 @@ private theorem replacement_layout
     (index : Fin (HostSailBoundary.ensemble (p := p) image source target final others resources channels names).tables.length) :
     let original := (HostSailBoundary.ensemble image source target final others resources channels names).tables[index.val]
     let extended := replace index.val original
-    extended.circuit.name = original.circuit.name ∧
-      extended.width = original.width ∧ extended.FixedRowsMatch = original.FixedRowsMatch := by
+    Component.SameRows (fun ch => ch ≠ InstructionReceipt.channel.toRaw) extended original := by
   dsimp only
   by_cases within : 7 ≤ index.val ∧ index.val < 32
   · rw [show replace index.val _ = ProtectedOrdinaryReceipt.component
@@ -118,9 +118,11 @@ private theorem replacement_layout
       ⟨index.val - 7, by omega⟩
     simp only [show 7 + (index.val - 7) = index.val by omega] at selected
     rw [selected]
-    exact ⟨rfl, ProtectedOrdinaryReceipt.width _, ProtectedOrdinaryReceipt.fixedRowsMatch _⟩
+    exact ⟨rfl, ProtectedOrdinaryReceipt.width _, ProtectedOrdinaryReceipt.fixedRowsMatch _,
+      ProtectedOrdinaryReceipt.constraints _, ProtectedOrdinaryReceipt.lookups _,
+      ProtectedOrdinaryReceipt.interactions _⟩
   · rw [show replace index.val _ = _ from dite_eq_right within]
-    exact ⟨rfl, rfl, rfl⟩
+    exact ⟨rfl, rfl, rfl, rfl, rfl, fun _ _ => rfl⟩
 
 /-- Each installed slot retains its ordered declarations, including duplicates. A protected
 instruction appends exactly one receipt declaration. -/
@@ -152,7 +154,7 @@ private theorem replacement_names :
     rw [List.getElem_map, List.getElem_map, List.getElem_mapIdx]
     exact (replacement_layout (image := image) (source := source) (target := target)
       (final := final) (others := others) (resources := resources) (channels := channels) (names := names)
-      ⟨index, by simpa only [List.length_map] using right⟩).1
+      ⟨index, by simpa only [List.length_map] using right⟩).name
 
 /-- Install the producers without moving or removing any physical table. -/
 @[expose] def ensemble (image : ProgramImage) (source target : ExecutionSnapshot)
@@ -195,14 +197,22 @@ theorem tables_length :
       (HostSailBoundary.ensemble image source target final others resources channels names).tables.length :=
   by simp only [ensemble, List.length_mapIdx]
 
+/-- The producer decoration preserves every row and every non-receipt channel.
+Its inverse transports a base witness to the producer installation without extra data. -/
+theorem sameRows :
+    Ensemble.SameRows (fun ch => ch ≠ InstructionReceipt.channel.toRaw)
+      (HostSailBoundary.ensemble (p := p) image source target final others resources channels names)
+      (ensemble image source target final others resources channels names) := by
+  refine Ensemble.SameRows.ofDecoration _ _ _ tables_length rfl ?_
+  intro i
+  simp only [ensemble, List.getElem_mapIdx]
+  exact (replacement_layout i).symm
+
 /-- Component names stay at their original indices. -/
 theorem table_names :
     (ensemble (p := p) image source target final others resources channels names).tables.map (·.circuit.name) =
       (HostSailBoundary.ensemble image source target final others resources channels names).tables.map (·.circuit.name) :=
-  by
-    simp only [ensemble]
-    exact replacement_names (image := image) (source := source) (target := target) (final := final)
-      (others := others) (resources := resources) (channels := channels) (names := names)
+  sameRows.names
 
 /-- Each instruction retains its original physical position under a typed receipt registration. -/
 @[expose] def slot (index : Fin 25) : TableSlot
@@ -244,231 +254,40 @@ theorem instructionTable_receipt_count (index : Fin 25)
       (instructionTable index witness).length := by
   rw [instructionTable_receipts, List.length_map]
 
-omit receiptRegistered in
-/-- Component replacement preserves local checks and every channel outside the receipt protocol. -/
-private theorem component_projection
-    (index : Fin (HostSailBoundary.ensemble (p := p) image source target final others resources channels names).tables.length) :
-    let original := (HostSailBoundary.ensemble image source target final others resources channels names).tables[index.val]
-    let extended := replace index.val original
-    extended.operations.constraints = original.operations.constraints ∧
-    extended.operations.lookups = original.operations.lookups ∧
-    ∀ channel, channel ≠ InstructionReceipt.channel.toRaw →
-      extended.operations.interactionsWith channel = original.operations.interactionsWith channel := by
-  dsimp only
-  by_cases within : 7 ≤ index.val ∧ index.val < 32
-  · rw [show replace index.val _ = ProtectedOrdinaryReceipt.component
-        (InstructionChipId.all[index.val - 7]'(by rw [InstructionChipId.all_length]; omega)) from dite_eq_left within]
-    have selected := original_component (image := image) (source := source) (target := target)
-      (final := final) (others := others) (resources := resources) (channels := channels) (names := names)
-      ⟨index.val - 7, by omega⟩
-    simp only [show 7 + (index.val - 7) = index.val by omega] at selected
-    rw [selected]
-    exact ⟨ProtectedOrdinaryReceipt.constraints _, ProtectedOrdinaryReceipt.lookups _,
-      ProtectedOrdinaryReceipt.interactions _⟩
-  · rw [show replace index.val _ = _ from dite_eq_right within]
-    exact ⟨rfl, rfl, fun _ _ => rfl⟩
-
-/-- Every new component has an original component with the same checks and off-receipt traffic. -/
-theorem original_of_mem (component : Component (ZMod p))
-    (member : component ∈ (ensemble image source target final others resources channels names).tables) :
-    ∃ original ∈ (HostSailBoundary.ensemble image source target final others resources channels names).tables,
-      component.operations.constraints = original.operations.constraints ∧
-      component.operations.lookups = original.operations.lookups ∧
-      ∀ channel, channel ≠ InstructionReceipt.channel.toRaw →
-        component.operations.interactionsWith channel = original.operations.interactionsWith channel := by
-  let base := HostSailBoundary.ensemble image source target final others resources channels names
-  simp only [ensemble] at member
-  obtain ⟨i, hi, rfl⟩ := List.mem_iff_getElem.mp member
-  rw [List.getElem_mapIdx]
-  have index : i < base.tables.length := by simpa only [List.length_mapIdx] using hi
-  exact ⟨base.tables[i], List.getElem_mem _, component_projection (image := image) (source := source) (target := target) (final := final)
-    (others := others) (resources := resources) (channels := channels) (names := names) ⟨i, index⟩⟩
-
-private theorem layout (image : ProgramImage) (source target : ExecutionSnapshot)
-    (final : HostHintQueue.State (ZMod p))
-    (others : List (HostLocalHandoff.Receiver (p := p))) (resources : List (Component (ZMod p)))
-    (channels : List (RawChannel (ZMod p)))
-    (names : HostFinalMemory.UniqueNames image source (FinalMemoryChecks.checkTables target.sail.memorySnapshot) others resources)
-    [HostFinalMemory.Registration image source (FinalMemoryChecks.checkTables target.sail.memorySnapshot) others resources channels]
-    [ReceiptRegistered (p := p) image source channels]
-    (index : Fin
-    (HostSailBoundary.ensemble (p := p) image source target final others resources channels names).tables.length) :
-    let original := (HostSailBoundary.ensemble image source target final others resources channels names).tables[index.val]
-    let extended := (ensemble image source target final others resources channels names).tables[index.val]'(by
-      rw [tables_length]; exact index.isLt)
-    extended.circuit.name = original.circuit.name ∧
-      extended.width = original.width ∧ extended.FixedRowsMatch = original.FixedRowsMatch := by
-  dsimp only
-  unfold ensemble
-  dsimp only
-  rw [List.getElem_mapIdx]
-  exact replacement_layout index
-
 /-- Forget only the additional receipts, retaining every physical row and public field. -/
 @[expose] def baseWitness (witness : EnsembleWitness (ensemble image source target final others resources channels names)) :
     EnsembleWitness (HostSailBoundary.ensemble image source target final others resources channels names) :=
-  witness.projectPrefix (HostSailBoundary.ensemble image source target final others resources channels names)
-    (by rw [tables_length])
-    (fun index => by exact (layout image source target final others resources channels names index).2.1.symm.le) (fun index => by exact (layout image source target final others resources channels names index).2.2.symm)
-
-private theorem construction_layout (index : Fin
-    (ensemble (p := p) image source target final others resources channels names).tables.length) :
-    let extended := (ensemble image source target final others resources channels names).tables[index.val]
-    let original := (HostSailBoundary.ensemble image source target final others resources channels names).tables[index.val]'(
-      Nat.lt_of_lt_of_eq index.isLt tables_length)
-    extended.circuit.name = original.circuit.name ∧
-      extended.width = original.width ∧ extended.FixedRowsMatch = original.FixedRowsMatch := by
-  have facts := layout image source target final others resources channels names
-    ⟨index.val, Nat.lt_of_lt_of_eq index.isLt tables_length⟩
-  constructor
-  · rw [facts.1]
-  · exact facts.2
-
-/-- Original arrays also construct the producer installation, with no additional witnesses. -/
-@[expose] def construct (witness : EnsembleWitness
-    (HostSailBoundary.ensemble image source target final others resources channels names)) :
-    EnsembleWitness (ensemble image source target final others resources channels names) :=
-  witness.projectPrefix (ensemble image source target final others resources channels names)
-    (by rw [tables_length])
-    (fun index => by exact (construction_layout index).2.1.le)
-    (fun index => by exact (construction_layout index).2.2)
+  sameRows.transport witness
 
 /-- Receipt publication preserves the complete physical row arrays, including all padding. -/
 theorem baseWitness_rows (witness : EnsembleWitness
     (ensemble image source target final others resources channels names)) :
-    (baseWitness witness).tables.map (·.table) = witness.tables.map (·.table) := by
-  apply List.ext_getElem
-  · simp only [List.length_map, ← EnsembleWitness.same_length, tables_length]
-  · intro j left right
-    simp only [List.getElem_map]
-    have bound : j < (HostSailBoundary.ensemble (p := p) image source target final others resources channels names).tables.length := by
-      simpa only [List.length_map, ← (baseWitness witness).same_length] using left
-    let index := (⟨j, bound⟩ : Fin _)
-    unfold baseWitness
-    apply EnsembleWitness.projectPrefix_getElem_rows_of_width_eq witness _ _ _ index
-    exact (layout image source target final others resources channels names index).2.1.symm
+    (baseWitness witness).tables.map (·.table) = witness.tables.map (·.table) :=
+  sameRows.arrays witness
 
 /-- Retaining every name and input layout preserves the complete canonical data function. -/
 theorem baseWitness_data (witness : EnsembleWitness
     (ensemble image source target final others resources channels names)) :
-    (baseWitness witness).data = witness.data := by
-  unfold baseWitness
-  apply witness.projectPrefix_data_eq_of_layout
-  · intro index
-    exact (layout image source target final others resources channels names index).2.1.symm
-  · intro index
-    rw [(layout image source target final others resources channels names index).1]
-  · rw [← tables_length]
-
-/-- Installing receipts retains every original named input, including empty table entries. -/
-theorem construct_data (witness : EnsembleWitness
-    (HostSailBoundary.ensemble image source target final others resources channels names)) :
-    (construct witness).data = witness.data := by
-  unfold construct
-  apply witness.projectPrefix_data_eq_of_layout
-  · intro index
-    exact (construction_layout index).2.1
-  · intro index
-    rw [(construction_layout index).1]
-  · rw [tables_length]
+    (baseWitness witness).data = witness.data :=
+  sameRows.data witness
 
 /-- The complete public header remains attached to the same physical instruction rows. -/
 theorem baseWitness_publicInput (witness : EnsembleWitness
     (ensemble image source target final others resources channels names)) :
-    (baseWitness witness).publicInput = witness.publicInput := by
-  unfold baseWitness
-  exact witness.projectPrefix_publicInput _ _ _
+    (baseWitness witness).publicInput = witness.publicInput :=
+  sameRows.publicInput witness
 
 /-- Projection retains all local checks, including the supplied Memory and Sail target checks. -/
 theorem baseWitness_constraints
     (witness : EnsembleWitness (ensemble image source target final others resources channels names))
-    (checked : witness.Constraints) : (baseWitness witness).Constraints := by
-  apply witness.projectPrefix_constraints_of _ _ _ ?_ checked
-  intro index row width valid
-  rw [← (layout image source target final others resources channels names index).2.1, ← width, Array.extract_size]
-  change ((HostSailBoundary.ensemble image source target final others resources channels names).tables[index.val]).operations.ConstraintsHold
-    (Environment.fromArray row (baseWitness witness).data)
-  rw [baseWitness_data]
-  simpa only [ensemble, List.getElem_mapIdx, Operations.ConstraintsHold,
-    (component_projection index).1, (component_projection index).2.1] using valid
-
-/-- Constructing producer rows needs only the original local checks. -/
-theorem construct_constraints (witness : EnsembleWitness
-    (HostSailBoundary.ensemble image source target final others resources channels names))
-    (checked : witness.Constraints) : (construct witness).Constraints := by
-  unfold construct
-  apply witness.projectPrefix_constraints_of
-    (target := ensemble image source target final others resources channels names) _ _ _ ?_ checked
-  intro index row width valid
-  let original : Fin (HostSailBoundary.ensemble image source target final others resources channels names).tables.length :=
-    ⟨index.val, Nat.lt_of_lt_of_eq index.isLt tables_length⟩
-  rw [(layout image source target final others resources channels names original).2.1, ← width, Array.extract_size]
-  change ((ensemble image source target final others resources channels names).tables[index.val]).operations.ConstraintsHold
-    (Environment.fromArray row (construct witness).data)
-  rw [construct_data]
-  have projection := component_projection original
-  dsimp only [original] at projection
-  simpa only [ensemble, List.getElem_mapIdx, Operations.ConstraintsHold,
-    projection.1, projection.2.1] using valid
+    (checked : witness.Constraints) : (baseWitness witness).Constraints :=
+  sameRows.constraints witness checked
 
 /-- Complete ledgers on every original channel are unchanged, including WritePermission. -/
 theorem baseWitness_interactions
     (witness : EnsembleWitness (ensemble image source target final others resources channels names))
     (channel : RawChannel (ZMod p)) (different : channel ≠ InstructionReceipt.channel.toRaw) :
-    (baseWitness witness).interactionsWith channel = witness.interactionsWith channel := by
-  unfold baseWitness
-  apply witness.projectPrefix_interactions
-    (target := HostSailBoundary.ensemble image source target final others resources channels names)
-    _ _ _ rfl channel ?_ ?_
-  · intro index row width
-    rw [← (layout image source target final others resources channels names index).2.1, ← width, Array.extract_size]
-    simp only [ensemble, List.getElem_mapIdx, Operations.interactionValuesWith,
-      (component_projection index).2.2 channel different]
-    exact List.map_congr_left fun _ _ => AbstractInteraction.eval_congr rfl
-  · rw [← tables_length, witness.same_length, List.drop_length, List.flatMap_nil]
-
-/-- Balance on each unchanged channel transports independently. -/
-theorem baseWitness_balancedChannel
-    (witness : EnsembleWitness (ensemble image source target final others resources channels names))
-    (channel : RawChannel (ZMod p)) (different : channel ≠ InstructionReceipt.channel.toRaw)
-    (balanced : witness.BalancedChannel channel) : (baseWitness witness).BalancedChannel channel := by
-  change BalancedInteractions ((baseWitness witness).interactionsWith channel)
-  rw [baseWitness_interactions witness channel different]
-  exact balanced
-
-/-- Full-assembly guarantees pass to the old physical view at the same canonical data. -/
-theorem baseWitness_channelGuarantees
-    (witness : EnsembleWitness (ensemble image source target final others resources channels names))
-    (channel : RawChannel (ZMod p)) (different : channel ≠ InstructionReceipt.channel.toRaw)
-    (guarantees : ∀ table ∈ witness.tables, table.ChannelGuarantees channel) :
-    ∀ table ∈ (baseWitness witness).tables, table.ChannelGuarantees channel := by
-  apply witness.projectPrefix_channelGuarantees_of _ _ _ channel ?_ guarantees
-  intro index row width valid
-  rw [← (layout image source target final others resources channels names index).2.1, ← width, Array.extract_size]
-  change ((HostSailBoundary.ensemble image source target final others resources channels names).tables[index.val]).operations.ChannelGuarantees
-    channel (Environment.fromArray row (baseWitness witness).data)
-  rw [baseWitness_data]
-  apply Operations.channelGuarantees_of_interactionsWith_subset _ _ _ ?_ _ valid
-  simpa only [ensemble, List.getElem_mapIdx, (component_projection index).2.2 channel different] using
-    (List.Subset.refl _)
-
-/-- Data-only construction preserves all original channel occurrences as well as local checks. -/
-theorem construct_interactions (witness : EnsembleWitness
-    (HostSailBoundary.ensemble image source target final others resources channels names))
-    (channel : RawChannel (ZMod p)) (different : channel ≠ InstructionReceipt.channel.toRaw) :
-    (construct witness).interactionsWith channel = witness.interactionsWith channel := by
-  unfold construct
-  apply witness.projectPrefix_interactions
-    (target := ensemble image source target final others resources channels names)
-    _ _ _ rfl channel ?_ ?_
-  · intro index row width
-    let original : Fin (HostSailBoundary.ensemble image source target final others resources channels names).tables.length :=
-      ⟨index.val, Nat.lt_of_lt_of_eq index.isLt tables_length⟩
-    rw [(layout image source target final others resources channels names original).2.1, ← width, Array.extract_size]
-    have projection := (component_projection original).2.2 channel different
-    dsimp only [original] at projection
-    simp only [ensemble, List.getElem_mapIdx, Operations.interactionValuesWith, projection]
-    exact List.map_congr_left fun _ _ => AbstractInteraction.eval_congr rfl
-  · rw [tables_length, witness.same_length, List.drop_length, List.flatMap_nil]
+    (baseWitness witness).interactionsWith channel = witness.interactionsWith channel :=
+  sameRows.ledger witness channel different
 
 end SP1Clean.Soundness.HostOrdinaryReceipts

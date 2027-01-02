@@ -114,7 +114,7 @@ private theorem native_channels :
   unfold CommitmentEnsemble.install
   refine public_step ?_ ?_
   · rfl
-  simp only [CommitmentEnsemble.withSource, NativeShard.observer, WriteObservationAssembly.native,
+  simp only [CommitmentEnsemble.withSource, Clean.Air.Flat.Ensemble.appendTables, NativeShard.observer, WriteObservationAssembly.native,
     WriteObservationAssembly.assembly]
   refine public_step ?_ ?_
   · rfl

@@ -168,8 +168,7 @@ private theorem length_table (xs : List Bytes) (fit : SourceEncodable xs) :
 
 private theorem native (xs : List Bytes) (fit : SourceEncodable xs) (i : Fin (table xs).length) :
     (table xs).row i = Receipt.encode i.val (Occupancy.ofHints (suffixAt xs i.val)) := by
-  unfold table HintNodeOccupancy.sourceTable at i ⊢
-  change (HintNodeOccupancy.sourceRows (p := SP1Prime) xs)[i.val]'(i.isLt) = _
+  refine (StaticTable.row_eq_ofRows (HintNodeOccupancy.sourceTable.eq_def (p := SP1Prime) xs) i).trans ?_
   simp only [sourceRows_eq_suffixes fit, List.getElem_ofFn]
 
 private theorem fresh (xs : List Bytes) (fit : SourceEncodable xs) (i j : Fin (table xs).length)

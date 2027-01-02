@@ -29,6 +29,13 @@ private def InScope {p : ℕ} (width : ℕ) (i : AbstractInteraction (ZMod p)) :
 private def Scoped {p : ℕ} (width : ℕ) (ops : List (AbstractInteraction (ZMod p))) :=
   ∀ i ∈ ops, InScope width i
 
+omit [Fact (2 ^ 17 < p)] [Fact p.Prime] in
+private theorem scan_iff (w : ℕ) (ops : List (AbstractInteraction (ZMod p))) :
+    Backends.expressionsBadVariable w (ops.flatMap (fun i => i.mult :: i.msg.toList)) = none ↔
+      Scoped w ops := by
+  simp only [Scoped, InScope, Backends.expressionsBadVariable, List.findSome?_eq_none_iff,
+    List.forall_mem_flatMap]
+
 private theorem words (i : Var Word (ZMod p)) (n : ℕ) : ((WordRangeCheck.circuit.main i).operations n).interactions = [] :=
   WordRangeCheck.circuit.base.interactions_eq_nil_of_channels_eq_nil rfl i n
 
@@ -85,12 +92,11 @@ private theorem scoped_guard (w : ℕ) (e : Expression (ZMod p)) (scope : Backen
   have elements := checked old used
   unfold InScope at elements ⊢
   simp only [Backends.expressionsBadVariable, List.findSome?_eq_none_iff,List.forall_mem_cons] at elements ⊢
-  refine ⟨?_,elements.2⟩
-  change (Backends.expressionBadVariable w e).orElse (fun _ => Backends.expressionBadVariable w old.mult) = none
-  rw [scope,Option.orElse_none,elements.1]
+  exact ⟨(Backends.expressionBadVariable_mul ..).mpr ⟨scope, elements.1⟩, elements.2⟩
 
 omit [Fact (2 ^ 17 < p)] [Fact p.Prime] in
-private theorem ram_selector : Backends.expressionBadVariable 893
+/-- The RAM activity bit is a column of the original row. -/
+theorem ram_selector : Backends.expressionBadVariable 893
     (varFromOffset (OrderedMemoryProvider.RowInput Word) 0 : Var (OrderedMemoryProvider.RowInput Word) (ZMod p)).2 = none := by
   simp only [circuit_norm]
   rfl
@@ -131,18 +137,38 @@ private theorem snapshot_ram_child (s : MemorySnapshot) :
   intro a h
   obtain rfl := List.mem_singleton.mp h
   exact message_scope s
-private theorem ram_width (s : MemorySnapshot) : (viewFor (p := p) s .ram).component.width = 893 := by
+
+/-- Width of the RAM provider before adding spatial gap columns. -/
+theorem ram_width (s : MemorySnapshot) : (viewFor (p := p) s .ram).component.width = 893 := by
   rw [Component.width,GeneralFormalCircuit.size_eq]
   rfl
+
+-- The link follows the payload. Its interactions only read the 16 link cells,
+-- irrespective of how many witnesses the payload circuit allocated.
+private theorem link_scope (Payload : TypeMap) [ProvableType Payload] (offset width : ℕ)
+    (fits : size Payload + 16 ≤ width) :
+    let row : Var (OrderedMemoryProvider.RowInput Payload) (ZMod p) :=
+      varFromOffset (OrderedMemoryProvider.RowInput Payload) 0
+    Scoped width ((OrderedBoundary.main channelName row.1.link).operations offset).interactions := by
+  intro row
+  simp only [row, Scoped, OrderedBoundary.main, circuit_norm,
+    FormalAssertion.toSubcircuit_interactions, LtOperationUnsigned.circuit, LtOperationUnsigned.main,
+    U16CompareOperation.circuit, U16CompareOperation.main, Circuit.forEach.operations_eq,
+    Gadgets.Equality.main, words, List.ofFn_succ, List.ofFn_zero, List.mem_cons, List.not_mem_nil,
+    or_false]
+  intro a h
+  repeat' obtain (rfl | h) := h
+  all_goals unfold InScope
+  all_goals generalize hs : size Payload = n at fits ⊢
+  all_goals have smaller (x : ℕ) (h : x ≤ n + 15) : x < width := by omega
+  all_goals cbv
+  all_goals simp (disch := omega) [smaller, Backends.expressionBadVariable, List.findSome?]
 
 private theorem ram_scope (s : MemorySnapshot) :
     let c := (viewFor (p := p) s .ram).component
     Backends.expressionsBadVariable c.width (c.operations.interactions.flatMap (fun i => i.mult :: i.msg.toList)) = none := by
   intro c
-  rw [show c.width = 893 from ram_width s,Component.interactions_eq]
-  simp only [Backends.expressionsBadVariable,List.findSome?_eq_none_iff,List.forall_mem_flatMap]
-  suffices all : Scoped 893 c.rowOperations.interactions by
-    exact fun a used => List.findSome?_eq_none_iff.mp (all a used)
+  rw [show c.width = 893 from ram_width s, Component.interactions_eq, scan_iff]
   simp only [c,viewFor,ramView,OrderedMemoryEnsemble.providerView,Component.rowOperations,
     OrderedMemoryProvider.circuit,Guarded.circuit,Guarded.main_interactions]
   refine scoped_guard 893 _ ?_ _ ?_
@@ -150,61 +176,62 @@ private theorem ram_scope (s : MemorySnapshot) :
   simp only [OrderedMemoryProvider.activeCircuit,OrderedMemoryProvider.main,circuit_norm,
     FormalAssertion.toSubcircuit_interactions,GeneralFormalCircuit.toSubcircuit_interactions,scoped_append]
   refine ⟨snapshot_ram_child s,?_,?_⟩
-  · simp only [Scoped,OrderedBoundary.circuit,OrderedBoundary.main,circuit_norm,
-      FormalAssertion.toSubcircuit_interactions,LtOperationUnsigned.circuit,LtOperationUnsigned.main,
-      U16CompareOperation.circuit,U16CompareOperation.main,Circuit.forEach.operations_eq,Gadgets.Equality.main,
-      words,List.ofFn_succ,List.ofFn_zero,List.mem_cons,List.not_mem_nil,or_false]
-    intro a h
-    repeat' obtain (rfl | h) := h
-    all_goals unfold InScope
-    all_goals cbv
+  · exact link_scope (p := p) Word 765 893 (by decide)
   · simp only [Scoped,AddOperation.circuit,AddOperation.main,circuit_norm,List.mem_cons,List.not_mem_nil,or_false]
     intro a h
     repeat' obtain (rfl | h) := h
     all_goals unfold InScope
     all_goals cbv
 
+private theorem register_child (s : MemorySnapshot) :
+    let row := varFromOffset (F := ZMod p) (OrderedMemoryProvider.RowInput SnapshotRegisterProvider.Inputs) 0
+    Scoped 150 (((SnapshotRegisterProvider.circuit s).main row.1.payload).operations 22).interactions := by
+    intro row
+    simp only [row, Scoped, SnapshotRegisterProvider.circuit, SnapshotRegisterProvider.main, circuit_norm,
+      List.mem_cons, List.not_mem_nil, or_false]
+    intro a h
+    repeat' obtain (rfl | h) := h
+    all_goals unfold InScope
+    all_goals cbv
+
+omit [Fact (2 ^ 17 < p)] [Fact p.Prime] in
+/-- The register activity bit is a column of the original row. -/
+theorem register_selector : Backends.expressionBadVariable 150
+    (varFromOffset (F := ZMod p) (OrderedMemoryProvider.RowInput SnapshotRegisterProvider.Inputs) 0).2 = none := by
+  simp only [circuit_norm]
+  rfl
+
 private theorem register_scope (s : MemorySnapshot) :
     let c := (viewFor (p := p) s .registers).component
     Backends.expressionsBadVariable c.width (c.operations.interactions.flatMap (fun i => i.mult :: i.msg.toList)) = none := by
   intro c
-  rw [show c.width = 150 from rfl,Component.interactions_eq]
-  simp only [c,viewFor,registerView,OrderedMemoryEnsemble.providerView,
-    Guarded.circuit,Guarded.main_interactions,OrderedMemoryProvider.activeCircuit,OrderedMemoryProvider.circuit,OrderedMemoryProvider.main,
-    SnapshotRegisterProvider.circuit,SnapshotRegisterProvider.main,
-    AddOperation.circuit,AddOperation.main,Component.rowOperations,
-    OrderedBoundary.circuit,OrderedBoundary.main,circuit_norm,
-    FormalAssertion.toSubcircuit_toFlat,GeneralFormalCircuit.toSubcircuit_toFlat,
-    LtOperationUnsigned.circuit,LtOperationUnsigned.main,U16CompareOperation.circuit,U16CompareOperation.main,
-    Circuit.forEach.operations_eq,FlatOperation.interactions_append,
-    Gadgets.Equality.main,words]
-  simp only [Backends.expressionsBadVariable,List.findSome?_eq_none_iff,List.forall_mem_flatMap,
-    List.ofFn_succ,List.ofFn_zero,FlatOperation.interactions,circuit_norm]
-  intro a h
-  repeat' obtain (rfl | h) := h
-  all_goals
-    simp only [← List.mem_cons]
-    apply List.findSome?_eq_none_iff.mp
-    cbv
+  rw [show c.width = 150 from rfl, Component.interactions_eq, scan_iff]
+  simp only [c, viewFor, registerView, OrderedMemoryEnsemble.providerView, Component.rowOperations,
+    OrderedMemoryProvider.circuit, Guarded.circuit, Guarded.main_interactions]
+  refine scoped_guard 150 _ register_selector _ ?_
+  simp only [OrderedMemoryProvider.activeCircuit, OrderedMemoryProvider.main, circuit_norm,
+    FormalAssertion.toSubcircuit_interactions, GeneralFormalCircuit.toSubcircuit_interactions, scoped_append]
+  refine ⟨register_child s, link_scope (p := p) SnapshotRegisterProvider.Inputs 22 150 (by decide), ?_⟩
+  · simp only [Scoped, AddOperation.circuit, AddOperation.main, circuit_norm, List.mem_cons,
+      List.not_mem_nil, or_false]
+    intro a h
+    repeat' obtain (rfl | h) := h
+    all_goals unfold InScope
+    all_goals cbv
 
 private theorem terminal_scope (s : MemorySnapshot) :
     let c := (viewFor (p := p) s .terminal).component
     Backends.expressionsBadVariable c.width (c.operations.interactions.flatMap (fun i => i.mult :: i.msg.toList)) = none := by
   intro c
-  rw [show c.width = 140 from rfl,Component.interactions_eq]
+  rw [show c.width = 140 from rfl, Component.interactions_eq, scan_iff]
   simp only [c,viewFor,terminalView,OrderedMemoryEnsemble.terminalView,Component.rowOperations,
     OrderedBoundaryEnd.circuit,OrderedBoundaryEnd.main,OrderedBoundary.circuit,OrderedBoundary.main,circuit_norm,
     FormalAssertion.toSubcircuit_toFlat,GeneralFormalCircuit.toSubcircuit_toFlat,
     LtOperationUnsigned.circuit,LtOperationUnsigned.main,U16CompareOperation.circuit,U16CompareOperation.main,
     Circuit.forEach.operations_eq,FlatOperation.interactions_append,
     Gadgets.Equality.main,words]
-  simp only [Backends.expressionsBadVariable,List.findSome?_eq_none_iff,List.forall_mem_flatMap,
-    List.ofFn_succ,List.ofFn_zero,FlatOperation.interactions,circuit_norm]
-  rintro a (rfl | rfl | rfl)
-  all_goals
-    simp only [← List.mem_cons]
-    apply List.findSome?_eq_none_iff.mp
-    cbv
+  simp only [Scoped, List.ofFn_succ, List.ofFn_zero, FlatOperation.interactions, circuit_norm]
+  rintro a (rfl | rfl | rfl) <;> unfold InScope <;> cbv
 
 /-- The upstream lowering check accepts the original width for every source row
 multiplicity and message limb. This covers inactive and zero-count occurrences too. -/

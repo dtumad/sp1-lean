@@ -74,7 +74,7 @@ theorem opening_queue_tickets (rows : List (Open SP1Field)) (data : ProverData S
   demandHeight (inputs entries).dispatches.length + demandHeight (inputs entries).openings.length
 
 private def ticket (e : Entry) := e.dispatch.ticket e.dispatch.flags
-private def sendTicket (e : Entry) := queueEffectChannel.emittedValue (gate e.dispatch) (ticket e)
+private def sendTicket (e : Entry) := queueEffectChannel.pushedIfValue (gate e.dispatch) (ticket e)
 private def receiveTicket (b : BatchRows) := queueEffectChannel.pulledValue b.opening.ticket
 
 private theorem entries_close (entries : List Entry) (msg : Array SP1Field) (checked : ∀ e ∈ entries,
@@ -96,7 +96,7 @@ private theorem entries_close (entries : List Entry) (msg : Array SP1Field) (che
       have on : gate e.dispatch = 1 := by simpa only [gate,alloc,Option.isSome_some,ite_true] using flags
       have eq := payload b alloc
       simp only [List.map_cons,List.filterMap_cons,alloc,balanceOf_cons,sendTicket,receiveTicket,on,ticket,eq,
-        Channel.emittedValue,Channel.pulledValue,Interaction.signedMult]
+        Channel.pushedIfValue,Channel.pulledValue,Interaction.signedMult]
       split
       · rw [show (1 : SP1Field) + _ + (-1 + _) = _ + _ from add_add_add_comm ..,add_neg_cancel,zero_add]
         exact rest
@@ -134,7 +134,7 @@ theorem queue_ticket_funding {image : ProgramImage} {source target : ExecutionSn
   have supply := guarded_emit_sum queueEffectChannel (inputs entries).dispatches gate (fun r => r.ticket r.flags) msg
   have demand := guarded_pull_sum queueEffectChannel (inputs entries).openings Open.ticket msg
   rw [balanceOf_append]
-  change balanceOf ((guardedRows (inputs entries).dispatches).map fun r => queueEffectChannel.emittedValue (r.2 * gate r.1) (r.1.ticket r.1.flags)) msg + _ = 0
+  change balanceOf ((guardedRows (inputs entries).dispatches).map fun r => queueEffectChannel.pushedIfValue (r.2 * gate r.1) (r.1.ticket r.1.flags)) msg + _ = 0
   rw [supply,demand]
   change balanceOf (((entries.map Entry.dispatch).map _) : List (Interaction SP1Field)) msg +
     balanceOf ((((entries.filterMap Entry.allocation).map BatchRows.opening).map Open.ticket).map queueEffectChannel.pulledValue) msg = 0

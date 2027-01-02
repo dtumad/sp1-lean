@@ -53,13 +53,13 @@ theorem ObservedWriteTape.cpu_positions {w : EnsembleWitness (native image sourc
     ∃ position : Fin ds.length → Fin carrier.ordered.length, StrictMono position ∧
       ∀ i, DispatchAt carrier (position i) ds[i.val] ∧ ∀ j, DispatchAt carrier j ds[i.val] → j = position i := by
   choose position bind using (fun i : Fin ds.length => dispatch_pos carrier (tape.origin ds[i.val] (List.getElem_mem i.isLt)))
-  refine ⟨position,?_,fun i => ⟨bind i,fun j seen => Fin.ext (start_injective _ (seen.1.trans (bind i).1.symm))⟩⟩
+  refine ⟨position,?_,fun i => ⟨bind i,fun j seen => Fin.ext (carrier.timeline.strictMono_start.injective (seen.1.trans (bind i).1.symm))⟩⟩
   intro i j ij
   have earlier := (List.pairwise_iff_getElem.mp tape.chronological) i.val j.val (by simp)
     (by simp) ij
   simp only [List.getElem_map] at earlier
   by_contra! reversed
-  have late := carrier.timeline.start_le_of_le (show (position j).val ≤ (position i).val from reversed)
+  have late := carrier.timeline.strictMono_start.monotone (show (position j).val ≤ (position i).val from reversed)
   rw [(bind j).1,(bind i).1] at late
   exact Nat.not_le_of_gt earlier late
 

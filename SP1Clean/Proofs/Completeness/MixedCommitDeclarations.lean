@@ -38,7 +38,7 @@ theorem lane_declarations (d : Bool) (slot : Fin 8) (rows : List Entry) (data : 
   simp only [Operations.interactionValuesWith, Component.interactionsWith_eq, Component.rowOperations]
   change (((circuit d slot).main (varFromOffset (F := SP1Field) RowInput 0)).operations (size RowInput)).interactionValuesWith CommitmentDeclaration.channel.toRaw env = _
   rw [guarded_declaration_values]
-  rw [Guarded.eval_activity, eval_varFromOffset_valueFromOffset]
+  rw [Guarded.eval_activity_at]
   simp only [circuit_norm] at value
   simp only [CommitmentDeclaration.request, declaration, circuit_norm, value]
   rfl

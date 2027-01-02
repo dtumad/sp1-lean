@@ -13,7 +13,7 @@ public section
 
 namespace SP1Clean.TraceGen.OrdinaryMemory
 
-open Channels Semantics Soundness WriteProbe.OrdinarySources
+open Channels Semantics Soundness
 
 /-- The full clock and address fields of a physical Memory occurrence. -/
 abbrev Header := (SP1Field × SP1Field) × (SP1Field × SP1Field × SP1Field)

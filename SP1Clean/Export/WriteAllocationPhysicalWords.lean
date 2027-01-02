@@ -112,7 +112,7 @@ theorem native_word_endpoints (w : EnsembleWitness (assembly image source target
     rw [s.table_component seen] at v
     have bit := Guarded.activity_of_constraints Words.seedCircuit Words.seedSupported
       (varFromOffset (ProvablePair Contents field) 0) _ _ ((Component.constraintsHold_iff _).mp v)
-    rwa [Guarded.eval_activity,eval_varFromOffset_valueFromOffset] at bit
+    rwa [Guarded.eval_activity_at] at bit
   have rowFacts : ∀ x ∈ rows, IsBool x.2 ∧ (x.2 = 1 → x.1.Valid) := by
     intro x m
     obtain ⟨row,mem,rfl⟩ := List.mem_map.mp m

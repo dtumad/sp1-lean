@@ -24,7 +24,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)]
 /-- The full-width messages paid by an active opening, before scaling by physical activity. -/
 @[expose] def rowLedger (memory : ByteMemory) (r : Inputs (ZMod p)) : List (Interaction (ZMod p)) :=
   [(source memory).channel.pulledValue ⟨r.1.source,1⟩,OrderedMemoryGap.channel.pulledValue (r.1.previous,r.1.current),
-    versionChannel.emittedValue r.2 r.1.version]
+    versionChannel.pushedIfValue r.2 r.1.version]
 
 omit [Fact (2^17 < p)] in
 private theorem eval_version (env : Environment (ZMod p)) (r : Var QuietRange.Inputs (ZMod p)) :

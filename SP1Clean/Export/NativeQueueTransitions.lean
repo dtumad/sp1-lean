@@ -96,7 +96,7 @@ theorem SailWrites.allocate {valid : image.Valid} {c : GroundingCarrier (cpuBoun
   obtain ⟨j,hj,rfl⟩ := List.mem_iff_getElem.mp md
   let k : Fin ds.length := ⟨j,hj⟩
   let d := ds[k.val]
-  have equal : i = position k := Fin.ext (start_injective _ (atCpu.1.trans (writes.atCall k).1.symm))
+  have equal : i = position k := Fin.ext (c.timeline.strictMono_start.injective (atCpu.1.trans (writes.atCall k).1.symm))
   subst i
   have earlier : PrefixSteps c valid (position k).val := fun a h => previous a (lt_trans h early)
   have inputs := previous.cpu_inputs (position k) early

@@ -2,7 +2,7 @@ module
 
 public import SP1Clean.Soundness.SnapshotMemoryScope
 import ToClean.Circuit.SubcircuitProjection
-import ToClean.Air.ExpressionScope
+public import ToClean.Air.ExpressionScope
 
 /-! # Constraint-column scope of the original incoming Memory rows
 
@@ -18,7 +18,10 @@ namespace SP1Clean.Soundness.SnapshotMemoryEnsemble
 open Air.Flat Circuit Semantics Gadgets
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)]
 
-private def Scoped (w : ℕ) (xs : List (Expression (ZMod p))) := ∀ x ∈ xs, Backends.expressionBadVariable w x = none
+/-- Every constraint refers only to columns of the original row. -/
+abbrev ConstraintsInScope (w : ℕ) (xs : List (Expression (ZMod p))) :=
+  ∀ x ∈ xs, Backends.expressionBadVariable w x = none
+
 omit [Fact (2^17 < p)] in
 private theorem fieldFromBits_scope (w : ℕ) {n : ℕ} (xs : Vector (Expression (ZMod p)) n)
     (bounds : ∀ i : Fin n, Backends.expressionBadVariable w xs[i.val] = none) :
@@ -36,8 +39,8 @@ private theorem fieldFromBits_scope (w : ℕ) {n : ℕ} (xs : Vector (Expression
 
 omit [Fact (2^17 < p)] in
 private theorem bits (x : Expression (ZMod p)) (n w : ℕ) (hx : Backends.expressionBadVariable w x = none) (fit : n + 16 ≤ w) :
-    Scoped w ((Gadgets.ToBits.main 16 x).operations n).constraints := by
-  simp only [Scoped,Gadgets.ToBits.main,Circuit.forEach_constraints,circuit_norm,FormalAssertion.toSubcircuit_constraints,
+    ConstraintsInScope w ((Gadgets.ToBits.main 16 x).operations n).constraints := by
+  simp only [ConstraintsInScope,Gadgets.ToBits.main,Circuit.forEach_constraints,circuit_norm,FormalAssertion.toSubcircuit_constraints,
     Gadgets.Equality.main]
   rintro e (⟨i,rfl⟩ | ⟨i,rfl⟩)
   · have h : n + i.val < w := by have := i.isLt; omega
@@ -57,8 +60,8 @@ private theorem bits (x : Expression (ZMod p)) (n w : ℕ) (hx : Backends.expres
 theorem word_constraint_scope (x : Var Word (ZMod p)) (n w : ℕ)
     (input : ∀ i : Fin 4, Backends.expressionBadVariable w x[i.val] = none) (fit : n + 64 ≤ w) :
     ∀ e ∈ ((WordRangeCheck.circuit.main x).operations n).constraints, Backends.expressionBadVariable w e = none := by
-  change Scoped w _
-  simp only [Scoped,WordRangeCheck.circuit,WordRangeCheck.main,Gadgets.ToBits.rangeCheck,Gadgets.toBits,
+  change ConstraintsInScope w _
+  simp only [ConstraintsInScope,WordRangeCheck.circuit,WordRangeCheck.main,Gadgets.ToBits.rangeCheck,Gadgets.toBits,
     FormalAssertion.toSubcircuit_constraints,GeneralFormalCircuit.toSubcircuit_constraints,circuit_norm]
   rintro e (h | h | h | h)
   · exact bits _ n w (input 0) (by omega) _ h
@@ -69,10 +72,10 @@ theorem word_constraint_scope (x : Var Word (ZMod p)) (n w : ℕ)
 private theorem boundary_scope (name : String) (r : Var OrderedBoundary.Inputs (ZMod p)) (n w : ℕ)
     (earlier : ∀ i : Fin 4, Backends.expressionBadVariable w r.previous[i.val] = none)
     (later : ∀ i : Fin 4, Backends.expressionBadVariable w r.current[i.val] = none) (fit : n+128 ≤ w)
-    (compare : Scoped w ((LtOperationUnsigned.circuit.main ⟨r.previous,r.current,r.comparison,1⟩).operations (n+128)).constraints)
+    (compare : ConstraintsInScope w ((LtOperationUnsigned.circuit.main ⟨r.previous,r.current,r.comparison,1⟩).operations (n+128)).constraints)
     (bit : Backends.expressionBadVariable w (r.comparison.u16_compare_operation.bit-1) = none) :
-    Scoped w ((OrderedBoundary.main name r).operations n).constraints := by
-  simp only [Scoped,OrderedBoundary.main,circuit_norm,FormalAssertion.toSubcircuit_constraints]
+    ConstraintsInScope w ((OrderedBoundary.main name r).operations n).constraints := by
+  simp only [ConstraintsInScope,OrderedBoundary.main,circuit_norm,FormalAssertion.toSubcircuit_constraints]
   rintro e (prior | next | comparison | rfl)
   · exact word_constraint_scope _ n w earlier (by omega) e prior
   · exact word_constraint_scope _ (n+64) w later (by omega) e next
@@ -86,7 +89,7 @@ theorem terminal_constraint_scope (s : MemorySnapshot) :
   intro c
   rw [show c.width = 140 from rfl,Component.constraints_eq]
   apply List.findSome?_eq_none_iff.mpr
-  change Scoped 140 c.rowOperations.constraints
+  change ConstraintsInScope 140 c.rowOperations.constraints
   simp only [c,viewFor,terminalView,OrderedMemoryEnsemble.terminalView,Component.rowOperations,
     OrderedBoundaryEnd.circuit,OrderedBoundaryEnd.main,circuit_norm,GeneralFormalCircuit.toSubcircuit_constraints]
   apply boundary_scope
@@ -107,7 +110,7 @@ private abbrev registerRow : Var (OrderedMemoryProvider.RowInput SnapshotRegiste
   varFromOffset (OrderedMemoryProvider.RowInput SnapshotRegisterProvider.Inputs) 0
 
 private theorem register_link :
-    Scoped 150 ((OrderedBoundary.main channelName (registerRow (p := p)).1.link).operations 22).constraints := by
+    ConstraintsInScope 150 ((OrderedBoundary.main channelName (registerRow (p := p)).1.link).operations 22).constraints := by
   apply boundary_scope
   · intro i
     fin_cases i <;> simp only [circuit_norm] <;> rfl
@@ -122,7 +125,7 @@ private theorem register_link :
   · cbv
 
 private theorem register_active (s : MemorySnapshot) :
-    Scoped 150 ((OrderedMemoryProvider.main channelName (SnapshotRegisterProvider.circuit s)
+    ConstraintsInScope 150 ((OrderedMemoryProvider.main channelName (SnapshotRegisterProvider.circuit s)
       (registerRow (p := p)).1).operations 22).constraints := by
   have link := register_link (p := p)
   simp only [circuit_norm] at link
@@ -144,19 +147,9 @@ theorem register_constraint_scope (s : MemorySnapshot) :
     Backends.expressionsBadVariable c.width c.operations.constraints = none := by
   intro c
   rw [show c.width = 150 from rfl,Component.constraints_eq]
-  apply List.findSome?_eq_none_iff.mpr
-  change Scoped 150 c.rowOperations.constraints
-  simp only [c,viewFor,registerView,OrderedMemoryEnsemble.providerView,Component.rowOperations,
-    OrderedMemoryProvider.circuit,Guarded.circuit]
-  rw [Guarded.main_constraints]
-  have gate : Backends.expressionBadVariable 150 (registerRow (p := p)).2 = none := by
-    simp only [circuit_norm]; rfl
-  intro e member
-  rcases List.mem_cons.mp member with rfl | child
-  · change Backends.expressionBadVariable 150 (registerRow.2 * (registerRow.2 - 1) : Expression (ZMod p)) = none
-    cbv
-  · obtain ⟨x,uses,rfl⟩ := List.mem_map.mp child
-    change (Backends.expressionBadVariable 150 registerRow.2).orElse (fun _ => Backends.expressionBadVariable 150 x) = none
-    rw [gate,Option.orElse_none,register_active s x uses]
+  simp only [c, viewFor, registerView, OrderedMemoryEnsemble.providerView, Component.rowOperations,
+    OrderedMemoryProvider.circuit, Guarded.circuit]
+  rw [Guarded.main_constraints, Backends.expressionsBadVariable_guard]
+  exact ⟨register_selector, List.findSome?_eq_none_iff.mpr (register_active s)⟩
 
 end SP1Clean.Soundness.SnapshotMemoryEnsemble

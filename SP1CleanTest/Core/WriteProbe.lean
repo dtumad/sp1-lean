@@ -123,7 +123,7 @@ private def quietCheck (r : QuietRange.Inputs SP1Field) (count : SP1Field) : Boo
     | _ => true
   let actual := (FlatOperation.interactions flat).map fun a => a.eval env
   let wanted := [(QuietOpening.source memory).channel.pulledValue ⟨r.source,1⟩,
-    OrderedMemoryGap.channel.pulledValue (r.previous,r.current),versionChannel.emittedValue count r.version]
+    OrderedMemoryGap.channel.pulledValue (r.previous,r.current),versionChannel.pushedIfValue count r.version]
   let payload (a : Interaction SP1Field) := (a.channel.name,a.direction,a.mult,a.msg)
   (valid,actual.map payload == wanted.map payload)
 

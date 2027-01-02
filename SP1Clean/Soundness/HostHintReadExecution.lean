@@ -86,7 +86,7 @@ private theorem GroundingCarrier.halt_step (valid : image.Valid)
       after.sail = { before.sail with regs := before.sail.regs.insert LeanRV64D.Register.PC Machine.haltPc } ∧
       after.host.exitCode = some ((Word.toBitVec64 row.x10_memory.prev_value).setWidth 32) := by
   obtain ⟨m, state, present, atTime, pc, _⟩ := pull
-  have same : m = n := start_injective carrier.timeline (atTime.symm.trans time)
+  have same : m = n := carrier.timeline.strictMono_start.injective (atTime.symm.trans time)
   subst m
   change (carrier.pairedTrajectory valid n).map ExecutionState.sail = some state at present
   obtain ⟨whole, paired, sail⟩ := Option.map_eq_some_iff.mp present

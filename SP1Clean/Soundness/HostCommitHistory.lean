@@ -47,7 +47,7 @@ private theorem eval_next (env : Environment (ZMod p)) (input : Var Inputs (ZMod
     (input.previous, input.next slot)
   activity_binary := by
     intro env valid
-    rw [Guarded.eval_activity, eval_varFromOffset_valueFromOffset]
+    rw [Guarded.eval_activity_at]
     exact valid.1
   activity_of_constraints := by
     intro env valid
@@ -85,27 +85,6 @@ abbrev Row := Fin 8 × Environment (ZMod p)
   (host.executeKind policy context (if deferred then .commitDeferred else .commit)
     (Word.toBitVec64 call.arg1) (Word.toBitVec64 call.arg2)).map (·.state)
 
-private theorem fold_of_walk (deferred : Bool) (policy : HostPolicy)
-    (characteristic : policy.characteristic = p) (context : HostReadContext) (host : HostState)
-    (initial final : State (ZMod p)) (path : List (Row (p := p)))
-    (valid : ∀ row ∈ path, Spec deferred row.1 (rowInput row))
-    (walk : Multiset.Walk.IsWalk edge initial final path) :
-    path.foldlM (execute deferred policy context) (initial.apply deferred host) =
-      some (final.apply deferred host) := by
-  induction path generalizing initial with
-  | nil =>
-    change initial = final at walk
-    subst final
-    rfl
-  | cons row rest ih =>
-    obtain ⟨source, tail⟩ := walk
-    have step := executeKind_of_spec deferred row.1 (rowInput row)
-      (valid row (List.mem_cons_self ..)) host policy characteristic context
-    change (rowInput row).previous = initial at source
-    rw [source] at step
-    simp only [List.foldlM_cons, execute, step, Option.map_some]
-    exact ih _ (fun other member => valid other (List.mem_cons_of_mem _ member)) tail
-
 private theorem rows_spec (deferred : Bool) (tables : List (Table (ZMod p)))
     (aligned : List.Forall₂ (fun slot table => (view deferred slot).component = table.component)
       (List.finRange 8) tables) (valid : ∀ table ∈ tables, table.Spec) :
@@ -118,7 +97,7 @@ private theorem rows_spec (deferred : Bool) (tables : List (Table (ZMod p)))
   have checked := TransitionView.readIndexedActiveRows_spec (List.finRange 8) (view deferred) tables alignment valid row member
   have active := (TransitionView.mem_readIndexedActiveRows.mp member).2
   rw [view_activity] at active
-  rw [Guarded.eval_activity, eval_varFromOffset_valueFromOffset] at active
+  rw [Guarded.eval_activity_at] at active
   exact checked.2 active
 
 private theorem rows_balanced (deferred : Bool) (tables : List (Table (ZMod p)))
@@ -148,17 +127,14 @@ private theorem history_of_balance (deferred : Bool) (rows : List (Row (p := p))
     ∃ path : List (Row (p := p)), path.Perm rows ∧ Multiset.Walk.IsWalk edge initial final path ∧
       path.foldlM (execute deferred policy context) (initial.apply deferred host) =
         some (final.apply deferred host) := by
-  obtain ⟨path, walk, exhaustive⟩ := exists_exhaustiveTrail_of_endpointBalanced (↑rows) edge
-    (fun state => Semantics.clkNat state.clk_high state.clk_low) initial final balanced
-    (by
-      intro row member
-      change Semantics.clkNat (rowInput row).previous.clk_high (rowInput row).previous.clk_low <
-        Semantics.clkNat ((rowInput row).next row.1).clk_high ((rowInput row).next row.1).clk_low
-      exact strict_of_spec deferred row.1 (rowInput row) (valid row (Multiset.mem_coe.mp member)))
-  have perm : path.Perm rows := Multiset.coe_eq_coe.mp exhaustive
-  refine ⟨path, perm, walk, fold_of_walk deferred policy characteristic context host initial final path ?_ walk⟩
-  intro row member
-  exact valid row (perm.mem_iff.mp member)
+  refine exists_execution_of_endpointBalanced rows edge
+    (fun state => Semantics.clkNat state.clk_high state.clk_low) initial final
+    (fun state => state.apply deferred host) (execute deferred policy context) balanced ?_ ?_
+  · exact fun row member => strict_of_spec deferred row.1 (rowInput row) (valid row member)
+  · intro row member
+    have step := executeKind_of_spec deferred row.1 (rowInput row) (valid row member)
+      host policy characteristic context
+    simp only [edge, execute, step, Option.map_some]
 
 /-- Balanced physical bank tables execute every active row exactly once and produce their final bank.
 The endpoint and local-spec premises are explicit integration boundaries. -/

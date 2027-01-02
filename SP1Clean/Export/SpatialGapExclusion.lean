@@ -172,7 +172,7 @@ theorem quiet_reads_of_statement {header : SP1PublicIO SP1Field} {heights : List
       RealizedMemoryReplay (projectObserver (declarationsOf (projectNative ctx w))) paths ∧
       ∀ i ∈ ((openingSlot ctx).table w).interactionsWith versionChannel.toRaw, i.mult ≠ 0 →
         ∃ row ∈ ((openingSlot ctx).table w).table, (openingInput row).2 = 1 ∧
-          i = versionChannel.emittedValue (openingInput row).1.2 (openingInput row).1.1.version ∧
+          i = versionChannel.pushedIfValue (openingInput row).1.2 (openingInput row).1.1.version ∧
           (openingInput row).1.1.version.Serves (paths.Reads ctx.source) := by
   obtain ⟨w,headerEq,heightsEq,checked,fit,balanced,inputs⟩ := replay_inputs_of_statement ctx accepted
   obtain ⟨paths,replay⟩ := inputs.realized_memory

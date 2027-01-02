@@ -19,15 +19,6 @@ open Clean.Air.Flat Semantics Semantics.HintQueue Soundness WriteAllocation Host
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
-private theorem preserves_walk {Row State : Type*} {edge : Row → State × State} {P : State → Prop}
-    {a b : State} {rows : List Row} (walk : Multiset.Walk.IsWalk edge a b rows)
-    (start : P a) (step : ∀ r ∈ rows, P (edge r).1 → P (edge r).2) : P b := by
-  induction rows generalizing a with
-  | nil => exact (show a = b from walk) ▸ start
-  | cons r rs ih =>
-    obtain ⟨atRow,rest⟩ := walk
-    exact ih rest (step r List.mem_cons_self (atRow ▸ start)) (fun s live => step s (List.mem_cons_of_mem r live))
-
 /-- Each limb of the sealed permanent frontier is canonical. Nonallocating rows preserve
 the previous limbs and genuine allocation steps produce a canonical fresh identity. -/
 theorem native_sealed_frontier_bounded (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
@@ -36,7 +27,7 @@ theorem native_sealed_frontier_bounded (w : EnsembleWitness (native image source
   obtain ⟨ops,allOps,walk,_⟩ := native_ordered_queue w checked fit raw
   obtain ⟨batches,paired,used⟩ := native_matched_allocations w checked fit raw
   have valid := (allocation_endpoints w checked fit raw).2
-  apply preserves_walk (P := fun (s : State SP1Field) => Address.Bounded s.allocated) walk (Address.bounded_ofNat _)
+  apply walk.preserves (fun s => Address.Bounded s.allocated) (Address.bounded_ofNat _)
   intro op member before
   have belongs := allOps.mem_iff.mp member
   cases op with
@@ -49,7 +40,7 @@ theorem native_sealed_frontier_bounded (w : EnsembleWitness (native image source
     have hb : i < batches.length := paired.length_eq ▸ hi
     have batch := (paired.get hi hb).1
     rw [show ((allocationInputs (observed w)).1).get ⟨i,hi⟩ = o from eq] at batch
-    apply preserves_walk (P := fun (r : Cursor SP1Field) => Address.Bounded r.state.allocated) batch before
+    apply batch.preserves (fun r => Address.Bounded r.state.allocated) before
     intro r inBatch _
     have v := valid r (used.mem_iff.mp (List.mem_flatten.mpr ⟨_,List.getElem_mem hb,inBatch⟩))
     exact v.2.1.2.2.2.2.1.1

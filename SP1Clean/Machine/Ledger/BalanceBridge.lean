@@ -7,26 +7,14 @@ public import Mathlib.Data.ZMod.Basic
 
 /-! # The field ⇒ ℤ balance bridge
 
-The mathematical core of the Clean `BalancedInteractions` ↔ native `isConsistentBalanced` reconciliation.
+Clean's `LogUpBalanced` sums `Interaction.signedMult` per message in `ZMod p`. The native
+ledger sums the centered representatives of these signed weights per `LookupKey` in `ℤ`.
+For a single channel, `intCast_multiplicitySum_message` identifies the cast of each integer
+sum with Clean's `balanceOf`. Hence exact integer balance implies field balance.
 
-Clean's `BalancedInteractions` balances **field** multiplicities (`∑ mult = 0` in `ZMod p`) with only a
-`length < ringChar` count guard; native `isConsistentBalanced` balances **ℤ** multiplicities
-(`∑ signedVal = 0`). The two are *not* equivalent for arbitrary field mults — but for the **gated bus**,
-where every multiplicity is `±is_real ∈ {0, ±1}`, the centered representatives `signedVal` lie in
-`{0, ±1}`, so a per-key ℤ-sum that is `≡ 0 (mod p)` and bounded by the row count `< p` is forced to be
-exactly `0`. That is this file's `isConsistentBalanced_of_intCast_zero`.
-
-`hmod` — `∀ k, (↑(multiplicitySum accesses k) : ZMod p) = 0` — is the *native restatement* of
-Clean's field balance: `↑(signedVal x) = x` in `ZMod p` (`intCast_signedVal`), so
-`↑(∑ signedVal) = ∑ mult = balanceOf` (Clean). The translation of Clean's per-`Array F`-message balance
-into this per-`LookupKey` form is also proven here: same-channel interaction keys separate exactly on
-the message (`ZMod.val` + `Array.toList` injectivity), so each `LookupKey`'s ℤ-sum casts to one Clean
-`balanceOf` (`intCast_multiplicitySum_map_toAccess`), and the whole adapter — Clean
-`BalancedInteractions` ⇒ native `isConsistentBalanced` over any access list that permutes to the
-`Interaction.toAccess`-image with `{-1, 0, 1}` multiplicities — is
-`isConsistentBalanced_of_logUpBalanced` (the roadmap-W1a core). The remaining input — the
-witness ↔ access-list correspondence itself — is the decode seam
-(`Soundness/WitnessDecode.lean`). -/
+The converse needs bounds. With fewer than `p` interactions and signed weights in
+`{-1, 0, 1}`, each sum has magnitude below `p`. A sum that vanishes modulo `p` must
+therefore vanish in `ℤ` (`isConsistentBalanced_of_logUpBalanced`). -/
 
 @[expose] public section
 
@@ -86,9 +74,9 @@ lemma abs_sum_le_length_of_binary (l : List ℤ) (h : ∀ x ∈ l, x = -1 ∨ x 
 
 /-- **Field balance ⇒ ℤ balance, for a binary bus.** If every multiplicity is in `{-1, 0, 1}`, there are
 fewer than `p` accesses, and every key's signed ℤ-sum is `≡ 0 (mod p)` (the native form of Clean's
-field `BalancedInteractions`), then the bus is natively balanced (`isConsistentBalanced`, ℤ-sum `= 0`).
+field `LogUpBalanced`), then the bus is natively balanced (`isConsistentBalanced`, ℤ-sum `= 0`).
 The bound `|∑| ≤ count < p` upgrades "`≡ 0 mod p`" to "`= 0`". -/
-theorem isConsistentBalanced_of_intCast_zero {p : ℕ} [NeZero p]
+theorem isConsistentBalanced_of_intCast_zero {p : ℕ}
     (accesses : LookupAccessList)
     (hlen : accesses.length < p)
     (hbin : ∀ a ∈ accesses, multOf a = -1 ∨ multOf a = 0 ∨ multOf a = 1)
@@ -106,14 +94,13 @@ theorem isConsistentBalanced_of_intCast_zero {p : ℕ} [NeZero p]
   have habs : |multiplicitySum accesses k| < (p : ℤ) := by omega
   exact Int.eq_zero_of_abs_lt_dvd hdvd habs
 
-/-! ## The Clean → native translation (the `toAccess` adapter, roadmap W1a)
+/-! ## From Clean interactions to native accesses
 
-Clean's `BalancedInteractions` is per-`Array F`-message over evaluated `Interaction (ZMod p)`s; the
-native `isConsistentBalanced` is per-`LookupKey` over the `ZMod.val`-projected `LookupAccess`es. For a
-**single-channel** interaction list the two key spaces are in bijection — the kind and table name are
-pinned by the channel, and `ZMod.val`/`Array.toList` injectivity makes the val-projected message
-faithful — so each `LookupKey`'s ℤ-multiplicity-sum casts to exactly one Clean `balanceOf` (or to `0`,
-for keys the list never touches). -/
+Clean's `LogUpBalanced` groups evaluated interactions by message. The native
+`isConsistentBalanced` groups accesses by `LookupKey`, which also records the kind and table.
+On one channel those two fields are fixed. Both `ZMod.val` and `Array.toList` are injective,
+so `toAccess` preserves and reflects equality of messages. For each key in the ledger the
+integer multiplicity sum casts to the corresponding Clean `balanceOf`. Absent keys have sum zero. -/
 
 section CleanTranslation
 
@@ -175,13 +162,8 @@ theorem intCast_multiplicitySum_map_toAccess
       exact h_ex ⟨i, hi, hak⟩
     rw [h0, Int.cast_zero]
 
-/-- **Clean field balance ⇒ native ℤ balance, through `toAccess` (the W1a adapter).** Any native
-access list that (i) permutes to the `Interaction.toAccess`-image of a single-channel interaction list
-satisfying Clean's `BalancedInteractions`, and (ii) carries only `{-1, 0, 1}` multiplicities (the gated
-bus), is natively balanced. The count guard is Clean's own `length < ringChar (ZMod p) = p` (the
-`ringChar = 0` disjunct is impossible at a prime); the per-key `mod p` sums are
-`intCast_multiplicitySum_map_toAccess`; the upgrade to exact `0` is
-`isConsistentBalanced_of_intCast_zero`. -/
+/-- Field balance on one channel gives exact integer balance for any permutation of the
+projected ledger with fewer than `p` entries and signed weights in `{-1, 0, 1}`. -/
 theorem isConsistentBalanced_of_logUpBalanced
     (accesses : LookupAccessList)
     (interactions : List (Interaction (ZMod p))) (channel : RawChannel (ZMod p))

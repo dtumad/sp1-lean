@@ -242,7 +242,7 @@ theorem localMemoryRows?_of_inputs {image : ProgramImage} {pieces} {inputs : Lis
     (made : (localMemorySchedule pieces).mapM (fun item => localMemoryInput? image item.1 item.2) = some inputs) :
     ∃ rows, localMemoryRows? image pieces = some rows ∧ LocalMemoryHistory inputs rows := by
   let schedule := localMemorySchedule pieces
-  have paired := (List.mapM_option_eq_some_iff ..).mp made
+  have paired := List.mapM_eq_some_iff_forall₂.mp made
   obtain ⟨len,atInput⟩ := List.forall₂_iff_get.mp paired
   change schedule.length = inputs.length at len
   let P := fun (i : Nat) (s : MemoryClocks) => s.After (inputs.take i)

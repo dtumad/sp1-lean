@@ -282,45 +282,6 @@ theorem producedMemoryMessages_eq_of_immutableAlu_immediate {chip : SupportedChi
   simp only [sub_self]
   simp [producedMessages_pull, producedMessages_push, producedMessages_nil]
 
-/-- Exact register pulls for both ALU reader modes. -/
-theorem registerOperandPullShape_of_aluTypeShape {chip : SupportedChip p}
-    (shape : ConstrainedALUTypeMemoryInteractionShape chip) :
-    DecodedInstructionRow.RegisterOperandPullShape chip := by
-  constructor
-  · intro data physical program state
-    dsimp only
-    intro ready constraints real index immediate indexEq
-    let decoded : DecodedInstructionRow p := ⟨chip, physical⟩
-    let view := (decoded.toChipRow data).view
-    change view.is_real = 1 at real
-    let message := rtypePriorMessage view view.adapter.op_b[0] view.adapter.op_b_memory
-    let pullB := TypedInteraction.pulledIfValue memoryChannel view.is_real message
-    have pullBMem : pullB ∈ decoded.interactionsWith data memoryChannel := by
-      rw [shape decoded data rfl constraints]
-      exact List.mem_cons_of_mem _ List.mem_cons_self
-    have pullBActive : pullB.raw.Pull := ⟨rfl, real⟩
-    refine ⟨message, ?_, ?_, rfl⟩
-    · have member := TypedInteraction.message_mem_consumedMessages pullB _ pullBMem pullBActive
-      change message ∈ decoded.consumedMemoryMessages data
-      unfold DecodedInstructionRow.consumedMemoryMessages
-      simpa only [pullB, TypedInteraction.pulledIfValue_message] using member
-    · exact Semantics.MemoryMsg.locOf_register message index indexEq rfl rfl
-  · intro data physical program state
-    dsimp only
-    intro ready constraints real index immediate indexEq
-    let decoded : DecodedInstructionRow p := ⟨chip, physical⟩
-    let view := (decoded.toChipRow data).view
-    change view.is_real = 1 at real
-    change view.adapter.imm_c = 0 at immediate
-    have consumed := consumedMemoryMessages_eq_of_aluType_register shape decoded data rfl
-      constraints real immediate
-    let message := rtypePriorMessage view view.adapter.op_c[0] view.adapter.op_c_memory
-    refine ⟨message, ?_, ?_, rfl⟩
-    · change message ∈ decoded.consumedMemoryMessages data
-      rw [consumed]
-      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
-    · exact Semantics.MemoryMsg.locOf_register message index indexEq rfl rfl
-
 /-- Source-B is always range-grounded; source C is range-grounded on the register form. -/
 theorem aluTypeOperandWords_isU64_of_shape {chip : SupportedChip p}
     (shape : ConstrainedALUTypeMemoryInteractionShape chip)

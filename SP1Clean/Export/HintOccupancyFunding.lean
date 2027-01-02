@@ -76,7 +76,7 @@ theorem occupancy_checked (data : ProverData SP1Field) :
   let all := requests last.1 (inputs entries).nodes
   let incoming := all.filter (fun r => decide (Address.toNat r.pointer ≤ src.host.io.hints.length))
   let newly := all.filter (fun r => decide (src.host.io.hints.length < Address.toNat r.pointer))
-  let found := rows.map (fun r => channel.emittedValue r.readers r.child)
+  let found := rows.map (fun r => channel.pushedIfValue r.readers r.child)
   obtain ⟨_,_,_,fixedCount,fixedPaid⟩ := sourceTableFor_checked (run.mono native) entries data
   have original : sourceReads src.host.io.hints entries = incoming := native_fixed_requests (run.mono native) readers collected finish
   have occurrence : added.interactionsWith channel.toRaw = (compiledTable limits rows data _).interactionsWith channel.toRaw := rfl

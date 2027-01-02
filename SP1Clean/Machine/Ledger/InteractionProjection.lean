@@ -10,10 +10,9 @@ Evaluation bridges for a circuit's emitted `AbstractInteraction`s (expression-va
 arguments. The live soundness path reads typed evaluated interactions directly; these kernels remain
 the orientation boundary for the integer ledger.
 
-The one subtlety is the **signed multiplicity**: a receive's emitted multiplicity `-is_real` evaluates in
-`ZMod p` to `p - is_real.val` (for `is_real = 1`, that's `p - 1`), which must map to `-1 : ℤ`. `signedVal`
-takes the centered representative; `signedVal_is_real`/`signedVal_neg_is_real` pin it to `±is_real.val` for
-the binary `is_real` the buses gate by. -/
+Clean stores each direction separately from its multiplicity. `toAccess` negates the weight
+of a pull before applying `signedVal`. For `p > 2` and a binary gate, the integer weights
+are `-is_real.val` for pulls and `is_real.val` for pushes. -/
 
 @[expose] public section
 
@@ -62,9 +61,7 @@ edit here. -/
   simp only [kindOf]
   split_ifs <;> simp_all
 
-/-- The **signed** value of a field element: its centered representative in `(-p/2, p/2]`, as `ℤ`. For the
-`±is_real` multiplicities the buses use this is exactly `±is_real.val` (`signedVal_is_real`/`_neg_is_real`);
-the trace-level `*Lookups` use `±(is_real.val : ℤ)`, so this is what reconciles the emitted multiplicity. -/
+/-- Centered representative of a field element in `(-p/2, p/2]`. -/
 def signedVal (x : ZMod p) : ℤ :=
   if 2 * x.val ≤ p then (x.val : ℤ) else (x.val : ℤ) - (p : ℤ)
 
@@ -92,8 +89,7 @@ lemma signedVal_is_real (hp : 2 < p) {is_real : ZMod p} (h : is_real = 0 ∨ is_
   rcases val_of_binary hp h with hv | hv <;> (simp only [signedVal, hv]; rw [ite_eq_left (by omega)])
 
 omit [NeZero p] in
-/-- For a binary `is_real`, `signedVal (-is_real) = -is_real.val` (the negative/`receive` multiplicity):
-`-is_real` evaluates to `p - is_real.val`, whose centered representative is `-(is_real.val)`. -/
+/-- A pull with a binary gate contributes `0` when disabled and `-1` when enabled. -/
 lemma signedVal_neg_is_real (hp : 2 < p) {is_real : ZMod p} (h : is_real = 0 ∨ is_real = 1) :
     signedVal (- is_real) = -(is_real.val : ℤ) := by
   rcases h with h | h <;> subst h
@@ -291,12 +287,8 @@ lemma toAccess_pushIf_state (env : Environment (ZMod p)) (mult : Expression (ZMo
   rfl
 
 omit [NeZero p] in
-/-- **Kernel of the State "received = projection" (gated VM pull).** The `pullIf`/`stateChannel`/`StateMsg`
-analog of `toAccess_pushIf_state` — the W11 form, after `CPUState` switched its `receive_state` from
-`emit (-is_real)` to `Channel.pullIf is_real` (each chip `expose`s the `[pulledIf, pushedIf]` pair;
-the Clean `VmTables` re-base that motivated the shape was investigated and deferred — roadmap
-W11). Its signed multiplicity is `signedVal (eval env (-gate))`; `toAccess` ignores
-`assumeGuarantees`, so the projected `LookupAccess` is identical to the old `pushIf (-is_real)` form. -/
+/-- A State pull stores `gate` as its multiplicity. Its signed ledger contribution is
+`signedVal (eval env (-gate))`. -/
 lemma toAccess_pullIf_state (env : Environment (ZMod p)) (gate : Expression (ZMod p))
     (msg : StateMsg (Expression (ZMod p))) :
     AbstractInteraction.toAccess env (pulledIf (channel := stateChannel) gate msg).toRaw =
@@ -448,11 +440,8 @@ lemma toAccess_pushIf_byte (env : Environment (ZMod p)) (gate : Expression (ZMod
   rfl
 
 omit [NeZero p] in
-/-- **Kernel of the Byte "received = projection".** The `toAccess`-image of a pulled `byteChannel` row
-(a gated byte *pull*, multiplicity `-gate`; post-#398 `circuit_norm` normal form: `pullIf`, what
-`Channel.pullIf` emits) is the `byteSend`-style `LookupAccess`: bus `.Byte`, table `"SP1Byte"`, the
-four `ByteRow` fields val-projected, and the signed multiplicity `signedVal (eval env (-gate))`. The
-`pullIf`/`byteChannel`/`ByteRow` analog of `toAccess_pushIf_state`. -/
+/-- The Byte pull projects to the four `ByteRow` fields with signed ledger weight
+`signedVal (eval env (-gate))`. -/
 lemma toAccess_pullIf_byte (env : Environment (ZMod p)) (gate : Expression (ZMod p))
     (msg : ByteRow (Expression (ZMod p))) :
     AbstractInteraction.toAccess env (pulledIf (channel := byteChannel) gate msg).toRaw =

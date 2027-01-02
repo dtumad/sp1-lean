@@ -218,7 +218,7 @@ allocation row. Its pointer, data and reader count are the values in that physic
 private theorem published_of_row {Input Record : TypeMap} [ProvableType Input] [ProvableType Record]
     (ch : Channel SP1Field Record) (t : Table SP1Field) (count : Input SP1Field → SP1Field) (payload : Input SP1Field → Record SP1Field)
     (ledger : ∀ env, let r := valueFromOffset (ProvablePair Input field) 0 env
-      t.component.operations.interactionValuesWith ch.toRaw env = [ch.emittedValue (r.2 * count r.1) (payload r.1)])
+      t.component.operations.interactionValuesWith ch.toRaw env = [ch.pushedIfValue (r.2 * count r.1) (payload r.1)])
     (gate : ∀ row ∈ t.table, IsBool (valueFromOffset (ProvablePair Input field) 0 (t.environment row)).2)
     (r : Record SP1Field) {i : Interaction SP1Field} (member : i ∈ t.interactionsWith ch.toRaw) (push : i.Push)
     (same : i.msg = (toElements r).toArray) : PublishedBy t count payload r := by
@@ -285,7 +285,7 @@ theorem node_read_origin (w : EnsembleWitness (preprocessing image source target
     rw [allocator.table_component w] at valid
     let input := varFromOffset (ProvablePair Step field) (F := SP1Field) 0
     have h := Guarded.activity_of_constraints stepCircuit stepSupported input _ _ ((Component.constraintsHold_iff _).mp valid)
-    rwa [Guarded.eval_activity,eval_varFromOffset_valueFromOffset] at h
+    rwa [Guarded.eval_activity_at] at h
 
 /-- Every active word request, including an outgoing snapshot read, matches the complete
 incoming record or an actual active allocation word with the same pointer, position, limbs and final flag. -/
@@ -313,7 +313,7 @@ theorem word_read_origin (w : EnsembleWitness (preprocessing image source target
     rw [allocator.table_component w] at valid
     let input := varFromOffset (ProvablePair Words.Row field) (F := SP1Field) 0
     have h := Guarded.activity_of_constraints Words.wordCircuit Words.wordSupported input _ _ ((Component.constraintsHold_iff _).mp valid)
-    rwa [Guarded.eval_activity,eval_varFromOffset_valueFromOffset] at h
+    rwa [Guarded.eval_activity_at] at h
 
 /-- Node shape follows from both physical providers, using the complete ensemble's Byte ledger. -/
 theorem NodeOrigin.valid {w : EnsembleWitness (preprocessing image source target final)} (checked : w.Constraints)

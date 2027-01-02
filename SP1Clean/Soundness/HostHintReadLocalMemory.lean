@@ -3,6 +3,7 @@ module
 public import SP1Clean.Soundness.HostHintQueueBoundary
 public import SP1Clean.Soundness.HostLocalCoreMemoryBounds
 public import SP1Clean.Soundness.HostRamTouches
+import Mathlib.Data.List.Flatten
 import ToClean.Circuit.SubcircuitProjection
 
 /-! # Full Memory balance of the installed hint handlers

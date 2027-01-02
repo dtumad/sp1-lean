@@ -130,7 +130,7 @@ theorem versions_funded [Fact (2^17 < p)] (memory : ByteMemory) (openings : List
   | cons o os ih =>
     simp only [List.map_cons,List.flatMap_cons,List.map_append,balanceOf_cons,balanceOf_append,pull_cells]
     by_cases hit : (toElements o.range.version).toArray = msg <;>
-      simp only [supply,Channel.emittedValue,Channel.pulledValue,Interaction.signedMult,hit,ite_true,
+      simp only [supply,Channel.pushedIfValue,Channel.pulledValue,Interaction.signedMult,hit,ite_true,
         ite_false,neg_zero,zero_add] at ih ⊢ <;> linear_combination ih
 
 end PacketOpening

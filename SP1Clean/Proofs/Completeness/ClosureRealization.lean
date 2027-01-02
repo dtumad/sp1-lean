@@ -1,6 +1,7 @@
 module
 
 public import SP1Clean.Proofs.Completeness.Closure
+import Mathlib.Data.List.TakeDrop
 import SP1Clean.Soundness.EnsembleChannels
 
 /-! # Realizing preprocessed-provider demand
@@ -603,8 +604,7 @@ theorem tables_split :
     trace.tables =
       trace.tables.take instructionTableCount ++ trace.preprocessedProviderTables ++
         trace.tables.drop (instructionTableCount + preprocessedProviderTableCount) := by
-  exact List.take_append_take_drop_append_drop trace.tables instructionTableCount
-    preprocessedProviderTableCount
+  rw [preprocessedProviderTables, List.append_assoc, List.drop_take_append_drop, List.take_append_drop]
 
 /-- Splitting the ledger the ensemble actually sees into the consumer skeleton and the provider
 window: the same accesses, in a different order, so every per-key sum agrees. -/

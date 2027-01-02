@@ -728,7 +728,6 @@ public import SP1Clean.Soundness.BoundaryPayloadHostSources
 public import SP1Clean.Soundness.BoundaryPayloadGrouping
 public import SP1Clean.Soundness.BoundaryPayloadChronology
 public import SP1Clean.Soundness.BoundaryPayloadCutSources
-public import SP1Clean.Soundness.WriteRegisterPredecessors
 public import SP1Clean.Soundness.WriteHostSources
 public import SP1Clean.Soundness.WriteAccessInventory
 public import SP1Clean.Soundness.WriteProbeConsumers
@@ -1009,7 +1008,6 @@ public import SP1Clean.Soundness.HostObservedRetirement
 public import SP1Clean.Soundness.HostObservedDynamic
 public import SP1Clean.Soundness.FinishedChannels
 public import SP1Clean.Soundness.GenericWalk
-public import SP1Clean.Soundness.GoodnessFilter
 public import SP1Clean.Soundness.Grounding.ALUShape
 public import SP1Clean.Soundness.Grounding.ALUTypeChips
 public import SP1Clean.Soundness.Grounding.ControlFlowChips
@@ -1149,7 +1147,6 @@ public import SP1Clean.Soundness.ProtectedStoreFootprints
 public import SP1Clean.Soundness.ProtectedStorePermissions
 public import SP1Clean.Soundness.HintSnapshotOrder
 public import SP1Clean.Soundness.HintSnapshotDecode
-public import SP1Clean.Soundness.RefreshElimination
 public import SP1Clean.Soundness.RefreshWiring
 public import SP1Clean.Soundness.ResourceEnsemble
 public import SP1Clean.Soundness.ResourceFootprint

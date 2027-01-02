@@ -667,7 +667,6 @@ public import SP1Clean.Proofs.Chips.DivRemChip.Completeness.CompareComplete
 public import SP1Clean.Proofs.Chips.DivRemChip.Completeness.CoreComplete
 public import SP1Clean.Proofs.Chips.DivRemChip.Completeness.Driver
 public import SP1Clean.Proofs.Chips.DivRemChip.Completeness.OwnComplete
-public import SP1Clean.Proofs.Chips.DivRemChip.Completeness.SubSpecs
 public import SP1Clean.Proofs.Chips.DivRemChip.Defs
 public import SP1Clean.Proofs.Chips.DivRemChip.Evidence
 public import SP1Clean.Proofs.Chips.DivRemChip.Evidence.Signed32

@@ -52,7 +52,7 @@ private theorem eval_next (env : Environment (ZMod p)) (input : Var Inputs (ZMod
     (input.1.previous, input.1.next)
   activity_binary := by
     intro env valid
-    rw [Guarded.eval_activity, eval_varFromOffset_valueFromOffset]
+    rw [Guarded.eval_activity_at]
     exact valid.1
   activity_of_constraints := by
     intro env valid
@@ -202,7 +202,7 @@ private theorem rows_spec (tables : List (Table (ZMod p)))
   have checked := TransitionView.readIndexedActiveRows_spec variants view tables alignment valid row member
   have active := (TransitionView.mem_readIndexedActiveRows.mp member).2
   rw [view_activity] at active
-  rw [Guarded.eval_activity, eval_varFromOffset_valueFromOffset] at active
+  rw [Guarded.eval_activity_at] at active
   exact checked.2 active
 
 /-- Actual row constraints establish Boolean activity before any channel authentication. -/

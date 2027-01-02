@@ -87,7 +87,7 @@ theorem GroundingCarrier.source_running
     have positive := List.length_pos_of_mem (carrier.exhaustive.mem_iff.mpr member)
     simp only [List.length_map] at count
     omega
-  have strict := Timeline.start_lt_of_lt carrier.timeline nonempty
+  have strict := carrier.timeline.strictMono_start nonempty
   rw [carrier.timeline_start, carrier.finalClock, clock] at strict
   exact (lt_irrefl _ strict)
 

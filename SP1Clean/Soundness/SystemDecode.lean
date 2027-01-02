@@ -354,10 +354,8 @@ private theorem syscallInstrsExitInteractions_gated
       [(exitChannel.pushedIf r.is_halt (SyscallInstrsChip.exitMsg r)).toRaw] :=
   SyscallInstrsChip.Ledger.syscallInstrsInteractionsWith_exit r offset
 
-/-- The anchor's Memory list, restated at the `pulledIf`/`pushedIf` spelling. The two forms are
-definitionally equal — `pulledIf g m` *is* `{ mult := -g, msg := m, assumeGuarantees := true }` — so
-this is the same proof term; but the evaluation lemmas match syntactically, and asking `show` to
-bridge the gap with metavariables exhausts the recursion budget. -/
+/-- Restate the anchor using `pulledIf` and `pushedIf` so the evaluation lemmas match.
+Both store the gate as the multiplicity and record their direction separately. -/
 private theorem syscallInstrsMemoryInteractions_gated
     (r : Var SyscallInstrsChip.Inputs (ZMod p)) (offset : ℕ) :
     ((SyscallInstrsChip.main r).operations offset).interactionsWith (memoryChannel (p := p)).toRaw =

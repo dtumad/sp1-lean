@@ -116,7 +116,7 @@ private theorem initial_ledger (s : MemorySnapshot) (ram : Bool) (rows : List (T
     (data : ProverData (ZMod p)) (fit) (reads : List (Edge (ZMod p))) :
     (fundedInitial s ram rows data fit reads).interactionsWith (OrderedMemoryGap.channel (p := p)).toRaw =
       (WitnessGeneration.guardedRows (F := ZMod p) (orderedInputs ram (initialInput s ram) 0 rows)).map
-        (fun r => (OrderedMemoryGap.channel (p := p)).emittedValue (r.2 * (count reads (fromInput r.1) : ZMod p)) (fromInput r.1)) := by
+        (fun r => (OrderedMemoryGap.channel (p := p)).pushedIfValue (r.2 * (count reads (fromInput r.1) : ZMod p)) (fromInput r.1)) := by
   cases ram with
   | false => exact fundedInputs s .registers _ data _ (fun _ => trivial) reads
   | true => exact fundedInputs s .ram _ data _ (fun _ => trivial) reads
@@ -135,7 +135,7 @@ theorem fundedInitial_sum (s : MemorySnapshot) (ram : Bool) (rows : List (Termin
     (data : ProverData (ZMod p)) (fit) (reads : List (Edge (ZMod p))) (msg : Array (ZMod p)) :
     balanceOf ((fundedInitial s ram rows data fit reads).interactionsWith (OrderedMemoryGap.channel (p := p)).toRaw) msg =
       balanceOf (((orderedInputs ram (fun prev r => (prev,r.key+1)) 0 rows).map encodeGap).map
-        (fun e => (OrderedMemoryGap.channel (p := p)).emittedValue (count reads e : ZMod p) e)) msg := by
+        (fun e => (OrderedMemoryGap.channel (p := p)).pushedIfValue (count reads e : ZMod p) e)) msg := by
   rw [initial_ledger,WitnessGeneration.guarded_emit_sum (OrderedMemoryGap.channel (p := p)) _ (fun i => (count reads (fromInput i) : ZMod p)) fromInput]
   apply congrArg (balanceOf · msg)
   rw [List.map_map,map_inputs,map_inputs]
@@ -150,12 +150,12 @@ theorem fundedTerminal_ledger (s : MemorySnapshot) (rows : List (Terminal (ZMod 
     (data : ProverData (ZMod p)) (reads : List (Edge (ZMod p))) :
     let e := encodeGap (p := p) (lastCursor 0 rows,2^48+1)
     (fundedTerminal s rows data reads).interactionsWith (OrderedMemoryGap.channel (p := p)).toRaw =
-      [(OrderedMemoryGap.channel (p := p)).emittedValue (count reads e : ZMod p) e] := by
+      [(OrderedMemoryGap.channel (p := p)).pushedIfValue (count reads e : ZMod p) e] := by
   intro e
   have h := fundedInputs s .terminal [OrderedBoundaryEnd.populate (cursor (lastCursor 0 rows)) OrderedMemoryEnsemble.endKey]
     data (by change 1 ≤ UInt64.size; decide) (fun _ => trivial) reads
   refine h.trans ?_
-  change [(OrderedMemoryGap.channel (p := p)).emittedValue (1 * (count reads (cursor (lastCursor 0 rows),OrderedMemoryEnsemble.endKey) : ZMod p))
+  change [(OrderedMemoryGap.channel (p := p)).pushedIfValue (1 * (count reads (cursor (lastCursor 0 rows),OrderedMemoryEnsemble.endKey) : ZMod p))
     (cursor (lastCursor 0 rows),OrderedMemoryEnsemble.endKey)] = _
   simp only [e,encodeGap,cursor_end,one_mul]
 

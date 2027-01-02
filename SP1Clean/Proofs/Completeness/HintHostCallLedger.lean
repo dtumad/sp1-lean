@@ -60,7 +60,7 @@ theorem history_calls : (history image source events).map Row.call = events.filt
   rw [history,List.map_filterMap]
   calc
     _ = (List.finRange events.length).filterMap (fun i => selectCall events[i.val]) := by
-      apply List.filterMap_congr
+      apply List.filterMap_congr rfl
       intro i _
       exact at_call run (List.getElem?_eq_getElem i.isLt)
     _ = _ := by

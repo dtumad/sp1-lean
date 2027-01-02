@@ -51,7 +51,7 @@ private theorem step_no_push (t : Table SP1Field) (installed : t.component = ste
   let input := valueFromOffset (ProvablePair Step field) 0 env
   have flag := Guarded.activity_of_constraints stepCircuit stepSupported (varFromOffset (ProvablePair Step field) 0) _ _
     ((Component.constraintsHold_iff _).mp localOk)
-  rw [Guarded.eval_activity,eval_varFromOffset_valueFromOffset] at flag
+  rw [Guarded.eval_activity_at] at flag
   change IsBool input.2 at flag
   have honest : input.2 = 1 → input.1.Valid := HintRecordPublications.valid_step _ localOk bytes
   have bit : IsBool (input.2*(1 - input.1.direct)) := by

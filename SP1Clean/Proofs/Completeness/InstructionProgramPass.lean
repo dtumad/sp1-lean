@@ -7,9 +7,6 @@ import SP1Clean.Soundness.Grounding.ALUTypeChips
 import SP1Clean.Soundness.Grounding.RTypeChips
 import SP1Clean.Soundness.Grounding.ControlFlowChips
 import SP1Clean.Soundness.Grounding.JTypeChips
-import SP1Clean.Alignment.Chips.AddChip.Contracts
-import SP1Clean.Alignment.Chips.SubChip.Contracts
-
 /-! # State and operand projections of generated instruction Program pulls
 
 The instruction view reads the state and operand columns exposed by its registered
@@ -51,20 +48,6 @@ def inputParts : (id : InstructionChipId) → (installedInstruction id).Input SP
   | .divRem, r => ⟨r.state.pc,r.adapter.toAdapterView⟩
   | .aluX0, r => ⟨r.state.pc,r.adapter.toAdapterView⟩
 
-private theorem sub_state (env : Environment SP1Field) :
-    ((SubChip.component (p := SP1Prime)).rowInput env).state =
-      ((SubChip.component (p := SP1Prime)).rowOutput env).state := by
-  have inputEq : Eval.eval env (varFromOffset SubChip.Inputs 0) =
-      ((SubChip.component (p := SP1Prime)).rowInput env) :=
-    eval_varFromOffset_valueFromOffset SubChip.Inputs 0 env
-  have outputEq : Eval.eval env
-      ((SubChip.circuit (p := SP1Prime)).output (varFromOffset SubChip.Inputs 0)
-        (size SubChip.Inputs)) =
-      ((SubChip.component (p := SP1Prime)).rowOutput env) := rfl
-  rw [← inputEq, ← outputEq]
-  refine (SubChip.eval_inputState env (varFromOffset SubChip.Inputs 0)).trans ?_
-  simp only [SubChip.circuit, circuit_norm]
-
 private noncomputable def physicalView (id : InstructionChipId) (env : Environment SP1Field) :=
   let chip := supportedChipFor (p := SP1Prime) id
   chip.kind.view ((installedInstruction id).rowInput env) (chip.table.rowOutput env)
@@ -81,16 +64,10 @@ columns of its own input row. -/
 private theorem physical_parts (id : InstructionChipId) (env : Environment SP1Field) :
     ((physicalView id env).state.pc,(physicalView id env).adapter) = inputParts id ((installedInstruction id).rowInput env) := by
   cases id
-  case add =>
-    apply Prod.ext
-    · exact congrArg Circuits.Types.CPUState.pc (AddChip.inputOutputState env).symm
-    · exact congrArg Circuits.Types.RTypeReader.toAdapterView (AddChip.inputOutputAdapter env).symm
+  case add => passProgramParts addViewOf_state env, addViewOf_adapter env
   case addi => passProgramParts addiViewOf_state env, addiViewOf_adapter env
   case addw => passProgramParts addwViewOf_state env, addwViewOf_adapter env
-  case sub =>
-    apply Prod.ext
-    · exact congrArg Circuits.Types.CPUState.pc (sub_state env).symm
-    · exact congrArg Circuits.Types.RTypeReader.toAdapterView (SubChip.inputOutputAdapter env).symm
+  case sub => passProgramParts subViewOf_state env, subViewOf_adapter env
   case subw => passProgramParts subwViewOf_state env, subwViewOf_adapter env
   case bitwise => passProgramParts bitwiseViewOf_state env, bitwiseViewOf_adapter env
   case lt => passProgramParts ltViewOf_state env, ltViewOf_adapter env
@@ -100,15 +77,8 @@ private theorem physical_parts (id : InstructionChipId) (env : Environment SP1Fi
   case jalr => passProgramParts jalrViewOf_state env, jalrViewOf_adapter env
   case branch => passProgramParts branchViewOf_state env, branchViewOf_adapter env
   case uType => passProgramParts uTypeViewOf_state env, uTypeViewOf_adapter env
-  case loadByte => rfl
-  case loadHalf => rfl
-  case loadWord => rfl
-  case loadDouble => rfl
-  case loadX0 => rfl
-  case storeByte => rfl
-  case storeHalf => rfl
-  case storeWord => rfl
-  case storeDouble => rfl
+  case loadByte | loadHalf | loadWord | loadDouble | loadX0 | storeByte | storeHalf | storeWord | storeDouble =>
+    rfl
   case mul => passProgramParts mulViewOf_state env, mulViewOf_adapter env
   case divRem => passProgramParts divRemViewOf_state env, divRemViewOf_adapter env
   case aluX0 => passProgramParts aluX0ViewOf_state env, aluX0ViewOf_adapter env

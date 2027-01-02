@@ -53,7 +53,7 @@ theorem native_source_running (h : ReplayInputs w) (c : GroundingCarrier (cpuBou
   have length := c.aligned.length_eq
   simp only [List.length_map] at length
   have nonempty : 0 < c.rows.length := length ▸ (Nat.zero_lt_of_lt i.isLt)
-  have strict := c.timeline.start_lt_of_lt nonempty
+  have strict := c.timeline.strictMono_start nonempty
   rw [c.timeline_start,c.finalClock,clock] at strict
   exact Nat.lt_irrefl _ strict
 

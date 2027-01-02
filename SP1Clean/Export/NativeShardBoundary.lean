@@ -68,7 +68,7 @@ theorem channel_fresh (name : String) (ending : name.toList.getLast? ≠ some '_
   have original := WriteSourceRegistry.fresh_of_registry ctx.image ctx.source ctx.target
     ctx.rebasedHintQueue name ending unlisted
   simp only [assembly, ResourceEnsemble.install, CommitmentEnsemble.install,
-    CommitmentEnsemble.withSource, observer, WriteObservationAssembly.native,
+    CommitmentEnsemble.withSource, Clean.Air.Flat.Ensemble.appendTables, observer, WriteObservationAssembly.native,
     WriteObservationAssembly.assembly, WriteObservationAssembly.withCursors,
     WriteObservationAssembly.preprocessing, PublicVerifier.install, ClosedVerifier.withInteractions,
     WriteSourceRegistry.channels_eq, List.map_append, List.map_cons, List.map_nil,
@@ -90,7 +90,9 @@ theorem table_count : (assembly ctx).tables.length = 118 := by
 
 /-- Appending the immutable provider preserves every original row and the original verifier. -/
 theorem declarationLayout : Ensemble.AppendedTables (observer ctx) (withDeclarations ctx)
-    [CommitmentDeclaration.source ctx.commitments] := ⟨rfl, rfl⟩
+    [CommitmentDeclaration.source ctx.commitments] :=
+  CommitmentEnsemble.sourceLayout ctx.commitments (observer ctx) (by exact source_fresh ctx)
+    (declarations_registered ctx)
 
 /-- Appending declarations preserves each of the nineteen observer roles at its installed index. -/
 theorem observer_component (i : ℕ) (inside : i < 19) :

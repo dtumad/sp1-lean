@@ -131,7 +131,7 @@ private theorem initial_values_inactive (snapshot : MemorySnapshot) (ram : Bool)
     let c := source (p := p) snapshot false
     let z : OrderedMemoryProvider.RowInput (InitialPayload false) (ZMod p) := 0
     let env := Environment.fromArray (c.buildRow z data (.empty _)) data
-    have gate := (eval_gate (Payload := RegisterSnapshotRow) env).trans
+    have gate := (Guarded.eval_activity_at (Input := OrderedMemoryProvider.Inputs RegisterSnapshotRow) env 0).trans
       (congrArg (fun row : OrderedMemoryProvider.RowInput RegisterSnapshotRow (ZMod p) => row.2) (c.rowInput_buildRow z data data (.empty _)))
     have ledger := source_with_weight snapshot false env 0 gate
     change balanceOf (c.operations.interactionValuesWith memoryChannel.toRaw env) msg = 0
@@ -142,7 +142,7 @@ private theorem initial_values_inactive (snapshot : MemorySnapshot) (ram : Bool)
     let c := source (p := p) snapshot true
     let z : OrderedMemoryProvider.RowInput (InitialPayload true) (ZMod p) := 0
     let env := Environment.fromArray (c.buildRow z data (.empty _)) data
-    have gate := (eval_gate (Payload := Word) env).trans
+    have gate := (Guarded.eval_activity_at (Input := OrderedMemoryProvider.Inputs Word) env 0).trans
       (congrArg (fun row : OrderedMemoryProvider.RowInput Word (ZMod p) => row.2) (c.rowInput_buildRow z data data (.empty _)))
     have ledger := source_with_weight snapshot true env 0 gate
     change balanceOf (c.operations.interactionValuesWith memoryChannel.toRaw env) msg = 0

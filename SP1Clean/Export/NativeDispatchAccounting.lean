@@ -44,7 +44,7 @@ theorem NativeRealizedExecution.dispatch_sum {valid : image.Valid} {c : Groundin
   have ranked (k : Fin ds.length) : stamp ds[k.val] = (position k).val := by
     change c.timeline.stepOf _ = _
     rw [← (writes.atCall k).1]
-    exact c.timeline.stepOf_eq le_rfl (c.timeline.start_lt_of_lt (Nat.lt_succ_self _))
+    exact c.timeline.stepOf_start _
   have sorted : ds.Pairwise (fun a b => stamp a < stamp b) := by
     apply List.pairwise_iff_getElem.mpr
     intro i j hi hj early

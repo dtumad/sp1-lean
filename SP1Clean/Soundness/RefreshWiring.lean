@@ -4,7 +4,7 @@ public import SP1Clean.Soundness.ChipContracts
 
 /-! # Wiring the refresh elimination onto the walk's per-row carrier (W3)
 
-`Soundness/RefreshElimination.lean` proves the generic multiset fact — a balanced touch multiset
+`SP1ToMathlib/MultisetWalk/Refresh.lean` proves the generic multiset fact — a balanced touch multiset
 split into plain touches and *refreshes* has a refresh-free rewriting — and
 `AlignedCarrier.exists_rewrittenTouchLists` proves the generic list fact — per-location multiset
 rewrites of a batch's touch pairs are realized by per-row rewritten touch lists.  This module joins
@@ -199,10 +199,9 @@ omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
 /-- **`RowOKCore` across the rewrite.**  Every field of `rowOK_alignedOf` reads only the pushed record,
 the read micro-time, or the pulled record's location and value — all preserved — except the slot
 order, which improves because the rewritten pull is no later. -/
-theorem rowOKCore_alignedOf_pullRewrite (initialClock : ℕ) (r_ord : RowFacts p)
+theorem rowOKCore_alignedOf_pullRewrite (r_ord : RowFacts p)
     (touches touches' : List (Touch p)) (hrew : List.Forall₂ PullRewrite touches touches')
     (htimeGap : StateMsg.timeNat r_ord.statePull + 8 ≤ StateMsg.timeNat r_ord.statePush)
-    (halign8 : StateMsg.timeNat r_ord.statePull % 8 = initialClock % 8)
     (htouch : ∀ tc ∈ touches, TouchOK (StateMsg.timeNat r_ord.statePull) tc.1 tc.2)
     (hchain : ∀ loc : MemLoc, List.IsChain
       (fun a b : Touch p => MemoryMsg.timeNat a.2 < MemoryMsg.timeNat b.2)
@@ -210,10 +209,10 @@ theorem rowOKCore_alignedOf_pullRewrite (initialClock : ℕ) (r_ord : RowFacts p
     (hpushClk : ∀ tc ∈ touches, SP1Clean.Channels.MemoryMsg.ClkBound tc.2)
     (hslot : ∀ tc ∈ touches,
       MemoryMsg.timeNat (tc : Touch p).1.1 < MemoryMsg.timeNat tc.2) :
-    RowOKCore initialClock (alignedOf r_ord touches') := by
+    RowOKCore (alignedOf r_ord touches') := by
   have hpair : ∀ tc' ∈ touches', ∃ tc ∈ touches, PullRewrite tc tc' :=
     forall₂_exists_left hrew
-  refine ⟨htimeGap, halign8, ?_, ?_, ?_, ?_⟩
+  refine ⟨htimeGap, ?_, ?_, ?_, ?_⟩
   · apply List.forall₂_map_left_iff.mpr
     apply List.forall₂_map_right_iff.mpr
     apply List.forall₂_same.mpr
@@ -255,14 +254,14 @@ whose per-location balance carries **no** refresh contribution, each touch rewri
 pulled record, together with a rewritten finalize frontier whose records are the weakened
 originals.
 
-This is the exact statement the capstone feeds `TimedGrounding.walk`: the walk consumes the
+This is the exact statement the capstone feeds `TimedGrounding.walk_ordered`: the walk consumes the
 refresh-free balance, and `TimedGrounding.ValueAligned` transports its conclusions back to the
 physical rows across the pulled-record rewrite. -/
 theorem exists_refreshFreeTouchLists {β : Type} (value : MemoryMsg (ZMod p) → β)
     (time : MemoryMsg (ZMod p) → ℕ) (ts : List (List (Touch p)))
     (initF finF : MemLoc → Option (MemoryMsg (ZMod p)))
     (bump : List (MemoryMsg (ZMod p) × MemoryMsg (ZMod p)))
-    (hrefresh : ∀ b ∈ bump, RefreshElimination.IsRefresh value time b)
+    (hrefresh : ∀ b ∈ bump, Multiset.Refresh.IsRefresh value time b)
     (hbumpLoc : ∀ b ∈ bump, MemoryMsg.locOf
       (b : MemoryMsg (ZMod p) × MemoryMsg (ZMod p)).1 = MemoryMsg.locOf b.2)
     (hbal : ∀ loc : MemLoc,
@@ -305,18 +304,12 @@ theorem exists_refreshFreeTouchLists {β : Type} (value : MemoryMsg (ZMod p) →
   have perLoc : ∀ loc : MemLoc, ∃ (N' : Multiset (MemoryMsg (ZMod p) × MemoryMsg (ZMod p)))
       (o : Option (MemoryMsg (ZMod p))),
       optMS (initF loc) + N'.map Prod.snd = optMS o + N'.map Prod.fst ∧
-      Multiset.Rel (RefreshElimination.EdgeRewrite value time) (touchPairsAt ts loc) N' ∧
+      Multiset.Rel (Multiset.Refresh.EdgeRewrite value time) (touchPairsAt ts loc) N' ∧
       ∀ m, finF loc = some m → ∃ m', o = some m' ∧ value m' = value m ∧ time m' ≤ time m := by
     intro loc
     obtain ⟨N', fin', bal', relN, relF⟩ :=
-      RefreshElimination.eliminate value time (optMS (initF loc))
-        (↑(bump.filter fun b : MemoryMsg (ZMod p) × MemoryMsg (ZMod p) =>
-            MemoryMsg.locOf b.2 = loc) :
-          Multiset (MemoryMsg (ZMod p) × MemoryMsg (ZMod p))).card
-        (↑(bump.filter fun b : MemoryMsg (ZMod p) × MemoryMsg (ZMod p) =>
-            MemoryMsg.locOf b.2 = loc) :
-          Multiset (MemoryMsg (ZMod p) × MemoryMsg (ZMod p)))
-        (touchPairsAt ts loc) (optMS (finF loc)) rfl
+      Multiset.Refresh.eliminate value time (optMS (initF loc))
+        (↑(bump.filter fun b => MemoryMsg.locOf b.2 = loc)) (touchPairsAt ts loc) (optMS (finF loc))
         (fun b hb => hrefresh b (List.mem_of_mem_filter (Multiset.mem_coe.mp hb)))
         (by
           rw [Multiset.map_add, Multiset.map_add, ← add_assoc, ← add_assoc, hsnd loc, hfst loc]
@@ -338,7 +331,7 @@ theorem exists_refreshFreeTouchLists {β : Type} (value : MemoryMsg (ZMod p) →
   choose N' finF' hbal' hrel hfin using perLoc
   -- Realize the per-location rewrites as per-row touch lists.
   obtain ⟨ts', hts', hsums⟩ :=
-    exists_rewrittenTouchLists (R := RefreshElimination.EdgeRewrite value time)
+    exists_rewrittenTouchLists (R := Multiset.Refresh.EdgeRewrite value time)
       (fun _ _ h => h.1) ts N' hrel
   refine ⟨ts', finF', ?_, fun loc => ?_, hfin⟩
   · refine hts'.imp (fun l l' hl => hl.imp fun tc tc' h => ?_)

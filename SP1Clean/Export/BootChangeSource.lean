@@ -56,7 +56,7 @@ def ports (s : MemorySnapshot) {n : Nat} (weights : Var (fields (bank s).length)
 /-- Signed ledger of the public bank and a private query per word slot. -/
 @[expose] def ledger (s : MemorySnapshot) {n : Nat} (weights : fields (bank s).length SP1Field)
     (queries : ProvableVector Origin n SP1Field) : List (Interaction SP1Field) :=
-  (List.ofFn fun i : Fin (bank s).length => source.emittedValue weights[i] (bank s)[i]) ++
+  (List.ofFn fun i : Fin (bank s).length => source.pushedIfValue weights[i] (bank s)[i]) ++
     queries.toList.map source.pulledValue
 
 theorem eval_ports (s : MemorySnapshot) {n : Nat} (weights : Var (fields (bank s).length) SP1Field)
@@ -70,7 +70,7 @@ theorem eval_ports (s : MemorySnapshot) {n : Nat} (weights : Var (fields (bank s
     funext i
     rw [Function.comp_apply, Channel.eval_emitted (channel := source) (mult := weights[i])
       (msg := const (M := Origin) (bank s)[i]) (env := env), ProvableType.Clean.eval_const]
-    exact congrArg (fun w => source.emittedValue w (bank s)[i])
+    exact congrArg (fun w => source.pushedIfValue w (bank s)[i])
       (ProvableType.Clean.getElem_eval_fields env weights i.val i.isLt)
   · apply List.map_congr_left
     intro q _
@@ -87,7 +87,7 @@ theorem covered (s : MemorySnapshot) {n : Nat} {weights : fields (bank s).length
     Vector.toArray_inj.trans ProvableType.toElements_inj_iff
   by_contra absent
   have zero : balanceOf (List.ofFn fun i : Fin (bank s).length =>
-      source.emittedValue weights[i] (bank s)[i]) msg = 0 := by
+      source.pushedIfValue weights[i] (bank s)[i]) msg = 0 := by
     have silent (xs : List (Interaction SP1Field)) (off : ∀ i ∈ xs, i.msg ≠ msg) : balanceOf xs msg = 0 := by
       induction xs with
       | nil => rfl

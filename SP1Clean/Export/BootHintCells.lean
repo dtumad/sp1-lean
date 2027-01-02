@@ -50,9 +50,7 @@ private theorem native (xs : List Bytes) (fit : xs.length < 2^48) (j : Fin (tabl
     rw [← get]
     have tail : (if j.val = 0 then 0 else j.val) = j.val := by split <;> omega
     simpa only [Array.size_empty, Nat.zero_add, ofList, tail] using read
-  unfold table sourceTable at j ⊢
-  change (sourceRows xs)[j.val]'(show j.val < (sourceRows xs).length from by
-    simpa only [sourceRows, ite_eq_left fit, List.length_ofFn] using index) = _
+  refine (StaticTable.row_eq_ofRows (sourceTable.eq_def (p := SP1Prime) xs) j).trans ?_
   simp only [sourceRows, ite_eq_left fit, List.getElem_ofFn, same]
 
 private theorem fresh (xs : List Bytes) (fit : xs.length < 2^48) (i j : Fin (table xs).length)

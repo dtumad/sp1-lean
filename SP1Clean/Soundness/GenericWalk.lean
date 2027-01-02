@@ -1,18 +1,19 @@
 module
 
 public import SP1Clean.Soundness.TimedGrounding
-public import SP1ToMathlib.MultisetWalk
+public import SP1ToMathlib.RankedGrounding
 public import SP1Clean.Semantics.Transition.GenericTruth
 import SP1Clean.Semantics.Transition.EventTime
 
 /-! # The grounding walk
 
-Given per-row step and frame facts, the row-shape discipline, the timeline agreement, a true head,
-a true genesis frontier and the two multiset balances, every pull's guarantee holds (`walk`). The
-walk is stated over an arbitrary `Semantics.Trajectory` and timeline; the host grounding chain
-instantiates it with the carrier's replay of `ExecutionStep` and the transcript timeline
-(`eventTimeline`). Row windows are `+8 ≤` lower bounds, so a 264-tick syscall row satisfies the
-shape obligations verbatim. -/
+`walk_ordered` threads a semantic invariant and the live memory frontier along a
+State walk. Both execution carriers already supply this walk. For an unordered
+batch, `walk_with_invariant` derives the order from exact endpoint balance and
+strict clock progress. It permutes the per-location ledgers once.
+
+Both results use a general trajectory and timeline. An instruction takes at
+least eight ticks. The same lower bound admits a 264-tick syscall. -/
 
 public section
 
@@ -28,9 +29,9 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 omit [Fact (2 ^ 17 < p)] in
 /-- `pull_clkBound_of_balance` over the trajectory. Its only use of the frontier is the
 `ClkBound` projection, which is trajectory-independent, so the generalization is a rename. -/
-lemma pull_clkBound_of_balance {traj : Trajectory} {initial : SailState} {tl : Timeline} {initialClock t : ℕ}
+lemma pull_clkBound_of_balance {traj : Trajectory} {initial : SailState} {tl : Timeline} {t : ℕ}
     {rows : List (RowFacts p)} {live finM : MemLoc → Option (MemoryMsg (ZMod p))}
-    (h_ok : ∀ r ∈ rows, RowOKCore initialClock r)
+    (h_ok : ∀ r ∈ rows, RowOKCore r)
     (h_live : LiveOK traj initial tl t live)
     (h_mbal : ∀ loc : MemLoc, optMS (live loc) + pushesAt rows loc
       = optMS (finM loc) + pullsAt rows loc)
@@ -66,7 +67,7 @@ lemma microValue_reg_pre {traj : Trajectory} {s0 : SailState} {tl : Timeline}
     (hlo : tl.start n ≤ τ) (hhi : τ < tl.start n + 4) :
     microValue traj s0 tl (MemLoc.reg i) τ
       = (traj n).bind (locContent · (MemLoc.reg i)) := by
-  have h0 : tl.start 0 ≤ tl.start n := tl.start_le_of_le (Nat.zero_le n)
+  have h0 : tl.start 0 ≤ tl.start n := tl.strictMono_start.monotone (Nat.zero_le n)
   have hgap := tl.gap n
   unfold microValue
   rw [ite_eq_right (by omega), tl.stepOf_eq hlo (by omega)]
@@ -82,7 +83,7 @@ lemma microValue_reg_post {traj : Trajectory} {s0 : SailState} {tl : Timeline}
     (hlo : tl.start n + 4 ≤ τ) (hhi : τ < tl.start (n + 1) + 4) :
     microValue traj s0 tl (MemLoc.reg i) τ
       = (traj (n + 1)).bind (locContent · (MemLoc.reg i)) := by
-  have h0 : tl.start 0 ≤ tl.start n := tl.start_le_of_le (Nat.zero_le n)
+  have h0 : tl.start 0 ≤ tl.start n := tl.strictMono_start.monotone (Nat.zero_le n)
   have hgap := tl.gap n
   have hgap' := tl.gap (n + 1)
   unfold microValue
@@ -103,7 +104,7 @@ lemma microValue_ram_pre {traj : Trajectory} {s0 : SailState} {tl : Timeline}
     (hlo : tl.start n ≤ τ) (hhi : τ < tl.start n + 1) :
     microValue traj s0 tl (MemLoc.ram cell) τ
       = (traj n).bind (locContent · (MemLoc.ram cell)) := by
-  have h0 : tl.start 0 ≤ tl.start n := tl.start_le_of_le (Nat.zero_le n)
+  have h0 : tl.start 0 ≤ tl.start n := tl.strictMono_start.monotone (Nat.zero_le n)
   have hgap := tl.gap n
   unfold microValue
   rw [ite_eq_right (by omega), tl.stepOf_eq hlo (by omega)]
@@ -119,7 +120,7 @@ lemma microValue_ram_post {traj : Trajectory} {s0 : SailState} {tl : Timeline}
     (hlo : tl.start n + 1 ≤ τ) (hhi : τ < tl.start (n + 1) + 1) :
     microValue traj s0 tl (MemLoc.ram cell) τ
       = (traj (n + 1)).bind (locContent · (MemLoc.ram cell)) := by
-  have h0 : tl.start 0 ≤ tl.start n := tl.start_le_of_le (Nat.zero_le n)
+  have h0 : tl.start 0 ≤ tl.start n := tl.strictMono_start.monotone (Nat.zero_le n)
   have hgap := tl.gap n
   have hgap' := tl.gap (n + 1)
   unfold microValue
@@ -228,33 +229,39 @@ theorem localStateTruth_congr {program : GuestProgram} {traj : Trajectory} {tl :
   rw [show pcBits m'.pc0 m'.pc1 m'.pc2 = pcBits m.pc0 m.pc1 m.pc2 from hpc]
   exact hpcEq
 
-/-! ## The walk
+/-! ## Grounding in execution order -/
 
-Nothing in the body inspects *how* a step was taken: the layer-A window arithmetic is
-`RowOKCore`-only, layer B is the chain machinery over row-relative touch offsets, and layer C is
-whatever `LocalStepFact` supplies. The Sail-specific reasoning all lives in the *callers* that
-discharge `LocalStepFact`, which is exactly where a syscall row differs. -/
+omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
+/-- No later row can have pushed a record in a previous window. -/
+private theorem push_ge_start {head fin : StateMsg (ZMod p)} {rows : List (RowFacts p)}
+    (path : Multiset.Walk.IsWalk (fun r => (r.statePull, r.statePush)) head fin rows)
+    (ok : ∀ r ∈ rows, RowOKCore r) (loc : MemLoc) (m : MemoryMsg (ZMod p))
+    (member : m ∈ pushesAt rows loc) : StateMsg.timeNat head ≤ MemoryMsg.timeNat m := by
+  have starts := path.invariant (fun state => StateMsg.timeNat head ≤ StateMsg.timeNat state)
+    (le_refl _) (fun r hr before => le_trans before (le_trans (Nat.le_add_right _ 8) (ok r hr).timeGap))
+  rw [pushesAt, mem_listSum_map] at member
+  obtain ⟨r, hr, hm⟩ := member
+  exact le_trans (starts.2 r hr)
+    (pushTimeGe_core (ok r hr) (List.mem_of_mem_filter (Multiset.mem_coe.mp hm)))
 
 omit [Fact (2 ^ 17 < p)] in
 /-- A dependent grounding walk threads a semantic invariant through the actual State
 edges. The current row obtains its step and frame from the incoming invariant and gives
 the next row the invariant only after physical Memory has grounded its complete footprint. -/
-theorem walk_with_invariant (program : GuestProgram) (traj : Trajectory) (initial : SailState) (tl : Timeline)
-    (initialClock : ℕ) (fin : StateMsg (ZMod p))
+theorem walk_ordered (program : GuestProgram) (traj : Trajectory) (initial : SailState) (tl : Timeline)
+    (fin : StateMsg (ZMod p))
     (finM : MemLoc → Option (MemoryMsg (ZMod p))) (invariant : StateMsg (ZMod p) → Prop) :
-    ∀ (N : ℕ) (rows : List (RowFacts p)) (head : StateMsg (ZMod p))
+    ∀ (rows : List (RowFacts p)) (head : StateMsg (ZMod p))
       (live : MemLoc → Option (MemoryMsg (ZMod p))),
-      rows.length = N →
       (∀ r ∈ rows, invariant r.statePull →
         LocalStepFact program traj initial tl r ∧ FrameFact program traj initial tl r ∧
           (Grounded program traj initial tl r → invariant r.statePush)) →
-      (∀ r ∈ rows, RowOKCore initialClock r) →
+      (∀ r ∈ rows, RowOKCore r) →
       (∀ r ∈ rows, ∀ n : ℕ, StateMsg.timeNat r.statePull = tl.start n →
         StateMsg.timeNat r.statePush = tl.start (n + 1)) →
       invariant head → LocalStateTruth program traj tl head →
       LiveOK traj initial tl (StateMsg.timeNat head) live →
-      (head ::ₘ (↑(rows.map (·.statePush)) : Multiset (StateMsg (ZMod p)))
-        = fin ::ₘ ↑(rows.map (·.statePull))) →
+      Multiset.Walk.IsWalk (fun r => (r.statePull, r.statePush)) head fin rows →
       (∀ loc : MemLoc, optMS (live loc) + pushesAt rows loc
         = optMS (finM loc) + pullsAt rows loc) →
       invariant fin ∧ (∀ r ∈ rows, Grounded program traj initial tl r) ∧
@@ -264,12 +271,11 @@ theorem walk_with_invariant (program : GuestProgram) (traj : Trajectory) (initia
           LocalMemTruth traj initial tl m ∧
           LocalValueAt traj initial tl loc (StateMsg.timeNat fin) m.value ∧
           MemoryMsg.timeNat m ≤ StateMsg.timeNat fin := by
-  intro N
-  induction N with
-  | zero =>
-    intro rows head live hlen _ _ _ prior h_head h_live h_sbal h_mbal
-    obtain rfl : rows = [] := List.length_eq_zero_iff.mp hlen
-    have h_fin : head = fin := by simpa using h_sbal
+  intro rows
+  induction rows with
+  | nil =>
+    intro head live _ _ _ prior h_head h_live path h_mbal
+    have h_fin : head = fin := path
     subst h_fin
     refine ⟨prior, by simp, h_head, fun loc m hm => ?_⟩
     have h_fm : optMS (live loc) = optMS (finM loc) := by
@@ -281,26 +287,12 @@ theorem walk_with_invariant (program : GuestProgram) (traj : Trajectory) (initia
       rw [hlv, optMS_some, Multiset.singleton_inj] at h_fm
       subst h_fm
       exact h_live loc m' hlv
-  | succ N ih =>
-    intro rows head live hlen advance h_ok h_tl prior h_head h_live h_sbal h_mbal
-    have hne : rows ≠ [] := fun h => by simp [h] at hlen
-    -- (A) the row with minimal state-pull time pulls `head`: any other candidate match in the
-    -- balance would be a push, at least eight ticks after its own pull ≥ the minimum.
-    obtain ⟨r, hr_mem, hr_min⟩ := exists_min_by (fun r => StateMsg.timeNat r.statePull) rows hne
+  | cons r rows ih =>
+    intro head live advance h_ok h_tl prior h_head h_live path h_mbal
+    have hr_mem : r ∈ r :: rows := List.mem_cons_self
     have h_rok := h_ok r hr_mem
-    have hr_pull : r.statePull = head := by
-      have hmem : r.statePull
-          ∈ (head ::ₘ (↑(rows.map (·.statePush)) : Multiset (StateMsg (ZMod p)))) := by
-        rw [h_sbal]
-        exact Multiset.mem_cons_of_mem (Multiset.mem_coe.mpr (List.mem_map_of_mem hr_mem))
-      rcases Multiset.mem_cons.mp hmem with h | h
-      · exact h
-      · exfalso
-        obtain ⟨r'', hr''_mem, hr''_eq⟩ := List.mem_map.mp (Multiset.mem_coe.mp h)
-        have h8 := (h_ok r'' hr''_mem).timeGap
-        have hmin := hr_min r'' hr''_mem
-        rw [hr''_eq] at h8
-        omega
+    obtain ⟨hr_pull, tail⟩ := path
+    change r.statePull = head at hr_pull
     have h_rtruth : LocalStateTruth program traj tl r.statePull := by
       rw [hr_pull]; exact h_head
     have ht_head : StateMsg.timeNat r.statePull = StateMsg.timeNat head := by rw [hr_pull]
@@ -310,27 +302,11 @@ theorem walk_with_invariant (program : GuestProgram) (traj : Trajectory) (initia
     have hpush_start : StateMsg.timeNat r.statePush = tl.start (nh + 1) :=
       h_tl r hr_mem nh hpull_start
     have hgap8 := tl.gap nh
-    -- pop `r` out of the batch
-    obtain ⟨l1, l2, rfl⟩ : ∃ l1 l2, rows = l1 ++ r :: l2 := List.append_of_mem hr_mem
-    have hlen' : (l1 ++ l2).length = N := by
-      simp only [List.length_append, List.length_cons] at hlen ⊢; omega
-    have hsub : ∀ r' ∈ l1 ++ l2, r' ∈ l1 ++ r :: l2 := fun r' hr' => mem_middle r hr'
-    -- the SP-6 state gap (invariants 1 + 2): every remaining row's window starts ≥ t + 8
-    have h_gap : ∀ r' ∈ l1 ++ l2,
-        StateMsg.timeNat r.statePull + 8 ≤ StateMsg.timeNat r'.statePull := by
-      refine stateBalance_remaining_ge_eight (fun r' h => (h_ok r' h).timeGap) hr_min
-        (fun r' h => ?_) ht_head.symm hr_pull h_sbal
-      rw [(h_ok r' h).align8, h_rok.align8]
-    -- hence every remaining row's push is ≥ t + 8 — the gap the link derivation consumes
-    have h_opush : ∀ loc : MemLoc, ∀ m ∈ pushesAt (l1 ++ l2) loc,
-        StateMsg.timeNat r.statePull + 8 ≤ MemoryMsg.timeNat m := by
-      intro loc m hm
-      simp only [pushesAt, mem_listSum_map] at hm
-      obtain ⟨r', hr'_mem, hm'⟩ := hm
-      have hq : m ∈ r'.memPushes := List.mem_of_mem_filter (Multiset.mem_coe.mp hm')
-      have h1 := pushTimeGe_core (h_ok r' (hsub r' hr'_mem)) hq
-      have h2 := h_gap r' hr'_mem
-      omega
+    have hsub : ∀ r' ∈ rows, r' ∈ r :: rows := fun _ h => List.mem_cons_of_mem _ h
+    have ok_rest : ∀ r' ∈ rows, RowOKCore r' := fun r' h => h_ok r' (hsub r' h)
+    have h_opush : ∀ loc : MemLoc, ∀ m ∈ pushesAt rows loc,
+        StateMsg.timeNat r.statePull + 8 ≤ MemoryMsg.timeNat m :=
+      fun loc m hm => le_trans h_rok.timeGap (push_ge_start tail ok_rest loc m hm)
     -- the pulled-record `ClkBound`s for `r`'s per-key touches, from the memory balance alone (1f):
     -- every pull record is the frontier or some row's own push, both `ClkBound`.  This is the
     -- currency-free input `chainOK` needs to rebuild each chain's `slot` (`prev_clk < access_clk`).
@@ -346,13 +322,13 @@ theorem walk_with_invariant (program : GuestProgram) (traj : Trajectory) (initia
     have h_key : ∀ (loc : MemLoc) (hne' : rowTouchesAt r loc ≠ []),
         live loc = some ((rowTouchesAt r loc).head hne').1.1 ∧
           List.IsChain (fun a b : Touch p => b.1.1 = a.2) (rowTouchesAt r loc) ∧
-          (((rowTouchesAt r loc).getLast hne').2 ::ₘ pushesAt (l1 ++ l2) loc
-            = optMS (finM loc) + pullsAt (l1 ++ l2) loc) ∧
+          (((rowTouchesAt r loc).getLast hne').2 ::ₘ pushesAt rows loc
+            = optMS (finM loc) + pullsAt rows loc) ∧
           MemoryMsg.timeNat ((rowTouchesAt r loc).getLast hne').2
             ≤ StateMsg.timeNat r.statePull + 4 := by
       intro loc hne'
       have hbal := h_mbal loc
-      rw [pushesAt_pop, pullsAt_pop, rowPushesAt_eq h_rok.touches loc,
+      rw [pushesAt_cons, pullsAt_cons, rowPushesAt_eq h_rok.touches loc,
         rowPullsAt_eq h_rok.touches loc,
         add_left_comm (optMS (finM loc))
           (↑(chainPulls (rowTouchesAt r loc)) : Multiset (MemoryMsg (ZMod p)))] at hbal
@@ -468,19 +444,14 @@ theorem walk_with_invariant (program : GuestProgram) (traj : Trajectory) (initia
             rw [writeOffset_ram] at hw
             exact localValueAt_shift_ram (n := nh)
               (Or.inr ⟨by omega, by omega, by omega, by omega⟩) hmt
-    -- state balance advances: cancel the consumed head
-    have h_sbal' : r.statePush ::ₘ (↑((l1 ++ l2).map (·.statePush)) : Multiset (StateMsg (ZMod p)))
-        = fin ::ₘ ↑((l1 ++ l2).map (·.statePull)) := by
-      rw [coe_map_pop, coe_map_pop, hr_pull, Multiset.cons_swap fin head] at h_sbal
-      exact (Multiset.cons_inj_right _).mp h_sbal
     -- per-key memory balance advances: cancel the consumed frontier chain
     have h_mbal' : ∀ loc : MemLoc,
-        optMS (((rowTouchesAt r loc).getLast?.map (·.2)).or (live loc)) + pushesAt (l1 ++ l2) loc
-          = optMS (finM loc) + pullsAt (l1 ++ l2) loc := by
+        optMS (((rowTouchesAt r loc).getLast?.map (·.2)).or (live loc)) + pushesAt rows loc
+          = optMS (finM loc) + pullsAt rows loc := by
       intro loc
       by_cases hemp : rowTouchesAt r loc = []
       · have hbal := h_mbal loc
-        rw [pushesAt_pop, pullsAt_pop, rowPushesAt_eq h_rok.touches loc,
+        rw [pushesAt_cons, pullsAt_cons, rowPushesAt_eq h_rok.touches loc,
           rowPullsAt_eq h_rok.touches loc, hemp] at hbal
         simp only [chainPushes, chainPulls, List.map_nil, Multiset.coe_nil, zero_add] at hbal
         rw [hemp]; simpa using hbal
@@ -489,50 +460,58 @@ theorem walk_with_invariant (program : GuestProgram) (traj : Trajectory) (initia
         simp only [Option.map_some, Option.some_or, optMS_some, Multiset.singleton_add]
         exact hcancel
     -- recurse on the rest
-    obtain ⟨atEnd, hg_rest, hfin, hfinM⟩ := ih (l1 ++ l2) r.statePush
-      (fun loc => ((rowTouchesAt r loc).getLast?.map (·.2)).or (live loc)) hlen'
+    obtain ⟨atEnd, hg_rest, hfin, hfinM⟩ := ih r.statePush
+      (fun loc => ((rowTouchesAt r loc).getLast?.map (·.2)).or (live loc))
       (fun r' h => advance r' (hsub r' h))
-      (fun r' h => h_ok r' (hsub r' h)) (fun r' h => h_tl r' (hsub r' h))
-      (preserve h_ground_r) h_after.1 h_liveOK' h_sbal' h_mbal'
-    refine ⟨atEnd, ?_, hfin, hfinM⟩
-    intro r' hr'
-    rcases List.mem_append.mp hr' with h | h
-    · exact hg_rest r' (List.mem_append_left _ h)
-    · rcases List.mem_cons.mp h with rfl | h
-      · exact h_ground_r
-      · exact hg_rest r' (List.mem_append_right _ h)
+      ok_rest (fun r' h => h_tl r' (hsub r' h))
+      (preserve h_ground_r) h_after.1 h_liveOK' tail h_mbal'
+    exact ⟨atEnd, List.forall_mem_cons.mpr ⟨h_ground_r, hg_rest⟩, hfin, hfinM⟩
 
 omit [Fact (2 ^ 17 < p)] in
-/-- **The grounding walk, over any trajectory.** Every pull's guarantee holds for the rows of a
-shard whose step and frame facts, row shapes, timeline, head, genesis frontier and balances hold. -/
-theorem walk (program : GuestProgram) (traj : Trajectory) (initial : SailState) (tl : Timeline)
-    (initialClock : ℕ) (fin : StateMsg (ZMod p))
-    (finM : MemLoc → Option (MemoryMsg (ZMod p))) :
-    ∀ (N : ℕ) (rows : List (RowFacts p)) (head : StateMsg (ZMod p))
+/-- For an unordered collection of rows, derive a complete execution order
+from State balance. The Memory ledgers are unchanged by this permutation. -/
+theorem walk_with_invariant (program : GuestProgram) (traj : Trajectory) (initial : SailState) (tl : Timeline)
+    (fin : StateMsg (ZMod p))
+    (finM : MemLoc → Option (MemoryMsg (ZMod p))) (invariant : StateMsg (ZMod p) → Prop) :
+    ∀ (rows : List (RowFacts p)) (head : StateMsg (ZMod p))
       (live : MemLoc → Option (MemoryMsg (ZMod p))),
-      rows.length = N →
-      (∀ r ∈ rows, LocalStepFact program traj initial tl r) →
-      (∀ r ∈ rows, FrameFact program traj initial tl r) →
-      (∀ r ∈ rows, RowOKCore initialClock r) →
+      (∀ r ∈ rows, invariant r.statePull →
+        LocalStepFact program traj initial tl r ∧ FrameFact program traj initial tl r ∧
+          (Grounded program traj initial tl r → invariant r.statePush)) →
+      (∀ r ∈ rows, RowOKCore r) →
       (∀ r ∈ rows, ∀ n : ℕ, StateMsg.timeNat r.statePull = tl.start n →
         StateMsg.timeNat r.statePush = tl.start (n + 1)) →
-      LocalStateTruth program traj tl head →
+      invariant head → LocalStateTruth program traj tl head →
       LiveOK traj initial tl (StateMsg.timeNat head) live →
       (head ::ₘ (↑(rows.map (·.statePush)) : Multiset (StateMsg (ZMod p)))
         = fin ::ₘ ↑(rows.map (·.statePull))) →
       (∀ loc : MemLoc, optMS (live loc) + pushesAt rows loc
         = optMS (finM loc) + pullsAt rows loc) →
-      (∀ r ∈ rows, Grounded program traj initial tl r) ∧
+      invariant fin ∧ (∀ r ∈ rows, Grounded program traj initial tl r) ∧
         LocalStateTruth program traj tl fin ∧
         ∀ (loc : MemLoc) (m : MemoryMsg (ZMod p)), finM loc = some m →
           MemoryMsg.locOf m = loc ∧
           LocalMemTruth traj initial tl m ∧
           LocalValueAt traj initial tl loc (StateMsg.timeNat fin) m.value ∧
           MemoryMsg.timeNat m ≤ StateMsg.timeNat fin := by
-  intro N rows head live len step frame shape timing genesis memory stateBalance memoryBalance
-  exact (walk_with_invariant program traj initial tl initialClock fin finM (fun _ => True) N rows head live len
-    (fun r inside _ => ⟨step r inside,frame r inside,fun _ => trivial⟩)
-    shape timing trivial genesis memory stateBalance memoryBalance).2
+  intro rows head live advance ok timing prior genesis memory stateBalance memoryBalance
+  let edge := fun r : RowFacts p => (r.statePull, r.statePush)
+  have balance : Multiset.RankedGrounding.EndpointBalanced (↑rows) edge head fin := by
+    simpa only [Multiset.RankedGrounding.EndpointBalanced, Multiset.map_coe, edge] using stateBalance
+  obtain ⟨path, ordered, covers⟩ := Multiset.RankedGrounding.exists_exhaustiveTrail_of_endpointBalanced
+    (↑rows) edge StateMsg.timeNat head fin balance (by
+      intro r member
+      change StateMsg.timeNat r.statePull < StateMsg.timeNat r.statePush
+      have gap := (ok r (Multiset.mem_coe.mp member)).timeGap
+      omega)
+  have perm := Multiset.coe_eq_coe.mp covers
+  obtain ⟨finished, grounded, result⟩ := walk_ordered program traj initial tl fin finM invariant
+    path head live (fun r h => advance r (perm.mem_iff.mp h)) (fun r h => ok r (perm.mem_iff.mp h))
+    (fun r h => timing r (perm.mem_iff.mp h)) prior genesis memory ordered (by
+      intro loc
+      rw [pushesAt_perm perm, pullsAt_perm perm]
+      exact memoryBalance loc)
+  exact ⟨finished, fun r h => grounded r (perm.mem_iff.mpr h), result⟩
 
 end SP1Clean.Soundness.TimedGrounding
 
@@ -576,32 +555,6 @@ theorem clockCount_of_stateWalk_durations {α : Type*}
       simp only [List.map_cons, List.sum_cons]
       omega
 
-/-- The telescoping endpoint-multiset balance of a State walk: the head plus each row's push equals the
-final plus each row's pull, as multisets.  The `List`-level companion of
-`Multiset.RankedGrounding.endpointBalanced_of_balanced`, derived directly from `IsWalk` so it carries the
-`statement.publicValues` endpoints natively — the exact State-balance hypothesis `TimedGrounding.walk`
-consumes (after mapping the canonicalized edge onto the walk carrier's `statePush`/`statePull`). -/
-theorem endpointBalance_of_stateWalk {α : Type*}
-    (edge : α → Channels.StateMsg (ZMod p) × Channels.StateMsg (ZMod p)) :
-    ∀ {initial final : Channels.StateMsg (ZMod p)}
-      {rows : List α},
-      Multiset.Walk.IsWalk edge initial final rows →
-      initial ::ₘ (↑(rows.map (fun d => (edge d).2)) :
-          Multiset (Channels.StateMsg (ZMod p)))
-        = final ::ₘ ↑(rows.map (fun d => (edge d).1)) := by
-  intro initial final rows walk
-  induction rows generalizing initial with
-  | nil =>
-      change initial = final at walk
-      subst final
-      rfl
-  | cons decoded rows ih =>
-      obtain ⟨source, tail⟩ := walk
-      have ihEq := ih tail
-      simp only [List.map_cons, Multiset.cons_coe, Multiset.coe_eq_coe] at ihEq ⊢
-      rw [source]
-      exact (List.Perm.cons initial ihEq).trans (List.Perm.swap final initial _)
-
 /-- Locate a row in a State walk by the sum of all preceding row-dependent durations. -/
 theorem statePullTime_of_stateWalk_durations {α : Type*}
     (edge : α → Channels.StateMsg (ZMod p) × Channels.StateMsg (ZMod p))
@@ -640,10 +593,8 @@ theorem statePullTime_of_stateWalk_durations {α : Type*}
 /-- Every row of a duration-generic State walk begins in the same residue class modulo eight as the
 public initial State record, provided each row's own window is a multiple of eight.
 
-This is `RowOK.align8`'s input with the exact `+8` step removed, and it is what lets a 264-tick
-syscall row join the walk without breaking alignment: `264 = 8 * 33`, so the residue survives a
-mixed timeline.  The eight-tick `statePullAlign8_of_stateWalk` is this theorem at
-`duration := fun _ => 8`. -/
+A 264-tick syscall preserves the same residue as an ordinary eight-tick instruction.
+Grounding uses only the lower bound on duration. -/
 theorem statePullAlign8_of_durations {α : Type*}
     (edge : α → Channels.StateMsg (ZMod p) × Channels.StateMsg (ZMod p))
     (duration : α → ℕ) :

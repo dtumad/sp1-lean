@@ -120,7 +120,7 @@ private theorem provider_ledger (t : MemorySnapshot) (physical : Table SP1Field)
     (installed : physical.component = (FinalRegisterValue.membership t).component (FinalRegisterValue.membership_height_lt_uint64 t))
     (cells : physical.table = PrivateRegisterProvider.cells rs) :
     physical.interactionsWith (FinalRegisterValue.membership t).channel.toRaw =
-      (publications (fun i => (i : SP1Field)) rs).toList.map fun e => (FinalRegisterValue.membership t).channel.emittedValue e.2 e.1 := by
+      (publications (fun i => (i : SP1Field)) rs).toList.map fun e => (FinalRegisterValue.membership t).channel.pushedIfValue e.2 e.1 := by
   rw [StaticTable.membershipPorts_ledger _ _ _ installed]
   apply congrArg (List.map _)
   have same := StaticTable.membershipPorts_cells _ _ _ installed

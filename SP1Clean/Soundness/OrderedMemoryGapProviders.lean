@@ -147,7 +147,7 @@ times the last cell and its endpoints are those from the original ordered transi
 theorem row_gap (s : MemorySnapshot) (id : TableId) (env : Environment F) :
     let view := viewFor (p := p) s id
     (component s id).operations.interactionValuesWith OrderedMemoryGap.channel.toRaw env =
-      [OrderedMemoryGap.channel.emittedValue (env view.activity * env.get view.component.width) (view.edge env)] := by
+      [OrderedMemoryGap.channel.pushedIfValue (env view.activity * env.get view.component.width) (view.edge env)] := by
   intro view
   rw [show (component s id).operations.interactionValuesWith OrderedMemoryGap.channel.toRaw env = _ from
     CountedReceipt.row_receipt _ _ (fun _ _ => trivial) _ _ (silent s id) env]

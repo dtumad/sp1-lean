@@ -33,7 +33,7 @@ private theorem row_weight (env : Environment SP1Field) :
     ((Preprocessed.component image).operations.interactionValuesWith programChannel.toRaw env).map Interaction.signedMult =
       [(valueFromOffset Preprocessed.Input 0 env).2] := by
   rw [Preprocessed.program_emission]
-  simp only [List.map_singleton,Interaction.signedMult,Channel.emittedValue,Component.rowInput]
+  simp only [List.map_singleton,Interaction.signedMult,Channel.pushedIfValue,Component.rowInput]
   rfl
 
 /-- Reading the populated count column computes the signed weights of the original ROM ledger. -/

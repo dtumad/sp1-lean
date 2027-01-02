@@ -28,7 +28,7 @@ private theorem retirements_of_batches {image : ProgramImage} {pieces batches}
   obtain ⟨i,hi⟩ := List.getElem?_of_mem hz
   obtain ⟨bound,eq⟩ := List.getElem?_eq_some_iff.mp hi
   change active.zipIdx.mapM (stockBatch? image) = some batches at made
-  obtain ⟨len,each⟩ := List.forall₂_iff_get.mp ((List.mapM_option_eq_some_iff ..).mp made)
+  obtain ⟨len,each⟩ := List.forall₂_iff_get.mp (List.mapM_eq_some_iff_forall₂.mp made)
   have found := each i bound (len ▸ bound)
   simp only [List.get_eq_getElem,eq] at found
   cases rows : SparseTape.retirements? image p.1.source p.2 with

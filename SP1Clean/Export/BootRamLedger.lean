@@ -67,7 +67,7 @@ theorem restore_balance (c : BootClaim) (o : BootClaim.TargetOpening) (ps : List
     (ok : check c.image.memorySnapshot o.entries ps = true) (data : ProverData SP1Field) (key : Array SP1Field) :
     let ch := (TraceGen.MixedTargetMemory.targetMembers (o.snapshot c).sail.memorySnapshot true).channel
     balanceOf ((restore c o ps ok data).interactionsWith ch.toRaw) key =
-      balanceOf (ps.map fun e => ch.emittedValue e.2 e.1) key := by
+      balanceOf (ps.map fun e => ch.pushedIfValue e.2 e.1) key := by
   let t := TraceGen.MixedTargetMemory.targetMembers (o.snapshot c).sail.memorySnapshot true
   exact (t.weightedMembership_checked (TraceGen.MixedTargetMemory.targetMembers_fit _ true)
     ps (by exact (endpoint_check c o ps).mp ok) data).2.2.2 key

@@ -23,7 +23,7 @@ private theorem ticket_roles (limits : ResourceLimits) (t : Table SP1Field) (rol
   intro row _
   change t.component.operations.interactionValuesWith nodeTicket.toRaw (t.environment row) = _
   rw [role,Operations.interactionValuesWith_eq_filter,physical_values]
-  simp [Step.values,Channel.pulledIfValue,Channel.emittedValue,
+  simp [Step.values,Channel.pulledIfValue,Channel.pushedIfValue,
     show (channel (p := SP1Prime)).toRaw ≠ nodeTicket.toRaw from fun h => (by decide : "sp1.native.hint_suffix_occupancy" ≠ "sp1.native.hint_suffix_node") (congrArg RawChannel.name h)]
 
 private theorem allocator_tickets (t : Table SP1Field) (role : t.component = AllocationSource.component) :

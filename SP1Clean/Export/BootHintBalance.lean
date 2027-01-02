@@ -28,7 +28,7 @@ def channel : Channel SP1Field (fields 3) where
 
 /-- One signed contribution to the position ledger. -/
 def point (weight : SP1Field) (j : Nat) : Interaction SP1Field :=
-  channel.emittedValue weight (Address.ofNat j)
+  channel.pushedIfValue weight (Address.ofNat j)
 
 /-- Every physical slot supplies a negative marker, including inactive slots. -/
 def marked {n : Nat} (w : Vector SP1Field n) : List (Interaction SP1Field) :=
@@ -40,7 +40,7 @@ private theorem key_iff (q : Nat) (hq : q < 2^48) (i : Nat) (hi : i < 2^48) :
     key i = key q ↔ i = q := by
   constructor
   · intro same
-    simp only [key, point, Channel.emittedValue, Vector.toArray_inj,
+    simp only [key, point, Channel.pushedIfValue, Vector.toArray_inj,
       ProvableType.toElements_inj_iff] at same
     have decoded := congrArg Address.toNat same
     rwa [Address.toNat_ofNat _ hi, Address.toNat_ofNat _ hq] at decoded

@@ -52,10 +52,10 @@ variable [Fact p.Prime]
   (rows.take cut).foldl (carry loc) (Word.ofBitVec64 (snapshot.read loc))
 
 private theorem carry_truth {program : GuestProgram} {traj : Trajectory} {initial : SailState} {tl : Timeline}
-    {row physical : RowFacts p} {clock n : ℕ} {loc : MemLoc} {prior : Word (ZMod p)}
+    {row physical : RowFacts p} {n : ℕ} {loc : MemLoc} {prior : Word (ZMod p)}
     (time : StateMsg.timeNat physical.statePull = StateMsg.timeNat row.statePull)
     (pushes : physical.memPushes.Perm row.memPushes)
-    (ok : RowOKCore clock row) (grounded : Grounded program traj initial tl row)
+    (ok : RowOKCore row) (grounded : Grounded program traj initial tl row)
     (step : LocalStepFact program traj initial tl row) (frame : FrameFact program traj initial tl row)
     (start : StateMsg.timeNat row.statePull = tl.start n)
     (finish : StateMsg.timeNat row.statePush = tl.start (n + 1))
@@ -109,13 +109,13 @@ variable [Fact (2 ^ 17 < p)]
 the unique four-limb word held at its outgoing cut. Only rows strictly before the cut need grounding. -/
 theorem wordAt_prefix {snapshot : MemorySnapshot} {rows : List (RowFacts p)}
     {program : GuestProgram} {traj : Trajectory} {initial : SailState} {tl : Timeline}
-    {cut clock : ℕ} {loc : MemLoc} (zero : traj 0 = some initial)
+    {cut : ℕ} {loc : MemLoc} (zero : traj 0 = some initial)
     (seed : locContent initial loc = some (snapshot.read loc)) (within : cut ≤ rows.length)
     (beforeCut : ∀ n, (idx : n < cut) →
       let physical := rows[n]'(by omega)
       ∃ row : RowFacts p, StateMsg.timeNat physical.statePull = StateMsg.timeNat row.statePull ∧
         physical.memPushes.Perm row.memPushes ∧ StateMsg.timeNat row.statePull = tl.start n ∧
-        StateMsg.timeNat row.statePush = tl.start (n+1) ∧ RowOKCore clock row ∧
+        StateMsg.timeNat row.statePush = tl.start (n+1) ∧ RowOKCore row ∧
         Grounded program traj initial tl row ∧ LocalStepFact program traj initial tl row ∧
         FrameFact program traj initial tl row) :
     (wordAt snapshot rows cut loc).isU64 ∧
@@ -154,7 +154,7 @@ theorem wordAt_carrier (carrier : ExecutionCarrier facts events incoming outgoin
     word.isU64 ∧ LocalValueAt traj initial carrier.timeline loc (carrier.timeline.start cut) word := by
   have grounded := (carrier.ground program traj initial initialState initialMemory steps).1
   have semantic := carrier.engineFacts program traj initial carrier.timeline steps
-  apply wordAt_prefix (clock := StateMsg.timeNat incoming) zero (realizes.locContent_of_address_lt loc bound)
+  apply wordAt_prefix zero (realizes.locContent_of_address_lt loc bound)
     (by simpa only [List.length_map] using within)
   intro n hn
   have physicalBound : n < (carrier.ordered.map facts).length := by simp only [List.length_map]; omega

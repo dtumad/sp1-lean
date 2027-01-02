@@ -1,5 +1,6 @@
 module
 
+import ToClean.Gadgets.Boolean
 public import SP1Clean.Soundness.TypedState
 import SP1Clean.Soundness.TypedMemoryBalance
 import SP1Clean.Soundness.EnsembleChannels
@@ -148,10 +149,7 @@ theorem witness_exitInteractions_binary
     rcases List.mem_cons.mp emitted with rfl | emitted
     · exact binary
     · rw [List.mem_singleton.mp emitted]
-      change IsBool (1 - (haltRow witness.data row).is_real)
-      rcases binary with inactive | active
-      · simp [IsBool, inactive]
-      · simp [IsBool, active]
+      exact IsBool.one_sub binary
   · obtain ⟨row, member, emitted⟩ := List.mem_flatMap.mp syscall
     rw [List.mem_singleton.mp emitted]
     exact witness_syscallInstrsRows_haltSelectorBinary witness constraints row member

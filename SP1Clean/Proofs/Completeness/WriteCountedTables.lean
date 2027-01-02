@@ -114,7 +114,7 @@ private theorem receipts (rows : List (ReadbackSupply.Inputs (ZMod p))) (data : 
 
 private theorem versions (rows : List (ReadbackSupply.Inputs (ZMod p))) (data : ProverData (ZMod p)) (fits) :
     (table rows data fits).interactionsWith versionChannel.toRaw =
-      (physical rows).map (fun r => versionChannel.emittedValue r.count r.version) := by
+      (physical rows).map (fun r => versionChannel.pushedIfValue r.count r.version) := by
   unfold table
   refine (Table.build_interactions _ _ _ _ _ _ _ _).trans ?_
   simp only [ReadbackSupply.version_values, Component.rowInput_buildRow]
@@ -169,7 +169,7 @@ theorem version_balanced (records : List (Readback (ZMod p))) (requests : List (
   simp only [physical, WitnessGeneration.demandRows, physicalInputs, WitnessGeneration.guardedRows_eq, List.map_append, List.flatMap_append, ← List.map_eq_flatMap, List.map_replicate,
     List.map_map, Function.comp_def, balanceOf_append]
   rw [balance_disabled _ _ (by rfl), balance_disabled _ _ (by simp [Channel.pulledIfValue, Interaction.signedMult]), add_zero, add_zero]
-  have pushed : balanceOf ((allocated records requests).map (fun r => versionChannel.emittedValue r.count r.version)) msg =
+  have pushed : balanceOf ((allocated records requests).map (fun r => versionChannel.pushedIfValue r.count r.version)) msg =
       ((requests.countP fun r => encode r.1 = msg : ℕ) : ZMod p) := by
     rw [balance_map, allocated_eq, List.map_ofFn, List.sum_ofFn]
     exact counted requests encode msg

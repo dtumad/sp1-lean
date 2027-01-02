@@ -23,10 +23,10 @@ open Circuit Gadgets.ByteChunks BootHintBalance BootHintSpans
 
 /-- One signed contribution per physical node and the initial boundary. -/
 @[expose] def ledger (tags : List SP1Field) (ss : List (Span SP1Field)) : List (Interaction SP1Field) :=
-  point 1 0 :: ((tags.zip ss).reverse.map fun (w, s) => channel.emittedValue w s.stop)
+  point 1 0 :: ((tags.zip ss).reverse.map fun (w, s) => channel.pushedIfValue w s.stop)
 
 private theorem ledger_cons (tag : SP1Field) (tags : List SP1Field) (s : Span SP1Field) (ss : List (Span SP1Field)) :
-    ledger (tag :: tags) (s :: ss) = ledger tags ss ++ [channel.emittedValue tag s.stop] := by
+    ledger (tag :: tags) (s :: ss) = ledger tags ss ++ [channel.pushedIfValue tag s.stop] := by
   simp [ledger]
 
 private theorem canonical (ks : List Nat) (pad : Nat) (msg : Array SP1Field) :
@@ -39,7 +39,7 @@ private theorem canonical (ks : List Nat) (pad : Nat) (msg : Array SP1Field) :
     | zero => rfl
     | succ pad ih =>
       rw [List.replicate_succ, List.replicate_succ, ledger_cons, balanceOf_append, ih]
-      have weight : (channel.emittedValue 0 blank.stop).signedMult = 0 := rfl
+      have weight : (channel.pushedIfValue 0 blank.stop).signedMult = 0 := rfl
       rw [balanceOf_cons, weight, ite_self]
       simp [show balanceOf ([] : List (Interaction SP1Field)) msg = 0 by rfl]
   | cons k ks ih =>

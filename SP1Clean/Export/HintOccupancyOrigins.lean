@@ -25,7 +25,7 @@ private theorem sites (limits : ResourceLimits) (t : Table SP1Field) (role : t.c
   apply List.flatMap_congr
   intro row _
   rw [Operations.interactionValuesWith_eq_filter,physical_values]
-  simp [Step.values,Step.occupancySites,Channel.pulledIfValue,Channel.emittedValue,
+  simp [Step.values,Step.occupancySites,Channel.pulledIfValue,Channel.pushedIfValue,
     show (nodeTicket (p := SP1Prime)).toRaw ≠ channel.toRaw from fun h => (by decide : "sp1.native.hint_suffix_node" ≠ "sp1.native.hint_suffix_occupancy") (congrArg RawChannel.name h)]
 
 private theorem allowed {limits : ResourceLimits} {t : Table SP1Field} (role : t.component = stepComponent limits) (ok : t.Constraints)

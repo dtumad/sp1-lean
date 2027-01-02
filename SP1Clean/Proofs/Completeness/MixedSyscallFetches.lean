@@ -129,7 +129,7 @@ theorem active_program_fetches {limits : ResourceLimits} {image : ProgramImage} 
         | .ordinary _ => none
         | .syscall _ _ _ => MixedProgramFetches.fetch? image r).map programChannel.pulledValue := by
   rw [active_program_ledger,List.map_filterMap,List.map_filterMap]
-  apply List.filterMap_congr
+  apply List.filterMap_congr rfl
   intro r member
   cases r with
   | ordinary => rfl

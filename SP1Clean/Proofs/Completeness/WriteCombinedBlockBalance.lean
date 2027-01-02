@@ -56,7 +56,7 @@ theorem combined_block_balance (source target : HostState) (groups : List (Group
   intro provider counts
   let fixedPayload := fun i : Fin provider.height => (provider.fixedEntry i.val).payload
   have updatedOK := fundedWords_valid rows privateUses wordOK
-  have fixedOK := provider.buildPayload_valid blockChannel (by intros; trivial) hf _ data (fixedCounts_eligible _ fixedOn)
+  have fixedOK := provider.buildPayload_valid blockChannel (by intros; trivial) hf _ data (ReaderCounts.zero_or_eligible _ fixedOn)
   have transfers := provider.buildPayload_interactions blockChannel (by intros; trivial) hf (fun i => (counts[i] : SP1Field)) data
   refine ⟨⟨rfl, groupTable_valid _ groupOK data hg⟩,⟨rfl,?_⟩,⟨rfl,fixedOK⟩,?_,?_⟩
   · apply Table.ofInputs_valid

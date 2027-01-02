@@ -22,9 +22,6 @@ returns the step and frame for the genuine physical event at the next CPU index.
     LocalStepFact (image.toGuestProgram valid) (c.trajectory valid) source.sail.realize c.timeline row ∧
       FrameFact (image.toGuestProgram valid) (c.trajectory valid) source.sail.realize c.timeline row
 
-private theorem step_start (tl : Timeline) (n : Nat) : tl.stepOf (tl.start n) = n :=
-  tl.stepOf_eq le_rfl (tl.start_lt_of_lt (Nat.lt_succ_self _))
-
 private theorem incoming_state (h : ReplayInputs w) (c : GroundingCarrier (cpuBoundary w)) (valid : image.Valid) :
     LocalStateTruth (image.toGuestProgram valid) (c.trajectory valid) c.timeline (initialBoundaryStateMessage (cpuBoundary w).publicInput) := by
   have same : (cpuCore w).publicInput = (cpuBoundary w).publicInput := HostHintQueueBoundary.SourceWitness.localPublicInput (cpuBoundary w)
@@ -75,13 +72,13 @@ theorem native_cpu_induction (h : ReplayInputs w) (c : GroundingCarrier (cpuBoun
     rw [eq] at clock
     have done := c.timeStep row m j clock
     change PrefixSteps c valid (c.timeline.stepOf (StateMsg.timeNat row.statePull)) at prior
-    rw [clock,step_start] at prior
+    rw [clock, Timeline.stepOf_start] at prior
     have sem := advance i prior
     have step := aligned.stepFact sem.1
     have frame := aligned.frameFact sem.2
     refine ⟨step,frame,fun grounded => ?_⟩
     change PrefixSteps c valid (c.timeline.stepOf (StateMsg.timeNat row.statePush))
-    rw [done,step_start]
+    rw [done, Timeline.stepOf_start]
     intro k before
     rcases Nat.lt_or_eq_of_le (Nat.le_of_lt_succ before) with past | same
     · exact prior k past
@@ -92,13 +89,13 @@ theorem native_cpu_induction (h : ReplayInputs w) (c : GroundingCarrier (cpuBoun
   let last := finalBoundaryStateMessage (cpuBoundary w).publicInput
   have beginInv : inv first := by
     change PrefixSteps c valid (c.timeline.stepOf (StateMsg.timeNat first))
-    rw [← c.timeline_start,step_start]
+    rw [← c.timeline_start, Timeline.stepOf_start]
     exact fun i empty => (Nat.not_lt_zero i.val empty).elim
-  obtain ⟨finished,_,state,frontier⟩ := walk_with_invariant prog traj source.sail.realize c.timeline (StateMsg.timeNat first) last
-    c.final inv c.rows.length c.rows first (LocalCore.memoryInitialFrontier (cpuCore w)) rfl next c.rowOK c.timeStep
-    beginInv (incoming_state h c valid) (incoming_memory h c valid) c.stateBalance c.memoryBalance
+  obtain ⟨finished,_,state,frontier⟩ := walk_ordered prog traj source.sail.realize c.timeline last
+    c.final inv c.rows first (LocalCore.memoryInitialFrontier (cpuCore w)) next c.rowOK c.timeStep
+    beginInv (incoming_state h c valid) (incoming_memory h c valid) c.stateWalk c.memoryBalance
   change PrefixSteps c valid (c.timeline.stepOf (StateMsg.timeNat last)) at finished
-  rw [← c.finalClock,step_start,len] at finished
+  rw [← c.finalClock, Timeline.stepOf_start,len] at finished
   refine ⟨finished,state,?_⟩
   intro loc msg present
   obtain ⟨prior,earlier,_,value,_⟩ := c.finalRewrite loc msg present

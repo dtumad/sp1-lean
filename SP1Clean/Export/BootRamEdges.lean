@@ -52,8 +52,8 @@ theorem ports_legal (reverse : Bool) (rows : List (Var MemoryIntervalRow (ZMod p
 def ledger (reverse : Bool) (rows : List (MemoryIntervalRow (ZMod p))) :
     List (Interaction (ZMod p)) :=
   rows.flatMap fun r =>
-    [channel.emittedValue r.value (if reverse then r.upper else r.lower),
-     channel.emittedValue (-r.value) (if reverse then r.lower else r.upper)]
+    [channel.pushedIfValue r.value (if reverse then r.upper else r.lower),
+     channel.pushedIfValue (-r.value) (if reverse then r.lower else r.upper)]
 
 theorem eval_ports (env : Environment (ZMod p)) (reverse : Bool)
     (rows : List (Var MemoryIntervalRow (ZMod p))) :
@@ -124,7 +124,7 @@ private theorem derivative (rs : List (MemoryIntervalRow (ZMod p))) (reverse : B
     unfold ledger
     rw [List.flatMap_cons, List.cons_append, List.cons_append, List.nil_append,
       balanceOf_cons, balanceOf_cons]
-    cases reverse <;> simp only [Channel.emittedValue, Interaction.signedMult,
+    cases reverse <;> simp only [Channel.pushedIfValue, Interaction.signedMult,
       Bool.false_eq_true, ↓reduceIte, test _ good.1, test _ good.2.1, one_mul, neg_mul]
     all_goals split_ifs <;> ring
 
@@ -140,7 +140,7 @@ private theorem absent (rs : List (MemoryIntervalRow (ZMod p))) (reverse : Bool)
     unfold ledger at *
     rw [List.flatMap_cons, List.cons_append, List.cons_append, List.nil_append,
       balanceOf_cons, balanceOf_cons, rest]
-    cases reverse <;> simp [Channel.emittedValue, off _ good.1, off _ good.2.1]
+    cases reverse <;> simp [Channel.pushedIfValue, off _ good.1, off _ good.2.1]
 
 variable [Fact (2^17 < p)]
 

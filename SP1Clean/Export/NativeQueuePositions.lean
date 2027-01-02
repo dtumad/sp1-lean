@@ -79,12 +79,12 @@ theorem ObservedWriteTape.queue_positions {store : Store} {ds : List (Dispatch S
     · obtain ⟨o,live,rfl⟩ := List.mem_map.mp header
       exact open_at c tape checked fit raw live
   choose position atCpu using fun k : Fin ops.length => each ops[k.val] (List.getElem_mem k.isLt)
-  refine ⟨ops,position,allOps,walk,?_,fun k => ⟨atCpu k,fun j other => Fin.ext (start_injective _ (other.1.trans (atCpu k).1.symm))⟩⟩
+  refine ⟨ops,position,allOps,walk,?_,fun k => ⟨atCpu k,fun j other => Fin.ext (c.timeline.strictMono_start.injective (other.1.trans (atCpu k).1.symm))⟩⟩
   intro i j lt
   have ordered := List.pairwise_iff_getElem.mp times i.val j.val (by simp) (by simp) lt
   simp only [List.getElem_map] at ordered
   by_contra wrong
-  have reverse := c.timeline.start_le_of_le (show (position j).val ≤ (position i).val from le_of_not_gt wrong)
+  have reverse := c.timeline.strictMono_start.monotone (show (position j).val ≤ (position i).val from le_of_not_gt wrong)
   rw [(atCpu i).1,(atCpu j).1] at reverse
   exact (Nat.not_lt_of_ge reverse) ordered
 

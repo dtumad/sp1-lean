@@ -164,7 +164,7 @@ theorem commit_spec_of_byte (deferred : Bool) (slot : Fin 8) (env : Environment 
     (active : env (varFromOffset RowInput 0).2 = 1) :
     Spec deferred slot (valueFromOffset RowInput 0 env).1 := by
   have checked := view_spec_of_byte deferred (some slot) env constraints byte
-  rw [Guarded.eval_activity, eval_varFromOffset_valueFromOffset] at active
+  rw [Guarded.eval_activity_at] at active
   exact checked.2 active
 
 private theorem commit_strict (deferred : Bool) (slot : Fin 8) (input : Inputs (ZMod p))
@@ -205,27 +205,6 @@ private theorem view_executes (deferred : Bool) (index : Index) (env : Environme
   | some slot =>
     exact commit_effect deferred slot (valueFromOffset RowInput 0 env).1 valid host policy characteristic context
 
-private theorem fold_of_walk (deferred : Bool) (policy : HostPolicy)
-    (characteristic : policy.characteristic = p) (context : HostReadContext) (host : HostState)
-    (initial final : State (ZMod p)) (path : List (Row (p := p)))
-    (valid : ∀ row ∈ path, RowSpec deferred row.1 row.2)
-    (walk : Multiset.Walk.IsWalk (edge deferred) initial final path) :
-    path.foldlM (execute deferred policy context) (initial.apply deferred host) =
-      some (final.apply deferred host) := by
-  induction path generalizing initial with
-  | nil =>
-    change initial = final at walk
-    subst final
-    rfl
-  | cons row rest ih =>
-    obtain ⟨source, tail⟩ := walk
-    have step := view_executes deferred row.1 row.2 (valid row (List.mem_cons_self ..))
-      host policy characteristic context
-    change ((view deferred row.1).edge row.2).1 = initial at source
-    rw [source] at step
-    simp only [List.foldlM_cons, step]
-    exact ih _ (fun other member => valid other (List.mem_cons_of_mem _ member)) tail
-
 private theorem history_of_balance (deferred : Bool) (rows : List (Row (p := p)))
     (initial final : State (ZMod p))
     (valid : ∀ row ∈ rows, RowSpec deferred row.1 row.2)
@@ -235,13 +214,12 @@ private theorem history_of_balance (deferred : Bool) (rows : List (Row (p := p))
     ∃ path : List (Row (p := p)), path.Perm rows ∧ Multiset.Walk.IsWalk (edge deferred) initial final path ∧
       path.foldlM (execute deferred policy context) (initial.apply deferred host) =
         some (final.apply deferred host) := by
-  obtain ⟨path, walk, exhaustive⟩ := exists_exhaustiveTrail_of_endpointBalanced (↑rows) (edge deferred)
-    (fun state => Semantics.clkNat state.clk_high state.clk_low) initial final balanced
-    (fun row member => view_strict deferred row.1 row.2 (valid row (Multiset.mem_coe.mp member)))
-  have perm : path.Perm rows := Multiset.coe_eq_coe.mp exhaustive
-  refine ⟨path, perm, walk, fold_of_walk deferred policy characteristic context host initial final path ?_ walk⟩
-  intro row member
-  exact valid row (perm.mem_iff.mp member)
+  refine exists_execution_of_endpointBalanced rows (edge deferred)
+    (fun state => Semantics.clkNat state.clk_high state.clk_low) initial final
+    (fun state => state.apply deferred host) (execute deferred policy context) balanced ?_ ?_
+  · exact fun row member => view_strict deferred row.1 row.2 (valid row member)
+  · exact fun row member => view_executes deferred row.1 row.2 (valid row member)
+      host policy characteristic context
 
 /-- Local bank-table specifications follow from constraints and Byte guarantees. -/
 theorem tables_spec_of_byte (deferred : Bool) (tables : List (Table (ZMod p)))

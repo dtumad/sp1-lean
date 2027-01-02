@@ -228,8 +228,8 @@ theorem ram_records_spec (witness : EnsembleWitness (ensemble (PublicIO := Publi
     (provider := ramCircuit) (ram := true) byteChannel.toRaw (by
       simp [byteChannel, FinalMemoryValue.channel, Channel.toRaw]) _ guarantees
   have valid := FinalMemoryEnsemble.view_spec .ram _ checks providerBytes
-  dsimp only [FinalReceiptEnsemble.activity] at active
-  exact (valid.2 (OrderedMemoryEnsemble.active_input (Payload := MemoryMsg) active)).1
+  simp only [FinalReceiptEnsemble.activity, Guarded.eval_activity_at] at active
+  exact (valid.2 active).1
 
 /-- The only added occurrences are one receipt for each register row and one for each RAM row. -/
 theorem receipt_cost (witness : EnsembleWitness (ensemble (PublicIO := PublicIO) auxiliary channels names channelNames registered registerReceipt ramReceipt)) :

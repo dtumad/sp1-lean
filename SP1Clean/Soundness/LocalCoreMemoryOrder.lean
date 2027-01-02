@@ -22,6 +22,20 @@ open Clean.Air.Flat SP1Clean.Channels SP1Clean.Semantics TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
+/-- The physical transition alone gives room for all eight local memory slots.
+Ordering the entire trace is only needed to compare the window with the final clock. -/
+private theorem executionRow_window {image : ProgramImage} {source : ExecutionSnapshot}
+    (witness : EnsembleWitness (ensemble (p := p) image source))
+    (constraints : witness.Constraints) (ordering : OrderingChannels witness)
+    {row : ExecutionRow p} (member : row ∈ executionRows witness) :
+    StateMsg.timeNat (row.facts witness.data).statePull + 8 ≤
+      StateMsg.timeNat (row.facts witness.data).statePush := by
+  have step := (executionRows_advancing_of_orderingChannels witness constraints ordering member).2
+  rw [ExecutionRow.edge_eq_facts] at step
+  dsimp only at step
+  have duration : 8 ≤ row.duration := by cases row <;> norm_num [ExecutionRow.duration]
+  omega
+
 /-- Every active event's complete access window precedes the public final clock. -/
 theorem ordered_rows_window_bound_of_orderingChannels {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (ensemble (p := p) image source))
@@ -36,17 +50,15 @@ theorem ordered_rows_window_bound_of_orderingChannels {image : ProgramImage} {so
     have good := executionRows_good_of_orderingChannels witness constraints ordering (exhaustive.mem_iff.mp member)
     dsimp only [ExecutionRow.canonEdge]
     rw [timeNat_canonState good.1.1, timeNat_canonState good.2.1]
-    exact (executionRows_advancing_of_orderingChannels witness constraints ordering (exhaustive.mem_iff.mp member)).1.1.le)).2
+    exact (executionRows_advancing_of_orderingChannels witness constraints ordering
+      (exhaustive.mem_iff.mp member)).1.increases.le)).2
   intro row member
   have upper := bounded row member
   have good := executionRows_good_of_orderingChannels witness constraints ordering (exhaustive.mem_iff.mp member)
   dsimp only [ExecutionRow.canonEdge] at upper
   rw [timeNat_canonState good.2.1] at upper
-  have step := (executionRows_advancing_of_orderingChannels witness constraints ordering (exhaustive.mem_iff.mp member)).2
-  have duration : 8 ≤ row.duration := by cases row <;> norm_num [ExecutionRow.duration]
-  rw [ExecutionRow.edge_eq_facts] at step upper
-  dsimp only at step upper
-  omega
+  rw [ExecutionRow.edge_eq_facts] at upper
+  exact (executionRow_window witness constraints ordering (exhaustive.mem_iff.mp member)).trans upper
 
 /-- The complete local AIR supplies the State/Byte inputs to the window bound. -/
 theorem ordered_rows_window_bound {image : ProgramImage} {source : ExecutionSnapshot}
@@ -210,11 +222,49 @@ theorem memoryRefreshes_order_of_bounds {image : ProgramImage} {source : Executi
 priors and final records are conclusions of balance, separate from their eventual value truth. -/
 structure MemoryChronology {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (ensemble (p := p) image source)) (rows : List (RowFacts p)) : Prop where
-  rowOK : ∀ row ∈ rows, RowOKCore (StateMsg.timeNat (initialBoundaryStateMessage witness.publicInput)) row
+  rowOK : ∀ row ∈ rows, RowOKCore row
   priorBounds : ∀ row ∈ rows, ∀ pull ∈ row.memPulls, MemoryClockBounds pull.1
   refreshBounds : ∀ pair ∈ memoryRefreshes witness, MemoryClockBounds pair.1
   finalBounds : ∀ loc message, memoryFinalFrontier witness loc = some message → MemoryClockBounds message
   refreshOrder : ∀ pair ∈ memoryRefreshes witness, MemoryMsg.timeNat pair.1 < MemoryMsg.timeNat pair.2
+
+/-- The final frontier may be presented as an optional record or as part of a
+larger ledger. A consumption bound for either presentation suffices. Adding host
+accesses to a row preserves the argument whenever its State edge is unchanged. -/
+theorem MemoryChronology.of_bounds {image : ProgramImage} {source : ExecutionSnapshot}
+    {witness : EnsembleWitness (ensemble (p := p) image source)}
+    (constraints : witness.Constraints) (ordering : OrderingChannels witness)
+    {ordered : List (ExecutionRow p)} (exhaustive : ordered.Perm (executionRows witness))
+    {rows : List (RowFacts p)} {read : ExecutionRow p → RowFacts p}
+    (alignment : List.Forall₂ AlignedFacts rows (ordered.map read))
+    {finals : MemLoc → Multiset (MemoryMsg (ZMod p))}
+    (consumed : ∀ loc message, message ∈ finals loc + pullsAt rows loc +
+      Multiset.filter (fun m => MemoryMsg.locOf m = loc)
+        (↑((memoryRefreshes witness).map Prod.fst) : Multiset _) → MemoryClockBounds message)
+    (same : ∀ event, (read event).statePull = (event.facts witness.data).statePull ∧
+      (read event).statePush = (event.facts witness.data).statePush)
+    (includes : ∀ loc message, memoryFinalFrontier witness loc = some message → message ∈ finals loc) :
+    MemoryChronology witness rows := by
+  have prior : ∀ row ∈ rows, ∀ pull ∈ row.memPulls, MemoryClockBounds pull.1 := by
+    intro row rowMem pull pullMem
+    exact consumed (MemoryMsg.locOf pull.1) pull.1 (Multiset.mem_add.mpr (Or.inl
+      (Multiset.mem_add.mpr (Or.inr (mem_pullsAt.mpr ⟨⟨row, rowMem, pull, pullMem, rfl⟩, rfl⟩)))))
+  have refreshPrior : ∀ pair ∈ memoryRefreshes witness, MemoryClockBounds pair.1 := by
+    intro pair pairMem
+    exact consumed (MemoryMsg.locOf pair.1) pair.1 (Multiset.mem_add.mpr (Or.inr
+      (Multiset.mem_filter.mpr ⟨Multiset.mem_coe.mpr (List.mem_map_of_mem pairMem), rfl⟩)))
+  refine ⟨?_, prior, refreshPrior, ?_, memoryRefreshes_order_of_bounds witness constraints
+    ordering.byte refreshPrior⟩
+  · intro row rowMem
+    obtain ⟨original, originalMem, aligned⟩ := forall₂_exists_right alignment row rowMem
+    obtain ⟨event, eventMem, rfl⟩ := List.mem_map.mp originalMem
+    apply aligned.rowOKCore
+    · rw [(same event).1, (same event).2]
+      exact executionRow_window witness constraints ordering (exhaustive.mem_iff.mp eventMem)
+    · exact fun touch member => (prior row rowMem touch.1 (List.of_mem_zip member).1).2
+  · intro loc message present
+    exact consumed loc message (Multiset.mem_add.mpr (Or.inl (Multiset.mem_add.mpr
+      (Or.inl (includes loc message present)))))
 
 /-- Memory balance discharges the prior-record bounds and every actual refresh comparison,
 completing the aligned rows' structural contract for timed grounding. -/
@@ -228,28 +278,8 @@ theorem ordered_rows_chronology {image : ProgramImage} {source : ExecutionSnapsh
     (alignment : List.Forall₂ AlignedFacts rows (ordered.map (ExecutionRow.facts witness.data))) :
     MemoryChronology witness rows := by
   have consumed := memory_consumed_bounds witness constraints balanced ordered exhaustive walk rows alignment
-  have prior : ∀ row ∈ rows, ∀ pull ∈ row.memPulls, MemoryClockBounds pull.1 := by
-    intro row rowMem pull pullMem
-    exact consumed (MemoryMsg.locOf pull.1) pull.1 (Multiset.mem_add.mpr (Or.inl
-      (Multiset.mem_add.mpr (Or.inr (mem_pullsAt.mpr ⟨⟨row, rowMem, pull, pullMem, rfl⟩, rfl⟩)))))
-  have refreshPrior : ∀ pair ∈ memoryRefreshes witness, MemoryClockBounds pair.1 := by
-    intro pair pairMem
-    exact consumed (MemoryMsg.locOf pair.1) pair.1 (Multiset.mem_add.mpr (Or.inr
-      (Multiset.mem_filter.mpr ⟨Multiset.mem_coe.mpr (List.mem_map_of_mem pairMem), rfl⟩)))
-  refine ⟨?_, prior, refreshPrior, ?_, memoryRefreshes_order_of_bounds witness constraints
-    (orderingChannels_of_balanced witness constraints balanced).byte refreshPrior⟩
-  · intro row rowMem
-    obtain ⟨original, originalMem, aligned⟩ := forall₂_exists_right alignment row rowMem
-    obtain ⟨event, eventMem, rfl⟩ := List.mem_map.mp originalMem
-    have timing := ordered_rows_timing witness constraints balanced ordered exhaustive walk event eventMem
-    have duration : 8 ≤ event.duration := by cases event <;> norm_num [ExecutionRow.duration]
-    rw [ExecutionRow.edge_eq_facts] at timing
-    dsimp only at timing
-    exact aligned.rowOKCore _ (by omega) timing.1 (fun touch member =>
-      (prior row rowMem touch.1 (List.of_mem_zip member).1).2)
-  · intro loc message present
-    exact consumed loc message (Multiset.mem_add.mpr (Or.inl (Multiset.mem_add.mpr
-      (Or.inl (mem_optMS.mpr present)))))
+  exact MemoryChronology.of_bounds constraints (orderingChannels_of_balanced witness constraints balanced)
+    exhaustive alignment consumed (fun _ => ⟨rfl, rfl⟩) (fun _ _ h => mem_optMS.mpr h)
 
 /-- Raw constraints and balance construct an exhaustive State walk with aligned Memory rows and
 complete chronology. All prior bounds and refresh comparisons are derived internally. -/
@@ -314,7 +344,7 @@ theorem memory_refresh_free {image : ProgramImage} {source : ExecutionSnapshot} 
   obtain ⟨ordered, rows, exhaustive, walk, alignment, chronology⟩ := ordered_memory_rows valid witness constraints balanced
   obtain ⟨touches, final, rewrite, balance, occurrences, finalRewrite⟩ := memory_refresh_free_of_chronology
     witness constraints balanced ordered exhaustive rows (alignment.imp (fun _ _ aligned => aligned.memory))
-    _ chronology.rowOK chronology.refreshOrder
+    chronology.rowOK chronology.refreshOrder
   exact ⟨ordered, rows, touches, final, exhaustive, walk, alignment, chronology,
     rewrite, balance, occurrences, finalRewrite⟩
 

@@ -34,7 +34,7 @@ private theorem filter_projection {Row Label : Type*} (clock : Row → ℕ)
     (rows.filterMap project).filter (fun stamp => decide (stamp.1 ∈ keys)) =
       (rows.filter (fun row => decide (clock row ∈ keys))).filterMap project := by
   rw [List.filter_filterMap, List.filterMap_filter]
-  apply List.filterMap_congr
+  apply List.filterMap_congr rfl
   intro row _
   cases found : project row with
   | none => simp

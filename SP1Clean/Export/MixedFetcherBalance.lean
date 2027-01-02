@@ -27,7 +27,7 @@ theorem messages_eq_filterMap : messages run routed = rows.filterMap (fetch? ima
   unfold messages
   conv_rhs => rw [← List.attach_map_subtype_val rows,List.filterMap_map]
   rw [← List.filterMap_eq_map]
-  apply List.filterMap_congr
+  apply List.filterMap_congr rfl
   intro r _
   exact Option.some_get _
 

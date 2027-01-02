@@ -1,7 +1,6 @@
 module
 
 public import SP1Clean.Soundness.GroundingAdapter
-import SP1Clean.Soundness.RefreshElimination
 import SP1Clean.Soundness.Grounding.RTypeChips
 public import SP1Clean.Soundness.Grounding.ITypeChips
 public import SP1Clean.Soundness.Grounding.ALUTypeChips
@@ -383,18 +382,6 @@ theorem rowPullsAt_coe_eq_of_alignsWith {r_align r_ord : RowFacts p}
     (↑(rowPullsAt r_align loc) : Multiset (Channels.MemoryMsg (ZMod p))) =
       ↑(rowPullsAt r_ord loc) :=
   Multiset.coe_eq_coe.mpr (h.pulls.filter fun m => Semantics.MemoryMsg.locOf m = loc)
-
-omit [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)] in
-/-- `pushesAt`/`pullsAt` are permutation-invariant in the row batch (a `List.sum` of per-row
-multisets). -/
-theorem pushesAt_perm {rows rows' : List (RowFacts p)} (h : rows.Perm rows') (loc : MemLoc) :
-    pushesAt rows loc = pushesAt rows' loc :=
-  (h.map _).sum_eq
-
-omit [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)] in
-theorem pullsAt_perm {rows rows' : List (RowFacts p)} (h : rows.Perm rows') (loc : MemLoc) :
-    pullsAt rows loc = pullsAt rows' loc :=
-  (h.map _).sum_eq
 
 /-! ## R-type family constructor -/
 

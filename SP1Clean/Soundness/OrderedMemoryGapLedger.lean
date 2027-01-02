@@ -62,7 +62,7 @@ theorem ledger :
     (w.tables.take (inventory (p := p) s).views.length).flatMap (·.interactionsWith (OrderedMemoryGap.channel (p := p)).toRaw) =
       ((inventory s).physicalRows w).map (fun (id,env) =>
         let old := viewFor (p := p) s id
-        (OrderedMemoryGap.channel (p := p)).emittedValue (env old.activity * env.get old.component.width) (old.edge env)) := by
+        (OrderedMemoryGap.channel (p := p)).pushedIfValue (env old.activity * env.get old.component.width) (old.edge env)) := by
   have aligned := OrderedBoundaryEnsemble.tables_aligned w
   change List.Forall₂ _ ((inventory s).tableIds.map (inventory s).viewFor) _ at aligned
   rw [List.forall₂_map_left_iff] at aligned

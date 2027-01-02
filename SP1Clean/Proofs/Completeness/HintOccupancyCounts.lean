@@ -144,7 +144,7 @@ include run readers collected finish in
 theorem native_fresh_paid :
     let rows := populateSteps last.1 (inputs entries).nodes
     let uses := (requests last.1 (inputs entries).nodes).filter (fun r => decide (src.host.io.hints.length < Address.toNat r.pointer))
-    LogUpBalanced (rows.map (fun r => channel.emittedValue r.readers r.child) ++ uses.map channel.pulledValue) := by
+    LogUpBalanced (rows.map (fun r => channel.pushedIfValue r.readers r.child) ++ uses.map channel.pulledValue) := by
   intro rows uses
   let initial := src.host.io.hints.length
   let roots := freshReceipts last.1 initial
@@ -182,11 +182,11 @@ theorem native_fresh_paid :
       ReaderCounts.byPayload channel uses rec = ReaderCounts.byPayload channel (requests last.1 (inputs entries).nodes) rec := by
     rw [ReaderCounts.byPayload_eq_count,ReaderCounts.byPayload_eq_count]
     exact List.count_filter (decide_eq_true (fresh rec here))
-  have pub : rows.map (fun r => channel.emittedValue r.readers r.child) =
-      roots.map (fun rec => channel.emittedValue (ReaderCounts.byPayload channel uses rec : SP1Field) rec) := by
+  have pub : rows.map (fun r => channel.pushedIfValue r.readers r.child) =
+      roots.map (fun rec => channel.pushedIfValue (ReaderCounts.byPayload channel uses rec : SP1Field) rec) := by
     calc
       _ = ((inputs entries).nodes.map (fun r => receiptAt (storedTotals last.1) r.node.node.pointer)).map
-          (fun rec => channel.emittedValue (ReaderCounts.byPayload channel (requests last.1 (inputs entries).nodes) rec : SP1Field) rec) := by
+          (fun rec => channel.pushedIfValue (ReaderCounts.byPayload channel (requests last.1 (inputs entries).nodes) rec : SP1Field) rec) := by
           simp only [rows,populateSteps,requests,List.map_map,Function.comp_def,Step.child,receiptAt]
       _ = _ := by
         rw [children]

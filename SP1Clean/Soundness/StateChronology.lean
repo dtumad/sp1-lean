@@ -1,7 +1,8 @@
 module
 
-public import SP1Clean.Soundness.TypedTimeContracts
-import SP1Clean.Soundness.GoodnessFilter
+public import SP1Clean.Soundness.StateCanon
+public import SP1ToMathlib.RankedGrounding
+import SP1ToMathlib.RankedGrounding.Filter
 
 /-! # Canonical chronology from a balanced State graph
 
@@ -56,7 +57,7 @@ theorem good_and_bumps_cancel {α : Type*} (rows : List α)
     intro e member
     obtain ⟨row, rowMem, rfl⟩ := List.mem_map.mp (Multiset.mem_coe.mp member)
     exact stateBump_pushedMessage_good (bumpSpec row rowMem).1 (bumpSpec row rowMem).2
-  have clocks := GoodnessFilter.good_of_endpointBalanced id
+  have clocks := good_of_endpointBalanced id
     (fun message : StateMsg (ZMod p) => message.clk_high.val < 2 ^ 24) StateMsg.timeNat
     events refreshes initial final balanced initialGood.1 finalGood.1
     (fun e member => ⟨by dsimp only [id_eq]; rw [(eventFacts e member).clockHigh],
@@ -84,7 +85,7 @@ theorem good_and_bumps_cancel {α : Type*} (rows : List α)
     · obtain ⟨eventMem, different⟩ := Multiset.mem_filter.mp eventMem
       exact (eventFacts e eventMem).pcClass.resolve_left different
     · exact (bumpGood e bumpMem).2
-  have pcs := GoodnessFilter.good_of_endpointBalanced id
+  have pcs := good_of_endpointBalanced id
     (fun message : StateMsg (ZMod p) => message.pc1.val < 2 ^ 16 ∧ message.pc2.val < 2 ^ 16)
     StateMsg.timeNat _ _ initial final pcBalance initialGood.2 finalGood.2 pcPres pcCons
   constructor
@@ -104,28 +105,6 @@ theorem good_and_bumps_cancel {α : Type*} (rows : List α)
     have pc := pcs.2 _ (Multiset.mem_add.mpr (Or.inr bm))
     exact stateBump_canon_eq_of_pulled_good (bumpSpec row member).1 (bumpSpec row member).2
       (clocks.2 _ bm) pc.1 pc.2
-
-omit [Fact (2 ^ 25 < p)] in
-private theorem trail_of_canonical_balance {α V : Type*} (rows : List α)
-    (edge : α → V × V) (bumps : Multiset (V × V)) (initial final : V)
-    (canon : V → V) (rank : V → ℕ)
-    (balanced : EndpointBalanced ((↑(rows.map edge) : Multiset (V × V)) + bumps) id initial final)
-    (loops : ∀ pair ∈ bumps, canon pair.1 = canon pair.2)
-    (increase : ∀ row ∈ rows, rank (canon (edge row).1) < rank (canon (edge row).2)) :
-    ∃ ordered, Multiset.Walk.IsWalk (fun row => (canon (edge row).1, canon (edge row).2))
-      (canon initial) (canon final) ordered ∧ ordered.Perm rows := by
-  classical
-  have mapped := GoodnessFilter.endpointBalanced_map canon _ id _ _ balanced
-  have residue := GoodnessFilter.endpointBalanced_of_cancel_loops
-    (↑(rows.map edge) : Multiset (V × V)) bumps
-    (fun pair => (canon pair.1, canon pair.2)) (canon initial) (canon final) loops mapped
-  have rowBalance := GoodnessFilter.endpointBalanced_of_map edge (↑rows)
-    (fun pair => (canon pair.1, canon pair.2)) _ _ (by
-      rw [Multiset.map_coe]; exact residue)
-  obtain ⟨ordered, walk, exhaustive⟩ := exists_exhaustiveTrail_of_endpointBalanced (↑rows)
-    (fun row => (canon (edge row).1, canon (edge row).2)) rank _ _ rowBalance
-    (fun row member => increase row (Multiset.mem_coe.mp member))
-  exact ⟨ordered, walk, Multiset.coe_eq_coe.mp exhaustive⟩
 
 /-- Canonicalizing and cancelling the actual bump edges leaves an exhaustive execution trail. -/
 theorem exhaustiveTrail {α : Type*} (rows : List α)

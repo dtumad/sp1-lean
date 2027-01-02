@@ -285,7 +285,7 @@ private theorem GroundingCarrier.hintRead_step (valid : image.Valid)
   have before : carrier.trajectory valid n = some current.sail := by
     simp only [GroundingCarrier.trajectory, paired, Option.map_some]
   obtain ⟨m, state, present, atTime, atPc, _⟩ := pull
-  have sameIndex : m = n := start_injective carrier.timeline (atTime.symm.trans time)
+  have sameIndex : m = n := carrier.timeline.strictMono_start.injective (atTime.symm.trans time)
   subst m
   have sail : current.sail = state := Option.some.inj (before.symm.trans present)
   rw [← sail] at atPc
@@ -409,7 +409,7 @@ private theorem GroundingCarrier.hintLength_step (valid : image.Valid)
   have before : carrier.trajectory valid n = some current.sail := by
     simp only [GroundingCarrier.trajectory, paired, Option.map_some]
   obtain ⟨m, state, present, atTime, atPc, _⟩ := pull
-  have sameIndex : m = n := start_injective carrier.timeline (atTime.symm.trans time)
+  have sameIndex : m = n := carrier.timeline.strictMono_start.injective (atTime.symm.trans time)
   subst m
   have sail : current.sail = state := Option.some.inj (before.symm.trans present)
   rw [← sail] at atPc
@@ -694,7 +694,7 @@ theorem GroundingCarrier.syscall_engineFacts_of_effects (valid : image.Valid)
   have after : carrier.trajectory valid (n + 1) = some next.sail := by
     simp only [GroundingCarrier.trajectory, pairedNext, Option.map_some]
   obtain ⟨m, state, present, atTime, _, loaded, configured⟩ := pull
-  have sameIndex : m = n := start_injective carrier.timeline (atTime.symm.trans time)
+  have sameIndex : m = n := carrier.timeline.strictMono_start.injective (atTime.symm.trans time)
   subst m
   have sail : state = current.sail := Option.some.inj (present.symm.trans before)
   rw [sail] at loaded configured

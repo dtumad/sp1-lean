@@ -26,11 +26,7 @@ private theorem edges_nil_of_no_final {α : Type} (rank : α → ℕ)
   simp only [Multiset.card_add, Multiset.card_map] at count
   have empty : initial = 0 := Multiset.card_eq_zero.mp (by omega)
   rw [empty, zero_add] at balance
-  by_contra nonempty
-  obtain ⟨pair, member⟩ := Multiset.exists_mem_of_ne_zero nonempty
-  apply nonempty
-  exact Multiset.RankedGrounding.eq_zero_of_endpointBalanced_self edges id rank increases
-    (congrArg (Multiset.cons pair.1) balance)
+  exact Multiset.RankedGrounding.eq_zero_of_closed edges id rank balance increases
 
 variable {p : ℕ}
 
@@ -39,7 +35,7 @@ refresh rows present. All clock conditions concern real records and their origin
 theorem pushesAt_zero_of_final_none (rows : List (RowFacts p))
     (initial final : MemLoc → Option (MemoryMsg (ZMod p)))
     (refreshes : List (MemoryMsg (ZMod p) × MemoryMsg (ZMod p)))
-    (clock : ℕ) (ok : ∀ row ∈ rows, RowOKCore clock row)
+    (ok : ∀ row ∈ rows, RowOKCore row)
     (prior : ∀ row ∈ rows, ∀ pull ∈ row.memPulls, MemoryMsg.ClkBound pull.1)
     (balance : ∀ loc, optMS (initial loc) + pushesAt rows loc +
         Multiset.filter (fun message => MemoryMsg.locOf message = loc)
@@ -51,7 +47,7 @@ theorem pushesAt_zero_of_final_none (rows : List (RowFacts p))
     (advance : ∀ pair ∈ refreshes, MemoryMsg.timeNat pair.1 < MemoryMsg.timeNat pair.2)
     (loc : MemLoc) (absent : final loc = none) : pushesAt rows loc = 0 := by
   classical
-  have projections := fun row member => rowTouches_projections clock row (ok row member)
+  have projections := fun row member => rowTouches_projections row (ok row member)
   have pushes := pushesAt_of_touchLists rows id rowTouches
     (fun row member => (projections row member).1) loc
   have pulls := pullsAt_of_touchLists rows id rowTouches
@@ -91,16 +87,6 @@ theorem pushesAt_zero_of_final_none (rows : List (RowFacts p))
   have noTouches := (add_eq_zero.mp empty).1
   rw [pushes, noTouches, Multiset.map_zero]
 
-private theorem preserve_along_walk {α V : Type} (edge : α → V × V) (P : V → Prop)
-    {rows : List α} {initial final : V} (walk : Multiset.Walk.IsWalk edge initial final rows)
-    (preserves : ∀ row ∈ rows, P (edge row).1 → P (edge row).2) (start : P initial) : P final := by
-  induction rows generalizing initial with
-  | nil => exact walk ▸ start
-  | cons row rest ih =>
-      obtain ⟨same, tail⟩ := walk
-      exact ih tail (fun row member => preserves row (List.mem_cons_of_mem _ member))
-        (preserves row List.mem_cons_self (same ▸ start))
-
 variable [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 /-- Transport a source value across the same carrier when its original event inventory never
@@ -120,9 +106,8 @@ theorem ExecutionCarrier.frame_of_no_push
     (untouched : ∀ event ∈ events, ∀ message ∈ (facts event).memPushes, MemoryMsg.locOf message ≠ loc)
     (start : LocalValueAt trajectory initial carrier.timeline loc (StateMsg.timeNat incoming) value) :
     LocalValueAt trajectory initial carrier.timeline loc (StateMsg.timeNat outgoing) value := by
-  apply preserve_along_walk (fun row : RowFacts p => (row.statePull, row.statePush))
-    (fun state => LocalValueAt trajectory initial carrier.timeline loc (StateMsg.timeNat state) value)
-    carrier.stateWalk ?_ start
+  apply carrier.stateWalk.preserves
+    (fun state => LocalValueAt trajectory initial carrier.timeline loc (StateMsg.timeNat state) value) start
   intro row member before
   obtain ⟨original, originalMem, aligned⟩ := forall₂_exists_right carrier.aligned row member
   obtain ⟨event, eventMem, rfl⟩ := List.mem_map.mp originalMem

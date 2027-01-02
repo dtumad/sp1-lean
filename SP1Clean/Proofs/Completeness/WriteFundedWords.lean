@@ -78,22 +78,14 @@ theorem fundedWords_cursors (words : List (Words.Row SP1Field)) (uses : List (Fi
 Unchosen physical words remain in the list with zero multiplicity even if payloads repeat. -/
 theorem fundedWords_emits (words : List (Words.Row SP1Field)) (uses : List (Fin words.length))
     (enabled : ∀ i ∈ uses, words[i].directGate = 1) :
-    (fundedWords words uses).map (fun r => blockChannel.emittedValue (r.directGate*r.blockReads) r.direct) =
-      List.ofFn (fun i : Fin words.length => blockChannel.emittedValue ((ReaderCounts.counts uses)[i] : SP1Field) (words[i].direct)) := by
+    (fundedWords words uses).map (fun r => blockChannel.pushedIfValue (r.directGate*r.blockReads) r.direct) =
+      List.ofFn (fun i : Fin words.length => blockChannel.pushedIfValue ((ReaderCounts.counts uses)[i] : SP1Field) (words[i].direct)) := by
   simp only [fundedWords,List.map_ofFn,Function.comp_def,List.getElem_toArray]
   apply congrArg List.ofFn
   funext i
-  change blockChannel.emittedValue ((words[i]).directGate*((ReaderCounts.counts uses)[i] : SP1Field)) words[i].direct = _
+  change blockChannel.pushedIfValue ((words[i]).directGate*((ReaderCounts.counts uses)[i] : SP1Field)) words[i].direct = _
   by_cases used : i ∈ uses
   · rw [enabled i used,one_mul]
   · rw [ReaderCounts.counts_at,List.count_eq_zero.mpr used,Nat.cast_zero,mul_zero]
-
-/-- An index unused by the hook word walk contributes zero to its actual fixed row. -/
-theorem fixedCounts_eligible {t : StaticTable SP1Field StreamBlock} (uses : List (Fin t.height))
-    (enabled : ∀ i ∈ uses, (t.fixedEntry i.val).eligible = 1) (i : Fin t.height) :
-    ((ReaderCounts.counts uses)[i] : SP1Field) = 0 ∨ (t.fixedEntry i.val).eligible = 1 := by
-  by_cases member : i ∈ uses
-  · exact Or.inr (enabled i member)
-  · exact Or.inl (by rw [ReaderCounts.counts_at,List.count_eq_zero.mpr member,Nat.cast_zero])
 
 end SP1Clean.WriteEffects.Witness

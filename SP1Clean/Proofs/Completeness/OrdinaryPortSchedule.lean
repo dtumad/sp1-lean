@@ -26,7 +26,7 @@ private theorem event_ram_large (id : InstructionChipId) (e : id.Event) (valid :
   have lower : 2 ^ 16 ≤ ram.addr := by
     cases id <;> simp only [RoutedEvent.memoryEvent?, reduceCtorEq] at present
     all_goals cases Option.some.inj present
-    all_goals first | exact valid.1.addr_ge | exact valid.addr_ge
+    all_goals first | exact valid.addr_ge | exact valid.1.addr_ge
   change 32 ≤ ram.addr / 8 * 8
   omega
 

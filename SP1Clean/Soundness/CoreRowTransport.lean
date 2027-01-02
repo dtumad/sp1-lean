@@ -68,13 +68,13 @@ theorem AlignedFacts.windowAligned {aligned original : RowFacts p}
       touch.read_lo, by rw [← same]; exact touch.read_hi⟩
 
 omit [Fact p.Prime] [Fact (2 ^ 25 < p)] in
-theorem rewritten_core {initialClock : ℕ} {row : RowFacts p} {touches : List (Touch p)}
-    (ok : RowOKCore initialClock row)
+theorem rewritten_core {row : RowFacts p} {touches : List (Touch p)}
+    (ok : RowOKCore row)
     (prior : ∀ pull ∈ row.memPulls, MemoryMsg.ClkBound pull.1)
     (rewrite : List.Forall₂ PullRewrite (rowTouches row) touches) :
-    RowOKCore initialClock (alignedOf row touches) := by
-  refine rowOKCore_alignedOf_pullRewrite initialClock row (rowTouches row) touches rewrite
-    ok.timeGap ok.align8 ?_ ok.chain_mono ?_ ?_
+    RowOKCore (alignedOf row touches) := by
+  refine rowOKCore_alignedOf_pullRewrite row (rowTouches row) touches rewrite
+    ok.timeGap ?_ ok.chain_mono ?_ ?_
   · exact fun touch member => (List.forall₂_iff_zip.mp ok.touches).2 member
   · exact fun touch member => ok.pushClkBound _ (List.of_mem_zip member).2
   · exact fun touch member => ok.slotOfClkBound touch member (prior _ (List.of_mem_zip member).1)
@@ -134,7 +134,7 @@ structure ExecutionCarrier (facts : ExecutionRow p → RowFacts p) (events : Lis
   final : MemLoc → Option (MemoryMsg (ZMod p))
   exhaustive : ordered.Perm events
   aligned : List.Forall₂ WindowAligned rows (ordered.map facts)
-  rowOK : ∀ row ∈ rows, RowOKCore (StateMsg.timeNat incoming) row
+  rowOK : ∀ row ∈ rows, RowOKCore row
   stateWalk : Multiset.Walk.IsWalk (fun row : RowFacts p => (row.statePull, row.statePush))
     incoming outgoing rows
   eventWalk : Multiset.Walk.IsWalk (fun event =>
@@ -168,11 +168,6 @@ theorem ExecutionCarrier.finalClock
     (carrier : ExecutionCarrier facts events incoming outgoing initialFrontier physicalFinal) :
     carrier.timeline.start carrier.rows.length = StateMsg.timeNat outgoing :=
   rowTimeline_end_of_walk carrier.stateWalk _
-
-theorem ExecutionCarrier.stateBalance
-    (carrier : ExecutionCarrier facts events incoming outgoing initialFrontier physicalFinal) :
-    incoming ::ₘ (↑(carrier.rows.map (·.statePush)) : Multiset (StateMsg (ZMod p))) =
-      outgoing ::ₘ ↑(carrier.rows.map (·.statePull)) := endpointBalance_of_stateWalk _ carrier.stateWalk
 
 /-- Step/frame facts for the complete physical event footprint survive every carrier rewrite. -/
 theorem ExecutionCarrier.engineFacts
@@ -221,14 +216,14 @@ theorem ExecutionCarrier.ground
       (∀ loc message, physicalFinal loc = some message →
         LocalValueAt trajectory initial carrier.timeline loc (StateMsg.timeNat outgoing) message.value) := by
   have semantic := carrier.engineFacts program trajectory initial carrier.timeline steps
-  have grounded := walk program trajectory initial carrier.timeline (StateMsg.timeNat incoming)
-    outgoing carrier.final carrier.rows.length carrier.rows incoming initialFrontier rfl
-    (fun row member => (semantic row member).1) (fun row member => (semantic row member).2)
-    carrier.rowOK carrier.timeStep initialState initialMemory carrier.stateBalance carrier.memoryBalance
-  refine ⟨grounded.1, grounded.2.1, ?_⟩
+  obtain ⟨_, grounded, finalState, frontier⟩ := walk_ordered program trajectory initial
+    carrier.timeline outgoing carrier.final (fun _ => True) carrier.rows incoming initialFrontier
+    (fun row member _ => ⟨(semantic row member).1, (semantic row member).2, fun _ => trivial⟩)
+    carrier.rowOK carrier.timeStep trivial initialState initialMemory carrier.stateWalk carrier.memoryBalance
+  refine ⟨grounded, finalState, ?_⟩
   intro loc message present
   obtain ⟨earlier, earlierPresent, _, value, _⟩ := carrier.finalRewrite loc message present
-  have current := (grounded.2.2 loc earlier earlierPresent).2.2.1
+  have current := (frontier loc earlier earlierPresent).2.2.1
   rwa [value] at current
 
 end SP1Clean.Soundness.NativeCore

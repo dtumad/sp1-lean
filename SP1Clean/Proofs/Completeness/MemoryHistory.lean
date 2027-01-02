@@ -142,21 +142,21 @@ theorem busAddress_injective_of_canonical {left right : MemLoc}
 /-- Turn a boundary entry into exactly the key emitted on Clean's `SP1Memory` channel.  Keeping this
 definition in terms of `toMemoryMsg` makes its clock/address/value limbing definitionally identical
 to the provider builders. -/
-@[expose] def entryKey {p : ℕ} [NeZero p] (entry : MemRecordEntry) : LookupKey :=
+@[expose] def entryKey {p : ℕ} (entry : MemRecordEntry) : LookupKey :=
   (InteractionKind.Memory, "SP1Memory",
     (toElements (entry.toMemoryMsg (p := p))).toList.map ZMod.val)
 
-@[expose] def pulledKey {p : ℕ} [NeZero p] (access : MemoryHistoryAccess) : LookupKey :=
+@[expose] def pulledKey {p : ℕ} (access : MemoryHistoryAccess) : LookupKey :=
   entryKey (p := p) access.pulledEntry
 
-@[expose] def pushedKey {p : ℕ} [NeZero p] (access : MemoryHistoryAccess) : LookupKey :=
+@[expose] def pushedKey {p : ℕ} (access : MemoryHistoryAccess) : LookupKey :=
   entryKey (p := p) access.pushedEntry
 
 /-- One access's pull/push pair in the generic hand-off vocabulary. -/
-@[expose] def link {p : ℕ} [NeZero p] (access : MemoryHistoryAccess) : LookupKey × LookupKey :=
+@[expose] def link {p : ℕ} (access : MemoryHistoryAccess) : LookupKey × LookupKey :=
   (access.pulledKey (p := p), access.pushedKey (p := p))
 
-private theorem pulledKey_eq_pushedKey_of_continues {p : ℕ} [NeZero p]
+private theorem pulledKey_eq_pushedKey_of_continues {p : ℕ}
     {earlier later : MemoryHistoryAccess} (continues : earlier.Continues later) :
     later.pulledKey (p := p) = earlier.pushedKey (p := p) := by
   rcases continues with ⟨locEq, timeEq, valueEq⟩
@@ -232,9 +232,9 @@ end MemoryLocationHistory
 @[expose] def memoryLocationHistories (stream : List MemoryHistoryAccess) :
     List MemoryLocationHistory :=
   (touchedMemoryLocations stream).attach.map fun item =>
-    { loc := item.1
-      accesses := memoryHistoryAt stream item.1
-      nonempty := memoryHistoryAt_ne_nil_of_mem item.2 }
+    { loc := item.val
+      accesses := memoryHistoryAt stream item.val
+      nonempty := memoryHistoryAt_ne_nil_of_mem item.property }
 
 /-- Every access in a canonical history has exactly the location by which that history was
 filtered.  Thus callers never need to repeat the inventory's structural proof. -/
@@ -318,7 +318,7 @@ theorem memoryStream_perm_locationHistories (stream : List MemoryHistoryAccess) 
       ((touchedMemoryLocations stream).attach.map Subtype.val).flatMap
           (memoryHistoryAt stream) =
         (touchedMemoryLocations stream).attach.flatMap fun item =>
-          memoryHistoryAt stream item.1 := by
+          memoryHistoryAt stream item.val := by
     rw [List.flatMap_map]
   rw [← rightEq]
   exact List.Perm.flatMap_right (memoryHistoryAt stream) locationsPerm
@@ -360,7 +360,7 @@ theorem memoryInitialEntries_addresses (stream : List MemoryHistoryAccess) :
       (touchedMemoryLocations stream).map MemoryHistoryAccess.busAddress := by
   simp only [memoryInitialEntries, memoryLocationHistories, List.map_map]
   change (touchedMemoryLocations stream).attach.map
-      (fun item => MemoryHistoryAccess.busAddress item.1) =
+      (fun item => MemoryHistoryAccess.busAddress item.val) =
     (touchedMemoryLocations stream).map MemoryHistoryAccess.busAddress
   have mapped := congrArg (List.map MemoryHistoryAccess.busAddress)
     (List.attach_map_subtype_val (touchedMemoryLocations stream))
@@ -372,7 +372,7 @@ theorem memoryFinalEntries_addresses (stream : List MemoryHistoryAccess) :
       (touchedMemoryLocations stream).map MemoryHistoryAccess.busAddress := by
   simp only [memoryFinalEntries, memoryLocationHistories, List.map_map]
   change (touchedMemoryLocations stream).attach.map
-      (fun item => MemoryHistoryAccess.busAddress item.1) =
+      (fun item => MemoryHistoryAccess.busAddress item.val) =
     (touchedMemoryLocations stream).map MemoryHistoryAccess.busAddress
   have mapped := congrArg (List.map MemoryHistoryAccess.busAddress)
     (List.attach_map_subtype_val (touchedMemoryLocations stream))
@@ -439,18 +439,18 @@ structure MemoryLocationHistory.IsRecordChain (history : MemoryLocationHistory) 
   located : ∀ access ∈ history.accesses, access.loc = history.loc
 
 /-- The chain descriptor consumed by `LookupAccessList.multiChainLedger_perm_handoff`. -/
-@[expose] def MemoryLocationHistory.handoffChain {p : ℕ} [NeZero p]
+@[expose] def MemoryLocationHistory.handoffChain {p : ℕ}
     (history : MemoryLocationHistory) : LookupKey × List (LookupKey × LookupKey) × LookupKey :=
   (MemoryHistoryAccess.entryKey (p := p) history.initialEntry,
     history.accesses.map (MemoryHistoryAccess.link (p := p)),
     MemoryHistoryAccess.entryKey (p := p) history.finalEntry)
 
 /-- The full deterministic family of per-location Memory chains. -/
-@[expose] def memoryHandoffChains {p : ℕ} [NeZero p] (stream : List MemoryHistoryAccess) :
+@[expose] def memoryHandoffChains {p : ℕ} (stream : List MemoryHistoryAccess) :
     List (LookupKey × List (LookupKey × LookupKey) × LookupKey) :=
   (memoryLocationHistories stream).map (MemoryLocationHistory.handoffChain (p := p))
 
-private theorem isHandoffChain_of_accesses {p : ℕ} [NeZero p] :
+private theorem isHandoffChain_of_accesses {p : ℕ} :
     ∀ (first : MemoryHistoryAccess) (rest : List MemoryHistoryAccess),
       List.IsChain MemoryHistoryAccess.Continues (first :: rest) →
       IsHandoffChain (first.pulledKey (p := p))
@@ -476,7 +476,7 @@ private theorem isHandoffChain_of_accesses {p : ℕ} [NeZero p] :
       rw [← MemoryHistoryAccess.pulledKey_eq_pushedKey_of_continues headContinues]
       simpa using ih next tailChain
 
-private theorem MemoryLocationHistory.isHandoffChain {p : ℕ} [NeZero p]
+private theorem MemoryLocationHistory.isHandoffChain {p : ℕ}
     (history : MemoryLocationHistory) (recordChain : history.IsRecordChain) :
     IsHandoffChain (history.handoffChain (p := p)).1
       (history.handoffChain (p := p)).2.1 (history.handoffChain (p := p)).2.2 := by
@@ -529,7 +529,7 @@ theorem memoryRecordChains_of_chronology {stream : List MemoryHistoryAccess}
       located := fun _ accessMem =>
         memoryLocationHistory_access_loc historyMem accessMem }
 
-private theorem memoryHandoffChains_isHandoffChain {p : ℕ} [NeZero p]
+private theorem memoryHandoffChains_isHandoffChain {p : ℕ}
     {stream : List MemoryHistoryAccess} (recordChains : MemoryRecordChains stream) :
     ∀ chain ∈ memoryHandoffChains (p := p) stream,
       IsHandoffChain chain.1 chain.2.1 chain.2.2 := by
@@ -539,7 +539,7 @@ private theorem memoryHandoffChains_isHandoffChain {p : ℕ} [NeZero p]
 
 /-- The canonical family already has the precise generic shape required by
 `ChipLedger.memoryLedger_perm_handoff`; no balance assumption enters this proof. -/
-theorem memoryChainsLedger_perm_handoff {p : ℕ} [NeZero p]
+theorem memoryChainsLedger_perm_handoff {p : ℕ}
     {stream : List MemoryHistoryAccess} (recordChains : MemoryRecordChains stream) :
     ((memoryHandoffChains (p := p) stream).flatMap chainLedger).Perm
       (handoff ((memoryHandoffChains (p := p) stream).flatMap chainTokens)) :=

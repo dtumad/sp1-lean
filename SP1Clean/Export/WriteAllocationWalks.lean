@@ -123,7 +123,7 @@ theorem allocation_endpoints (w : EnsembleWitness (assembly image source target 
     rw [o.table_component seen] at checks'
     have flag := Guarded.activity_of_constraints openCircuit openSupported
       (varFromOffset (ProvablePair Open field) 0) _ _ ((Component.constraintsHold_iff _).mp checks')
-    rwa [Guarded.eval_activity,eval_varFromOffset_valueFromOffset] at flag
+    rwa [Guarded.eval_activity_at] at flag
   have sf : ∀ r ∈ guardedInputs Step (s.table seen), IsBool r.2 ∧ (r.2 = 1 → r.1.Valid) := by
     intro r member
     obtain ⟨row,mem,rfl⟩ := List.mem_map.mp member
@@ -132,7 +132,7 @@ theorem allocation_endpoints (w : EnsembleWitness (assembly image source target 
     rw [s.table_component seen] at checks' bytes
     have flag := Guarded.activity_of_constraints stepCircuit stepSupported
       (varFromOffset (ProvablePair Step field) 0) _ _ ((Component.constraintsHold_iff _).mp checks')
-    rw [Guarded.eval_activity,eval_varFromOffset_valueFromOffset] at flag
+    rw [Guarded.eval_activity_at] at flag
     exact ⟨flag,HintRecordPublications.valid_step _ checks' bytes⟩
   refine ⟨cursor_perm _ _ ob (fun r m => (sf r m).1) paid, ?_⟩
   intro r mem

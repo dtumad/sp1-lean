@@ -301,7 +301,7 @@ private theorem control_calls_of_guarantees
     (bytes : ∀ table ∈ witness.tables, table.ChannelGuarantees Channels.byteChannel.toRaw) :
     ∀ message ∈ ReceiverView.messages ((HostCallReceivers.availableFor (p := p) includeVerify).take 18) (controlTables witness),
       safe message ∧ project message = none ∧ HostReceiptProfile.code includeVerify (Word.toBitVec64 message.code) := by
-  have aligned := ReceiverView.aligned_of_map_eq ((HostCallReceivers.availableFor (p := p) includeVerify).take 18)
+  have aligned := Table.aligned_of_map_eq ReceiverView.component ((HostCallReceivers.availableFor (p := p) includeVerify).take 18)
     (controlTables witness) (by
       simp only [controlTables, List.map_take, List.map_drop, HostLocalHandoff.receiverTables_components,
         List.map_cons, List.drop_succ_cons, List.drop_zero])
@@ -369,7 +369,7 @@ theorem calls_run_or_queue_of_guarantees
       intro read
       simp only [project, read, queueCallEvent?, SyscallKind.code, BitVec.reduceEq, ↓reduceIte] at projected
       cases projected
-    · have aligned := ReceiverView.aligned_of_map_eq ((HostCallReceivers.availableFor (p := p) includeVerify).take 18)
+    · have aligned := Table.aligned_of_map_eq ReceiverView.component ((HostCallReceivers.availableFor (p := p) includeVerify).take 18)
         (controlTables witness) (by
           simp only [controlTables, List.map_take, List.map_drop, HostLocalHandoff.receiverTables_components,
             List.map_cons, List.drop_succ_cons, List.drop_zero])

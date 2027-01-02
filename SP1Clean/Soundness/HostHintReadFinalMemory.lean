@@ -62,7 +62,7 @@ theorem source_no_push_of_final_none (valid : image.Valid)
         MemoryMsg.locOf message ≠ loc := by
   obtain ⟨ordered, rows, _, _, _, chronology, projection⟩ :=
     source_ordered_memory_rows valid witness constraints balanced
-  have empty := pushesAt_zero_of_final_none rows _ _ _ _ chronology.rowOK
+  have empty := pushesAt_zero_of_final_none rows _ _ _ chronology.rowOK
     (fun row member pull pullMem => (chronology.priorBounds row member pull pullMem).1)
     (frontier_balance witness constraints balanced rows projection)
     (fun pair member => congrArg Prod.fst (LocalCore.memoryRefreshes_preserve _ pair member))

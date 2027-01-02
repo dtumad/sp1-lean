@@ -163,7 +163,7 @@ private theorem refresh_writes {s : ExecutionSnapshot} {activity : Activity} (fo
       obtain ⟨before, after, splitAt, _⟩ := List.lookup_eq_some_iff.mp hit
       have mem : (loc.busAddress,v) ∈ posts := List.mem_reverse.mp (by rw [splitAt]; simp)
       obtain ⟨i,inside,atRow⟩ := List.getElem_of_mem mem
-      obtain ⟨len,all⟩ := List.forall₂_iff_get.mp ((List.mapM_option_eq_some_iff ..).mp made)
+      obtain ⟨len,all⟩ := List.forall₂_iff_get.mp (List.mapM_eq_some_iff_forall₂.mp made)
       have inRegs : i < (List.range 32).length := len ▸ inside
       have atKey := all i inRegs inside
       simp only [List.get_eq_getElem,List.getElem_range,atRow] at atKey

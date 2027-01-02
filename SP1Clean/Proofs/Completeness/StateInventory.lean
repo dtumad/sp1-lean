@@ -77,11 +77,11 @@ namespace StateRecord
 @[expose] def pcValue (r : StateRecord) : ℕ := r.pc0 + r.pc1 * 2 ^ 16 + r.pc2 * 2 ^ 32
 
 /-- A field embedding used only at the interaction-ledger boundary. -/
-@[expose] def toMessage {p : ℕ} [NeZero p] (record : StateRecord) : StateMsg (ZMod p) :=
+@[expose] def toMessage {p : ℕ} (record : StateRecord) : StateMsg (ZMod p) :=
   ⟨record.clkHigh, record.clkLow, record.pc0, record.pc1, record.pc2⟩
 
 /-- The exact Clean lookup key of the embedded State record. -/
-@[expose] def key {p : ℕ} [NeZero p] (record : StateRecord) : LookupKey :=
+@[expose] def key {p : ℕ} (record : StateRecord) : LookupKey :=
   msgToken Channels.stateChannel (record.toMessage (p := p))
 
 end StateRecord
@@ -263,12 +263,12 @@ theorem stateBumpEvents_wellFormed {events : List RoutedEvent}
       routed.pullState = held ∧ StateChronology routed.nextState rest final
 
 /-- Embed the chronological links into the exact Clean lookup-key representation. -/
-@[expose] def chronologicalStateLinks {p : ℕ} [NeZero p] (events : List RoutedEvent) :
+@[expose] def chronologicalStateLinks {p : ℕ} (events : List RoutedEvent) :
     List (LookupKey × LookupKey) :=
   (chronologicalStateRecordLinks events).map fun link =>
     (link.1.key (p := p), link.2.key (p := p))
 
-@[simp] theorem chronologicalStateLinks_cons {p : ℕ} [NeZero p]
+@[simp] theorem chronologicalStateLinks_cons {p : ℕ}
     (routed : RoutedEvent) (rest : List RoutedEvent) :
     chronologicalStateLinks (p := p) (routed :: rest) =
       (routedStateRecordLinks routed).map (fun link =>
@@ -277,7 +277,7 @@ theorem stateBumpEvents_wellFormed {events : List RoutedEvent}
   simp [chronologicalStateLinks, chronologicalStateRecordLinks]
 
 /-- Field-free chronology implies the generic State-bus hand-off chain after field embedding. -/
-theorem chronologicalStateLinks_isHandoffChain {p : ℕ} [NeZero p]
+theorem chronologicalStateLinks_isHandoffChain {p : ℕ}
     {initial final : StateRecord} {events : List RoutedEvent}
     (chronology : StateChronology initial events final) :
     IsHandoffChain (initial.key (p := p)) (chronologicalStateLinks (p := p) events)
@@ -300,24 +300,24 @@ theorem chronologicalStateLinks_isHandoffChain {p : ℕ} [NeZero p]
 
 /-! ## Physical table order versus chronological order -/
 
-private def instructionStateLink {p : ℕ} [NeZero p] (routed : RoutedEvent) :
+private def instructionStateLink {p : ℕ} (routed : RoutedEvent) :
     LookupKey × LookupKey :=
   (routed.pullState.key (p := p), routed.rawPushState.key (p := p))
 
 /-- State links in the stable physical registry order of the typed instruction buckets. -/
-def physicalInstructionStateLinks {p : ℕ} [NeZero p] (events : List RoutedEvent) :
+def physicalInstructionStateLinks {p : ℕ} (events : List RoutedEvent) :
     List (LookupKey × LookupKey) :=
   (EventBuckets.physical events).map (instructionStateLink (p := p))
 
 /-- Refresh links in their separate physical table order. -/
-@[expose] def physicalStateBumpLinks {p : ℕ} [NeZero p] (events : List RoutedEvent) :
+@[expose] def physicalStateBumpLinks {p : ℕ} (events : List RoutedEvent) :
     List (LookupKey × LookupKey) :=
   events.flatMap fun routed =>
     if routed.rawPushState = routed.nextState then []
     else [(routed.rawPushState.key (p := p), routed.nextState.key (p := p))]
 
 /-- Stable registry bucketing is a permutation, not an execution ordering. -/
-theorem physicalInstructionStateLinks_perm {p : ℕ} [NeZero p]
+theorem physicalInstructionStateLinks_perm {p : ℕ}
     (events : List RoutedEvent) :
     (physicalInstructionStateLinks (p := p) events).Perm
       (events.map fun routed =>
@@ -326,7 +326,7 @@ theorem physicalInstructionStateLinks_perm {p : ℕ} [NeZero p]
 
 /-- The generic shuffle which moves each row's bump links out of the separate tail and places them
 immediately after that row's instruction link. -/
-private theorem separatedStateLinks_perm_chronological {p : ℕ} [NeZero p]
+private theorem separatedStateLinks_perm_chronological {p : ℕ}
     (events : List RoutedEvent) :
     (events.map (instructionStateLink (p := p)) ++
         physicalStateBumpLinks (p := p) events).Perm
@@ -363,7 +363,7 @@ private theorem separatedStateLinks_perm_chronological {p : ℕ} [NeZero p]
           routedStateRecordLinks, instructionStateLink, bump, canonical] using shuffled
 
 /-- Separating all instruction rows from the bump table preserves the interleaved semantic order. -/
-theorem physicalStateLinks_perm_chronological {p : ℕ} [NeZero p]
+theorem physicalStateLinks_perm_chronological {p : ℕ}
     (events : List RoutedEvent) :
     (physicalInstructionStateLinks (p := p) events ++
         physicalStateBumpLinks (p := p) events).Perm

@@ -16,7 +16,7 @@ public section
 namespace SP1Clean.Export.WriteObservationAssembly
 open Clean.Air.Flat Channels Semantics Soundness NativeCore HostHintReadCPU Machine
 open TraceGen.MemoryHistoryAccess
-variable {p : ℕ} [NeZero p]
+variable {p : ℕ}
 
 private def delta {A : Type} (time : A → ℕ) (value : A → ℤ) (cut : ℕ) (e : A × A) : ℤ :=
   if time e.2 ≤ cut then value e.2 - value e.1 else 0

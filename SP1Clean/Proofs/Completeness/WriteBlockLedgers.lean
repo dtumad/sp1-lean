@@ -78,12 +78,12 @@ open scoped Classical
 /-- Both the returned-block pull and direct-block supply use the shared word bytes. -/
 @[expose] def blockTraffic (r : Row SP1Field × SP1Field) : List (Interaction SP1Field) :=
   [blockChannel.pulledIfValue (r.2*r.1.hookGate) r.1.returned,
-   blockChannel.emittedValue (r.2*(r.1.directGate*r.1.blockReads)) r.1.direct]
+   blockChannel.pushedIfValue (r.2*(r.1.directGate*r.1.blockReads)) r.1.direct]
 
 private theorem word_block_values (r : Var Row SP1Field) (n : Nat) (env : Environment SP1Field) :
     ((wordMain r).operations n).interactionValuesWith blockChannel.toRaw env =
       [blockChannel.pulledIfValue (ProvableStruct.Clean.eval env r).hookGate (ProvableStruct.Clean.eval env r).returned,
-       blockChannel.emittedValue (env (var ⟨n⟩)) (ProvableStruct.Clean.eval env r).direct] := by
+       blockChannel.pushedIfValue (env (var ⟨n⟩)) (ProvableStruct.Clean.eval env r).direct] := by
   have raw : ((wordMain r).operations n).interactionsWith blockChannel.toRaw =
       [(blockChannel.pulledIf r.hookGate r.returned).toRaw,(blockChannel.emitted (var ⟨n⟩) r.direct).toRaw] := by
     rw [Operations.interactionsWith,word_ledger]
@@ -124,7 +124,7 @@ theorem wordInput_blocks (env : Environment SP1Field) (valid : (wordComponent (p
   change (((wordMain input.1).operations (size I)).interactionValuesWith _ env).map _ = _
   rw [word_block_values]
   simp only [Guarded.eval_activity,proj,input,eval_varFromOffset_valueFromOffset] at mult
-  simp only [List.map_cons,List.map_nil,Channel.pulledIfValue,Channel.emittedValue,mult,
+  simp only [List.map_cons,List.map_nil,Channel.pulledIfValue,Channel.pushedIfValue,mult,
     Guarded.eval_activity,proj,input,eval_varFromOffset_valueFromOffset,blockTraffic]
 
 /-- Both original block occurrences of every allocation word. The direct push weight is proved

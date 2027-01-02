@@ -2,7 +2,7 @@ module
 
 public import SP1Clean.Export.WriteGeneratedHostSources
 public import SP1Clean.Proofs.Completeness.OrdinaryRegisterLedger
-import SP1Clean.Soundness.WriteRegisterPredecessors
+import SP1Clean.Proofs.Completeness.OrdinaryMemoryMessageShape
 import SP1Clean.Export.WriteSourceGrounding
 
 /-! # Original register receipts from compiled ordinary instructions
@@ -25,7 +25,7 @@ private theorem event_registerRows (id : InstructionChipId) (e : id.Event) (vali
     (v : Trace.RowView SP1Field) (state : v.state = cpuStateCols (RoutedEvent.mk id e).clock (RoutedEvent.mk id e).pc)
     (adapter : v.adapter = GeneratedInstructionView.eventAdapter id e) (r : MemRecordEntry)
     (used : r ∈ (RoutedEvent.mk id e).predecessors) (small : r.addr < 32) :
-    ∃ offset ≤ 4, packedRegister (RoutedEvent.mk id e).clock offset r ∈ OrdinarySources.registerPriors v := by
+    ∃ offset ≤ 4, packedRegister (RoutedEvent.mk id e).clock offset r ∈ registerPriors v := by
   apply registerPriors_mem id e valid v state adapter
   rw [split_predecessors] at used
   rcases List.mem_append.mp used with atRam | reg
@@ -87,8 +87,12 @@ private theorem generated_register_entry (id : InstructionChipId) (events : List
   have sameAdapter : view.adapter = GeneratedInstructionView.eventAdapter id e := adapter
   obtain ⟨offset, delta, present⟩ := event_registerRows id e valid view sameState sameAdapter r entry small
   rw [packedRegister_canonical r small window phase delta] at present
-  have consumed := OrdinarySources.registerPriors_consumed id row evaluation rfl checked
-    (InstalledInstructionTables.active_is_real id e valid original.data evaluation hint) (sameAdapter ▸ event_imm id e valid) _ present
+  have pulls := (OrdinaryMemory.active id row evaluation rfl checked
+    (InstalledInstructionTables.active_is_real id e valid original.data evaluation hint)
+    (sameAdapter ▸ event_imm id e valid)).1
+  have consumed : packedRegister (RoutedEvent.mk id e).clock offset r ∈ row.consumedMemoryMessages evaluation := by
+    rw [pulls, opened]
+    exact List.mem_append_right _ present
   exact ⟨cells, inTable, ordinary_receipt_at_event id e evaluation cells (c.rowInput_buildRow input original.data evaluation hint) consumed⟩
 
 /-- Every register predecessor of a compiled ordinary instruction occurs with unit weight in

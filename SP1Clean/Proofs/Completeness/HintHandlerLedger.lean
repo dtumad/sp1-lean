@@ -62,7 +62,7 @@ theorem lengthTable_nodes :
   simp only [Operations.interactionValuesWith, Component.interactionsWith_eq]
   change (((HostHintLengthChip.guardedCircuit false).main (varFromOffset HostHintLengthChip.RowInput 0)).operations
     (size HostHintLengthChip.RowInput)).interactionValuesWith nodeChannel.toRaw env = _
-  rw [HostHintLengthChip.guarded_node_values, Guarded.eval_activity, eval_varFromOffset_valueFromOffset]
+  rw [HostHintLengthChip.guarded_node_values, Guarded.eval_activity_at]
   simp only [Bool.false_eq_true, ite_false, read]
   have decoded := eval_varFromOffset_valueFromOffset HostHintLengthChip.RowInput 0 env
   rw [CircuitType.eval_var_provablePair] at decoded

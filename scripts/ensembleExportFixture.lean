@@ -269,22 +269,43 @@ private def hintCases {Row : TypeMap} [ProvableType Row]
       let changed := fromElements ((toElements first).set index.val ((toElements first)[index] + 1))
       (s!"forged-{index.val}", [first, changed], false)) ++ [("padding", [zero, zero], false)]
 
+/-- Some providers reject a bad request during generation. Others can emit
+a witness whose rejection must be checked against the raw relation. -/
+private def providerCase {PublicIO : TypeMap} [ProvableType PublicIO]
+    {ensemble : Air.Flat.Ensemble (ZMod SP1Clean.SP1Prime) PublicIO}
+    (label : String) (fields : List (String × Json)) (expected rejectAtSource : Bool)
+    (checks : Air.Flat.EnsembleCheck ensemble)
+    (generated : Except String (Air.Flat.EnsembleWitness ensemble)) : IO Json := do
+  let data := fields ++ [("accepted", toJson expected)]
+  match generated with
+  | .error message =>
+    if expected then throw (IO.userError s!"{label} failed to generate. {message}")
+    return Json.mkObj (data ++ [("error", toJson message)])
+  | .ok witness =>
+    if rejectAtSource && !expected then
+      throw (IO.userError s!"{label} generated a witness for an invalid request")
+    unless checks.checkWitness witness == expected do
+      throw (IO.userError s!"{label} disagrees with the expected raw acceptance")
+    return Json.mkObj (data ++ [("witness", physicalReference witness)])
+
+private def unusedProvider {PublicIO : TypeMap} [ProvableType PublicIO]
+    {ensemble : Air.Flat.Ensemble (ZMod SP1Clean.SP1Prime) PublicIO}
+    (label : String) (checks : Air.Flat.EnsembleCheck ensemble)
+    (generated : Except String (Air.Flat.EnsembleWitness ensemble)) : IO Json := do
+  let witness ← IO.ofExcept generated
+  unless checks.checkWitness witness do
+    throw (IO.userError s!"unused {label} failed raw acceptance")
+  return physicalReference witness
+
 private def hintReference {Row : TypeMap} [ProvableType Row]
     (source : SP1CleanTest.Core.HintSourceExport.Source Row)
     (cases : List (String × List (Row (ZMod SP1Clean.SP1Prime)) × Bool)) : IO Json := do
-  let results ← cases.mapM fun (name, requests, expected) => do
-    let fields := [("name", toJson name),
-      ("publicInput", toJson (requests.flatMap fun row => (toElements row).toList.map (·.val))),
-      ("accepted", toJson expected)]
-    match SP1CleanTest.Core.HintSourceExport.generate source requests with
-    | .error message =>
-      if expected then throw (IO.userError s!"hint {name}: {message}")
-      pure (Json.mkObj (fields ++ [("error", toJson message)]))
-    | .ok witness =>
-      unless (SP1CleanTest.Core.HintSourceExport.description source requests.length).checkWitness
-          witness == expected do
-        throw (IO.userError s!"unexpected hint acceptance: {name}")
-      pure (Json.mkObj (fields ++ [("witness", physicalReference witness)]))
+  let results ← cases.mapM fun (name, requests, expected) =>
+    providerCase name [("name", toJson name),
+      ("publicInput", toJson (requests.flatMap fun row => (toElements row).toList.map (·.val)))]
+      expected (rejectAtSource := false)
+      (SP1CleanTest.Core.HintSourceExport.description source requests.length)
+      (SP1CleanTest.Core.HintSourceExport.generate source requests)
   return toJson results
 
 private def hintReferences : IO Json := do
@@ -303,10 +324,7 @@ private def hintReferences : IO Json := do
     ("nodes_unused", ← hintReference (SP1CleanTest.Core.HintSourceExport.nodes hints) [("unused", [], true)]),
     ("words_unused", ← hintReference (SP1CleanTest.Core.HintSourceExport.words hints) [("unused", [], true)])]
 
-private def exportEnsembleFixture : IO Unit := do
-  let out := System.FilePath.mk
-    ((← IO.getEnv "ENSEMBLE_EXPORT_OUT").getD ".lake/ensemble-export/manual")
-  IO.FS.createDirAll out
+private def exportAssemblies (out : System.FilePath) : IO Unit := do
   let shared ← IO.mkRef ({} : SP1CleanTest.Alignment.SharedAssemblyExport.State)
   SP1CleanTest.Alignment.MixedAssemblyExport.write shared out
   let opcodes := SP1Clean.Semantics.Opcode.all.map fun opcode => Json.mkObj [
@@ -391,6 +409,8 @@ private def exportEnsembleFixture : IO Unit := do
       ((← installedCommitReference context consumers header name).compress ++ "\n")
   SP1CleanTest.Alignment.BoundaryPayloadExport.write shared out
   SP1CleanTest.Alignment.SharedAssemblyExport.finish shared out
+
+private def exportComponents (out : System.FilePath) : IO Unit := do
   let exported ← match rust with
     | .ok value => pure value
     | .error message => throw (IO.userError message)
@@ -465,50 +485,23 @@ private def exportEnsembleFixture : IO Unit := do
             ("interactionCount", toJson witness.interactions.length)]
     pure result
   IO.FS.writeFile (out / "fixed_membership.reference.json") ((toJson cases).compress ++ "\n")
-  let registerCases ← SP1CleanTest.Core.SnapshotRegisterExport.cases.mapM
-      fun (name, requests, expected) => do
-    let fields := [("name", toJson name),
-      ("publicInput", toJson ((toElements requests).toArray.map (·.val))),
-      ("accepted", toJson expected)]
-    match SP1CleanTest.Core.SnapshotRegisterExport.generate requests with
-    | .error message =>
-      if expected then throw (IO.userError s!"{name}: {message}")
-      pure <| Json.mkObj (fields ++ [("error", toJson message)])
-    | .ok witness =>
-      unless expected && SP1CleanTest.Core.SnapshotRegisterExport.description.checkWitness
-          witness do
-        throw (IO.userError s!"unexpected source-register acceptance: {name}")
-      pure <| Json.mkObj (fields ++ [("witness", physicalReference witness)])
-  let empty ← match SP1CleanTest.Core.SnapshotRegisterExport.generateEmpty with
-    | .error message => throw (IO.userError message)
-    | .ok witness =>
-      unless SP1CleanTest.Core.SnapshotRegisterExport.emptyDescription.checkWitness
-          witness do
-        throw (IO.userError "unused fixed provider failed raw acceptance")
-      pure (physicalReference witness)
+
+open SP1CleanTest.Core in
+private def exportProviders (out : System.FilePath) : IO Unit := do
+  let registerCases ← SnapshotRegisterExport.cases.mapM fun (name, requests, expected) =>
+    providerCase name [("name", toJson name), ("publicInput", toJson ((toElements requests).toArray.map (·.val)))]
+      expected (rejectAtSource := true) SnapshotRegisterExport.description
+      (SnapshotRegisterExport.generate requests)
+  let empty ← unusedProvider "register source" SnapshotRegisterExport.emptyDescription
+    SnapshotRegisterExport.generateEmpty
   IO.FS.writeFile (out / "snapshot_registers.reference.json")
     ((Json.mkObj [("cases", toJson registerCases), ("empty", empty)]).compress ++ "\n")
-  let targetCases ← SP1CleanTest.Core.SnapshotRegisterExport.Target.cases.mapM
-      fun (name, requests, expected) => do
-    let fields := [("name", toJson name),
-      ("publicInput", toJson ((toElements requests).toArray.map (·.val))),
-      ("accepted", toJson expected)]
-    match SP1CleanTest.Core.SnapshotRegisterExport.Target.generate requests with
-    | .error message =>
-      if expected then throw (IO.userError s!"{name}: {message}")
-      pure <| Json.mkObj (fields ++ [("error", toJson message)])
-    | .ok witness =>
-      unless SP1CleanTest.Core.SnapshotRegisterExport.Target.description.checkWitness
-          witness == expected do
-        throw (IO.userError s!"unexpected target-register acceptance: {name}")
-      pure <| Json.mkObj (fields ++ [("witness", physicalReference witness)])
-  let targetEmpty ← match SP1CleanTest.Core.SnapshotRegisterExport.Target.generateEmpty with
-    | .error message => throw (IO.userError message)
-    | .ok witness =>
-      unless SP1CleanTest.Core.SnapshotRegisterExport.Target.emptyDescription.checkWitness
-          witness do
-        throw (IO.userError "unused target provider failed raw acceptance")
-      pure (physicalReference witness)
+  let targetCases ← SnapshotRegisterExport.Target.cases.mapM fun (name, requests, expected) =>
+    providerCase name [("name", toJson name), ("publicInput", toJson ((toElements requests).toArray.map (·.val)))]
+      expected (rejectAtSource := false) SnapshotRegisterExport.Target.description
+      (SnapshotRegisterExport.Target.generate requests)
+  let targetEmpty ← unusedProvider "register target" SnapshotRegisterExport.Target.emptyDescription
+    SnapshotRegisterExport.Target.generateEmpty
   IO.FS.writeFile (out / "target_registers.reference.json")
     ((Json.mkObj [("cases", toJson targetCases), ("empty", targetEmpty)]).compress ++ "\n")
   let staticFixtures ← SP1CleanTest.Core.StaticProviderExport.fixtures.mapM fun fixture => do
@@ -516,40 +509,17 @@ private def exportEnsembleFixture : IO Unit := do
     let rows := fixture.rows
     let cases ← SP1CleanTest.Core.StaticProviderExport.requests.mapM fun request => do
       let expected := rows.contains request[0] && rows.contains request[1]
-      let fields := [("publicInput", toJson ((toElements request).toArray.map (·.val))),
-        ("accepted", toJson expected)]
-      match SP1CleanTest.Core.StaticProviderExport.generate fixture request with
-      | .error message =>
-        if expected then throw (IO.userError s!"{name}: {message}")
-        pure <| Json.mkObj (fields ++ [("error", toJson message)])
-      | .ok witness =>
-        unless expected && (SP1CleanTest.Core.StaticProviderExport.description fixture).checkWitness
-            witness do
-          throw (IO.userError s!"unexpected padded membership acceptance: {name}")
-        pure <| Json.mkObj (fields ++ [("witness", physicalReference witness)])
-    let unused ← match SP1CleanTest.Core.StaticProviderExport.generateEmpty fixture with
-      | .error message => throw (IO.userError s!"{name}: {message}")
-      | .ok witness =>
-        unless (SP1CleanTest.Core.StaticProviderExport.emptyDescription fixture).checkWitness
-            witness do
-          throw (IO.userError s!"unused padded provider failed: {name}")
-        pure (physicalReference witness)
+      providerCase name [("publicInput", toJson ((toElements request).toArray.map (·.val)))]
+        expected (rejectAtSource := true) (StaticProviderExport.description fixture)
+        (StaticProviderExport.generate fixture request)
+    let unused ← unusedProvider name (StaticProviderExport.emptyDescription fixture)
+      (StaticProviderExport.generateEmpty fixture)
     pure <| Json.mkObj [("name", toJson name), ("cases", toJson cases), ("unused", unused)]
   IO.FS.writeFile (out / "static_membership.reference.json") ((toJson staticFixtures).compress ++ "\n")
   let ramFixtures ← ["sp1.native.initial_memory", "sp1.native.target_memory"].mapM fun name => do
-    let cases ← SP1CleanTest.Core.RamExport.cases.mapM fun (label, requests, expected) => do
-      let fields := [("name", toJson label),
-        ("publicInput", toJson ((toElements requests).toArray.map (·.val))),
-        ("accepted", toJson expected)]
-      match SP1CleanTest.Core.RamExport.generate name requests with
-      | .error message =>
-        if expected then throw (IO.userError s!"{label}: {message}")
-        pure <| Json.mkObj (fields ++ [("error", toJson message)])
-      | .ok witness =>
-        unless expected && (SP1CleanTest.Core.RamExport.description name).checkWitness
-            witness do
-          throw (IO.userError s!"unexpected RAM membership acceptance: {label}")
-        pure <| Json.mkObj (fields ++ [("witness", physicalReference witness)])
+    let cases ← RamExport.cases.mapM fun (label, requests, expected) =>
+      providerCase label [("name", toJson label), ("publicInput", toJson ((toElements requests).toArray.map (·.val)))]
+        expected (rejectAtSource := true) (RamExport.description name) (RamExport.generate name requests)
     pure (name, toJson cases)
   IO.FS.writeFile (out / "ram_membership.reference.json") ((Json.mkObj ramFixtures).compress ++ "\n")
   let ramRows := SP1CleanTest.Core.RamExport.rowCases.map fun (name, component, inputs) =>
@@ -563,7 +533,13 @@ private def exportEnsembleFixture : IO Unit := do
             ("message", toJson (entry.msg.map (·.val))),
             ("multiplicity", toJson entry.signedMult.val), ("direction", toJson (if entry.direction == .pull then "pull" else "push"))]))]))
   IO.FS.writeFile (out / "ram_rows.reference.json") ((Json.mkObj ramRows).compress ++ "\n")
-  IO.println "EXPORTED ensemble Rust and Lean reference cases"
 
-/-- Run the same built-in exporter and checked native references as a Lake executable. -/
-public def main : IO Unit := exportEnsembleFixture
+/-- Write all references before reporting success to the comparison harness. -/
+public def main : IO Unit := do
+  let out := System.FilePath.mk
+    ((← IO.getEnv "ENSEMBLE_EXPORT_OUT").getD ".lake/ensemble-export/manual")
+  IO.FS.createDirAll out
+  exportAssemblies out
+  exportComponents out
+  exportProviders out
+  IO.println "EXPORTED ensemble Rust and Lean reference cases"

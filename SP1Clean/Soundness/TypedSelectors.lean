@@ -78,7 +78,7 @@ theorem AddChip.selectorBinary_of_shallow
 omit [Fact (2 ^ 24 < p)] in
 /-- A refresh row's first assertion forces its Memory selector binary, before any Memory
 guarantee or execution fact is available. -/
-theorem MemoryBumpChip.selectorBinary_of_shallow [Fact (2 ^ 17 < p)]
+theorem MemoryBumpChip.selectorBinary_of_shallow
     (input : Var MemoryBumpChip.Inputs (ZMod p)) (offset : ℕ)
     (env : Environment (ZMod p))
     (shallow : ConstraintsHold.Shallow env ((MemoryBumpChip.main input).operations offset)) :

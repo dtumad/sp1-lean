@@ -158,7 +158,7 @@ theorem GroundingCarrier.final_replay_of_timeline (valid : image.Valid)
       target.sail.regs.get? LeanRV64D.Register.PC =
         some (StateMsg.pcBits (finalBoundaryStateMessage witness.publicInput)) := by
   obtain ⟨n, state, present, time, pc, _, _⟩ := truth
-  have atEnd : n = carrier.rows.length := start_injective carrier.timeline (time.symm.trans carrier.finalClock.symm)
+  have atEnd : n = carrier.rows.length := carrier.timeline.strictMono_start.injective (time.symm.trans carrier.finalClock.symm)
   change (carrier.pairedTrajectory valid n).map ExecutionState.sail = some state at present
   rw [atEnd, ← carrier.events_length] at present
   obtain ⟨target, paired, sail⟩ := Option.map_eq_some_iff.mp present

@@ -23,7 +23,7 @@ theorem carrier_order_eq (c d : GroundingCarrier (cpuBoundary w)) : c.ordered = 
     apply List.pairwise_iff_getElem.mpr
     intro i j hi hj lt
     exact (native_carrier_clock g ⟨i,hi⟩).trans_lt
-      ((g.timeline.start_lt_of_lt lt).trans_eq (native_carrier_clock g ⟨j,hj⟩).symm)
+      ((g.timeline.strictMono_start lt).trans_eq (native_carrier_clock g ⟨j,hj⟩).symm)
   exact List.Perm.eq_of_pairwise (fun _ _ _ _ lt gt => (lt_asymm lt gt).elim)
     (sorted c) (sorted d) (c.exhaustive.trans d.exhaustive.symm)
 

@@ -67,7 +67,7 @@ theorem memory_refresh_free_of_chronology {image : ProgramImage} {source : Execu
     (ordered : List (ExecutionRow p)) (exhaustive : ordered.Perm (executionRows witness))
     (rows : List (RowFacts p))
     (projection : List.Forall₂ RowMemoryPermutation rows (ordered.map (ExecutionRow.facts witness.data)))
-    (initialClock : ℕ) (rowOK : ∀ row ∈ rows, RowOKCore initialClock row)
+    (rowOK : ∀ row ∈ rows, RowOKCore row)
     (refreshOrder : ∀ pair ∈ memoryRefreshes witness, MemoryMsg.timeNat pair.1 < MemoryMsg.timeNat pair.2) :
     ∃ (touches : List (List (Touch p))) (final : MemLoc → Option (MemoryMsg (ZMod p))),
       List.Forall₂ (List.Forall₂ PullRewrite) (rows.map rowTouches) touches ∧
@@ -79,7 +79,7 @@ theorem memory_refresh_free_of_chronology {image : ProgramImage} {source : Execu
         ∃ earlier, final loc = some earlier ∧ MemoryMsg.locOf earlier = MemoryMsg.locOf message ∧
           earlier.value = message.value ∧ MemoryMsg.timeNat earlier ≤ MemoryMsg.timeNat message) :=
   refresh_free_of_balance rows (memoryInitialFrontier witness) (memoryFinalFrontier witness)
-    (memoryRefreshes witness) initialClock rowOK
+    (memoryRefreshes witness) rowOK
     (memory_balance_of_row_projection witness constraints balanced ordered exhaustive rows projection)
     (memoryRefreshes_preserve witness) refreshOrder
 

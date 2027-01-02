@@ -93,7 +93,7 @@ theorem scheduled_valid {events : List ExecutionEvent}
   refine ⟨known,⟨fun r m => (rows.1 r m).1,fun r m => (rows.2 r m).1,?_,src.trans_lt bound,dst.trans_lt bound,src,dst⟩⟩
   have original := source_sums ctx w known
   refine compileGroups_valid_of_cuts (receipts ctx w) c.ordered.length _ _ _ c.timeline.start
-    (fun _ _ => c.timeline.start_lt_of_lt) ?_ (endClock ▸ execution.1.1.2.2.2.2.2.1) bound src ?_ total.1 total.2.1 total.2.2 ?_ ?_
+    c.timeline.strictMono_start ?_ (endClock ▸ execution.1.1.2.2.2.2.2.1) bound src ?_ total.1 total.2.1 total.2.2 ?_ ?_
   · intro r mem
     rcases List.mem_append.mp mem with ram | host
     · obtain ⟨a,live,rfl⟩ := List.mem_map.mp ram

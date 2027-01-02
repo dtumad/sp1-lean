@@ -80,7 +80,7 @@ private theorem bounds_iff (b : PackedRows.Bank Payload m SP1Field) {k : Nat} (f
     (tags : ∀ i : Fin m, b.1[i.val] = if i.val < k then 1 else 0) :
     (∀ i : Fin m, keys BootWordCheck.coordinate b.1[i.val] b.2[i.val]) ↔
       ∀ r ∈ PackedRows.selected (b.1.toList.zip b.2.toList), BootSnapshotOrder.Small r := by
-  rw [TablePadding.prefix_eq _ fit tags, PackedRows.selected_prefix, List.forall_mem_iff_getElem]
+  rw [PrefixMask.prefix_eq _ fit tags, PackedRows.selected_prefix, List.forall_mem_iff_getElem]
   simp only [List.length_take, Vector.length_toList, Nat.min_eq_left fit, List.getElem_take,
     Vector.getElem_toList]
   have on (r : Payload SP1Field) : keys BootWordCheck.coordinate 1 r ↔ BootSnapshotOrder.Small r := by

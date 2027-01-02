@@ -16,7 +16,7 @@ public section
 
 namespace SP1Clean.Export.OrdinaryMemoryTransfers
 open Clean.Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
-open TraceGen.OrdinaryMemory WriteProbe.OrdinarySources
+open TraceGen.OrdinaryMemory
 
 private theorem current_header (v : Trace.RowView SP1Field) (base pc : ℕ) (phase : activeClockPhase base)
     (state : v.state = cpuStateCols base pc) (t : StampedTouch) :

@@ -179,7 +179,7 @@ theorem sail_trace {image : ProgramImage} {source target : ExecutionSnapshot}
   have requests : CommitmentEnsemble.Declared observed events := declared.transfer fun _ member => by
     rwa [HostObserved.baseWitness_declarations] at member
   have agrees := (requests.transfer fun _ member =>
-    CommitmentEnsemble.project_declaration_mem witness silent member).agrees commitments
+    CommitmentEnsemble.project_declaration_mem witness member).agrees commitments
       (CommitmentEnsemble.declared_member witness
         (fun component member => HostObserved.declaration_sources _ component member)
         silent constraints balanced)

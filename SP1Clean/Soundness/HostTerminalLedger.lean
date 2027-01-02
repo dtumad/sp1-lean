@@ -178,7 +178,7 @@ private theorem controls_interactions
     (controlTables witness).flatMap (·.interactionsWith HostExitBoundary.channel.toRaw) =
       ((ReceiverView.messages ((HostCallReceivers.available (p := p)).take 18)
         (controlTables witness)).filterMap receipt?).map HostExitBoundary.channel.pushedValue := by
-  have aligned := ReceiverView.aligned_of_map_eq ((HostCallReceivers.available (p := p)).take 18)
+  have aligned := Table.aligned_of_map_eq ReceiverView.component ((HostCallReceivers.available (p := p)).take 18)
     (controlTables witness) (by
       simp only [controlTables, List.map_take, List.map_drop, HostLocalHandoff.receiverTables_components,
         List.map_cons, List.drop_succ_cons, List.drop_zero])

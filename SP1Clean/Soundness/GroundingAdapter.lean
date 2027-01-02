@@ -1,7 +1,6 @@
 module
 
 public import SP1Clean.Soundness.Grounding.RowWiring
-import SP1Clean.Alignment.Chips.AddChip.Contracts
 
 /-! # R-type grounding and the ADD and SUB instances
 
@@ -961,70 +960,6 @@ theorem producedMemoryMessages_eq_of_rtypeShape {chip : SupportedChip p}
   rw [shape decoded data hchip]
   unfold rtypeMemoryInteractions
   rw [real]
-  simp [producedMessages_pull, producedMessages_push, producedMessages_nil]
-
-/-- The six-pack itself supplies both exact register-source pull witnesses. -/
-theorem registerOperandPullShape_of_rtypeShape {chip : SupportedChip p}
-    (shape : RTypeMemoryInteractionShape chip) :
-    DecodedInstructionRow.RegisterOperandPullShape chip := by
-  constructor
-  · intro data physical program state
-    dsimp only
-    intro ready _constraints real index immediate indexEq
-    let decoded : DecodedInstructionRow p := ⟨chip, physical⟩
-    let view := (decoded.toChipRow data).view
-    have consumed := consumedMemoryMessages_eq_of_rtypeShape shape decoded data rfl real
-    let message := rtypePriorMessage view view.adapter.op_b[0] view.adapter.op_b_memory
-    refine ⟨message, ?_, ?_, rfl⟩
-    · change message ∈ decoded.consumedMemoryMessages data
-      rw [consumed]
-      exact List.mem_cons_of_mem _ List.mem_cons_self
-    · exact Semantics.MemoryMsg.locOf_register message index indexEq rfl rfl
-  · intro data physical program state
-    dsimp only
-    intro ready _constraints real index immediate indexEq
-    let decoded : DecodedInstructionRow p := ⟨chip, physical⟩
-    let view := (decoded.toChipRow data).view
-    have consumed := consumedMemoryMessages_eq_of_rtypeShape shape decoded data rfl real
-    let message := rtypePriorMessage view view.adapter.op_c[0] view.adapter.op_c_memory
-    refine ⟨message, ?_, ?_, rfl⟩
-    · change message ∈ decoded.consumedMemoryMessages data
-      rw [consumed]
-      exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
-    · exact Semantics.MemoryMsg.locOf_register message index indexEq rfl rfl
-
-/-- An active decoded Add row's consumed Memory messages, in view form. -/
-theorem addChip_consumedMemoryMessages_eq (decoded : DecodedInstructionRow p)
-    (data : ProverData (ZMod p)) (hchip : decoded.chip = addChipDescriptor (p := p))
-    (real : (decoded.toChipRow data).view.is_real = 1) :
-    decoded.consumedMemoryMessages data =
-      [rtypePriorMessage (decoded.toChipRow data).view
-         (decoded.toChipRow data).view.adapter.op_a
-         (decoded.toChipRow data).view.adapter.op_a_memory,
-       rtypePriorMessage (decoded.toChipRow data).view
-         ((decoded.toChipRow data).view.adapter.op_b[0])
-         (decoded.toChipRow data).view.adapter.op_b_memory,
-       rtypePriorMessage (decoded.toChipRow data).view
-         ((decoded.toChipRow data).view.adapter.op_c[0])
-         (decoded.toChipRow data).view.adapter.op_c_memory] := by
-  unfold DecodedInstructionRow.consumedMemoryMessages
-  rw [addChip_typedMemoryInteractions_eq decoded data hchip, real]
-  simp [consumedMessages_pull, consumedMessages_push, consumedMessages_nil]
-
-/-- An active decoded Add row's produced Memory messages, in view form. -/
-theorem addChip_producedMemoryMessages_eq (decoded : DecodedInstructionRow p)
-    (data : ProverData (ZMod p)) (hchip : decoded.chip = addChipDescriptor (p := p))
-    (real : (decoded.toChipRow data).view.is_real = 1) :
-    decoded.producedMemoryMessages data =
-      [rtypeReadBackMessage (decoded.toChipRow data).view
-         ((decoded.toChipRow data).view.adapter.op_b[0])
-         (decoded.toChipRow data).view.adapter.op_b_memory 3,
-       rtypeReadBackMessage (decoded.toChipRow data).view
-         ((decoded.toChipRow data).view.adapter.op_c[0])
-         (decoded.toChipRow data).view.adapter.op_c_memory 2,
-       rtypeWriteMessage (decoded.toChipRow data).view] := by
-  unfold DecodedInstructionRow.producedMemoryMessages
-  rw [addChip_typedMemoryInteractions_eq decoded data hchip, real]
   simp [producedMessages_pull, producedMessages_push, producedMessages_nil]
 
 /-! ### The remaining wiring inputs from the audited surfaces -/

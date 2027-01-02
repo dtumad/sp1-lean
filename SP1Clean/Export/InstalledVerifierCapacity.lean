@@ -52,7 +52,7 @@ private theorem emit_size (check : ClosedVerifier SP1Field) :
 private theorem verifier_length_le (ctx : Context) :
     programSize (assembly ctx).verifier ≤ (ctx.source.sail.memorySnapshot.changes ctx.target.sail.memorySnapshot).length + 1024 := by
   simp only [assembly, base, FixedHintAssembly.assembly, ResourceEnsemble.install, FixedHintAssembly.committedAssembly,
-    CommitmentEnsemble.install, CommitmentEnsemble.withSource, FixedHintAssembly.withoutCommitments, Shard.installed,
+    CommitmentEnsemble.install, CommitmentEnsemble.withSource, Clean.Air.Flat.Ensemble.appendTables, FixedHintAssembly.withoutCommitments, Shard.installed,
     HostObserved.ensemble, HostObserved.producers, HostOrdinaryReceipts.ensemble, HostSailBoundary.ensemble,
     HostFinalMemory.ensemble, HostFinalMemory.withReceipts, HostFinalMemory.withRegisters,
     FinalReceiptEnsemble.install, Ensemble.replaceComponent, HostFinalMemory.base, HostHintQueueBoundary.ensemble,
@@ -114,7 +114,7 @@ private theorem contains_changes (ctx : Context) :
       <:+: (assembly ctx).verifierOperations.interactions := by
   unfold Ensemble.verifierOperations
   simp only [assembly, base, FixedHintAssembly.assembly, ResourceEnsemble.install, FixedHintAssembly.committedAssembly,
-    CommitmentEnsemble.install, CommitmentEnsemble.withSource, FixedHintAssembly.withoutCommitments, Shard.installed,
+    CommitmentEnsemble.install, CommitmentEnsemble.withSource, Clean.Air.Flat.Ensemble.appendTables, FixedHintAssembly.withoutCommitments, Shard.installed,
     HostObserved.ensemble, HostObserved.producers, HostOrdinaryReceipts.ensemble, HostSailBoundary.ensemble,
     HostFinalMemory.ensemble, HostFinalMemory.withReceipts, HostFinalMemory.withRegisters,
     FinalReceiptEnsemble.install, Ensemble.replaceComponent, HostFinalMemory.base, HostHintQueueBoundary.ensemble,

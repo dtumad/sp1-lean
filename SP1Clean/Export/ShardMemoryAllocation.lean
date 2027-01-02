@@ -76,7 +76,7 @@ private theorem compiled_piece {p : Context × List ExecutionEvent} {s : Submitt
 
 private theorem compiled_pieces {pieces : List (Context × List ExecutionEvent)} {ss : List SubmittedShard}
     (built : pieces.mapM compileSubmitted? = some ss) : ss.map SubmittedShard.piece = pieces := by
-  have pairs := (List.mapM_option_eq_some_iff ..).mp built
+  have pairs := List.mapM_eq_some_iff_forall₂.mp built
   clear built
   induction pairs with
   | nil => rfl

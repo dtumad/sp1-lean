@@ -19,7 +19,7 @@ private theorem paired_pc {c : GroundingCarrier (cpuBoundary w)} (valid : image.
     (truth : LocalStateTruth (image.toGuestProgram valid) (c.trajectory valid) c.timeline r.statePull) :
     current.sail.regs.get? LeanRV64D.Register.PC = some (StateMsg.pcBits r.statePull) := by
   obtain ⟨n,sail,there,when_,pc,_,_⟩ := truth
-  obtain rfl := start_injective c.timeline (when_.symm.trans clock)
+  obtain rfl := c.timeline.strictMono_start.injective (when_.symm.trans clock)
   have same : sail = current.sail := Option.some.inj (there.symm.trans (congrArg (Option.map ExecutionState.sail) before))
   exact same ▸ pc
 

@@ -170,7 +170,7 @@ theorem wordTable_cursors (last : Bool) (entries : List WordEntry) (data : Prove
   apply wordTable_ledger
   intro env
   have eq := (HintReadCoverage.view (p := SP1Prime) last).interactions env
-  rw [HintReadCoverage.view_activity, Guarded.eval_activity, eval_varFromOffset_valueFromOffset] at eq
+  rw [HintReadCoverage.view_activity, Guarded.eval_activity_at] at eq
   exact eq
 
 /-- Decoding the guarded word input recovers its actual physical activity cell. -/
@@ -223,7 +223,7 @@ theorem wordTable_hostRam (last : Bool) (entries : List WordEntry) (data : Prove
   simp only [Operations.interactionValuesWith, Component.interactionsWith_eq]
   change (((circuit last).main (varFromOffset RowInput 0)).operations (size RowInput)).interactionValuesWith
     HostRamAccessChip.channel.toRaw env = _
-  rw [guarded_access_values, eval_ram_message, Guarded.eval_activity, eval_varFromOffset_valueFromOffset]
+  rw [guarded_access_values, eval_ram_message, Guarded.eval_activity_at]
   exact congrArg (fun input : Inputs SP1Field => [HostRamAccessChip.channel.pushedIfValue
     (valueFromOffset RowInput 0 env).2 input.ram.message, HostRamAccessChip.channel.pulledIfValue
       (valueFromOffset RowInput 0 env).2 input.ram.message]) (HintReadCoverage.eval_rowInput (last, env))

@@ -25,7 +25,7 @@ import SP1Clean.Alignment.Chips.JalChip.Grounding
 public import SP1Clean.Alignment.Chips.UTypeChip.Grounding
 import SP1Clean.Alignment.Chips.JalrChip.Grounding
 import SP1Clean.Alignment.Chips.BranchChip.Grounding
-public import SP1Clean.Soundness.RefreshElimination
+public import SP1ToMathlib.MultisetWalk.Refresh
 import SP1Clean.Soundness.StatePcClass
 public import SP1Clean.Soundness.SystemMemoryRows
 import SP1Clean.Soundness.TypedSelectors
@@ -587,7 +587,7 @@ theorem memoryBump_isRefresh_of_component
         (MemoryBumpChip.pulledMessage (memoryBumpRow data row)) →
       (MemoryBumpChip.pulledMessage
         (memoryBumpRow data row)).clk_high.val < 2 ^ 24 →
-      RefreshElimination.IsRefresh
+      Multiset.Refresh.IsRefresh
         (fun m : MemoryMsg (ZMod p) => (Semantics.MemoryMsg.locOf m, m.value))
         Semantics.MemoryMsg.timeNat
         (MemoryBumpChip.pulledMessage (memoryBumpRow data row),
@@ -619,7 +619,7 @@ theorem memoryBump_isRefresh
         (MemoryBumpChip.pulledMessage (memoryBumpRow witness.data row)) →
       (MemoryBumpChip.pulledMessage
         (memoryBumpRow witness.data row)).clk_high.val < 2 ^ 24 →
-      RefreshElimination.IsRefresh
+      Multiset.Refresh.IsRefresh
         (fun m : MemoryMsg (ZMod p) => (Semantics.MemoryMsg.locOf m, m.value))
         Semantics.MemoryMsg.timeNat
         (MemoryBumpChip.pulledMessage (memoryBumpRow witness.data row),

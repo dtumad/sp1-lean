@@ -3,6 +3,7 @@ module
 public import SP1Clean.Soundness.LocalCoreRows
 public import ToClean.Air.WeightedBalance
 import ToClean.Air.MessageFilter
+import Mathlib.Data.List.Flatten
 
 /-! # Natural multiplicity of the fixed Program ROM
 

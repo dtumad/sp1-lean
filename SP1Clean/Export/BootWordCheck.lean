@@ -118,7 +118,7 @@ theorem check_spec (b : PackedRows.Bank WordRecord m SP1Field) (mask : (PrefixMa
     check b ↔ (∀ r ∈ PackedRows.selected (b.1.toList.zip b.2.toList), Small r) ∧
       (PackedRows.selected (b.1.toList.zip b.2.toList)).Pairwise follows := by
   obtain ⟨k, fit, flags⟩ := mask
-  rw [TablePadding.prefix_eq b.1 fit flags, PackedRows.selected_prefix, check, keys_iff b flags,
+  rw [PrefixMask.prefix_eq b.1 fit flags, PackedRows.selected_prefix, check, keys_iff b flags,
     List.forall_mem_iff_getElem, ordered_iff]
   simp only [List.length_take, Vector.length_toList, Nat.min_eq_left fit,
     List.getElem_take, Vector.getElem_toList]

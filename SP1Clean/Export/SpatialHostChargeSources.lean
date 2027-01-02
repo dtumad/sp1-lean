@@ -126,7 +126,7 @@ theorem hint_bits (w : EnsembleWitness (base ctx)) (checked : w.Constraints) : â
   rw [slot.table_component] at valid
   have bit := Guarded.activity_of_constraints HostHintReadChip.circuit HostHintReadChip.guardSupported r (size HintSource.Input) env
     ((Component.constraintsHold_iff _).mp valid)
-  rw [Guarded.eval_activity,eval_varFromOffset_valueFromOffset] at bit
+  rw [Guarded.eval_activity_at] at bit
   exact bit
 
 end SP1Clean.Export.NativeShard.SpatialReads.HostResources

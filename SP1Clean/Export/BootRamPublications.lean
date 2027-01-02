@@ -157,7 +157,7 @@ theorem block_checked {c : FormalModel.BootClaim} (w : BootExecution.Witness c) 
     {m : Nat} (fit : (table w).length ≤ m) :
     (Gadgets.PrefixMask.circuit m).Spec (block w m).1 ∧ Funded w.target.sail.memorySnapshot (ports (block w m)) ∧
       ∀ key, let ch := (TraceGen.MixedTargetMemory.targetMembers w.target.sail.memorySnapshot true).channel
-        balanceOf ((ports (block w m)).toList.map fun e => ch.emittedValue e.2 e.1) key =
+        balanceOf ((ports (block w m)).toList.map fun e => ch.pushedIfValue e.2 e.1) key =
           balanceOf ((table w).interactionsWith ch.toRaw) key := by
   let ctx := BootExecution.context c w.hints w.target
   let slot := BootExecution.targetMemorySlot ctx true
@@ -223,7 +223,7 @@ theorem realize_checked (s : MemorySnapshot) {n k m : Nat} (x : Input s n k m SP
     physical.component = t.component (TraceGen.MixedTargetMemory.targetMembers_fit _ true) ∧ physical.length = t.height ∧
       physical.Constraints ∧ physical.Guarantees ∧ (physical.interactionsWith t.channel.toRaw).length = t.height ∧
       ∀ key, balanceOf (physical.interactionsWith t.channel.toRaw) key =
-        balanceOf ((ports x.2).toList.map fun e => t.channel.emittedValue e.2 e.1) key := by
+        balanceOf ((ports x.2).toList.map fun e => t.channel.pushedIfValue e.2 e.1) key := by
   intro target t physical
   have shape : physical.component = t.component (TraceGen.MixedTargetMemory.targetMembers_fit _ true) := rfl
   have fixed := physical.fixed_rows_match

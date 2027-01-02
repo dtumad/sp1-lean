@@ -55,7 +55,7 @@ theorem stream {n : Nat} (x : ByteBuffer.Input n SP1Field)
   obtain ⟨bs, room, rfl⟩ := ok
   rw [ByteBuffer.opened_pack byte_lt room]
   refine ⟨?_, room⟩
-  rw [TablePadding.prefix_eq (ByteBuffer.pack (p := SP1Prime) n bs).1 room (fun i => by simp [ByteBuffer.pack])]
+  rw [PrefixMask.prefix_eq (ByteBuffer.pack (p := SP1Prime) n bs).1 room (fun i => by simp [ByteBuffer.pack])]
   simp [List.sum_replicate]
 
 variable {cap : AdviceCapacity}

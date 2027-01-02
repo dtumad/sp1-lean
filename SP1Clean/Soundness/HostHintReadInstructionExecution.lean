@@ -105,7 +105,7 @@ private theorem trajectory_ordinary (valid : image.Valid)
     (n : ℕ) (time : StateMsg.timeNat (row.ordinaryRowFacts witness.data).statePull = carrier.timeline.start n) :
     carrier.trajectory valid (n + 1) = (carrier.trajectory valid n).bind Machine.stepOnce := by
   obtain ⟨m, state, present, atIndex, pc, _, configured⟩ := pull
-  have same : m = n := start_injective carrier.timeline (atIndex.symm.trans time)
+  have same : m = n := carrier.timeline.strictMono_start.injective (atIndex.symm.trans time)
   subst m
   change (carrier.pairedTrajectory valid n).map ExecutionState.sail = some state at present
   obtain ⟨whole, paired, sail⟩ := Option.map_eq_some_iff.mp present
@@ -191,7 +191,7 @@ theorem GroundingCarrier.instruction_step_effect (valid : image.Valid)
   have wiring := contracts.wiringLocal witness.data row rfl evidence.static evidence.real _ evidence.decoded inputs
   have ready := contracts.readinessLocal witness.data row rfl evidence.static evidence.real guard _ evidence.decoded inputs
   obtain ⟨m, state, statePresent, atTime, pc, rom, configured⟩ := pull
-  have same : m = n := start_injective carrier.timeline (atTime.symm.trans time)
+  have same : m = n := carrier.timeline.strictMono_start.injective (atTime.symm.trans time)
   subst m
   have before : carrier.trajectory valid n = some current.sail := by
     simp only [GroundingCarrier.trajectory, present, Option.map_some]

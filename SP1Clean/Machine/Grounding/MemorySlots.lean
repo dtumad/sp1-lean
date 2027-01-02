@@ -816,20 +816,23 @@ theorem ramPriorContent_of_immutableRamShape {chip : SupportedChip p}
   left
   rfl
 
-/-- Pointwise byte form of `ramPriorContent_of_loadShape`. -/
-theorem ramPriorByte_of_loadShape {chip : SupportedChip p}
-    {state : SailState}
-    (shape : LoadMemoryInteractionShape chip)
-    (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p))
-    (hchip : decoded.chip = chip)
-    (real : (decoded.toChipRow data).view.is_real = 1)
-    (isRam : RamAccessIsRam (shape.access decoded data))
-    (pulls : MemoryPullsBound (decoded.ordinaryRowFacts data) state) (i : Fin 8) :
-    state.mem.get?
-        ((ramCellOfAccess (shape.access decoded data)).baseAddr.toNat + i.val) =
-      some (Word.toBytes (Word.toBitVec64 (shape.access decoded data).priorValue))[i] :=
-  byte_of_ramWord64?_eq_some
-    (ramPriorContent_of_loadShape shape decoded data hchip real isRam pulls) i
+/-- When both the address and the limit are aligned, the entire access fits.
+This applies to the address space and to the byte offset within a RAM cell. -/
+theorem aligned_access_fits {address width limit : ℕ} (aligned : address % width = 0)
+    (below : address < limit) (whole : width ∣ limit) : address + width ≤ limit := by
+  exact (Nat.le_sub_iff_add_le' below.le).mp <| Nat.le_of_dvd (Nat.sub_pos_of_lt below)
+    (Nat.dvd_sub whole (Nat.dvd_of_mod_eq_zero aligned))
+
+/-- Transport one selected little-endian byte from a grounded cell to the architectural
+address. The selected index also certifies that this byte is part of the same cell. -/
+theorem ramByteAtOffset {state : SailState} {cell : RamCell} {word : BitVec 64}
+    {address offset : ℕ} (read : ramWord64? state cell.baseAddr = some word)
+    (base : address = cell.baseAddr.toNat + offset)
+    (i : Fin 8) (k : ℕ) {byte : BitVec 8}
+    (index : i.val = offset + k) (selected : (Word.toBytes word)[i] = byte) :
+    state.mem[address + k]? = some byte := by
+  rw [base, Nat.add_assoc, ← index]
+  exact (byte_of_ramWord64?_eq_some read i).trans (congrArg some selected)
 
 /-- Pointwise byte form of `ramPriorContent_of_immutableRamShape`. -/
 theorem ramPriorByte_of_immutableRamShape {chip : SupportedChip p}

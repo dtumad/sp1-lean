@@ -21,7 +21,7 @@ open Clean
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Channels Semantics Soundness BoundaryPayload WriteObservationAssembly
-open TraceGen.OrdinaryMemory TraceGen.MemoryHistoryAccess WriteProbe.OrdinarySources
+open TraceGen.OrdinaryMemory TraceGen.MemoryHistoryAccess
 
 /-- A decoded ordinary RAM port carries its real displaced and posted words at the
 original CPU clock and the aligned key used by the original Memory circuit. -/

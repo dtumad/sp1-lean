@@ -31,7 +31,8 @@ theorem executionRows_times_nodup_of_orderingChannels {image : ProgramImage} {so
   have unique := Multiset.RankedGrounding.sourceRanks_nodup_of_isWalk
     (ExecutionRow.canonEdge witness.data) StateMsg.timeNat walk (fun row member => by
       rw [(times row member).1, (times row member).2]
-      exact (executionRows_advancing_of_orderingChannels witness constraints channels (exhaustive.mem_iff.mp member)).1.1)
+      exact (executionRows_advancing_of_orderingChannels witness constraints channels
+        (exhaustive.mem_iff.mp member)).1.increases)
   have same := List.map_congr_left (fun row member => (times row member).1)
   rw [same] at unique
   exact (exhaustive.map _).nodup_iff.mp unique
@@ -74,7 +75,8 @@ theorem ordered_times_pairwise {image : ProgramImage} {source : ExecutionSnapsho
   have sorted := Multiset.RankedGrounding.sourceRanks_pairwise_of_isWalk
     (ExecutionRow.canonEdge witness.data) StateMsg.timeNat walk (fun row member => by
       rw [(times row member).1, (times row member).2]
-      exact (executionRows_advancing_of_orderingChannels witness constraints channels (exhaustive.mem_iff.mp member)).1.1)
+      exact (executionRows_advancing_of_orderingChannels witness constraints channels
+        (exhaustive.mem_iff.mp member)).1.increases)
   rwa [List.map_congr_left (fun row member => (times row member).1)] at sorted
 
 /-- Complete channel balance supplies the State/Byte ordering interface. -/

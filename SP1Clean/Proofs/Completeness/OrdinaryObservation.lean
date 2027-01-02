@@ -68,12 +68,9 @@ theorem construct_inputs (inputs : List (Inputs (ZMod p))) (data evaluationData 
     (consistent : data.tables (circuit (p := p)).name (size Inputs) = (inputs.map toElements).toArray) :
     (construct (generation := generation) inputs data bounded consistent).table.map (fun physical =>
       valueFromOffset Inputs 0 (Environment.fromArray physical evaluationData)) = inputs := by
-  simp only [construct, Table.build, List.map_map]
-  have decode (input : Inputs (ZMod p)) :=
-    Component.rowInput_buildRow ({ circuit := circuit, generation := .demand generation, Assumptions := (circuit).Assumptions } : Component (ZMod p)) input data evaluationData (ProverHint.empty _)
-  change inputs.map (fun input => ({ circuit := circuit, generation := .demand generation, Assumptions := (circuit).Assumptions } : Component (ZMod p)).rowInput
-    (Environment.fromArray (({ circuit := circuit, generation := .demand generation, Assumptions := (circuit).Assumptions } : Component (ZMod p)).buildRow input data (ProverHint.empty _)) evaluationData)) = inputs
-  simp only [decode, List.map_id']
+  exact Table.build_inputs
+    { circuit := circuit, generation := .demand generation, Assumptions := circuit.Assumptions }
+    inputs data (ProverHint.empty _) bounded (by trivial) consistent evaluationData
 
 /-- Constructed consumers pull precisely the supplied receipt sequence. -/
 theorem construct_receipts (inputs : List (Inputs (ZMod p))) (data : ProverData (ZMod p))
@@ -83,9 +80,9 @@ theorem construct_receipts (inputs : List (Inputs (ZMod p))) (data : ProverData 
       inputs.map (fun input => InstructionReceipt.channel.pulledValue input.receipt) := by
   have decoded := congrArg (List.map fun input => InstructionReceipt.channel.pulledValue input.receipt)
     (construct_inputs (generation := generation) inputs data data bounded consistent)
-  simp only [Table.interactionsWith, Table.environment, construct, Table.build, receipt_values]
+  simp only [construct, Table.build_interactions, receipt_values]
   rw [← List.map_eq_flatMap]
-  simpa only [List.map_map, Function.comp_def, construct, Table.build] using decoded
+  simpa only [List.map_map, Function.comp_def, construct, Table.build_table] using decoded
 
 /-- Constructed observation links preserve each supplied previous/next pair literally. -/
 theorem construct_states (inputs : List (Inputs (ZMod p))) (data : ProverData (ZMod p))
@@ -96,7 +93,7 @@ theorem construct_states (inputs : List (Inputs (ZMod p))) (data : ProverData (Z
   have decoded := congrArg (List.flatMap fun input =>
     [stateChannel.pulledValue input.previous, stateChannel.pushedValue input.next])
     (construct_inputs (generation := generation) inputs data data bounded consistent)
-  simpa only [Table.interactionsWith, Table.environment, construct, Table.build, state_values,
+  simpa only [construct, Table.build_interactions, Table.build_table, state_values,
     List.flatMap_map] using decoded
 
 end OrdinaryObservation

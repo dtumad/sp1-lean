@@ -41,13 +41,10 @@ omit [Fact p.Prime] [Fact (2 ^ 25 < p)] in
 /-- Once Memory balance supplies the prior high-clock bounds, the alignment is the timed
 engine's complete local core. The remaining low-clock premise is the engine's own received fact. -/
 theorem AlignedFacts.rowOKCore {aligned original : RowFacts p} (facts : AlignedFacts aligned original)
-    (initialClock : ℕ)
     (gap : StateMsg.timeNat original.statePull + 8 ≤ StateMsg.timeNat original.statePush)
-    (align : StateMsg.timeNat original.statePull % 8 = initialClock % 8)
     (priorHigh : ∀ touch ∈ aligned.memPulls.zip aligned.memPushes, touch.1.1.clk_high.val < 2 ^ 24) :
-    RowOKCore initialClock aligned where
+    RowOKCore aligned where
   timeGap := by rw [facts.statePull, facts.statePush]; exact gap
-  align8 := by rw [facts.statePull]; exact align
   touches := facts.touches
   chain_mono := facts.chain
   pushClkBound := facts.pushBound

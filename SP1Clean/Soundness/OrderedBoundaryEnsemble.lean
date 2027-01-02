@@ -1,5 +1,6 @@
 module
 
+import ToClean.Air.AppendedTables
 public import SP1Clean.Native.Operations.OrderedBoundaryVerifier
 public import SP1ToMathlib.RankedGrounding
 public import ToClean.Air.TransitionView
@@ -82,7 +83,7 @@ variable (witness : Witness (PublicIO := PublicIO) (name := name) (initial := in
 theorem tables_aligned :
     List.Forall₂ (fun view table => view.component = table.component)
       views (witness.tables.take views.length) := by
-  apply TransitionView.aligned_of_map_eq
+  apply Table.aligned_of_map_eq TransitionView.component
   have same := congrArg (List.take views.length) witness.tables_map_component
   simpa only [← List.map_take, ensemble, List.take_left', List.length_map] using same.symm
 
@@ -91,21 +92,9 @@ private theorem auxiliary_silent
       (OrderedBoundary.channel name).toRaw ∉ component.circuit.channels) :
     (witness.tables.drop views.length).flatMap
       (·.interactionsWith (OrderedBoundary.channel name).toRaw) = [] := by
-  apply List.flatMap_eq_nil_iff.mpr
-  intro table member
+  refine Ensemble.AppendedTables.silent_ledger ?_ _ privateChannel
   have same := congrArg (List.drop views.length) witness.tables_map_component
-  have componentMem : table.component ∈ auxiliary := by
-    have : table.component ∈ (witness.tables.drop views.length).map (·.component) :=
-      List.mem_map.mpr ⟨table, member, rfl⟩
-    have mapped : (witness.tables.drop views.length).map (·.component) = auxiliary := by
-      simpa only [← List.map_drop, ensemble, List.drop_left', List.length_map] using same
-    rwa [mapped] at this
-  rw [Table.interactionsWith_eq_filter]
-  apply List.filter_eq_nil_iff.mpr
-  intro interaction member equal
-  have equal' : interaction.channel = (OrderedBoundary.channel name).toRaw := by simpa using equal
-  exact privateChannel table.component componentMem
-    (equal' ▸ table.channel_mem_channels_of_mem_interactions interaction member)
+  simpa only [← List.map_drop, ensemble, List.drop_left', List.length_map] using same
 
 /-- This equality is derived from physical tables and circuit interfaces, not a shadow ledger. -/
 theorem interactions_eq

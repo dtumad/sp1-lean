@@ -63,7 +63,7 @@ theorem ordered_at_of_alignment {α : Type u} (facts : α → RowFacts p)
   have related := aligned.get leftBound (by simpa only [List.length_map] using bound)
   simp only [List.get_eq_getElem, List.getElem_map, element] at related
   have pull := rowTimeline_pullTime_of_getElem? walk gap (List.getElem?_eq_getElem leftBound)
-  have same : n = k := (start_injective (rowTimeline (StateMsg.timeNat incoming) rows gap))
+  have same : n = k := (rowTimeline (StateMsg.timeNat incoming) rows gap).strictMono_start.injective
     (atIndex.symm.trans (related.pullTime.symm.trans pull))
   rwa [same]
 

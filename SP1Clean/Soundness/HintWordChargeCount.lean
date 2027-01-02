@@ -42,7 +42,7 @@ theorem active_tables (continuing final : Table SP1Field) :
       t.environment r (HintReadCoverage.view last).activity =
         (valueFromOffset HintReadWordChip.RowInput 0 (Environment.fromArray r (ProverData.empty SP1Field))).2 := by
     change t.environment r (varFromOffset HintReadWordChip.RowInput 0).2 = _
-    rw [Guarded.eval_activity, eval_varFromOffset_valueFromOffset]
+    rw [Guarded.eval_activity_at]
     exact congrArg Prod.snd (ProvableType.valueFromOffset_congr HintReadWordChip.RowInput 0 (fun _ _ => rfl))
   let enabled (r : Bool × Environment SP1Field) := @decide (r.2 (HintReadCoverage.view r.1).activity = 1) (FiniteField.instDecidableEq _ _)
   have one (last : Bool) (t : Table SP1Field) :

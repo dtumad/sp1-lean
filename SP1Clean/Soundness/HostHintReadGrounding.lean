@@ -146,9 +146,9 @@ theorem grounding_carrier_of_channels
     (LocalCore.memoryInitialFrontier (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)))
     (LocalCore.memoryFinalFrontier (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)))
     (LocalCore.memoryRefreshes (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)))
-    _ chronology.rowOK ledger (LocalCore.memoryRefreshes_preserve _) chronology.refreshOrder
+    chronology.rowOK ledger (LocalCore.memoryRefreshes_preserve _) chronology.refreshOrder
   have paired : List.Forall₂ (fun newer original => WindowAligned newer original ∧
-      RowOKCore (StateMsg.timeNat (initialBoundaryStateMessage witness.publicInput)) newer ∧
+      RowOKCore newer ∧
       newer.statePull = canonState original.statePull ∧ newer.statePush = canonState original.statePush)
       (rewrittenRows rows touches) (ordered.map (eventFacts witness.data
         (TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view (wordTables (HostHintQueueBoundary.projected witness))))) := by

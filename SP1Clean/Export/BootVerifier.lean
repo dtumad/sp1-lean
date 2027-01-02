@@ -288,7 +288,7 @@ theorem interactions_eq :
   change (NativeShard.assembly (BootExecution.context c hs t)).verifier.circuitOperations.interactions = _
   rw [interactions, ← names_eq (BootExecution.context c hs t) (BootExecution.context c [] (c.boot [])) rfl]
   simp only [NativeShard.assembly, ResourceEnsemble.install, CommitmentEnsemble.install,
-    CommitmentEnsemble.withSource, NativeShard.observer, WriteObservationAssembly.native,
+    CommitmentEnsemble.withSource, Clean.Air.Flat.Ensemble.appendTables, NativeShard.observer, WriteObservationAssembly.native,
     WriteObservationAssembly.assembly, WriteObservationAssembly.withCursors, PublicVerifier.install,
     ClosedVerifier.withInteractions, BootExecution.context, raw_bind, raw_public, raw_emit]
   rw [preprocessing_ports c hs t, BootWriteTerminal.verifier_eq]
