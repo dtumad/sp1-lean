@@ -5,6 +5,7 @@ public import SP1Clean.Math.Word
 public import SP1Clean.Semantics.Specs.Chips.Jal
 public import SP1Clean.Soundness.ChipRow
 import SP1Clean.Proofs.Sail.Advance
+import SP1ToMathlib.ExtDHashMapOfFintype
 
 /-! # Native Sail bridge for JAL (+ `ChipKind` registration)
 
@@ -112,8 +113,6 @@ theorem correct_jal_native_x0
     Sail.run_readReg_bind_of_isInitialized _ _ hsp_init,
     hsp_pc, hjump, RETIRE_SUCCESS, h_jump]
   simp [hsp]
-  intro x' hx'
-  simp [Std.ExtDHashMap.get?_insert, beq_iff_eq, hx']
 
 /-- `Word.toBitVec64 #v[4,0,0,0] = 4#64`. -/
 theorem toBitVec64_four : Word.toBitVec64 (#v[(4 : ZMod p), 0, 0, 0] : Word (ZMod p)) = 4#64 := by

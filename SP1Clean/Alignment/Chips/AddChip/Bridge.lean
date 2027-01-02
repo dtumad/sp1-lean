@@ -34,7 +34,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
   LeanRV64D.writeReg Register.nextPC (pc + 4#64)
   wX_bits rd (Word.toBitVec64 a_val)
 
-omit [Fact (2 ^ 17 < p)] in
+omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
 /-- Native Sail equivalence: the chip's semantic `Spec` (`h_add`) plus the
 register/PC reads drive `spec_add ≡ sp1_add`, with no SP1Chips borrow. -/
 theorem correct_add_native

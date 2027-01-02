@@ -4,7 +4,7 @@ import Mathlib.Data.List.GetD
 import ToClean.Circuit.WitgenEval
 public import SP1Clean.Proofs.Chips.ShiftLeftChip.Populate
 import SP1Clean.Math.ShiftBounds
-import SP1ToMathlib.General
+import SP1ToMathlib.BitVec
 
 /-! # `ShiftRightChip` — native witness generation (`populate`)
 
@@ -433,6 +433,7 @@ theorem higherLimb_val_lt (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p)
   · rw [ZMod.val_natCast_of_lt (hsmall _ he2)]; exact key _ he2
   · rw [ZMod.val_natCast_of_lt (hsmall _ he3)]; exact key _ he3
 
+omit [Fact (2 ^ 17 < p)] in
 /-- Each `limb_result` ℕ entry is `< 2^16`. -/
 theorem limbResultNat_lt (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4)
     (hb : Word.isU64 b) (he14 : f[0] + f[1] = 0 ∨ f[0] + f[1] = 1)
@@ -465,6 +466,7 @@ theorem limbResult_val_lt (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p)
   rw [ZMod.val_natCast_of_lt (by omega)]
   exact h
 
+omit [Fact (2 ^ 17 < p)] in
 /-- The arithmetic sign witness is boolean (one-hot flags, u16 operand limbs). -/
 theorem bMsb_bool (b : Word (ZMod p)) (f : Vector (ZMod p) 4) (hb : Word.isU64 b)
     (hf1 : f[1] = 0 ∨ f[1] = 1) (hf3 : f[3] = 0 ∨ f[3] = 1)
@@ -546,6 +548,7 @@ private lemma fill_bound (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 
       ZMod.val_natCast_of_lt (by omega)]
     omega
 
+omit [Fact (2 ^ 17 < p)] in
 /-- `limb_result[3]` is below `2^(16-s)` (it is a bare `higher` part). -/
 private lemma lr3_lt (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4)
     (hb : Word.isU64 b) (he14 : f[0] + f[1] = 0 ∨ f[0] + f[1] = 1) :
@@ -555,6 +558,7 @@ private lemma lr3_lt (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4)
     List.getElem_cons_zero]
   exact div_pow_lt (by omega) he3
 
+omit [Fact (2 ^ 17 < p)] in
 /-- `limb_result[1]` is below `2^(16-s)` on word rows (`e14 = 0` zeroes its `lower` summand). -/
 private lemma lr1_lt_word (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 4)
     (hb : Word.isU64 b) (hz : f[0] + f[1] = 0) :

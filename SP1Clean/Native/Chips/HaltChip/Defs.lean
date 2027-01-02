@@ -80,8 +80,7 @@ entire demand when the table is nonempty and no Halt row is active. -/
 register-access timestamp sub-assertions, the ECALL Program pull, the gated `x5 = 0` (syscall code
 `HALT`) asserts, the three register read-prior/read-back Memory pairs, and the Exit push. -/
 @[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
-  -- Local, shallow `is_real` boolean gate (`assertZero`, not `=== 0`) so it is visible to
-  -- `ConstraintsHold.Shallow`, discharging every off-gate pull `Requirements`.
+  -- The inline gate makes the pull selector's booleanity visible to `ConstraintsHold.Shallow`.
   assertZero (input.is_real * (input.is_real - 1))
   -- `CPUState` pulls `(clk, pc)` and pushes `(clk + 264, pc = 1)` — the halt transition: SP1's
   -- syscall row duration and `HALT_PC = 1` (`Semantics/Execution/Syscall.lean`'s `haltPc`).

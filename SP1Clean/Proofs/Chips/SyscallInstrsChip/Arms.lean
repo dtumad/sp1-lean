@@ -1,5 +1,6 @@
 module
 
+import ToClean.Gadgets.Boolean
 public import SP1Clean.Native.Chips.SyscallInstrsChip.Arms
 import Clean.Utils.Tactics
 
@@ -20,24 +21,6 @@ open SP1Clean.Channels (byteChannel)
 
 variable {p : ℕ} [Fact p.Prime]
 
-/-- A gated constraint holds when the gate is boolean and the gated fact holds on a live gate. -/
-private lemma gate_zero {x y : ZMod p}
-    (hx : x = 0 ∨ x = 1) (h : x = 1 → y = 0) : x * y = 0 := by
-  rcases hx with h0 | h1
-  · rw [h0]; ring
-  · rw [h1, one_mul]; exact h h1
-
-private lemma one_sub_bool {x : ZMod p}
-    (hx : x = 0 ∨ x = 1) : (1 : ZMod p) - x = 0 ∨ (1 : ZMod p) - x = 1 := by
-  rcases hx with h | h <;> rw [h] <;> simp
-
-private lemma gated_of_cases {x y : ZMod p}
-    (h : x = 0 ∨ y = 0) : x * y = 0 := by
-  rcases h with h | h <;> rw [h] <;> ring
-
-private lemma eq_zero_of_one_sub {x : ZMod p}
-    (h : (1 : ZMod p) - x = 1) : x = 0 := by linear_combination -h
-
 namespace PcArm
 
 theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := by
@@ -56,15 +39,15 @@ theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Sp
   obtain ⟨h_rbin, h_hbin⟩ := h_assumptions
   obtain ⟨h_halt, h_next⟩ := h_spec
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact gate_zero h_rbin (fun hr => gate_zero (one_sub_bool h_hbin)
-      (fun hg => by linear_combination (h_next hr (eq_zero_of_one_sub hg)).1))
-  · exact gate_zero h_rbin (fun hr => gate_zero (one_sub_bool h_hbin)
-      (fun hg => by linear_combination (h_next hr (eq_zero_of_one_sub hg)).2.1))
-  · exact gate_zero h_rbin (fun hr => gate_zero (one_sub_bool h_hbin)
-      (fun hg => by linear_combination (h_next hr (eq_zero_of_one_sub hg)).2.2))
-  · exact gate_zero h_hbin (fun hh => by linear_combination (h_halt hh).1)
-  · exact gate_zero h_hbin (fun hh => (h_halt hh).2.1)
-  · exact gate_zero h_hbin (fun hh => (h_halt hh).2.2)
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => IsBool.mul_eq_zero_of_active (IsBool.one_sub h_hbin)
+      (fun hg => by linear_combination (h_next hr (sub_eq_self.mp hg)).1))
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => IsBool.mul_eq_zero_of_active (IsBool.one_sub h_hbin)
+      (fun hg => by linear_combination (h_next hr (sub_eq_self.mp hg)).2.1))
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => IsBool.mul_eq_zero_of_active (IsBool.one_sub h_hbin)
+      (fun hg => by linear_combination (h_next hr (sub_eq_self.mp hg)).2.2))
+  · exact IsBool.mul_eq_zero_of_active h_hbin (fun hh => by linear_combination (h_halt hh).1)
+  · exact IsBool.mul_eq_zero_of_active h_hbin (fun hh => (h_halt hh).2.1)
+  · exact IsBool.mul_eq_zero_of_active h_hbin (fun hh => (h_halt hh).2.2)
 
 /-- The program-counter arm as a Clean-native `FormalAssertion`. -/
 @[expose] def circuit : FormalAssertion (ZMod p) Inputs :=
@@ -143,42 +126,42 @@ theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Sp
   obtain ⟨h_bits, h_idx, h_sum1, h_sum0, h_up, h_pack⟩ := h_spec
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
     ?_, ?_⟩
-  · exact gate_zero h_rbin (fun hr => gate_zero (h_bits 0 hr) (fun hb => by rw [hb]; ring))
-  · exact gate_zero h_rbin (fun hr => gate_zero (h_bits 1 hr) (fun hb => by rw [hb]; ring))
-  · exact gate_zero h_rbin (fun hr => gate_zero (h_bits 2 hr) (fun hb => by rw [hb]; ring))
-  · exact gate_zero h_rbin (fun hr => gate_zero (h_bits 3 hr) (fun hb => by rw [hb]; ring))
-  · exact gate_zero h_rbin (fun hr => gate_zero (h_bits 4 hr) (fun hb => by rw [hb]; ring))
-  · exact gate_zero h_rbin (fun hr => gate_zero (h_bits 5 hr) (fun hb => by rw [hb]; ring))
-  · exact gate_zero h_rbin (fun hr => gate_zero (h_bits 6 hr) (fun hb => by rw [hb]; ring))
-  · exact gate_zero h_rbin (fun hr => gate_zero (h_bits 7 hr) (fun hb => by rw [hb]; ring))
-  · exact gate_zero h_rbin (fun hr => gate_zero (h_sumbin hr) (fun hc => by
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => IsBool.mul_eq_zero_of_active (h_bits 0 hr) (fun hb => by rw [hb]; ring))
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => IsBool.mul_eq_zero_of_active (h_bits 1 hr) (fun hb => by rw [hb]; ring))
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => IsBool.mul_eq_zero_of_active (h_bits 2 hr) (fun hb => by rw [hb]; ring))
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => IsBool.mul_eq_zero_of_active (h_bits 3 hr) (fun hb => by rw [hb]; ring))
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => IsBool.mul_eq_zero_of_active (h_bits 4 hr) (fun hb => by rw [hb]; ring))
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => IsBool.mul_eq_zero_of_active (h_bits 5 hr) (fun hb => by rw [hb]; ring))
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => IsBool.mul_eq_zero_of_active (h_bits 6 hr) (fun hb => by rw [hb]; ring))
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => IsBool.mul_eq_zero_of_active (h_bits 7 hr) (fun hb => by rw [hb]; ring))
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => IsBool.mul_eq_zero_of_active (h_sumbin hr) (fun hc => by
       have := h_sum1 hr hc; simp only [bitSum] at this; linear_combination this))
-  · exact gate_zero h_rbin (fun hr => gate_zero (one_sub_bool (h_sumbin hr)) (fun hg => by
-      have := h_sum0 hr (eq_zero_of_one_sub hg); simp only [bitSum] at this
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => IsBool.mul_eq_zero_of_active (IsBool.one_sub (h_sumbin hr)) (fun hg => by
+      have := h_sum0 hr (sub_eq_self.mp hg); simp only [bitSum] at this
       linear_combination this))
-  · exact gate_zero h_rbin (fun hr => gate_zero (h_bits 0 hr) (fun hb => by
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => IsBool.mul_eq_zero_of_active (h_bits 0 hr) (fun hb => by
       have := h_idx hr 0 hb; norm_num at this; linear_combination this))
-  · exact gate_zero h_rbin (fun hr => gate_zero (h_bits 1 hr) (fun hb => by
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => IsBool.mul_eq_zero_of_active (h_bits 1 hr) (fun hb => by
       have := h_idx hr 1 hb; norm_num at this; linear_combination this))
-  · exact gate_zero h_rbin (fun hr => gate_zero (h_bits 2 hr) (fun hb => by
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => IsBool.mul_eq_zero_of_active (h_bits 2 hr) (fun hb => by
       have := h_idx hr 2 hb; norm_num at this; linear_combination this))
-  · exact gate_zero h_rbin (fun hr => gate_zero (h_bits 3 hr) (fun hb => by
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => IsBool.mul_eq_zero_of_active (h_bits 3 hr) (fun hb => by
       have := h_idx hr 3 hb; norm_num at this; linear_combination this))
-  · exact gate_zero h_rbin (fun hr => gate_zero (h_bits 4 hr) (fun hb => by
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => IsBool.mul_eq_zero_of_active (h_bits 4 hr) (fun hb => by
       have := h_idx hr 4 hb; norm_num at this; linear_combination this))
-  · exact gate_zero h_rbin (fun hr => gate_zero (h_bits 5 hr) (fun hb => by
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => IsBool.mul_eq_zero_of_active (h_bits 5 hr) (fun hb => by
       have := h_idx hr 5 hb; norm_num at this; linear_combination this))
-  · exact gate_zero h_rbin (fun hr => gate_zero (h_bits 6 hr) (fun hb => by
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => IsBool.mul_eq_zero_of_active (h_bits 6 hr) (fun hb => by
       have := h_idx hr 6 hb; norm_num at this; linear_combination this))
-  · exact gate_zero h_rbin (fun hr => gate_zero (h_bits 7 hr) (fun hb => by
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => IsBool.mul_eq_zero_of_active (h_bits 7 hr) (fun hb => by
       have := h_idx hr 7 hb; norm_num at this; linear_combination this))
-  · exact gate_zero h_rbin (fun hr => gate_zero (h_sumbin hr) (fun hc => h_up hr hc))
-  · exact gate_zero h_rbin (fun hr => gate_zero h_cbin (fun hc => by
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => IsBool.mul_eq_zero_of_active (h_sumbin hr) (fun hc => h_up hr hc))
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => IsBool.mul_eq_zero_of_active h_cbin (fun hc => by
       linear_combination -(h_pack hr hc).1))
-  · exact gate_zero h_rbin (fun hr => gate_zero h_cbin (fun hc => by
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => IsBool.mul_eq_zero_of_active h_cbin (fun hc => by
       linear_combination -(h_pack hr hc).2.1))
-  · exact gate_zero h_rbin (fun hr => gate_zero h_cbin (fun hc => (h_pack hr hc).2.2.1))
-  · exact gate_zero h_rbin (fun hr => gate_zero h_cbin (fun hc => (h_pack hr hc).2.2.2))
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => IsBool.mul_eq_zero_of_active h_cbin (fun hc => (h_pack hr hc).2.2.1))
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => IsBool.mul_eq_zero_of_active h_cbin (fun hc => (h_pack hr hc).2.2.2))
 
 /-- The commit arms as a Clean-native `FormalAssertion`. -/
 @[expose] def circuit : FormalAssertion (ZMod p) Inputs :=
@@ -238,25 +221,25 @@ theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Sp
   obtain ⟨h_rbin, h_a0bin, h_ebin, h_sumbin⟩ := h_assumptions
   obtain ⟨h_real0, h_x0, h_enter, h_unch⟩ := h_spec
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact gate_zero h_rbin h_real0
-  · exact gate_zero h_a0bin (fun hz => h_x0 hz 0)
-  · exact gate_zero h_a0bin (fun hz => h_x0 hz 1)
-  · exact gate_zero h_a0bin (fun hz => h_x0 hz 2)
-  · exact gate_zero h_a0bin (fun hz => h_x0 hz 3)
-  · exact gate_zero h_rbin (fun hr => gate_zero (h_ebin hr) (fun he => h_enter hr he 0))
-  · exact gate_zero h_rbin (fun hr => gate_zero (h_ebin hr) (fun he => h_enter hr he 1))
-  · exact gate_zero h_rbin (fun hr => gate_zero (h_ebin hr) (fun he => h_enter hr he 2))
-  · exact gate_zero h_rbin (fun hr => gate_zero (h_ebin hr) (fun he => h_enter hr he 3))
-  · exact gate_zero h_rbin (fun hr => gated_of_cases ((h_sumbin hr).elim
+  · exact IsBool.mul_eq_zero_of_active h_rbin h_real0
+  · exact IsBool.mul_eq_zero_of_active h_a0bin (fun hz => h_x0 hz 0)
+  · exact IsBool.mul_eq_zero_of_active h_a0bin (fun hz => h_x0 hz 1)
+  · exact IsBool.mul_eq_zero_of_active h_a0bin (fun hz => h_x0 hz 2)
+  · exact IsBool.mul_eq_zero_of_active h_a0bin (fun hz => h_x0 hz 3)
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => IsBool.mul_eq_zero_of_active (h_ebin hr) (fun he => h_enter hr he 0))
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => IsBool.mul_eq_zero_of_active (h_ebin hr) (fun he => h_enter hr he 1))
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => IsBool.mul_eq_zero_of_active (h_ebin hr) (fun he => h_enter hr he 2))
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => IsBool.mul_eq_zero_of_active (h_ebin hr) (fun he => h_enter hr he 3))
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => mul_eq_zero.mpr ((h_sumbin hr).elim
       (fun h0 => Or.inr (sub_eq_zero_of_eq (h_unch hr h0 0)))
       (fun h1 => Or.inl (sub_eq_zero_of_eq h1))))
-  · exact gate_zero h_rbin (fun hr => gated_of_cases ((h_sumbin hr).elim
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => mul_eq_zero.mpr ((h_sumbin hr).elim
       (fun h0 => Or.inr (sub_eq_zero_of_eq (h_unch hr h0 1)))
       (fun h1 => Or.inl (sub_eq_zero_of_eq h1))))
-  · exact gate_zero h_rbin (fun hr => gated_of_cases ((h_sumbin hr).elim
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => mul_eq_zero.mpr ((h_sumbin hr).elim
       (fun h0 => Or.inr (sub_eq_zero_of_eq (h_unch hr h0 2)))
       (fun h1 => Or.inl (sub_eq_zero_of_eq h1))))
-  · exact gate_zero h_rbin (fun hr => gated_of_cases ((h_sumbin hr).elim
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => mul_eq_zero.mpr ((h_sumbin hr).elim
       (fun h0 => Or.inr (sub_eq_zero_of_eq (h_unch hr h0 3)))
       (fun h1 => Or.inl (sub_eq_zero_of_eq h1))))
 
@@ -315,11 +298,11 @@ theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Sp
   have hbound : ((fieldLimbBound : ℕ) : ZMod p).val = fieldLimbBound := by
     have hp : (2 : ℕ) ^ 17 < p := Fact.out
     exact ZMod.val_natCast_of_lt (by simp only [fieldLimbBound]; omega)
-  refine ⟨gate_zero h_rbin (fun hr => (h_live hr).2.1),
-    gate_zero h_rbin (fun hr => (h_live hr).2.2.1), ⟨?_, ?_⟩, ?_, ?_⟩
+  refine ⟨IsBool.mul_eq_zero_of_active h_rbin (fun hr => (h_live hr).2.1),
+    IsBool.mul_eq_zero_of_active h_rbin (fun hr => (h_live hr).2.2.1), ⟨?_, ?_⟩, ?_, ?_⟩
   · exact ⟨fun hr => ⟨h_u16 hr, by rw [hbound]; simp only [fieldLimbBound]; omega⟩, h_rbin⟩
   · exact ⟨h_bitbool, fun hr => by rw [(h_live hr).1, hbound]⟩
-  · exact gate_zero h_rbin (fun hr => gated_of_cases (by
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => mul_eq_zero.mpr (by
       by_cases hlt : (input_word[1]).val < fieldLimbBound
       · exact Or.inl (by rw [(h_live hr).1, ite_eq_left hlt]; ring)
       · refine Or.inr ?_
@@ -330,7 +313,7 @@ theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Sp
               rw [h.1]
             simpa [ZMod.natCast_val, ZMod.cast_id] using h2
           rw [this]; ring))
-  · exact gate_zero h_rbin (fun hr => gated_of_cases (by
+  · exact IsBool.mul_eq_zero_of_active h_rbin (fun hr => mul_eq_zero.mpr (by
       by_cases hlt : (input_word[1]).val < fieldLimbBound
       · exact Or.inl (by rw [(h_live hr).1, ite_eq_left hlt]; ring)
       · refine Or.inr ?_
@@ -367,8 +350,8 @@ theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := 
 
 theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Spec := by
   circuit_proof_start
-  exact ⟨gate_zero h_assumptions (fun ht => (h_spec ht).1),
-    gate_zero h_assumptions (fun ht => (h_spec ht).2)⟩
+  exact ⟨IsBool.mul_eq_zero_of_active h_assumptions (fun ht => (h_spec ht).1),
+    IsBool.mul_eq_zero_of_active h_assumptions (fun ht => (h_spec ht).2)⟩
 
 /-- The generic-dispatch check as a Clean-native `FormalAssertion`. -/
 @[expose] def circuit : FormalAssertion (ZMod p) Inputs :=

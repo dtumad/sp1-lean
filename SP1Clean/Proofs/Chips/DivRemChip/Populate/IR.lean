@@ -362,6 +362,7 @@ section DispatchEval
 
 variable (env : ProverEnvironment (ZMod p))
 
+omit [Fact (2 ^ 24 < p)] in
 /-- Evaluating the quotient dispatch is `quotBits` (of the evaluated words and the selectors). -/
 theorem quotBitsU_toNat (B C : Word (Expression (ZMod p))) (vB vC : Word (ZMod p))
     (hWB : ∀ (i : ℕ) (_ : i < 4), Expression.eval env.toEnvironment B[i] = vB[i])
@@ -399,6 +400,7 @@ theorem quotBitsU_toNat (B C : Word (Expression (ZMod p))) (vB vC : Word (ZMod p
   · simp only [allOnesU, circuit_norm, BitVec.toNat_allOnes]
   · simp only [circuit_norm, hb, hc, BitVec.udiv_eq, BitVec.toNat_udiv]
 
+omit [Fact (2 ^ 24 < p)] in
 /-- Evaluating the remainder dispatch is `remBits`. -/
 theorem remBitsU_toNat (B C : Word (Expression (ZMod p))) (vB vC : Word (ZMod p))
     (hWB : ∀ (i : ℕ) (_ : i < 4), Expression.eval env.toEnvironment B[i] = vB[i])

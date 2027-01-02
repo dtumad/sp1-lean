@@ -49,9 +49,7 @@ pull/push pair, the three pushed-clock byte checks (13-bit scaled low limb, 16-b
 middle bytes as a `U8Range` pair), the `is_clk` boolean gate, the two `is_real`-gated clock-carry
 equations, the ungated pc borrow cascade, and the three pushed-pc 16-bit checks. -/
 @[expose] def main (r : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
-  -- Inline shallow boolean gate (`assertZero`, visible to `ConstraintsHold.Shallow`) — it discharges
-  -- every gated pull's off-gate `Requirements` without keeping `byteChannel` in
-  -- `channelsWithRequirements`.
+  -- The shallow gate proves `is_real` is binary for every pull.
   assertZero (r.is_real * (r.is_real - 1))
   stateChannel.pullIf r.is_real (pulledMsg r)
   stateChannel.pushIf r.is_real (pushedMsg r)

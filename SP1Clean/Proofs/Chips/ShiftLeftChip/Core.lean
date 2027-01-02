@@ -975,6 +975,7 @@ lemma sllw_assembly
 
 /-! ## `RV64.sllw` ↔ `HWord` bridge helpers (the low-32-bit / 5-bit-shamt extractions) -/
 
+omit [Fact p.Prime] in
 /-- The low 32 bits of a `Word`'s `toBitVec64` are its first two limbs as an `HWord`. -/
 lemma extractLsb32_toBitVec64 {w : Word (ZMod p)} (hw : Word.isU64 w) :
     BitVec.extractLsb' 0 32 (Word.toBitVec64 w) = HWord.toBitVec32 #v[w[0], w[1]] := by
@@ -989,6 +990,7 @@ lemma extractLsb32_toBitVec64 {w : Word (ZMod p)} (hw : Word.isU64 w) :
       show (2:ℕ)^48 = 281474976710656 from by norm_num]
   omega
 
+omit [Fact p.Prime] in
 /-- The 5-bit shift amount extracted from a `Word`'s low 32 bits is the low 5 bits of its first limb. -/
 lemma extractLsb5_toBitVec64 {c : Word (ZMod p)} (hc : Word.isU64 c) :
     BitVec.extractLsb' 0 5 (BitVec.extractLsb' 0 32 (Word.toBitVec64 c))

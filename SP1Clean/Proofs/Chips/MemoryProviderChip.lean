@@ -78,12 +78,9 @@ asking unification to normalize the whole derived `ProvableStruct`. -/
       var { index := offset + size MemoryMsg } := by
   simp only [circuit_norm]
 
-/-- Range-checks the whole 4-limb `value` word (16-bit limbs, one `WordRangeCheck` assertion), constrains
-the explicit multiplicity `m` to be **boolean** (inline shallow `assertZero (m*(m-1))` — the Phase-0c gate idiom, so the
-capstone seam can extract mult-binarity from `ConstraintsHold.Shallow`; the field→ℤ balance translation
-`isConsistentBalanced_of_balancedInteractions` needs every memory-bus multiplicity in `{-1, 0, 1}`, and
-SP1's memory-global chips are one boolean-gated row per address), and pushes `input.toMessage` onto
-`memoryChannel` with multiplicity `m`. -/
+/-- Range-check the four limbs of `value` with `WordRangeCheck` and push `input.toMessage`
+with boolean multiplicity `m`. The inline gate exposes this bound to `ConstraintsHold.Shallow`.
+The signed ledger uses weights in `{-1, 0, 1}` for `isConsistentBalanced_of_logUpBalanced`. -/
 @[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertion WordRangeCheck.circuit input.value
   -- The pushed boundary clock is pinned to `0`, which is what discharges the channel's

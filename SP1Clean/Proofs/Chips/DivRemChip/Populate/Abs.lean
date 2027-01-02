@@ -254,6 +254,7 @@ private lemma cComp_eq_self {C : Word (ZMod p)} {f : Vector (ZMod p) 8}
   unfold cComp
   rw [ite_eq_right h45, ite_eq_right h67]
 
+omit [Fact (2 ^ 24 < p)] in
 private lemma remCompBits_eq_remBits {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
     (h67 : ¬(f[6] + f[7] = 1)) : remCompBits B C f = remBits B C f := by
   simp only [remCompBits]
@@ -315,6 +316,7 @@ private lemma signFill_toBitVec64 {w : Word (ZMod p)} (hw : w.isU64) :
     rw [BitVec.toNat_setWidth, Word.toBitVec64_toNat hw, Word.toNat_def]
     omega
 
+omit [Fact (2 ^ 24 < p)] in
 /-- The zero-fill word `#v[w₀, w₁, 0, 0]` is the 64-bit zero extension of the low 32 bits. -/
 private lemma zeroFill_toBitVec64 {w : Word (ZMod p)} (hw : w.isU64) :
     Word.toBitVec64 (#v[w[0], w[1], 0, 0])
@@ -358,6 +360,7 @@ lemma cComp_toBitVec64_signedW {C : Word (ZMod p)} (hC : C.isU64) {f : Vector (Z
   rw [hcc]
   exact signFill_toBitVec64 hC
 
+omit [Fact (2 ^ 24 < p)] in
 /-- On the unsigned-word class the committed operand `b` is the zero extension of the raw read's
 low 32 bits. -/
 lemma bComp_toBitVec64_unsignedW {B : Word (ZMod p)} (hB : B.isU64) {f : Vector (ZMod p) 8}
@@ -369,6 +372,7 @@ lemma bComp_toBitVec64_unsignedW {B : Word (ZMod p)} (hB : B.isU64) {f : Vector 
   rw [hbc]
   exact zeroFill_toBitVec64 hB
 
+omit [Fact (2 ^ 24 < p)] in
 /-- As `bComp_toBitVec64_unsignedW`, for the `c` operand. -/
 lemma cComp_toBitVec64_unsignedW {C : Word (ZMod p)} (hC : C.isU64) {f : Vector (ZMod p) 8}
     (h45 : ¬(f[4] + f[5] = 1)) (h67 : f[6] + f[7] = 1) :
@@ -379,6 +383,7 @@ lemma cComp_toBitVec64_unsignedW {C : Word (ZMod p)} (hC : C.isU64) {f : Vector 
   rw [hcc]
   exact zeroFill_toBitVec64 hC
 
+omit [Fact (2 ^ 24 < p)] in
 /-- **The `AddOperation.populate` characterization**: the carry recursion is exactly the base-2^16
 digit algorithm, so the populated word is `Word.ofNat` of the wrapped `ℕ`-sum.  Carried no measured
 cost: the former 1M ceiling here was ≥25× over; floor ≤ 40000. -/
@@ -395,6 +400,7 @@ lemma addPopulate_eq_wordOfNat {x y : Word (ZMod p)} (hx : x.isU64) (hy : y.isU6
       rw [Word.toNat_def, Word.toNat_def]
       omega
 
+omit [Fact (2 ^ 24 < p)] in
 /-- The populate-form of the gated `AddOperation` zero-value pins: a wrapped sum of `0` populates
 the zero word. -/
 private lemma addPopulate_eq_zero_of_sum {x y : Word (ZMod p)} (hx : x.isU64) (hy : y.isU64)
@@ -510,6 +516,7 @@ private lemma quotBits_allOnes_of_czero {B C : Word (ZMod p)} (hC : C.isU64)
       · simp only [quotBits]
         rw [ite_eq_right h45, ite_eq_right h67, ite_eq_right h02, ite_eq_left hc]
 
+omit [Fact (2 ^ 24 < p)] in
 /-- On the 64-bit classes a zero divisor makes the remainder bit pattern the raw dividend
 (both the signed and unsigned sub-branches). -/
 private lemma remBits_eq_b_of_czero_64 {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
@@ -541,33 +548,25 @@ lemma isC0_one_quotient {B C : Word (ZMod p)} (hC : C.isU64) {f : Vector (ZMod p
   rw [hquot, Word.val_ofNat _ k hk, BitVec.toNat_allOnes]
   interval_cases k <;> omega
 
+omit [Fact (2 ^ 24 < p)] in
 /-- The one-hot flags split into the three operand-width shapes the comp links case on:
 64-bit (no `W` flag), signed word (`divw`/`remw`), unsigned word (`divuw`/`remuw`). -/
 private lemma width_cases {f : Vector (ZMod p) 8}
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1) (hf2 : f[2] = 0 ∨ f[2] = 1)
-    (hf3 : f[3] = 0 ∨ f[3] = 1) (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1) :
+    (one : OneHot f) :
     (¬(f[4] + f[5] = 1) ∧ ¬(f[6] + f[7] = 1))
       ∨ (f[4] + f[5] = 1 ∧ ¬(f[6] + f[7] = 1))
       ∨ (¬(f[4] + f[5] = 1) ∧ f[6] + f[7] = 1) := by
-  rcases flags_cases hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum with
-    ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ | ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ |
-    ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ | ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ |
-    ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ | ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ |
-    ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ | ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ <;>
-    rw [h4, h5, h6, h7] <;>
-    norm_num
+  rcases one.widths with ⟨h4, h5, h6, h7⟩ | ⟨hs, -, -, h6, h7⟩ | ⟨hu, -, -, h4, h5⟩
+  · exact .inl ⟨by simp [h4, h5], by simp [h6, h7]⟩
+  · exact .inr (.inl ⟨hs, by simp [h6, h7]⟩)
+  · exact .inr (.inr ⟨by simp [h4, h5], hu⟩)
 
 /-- **E238–E244 at the populate**: `is_c_0 = 1` pins the committed `remainder_comp` to the
 committed operand `b` — divisor-zero remainders are the (class-appropriately extended)
 dividend in every variant class. -/
 lemma isC0_one_remComp {B C : Word (ZMod p)} (hB : B.isU64) (hC : C.isU64)
     {f : Vector (ZMod p) 8}
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1) (hf2 : f[2] = 0 ∨ f[2] = 1)
-    (hf3 : f[3] = 0 ∨ f[3] = 1) (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1)
+    (one : OneHot f)
     (h1 : (isC0Witness C f).result = 1) :
     populateRemComp B C f = bComp B f := by
   have hz : (cComp C f)[0] = 0 ∧ (cComp C f)[1] = 0 ∧ (cComp C f)[2] = 0
@@ -575,7 +574,7 @@ lemma isC0_one_remComp {B C : Word (ZMod p)} (hB : B.isU64) (hC : C.isU64)
     by_contra hN
     rw [isC0_result_eq, ite_eq_right hN] at h1
     exact zero_ne_one h1
-  rcases width_cases hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum with
+  rcases width_cases one with
     ⟨h45, h67⟩ | ⟨h45, h67⟩ | ⟨h45, h67⟩
   · -- 64-bit classes
     have hc : Word.toBitVec64 C = 0 := (cComp_zero_iff_64 hC h45 h67).mp hz
@@ -1071,10 +1070,7 @@ Statement deviation: no `hB : B.isU64` is needed — the populated `abs_remainde
 unconditionally (`populateAbsRem_isU64`). -/
 lemma ltBit_one_of_gate {B C : Word (ZMod p)} (hC : C.isU64) {ir : ZMod p}
     {f : Vector (ZMod p) 8}
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1) (hf2 : f[2] = 0 ∨ f[2] = 1)
-    (hf3 : f[3] = 0 ∨ f[3] = 1) (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1)
+    (one : OneHot f)
     (hgate : ltGate ir C f = 1) :
     (ltBitWitness ir B C f)[0] = 1 := by
   have hr0 : (isC0Witness C f).result = 0 := by
@@ -1096,47 +1092,16 @@ lemma ltBit_one_of_gate {B C : Word (ZMod p)} (hC : C.isU64) {ir : ZMod p}
     rw [heq, ite_eq_right fun hzz =>
       hP ((toNat_eq_zero_iff (cComp_isU64 hC f)).mp ((absC_toNat_zero_iff hC f).mp hzz))]
   have hcore : Word.toNat (populateAbsRem B C f) < Word.toNat (populateAbsC C f) := by
-    rcases flags_cases hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum with
-      ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ | ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ |
-      ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ | ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ |
-      ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ | ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ |
-      ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ | ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩
-    · -- div
-      refine absRem_lt_absC_s64 (by rw [h0, h2, add_zero]) h4 h5 h6 h7 ?_
-      exact fun hc => hP ((cComp_zero_iff_64 hC
-        (by rw [h4, h5, add_zero]; exact zero_ne_one)
-        (by rw [h6, h7, add_zero]; exact zero_ne_one)).mpr hc)
-    · -- divu
-      refine absRem_lt_absC_u64 hC h0 h2 h4 h5 h6 h7 ?_
-      exact fun hc => hP ((cComp_zero_iff_64 hC
-        (by rw [h4, h5, add_zero]; exact zero_ne_one)
-        (by rw [h6, h7, add_zero]; exact zero_ne_one)).mpr hc)
-    · -- rem
-      refine absRem_lt_absC_s64 (by rw [h0, h2, zero_add]) h4 h5 h6 h7 ?_
-      exact fun hc => hP ((cComp_zero_iff_64 hC
-        (by rw [h4, h5, add_zero]; exact zero_ne_one)
-        (by rw [h6, h7, add_zero]; exact zero_ne_one)).mpr hc)
-    · -- remu
-      refine absRem_lt_absC_u64 hC h0 h2 h4 h5 h6 h7 ?_
-      exact fun hc => hP ((cComp_zero_iff_64 hC
-        (by rw [h4, h5, add_zero]; exact zero_ne_one)
-        (by rw [h6, h7, add_zero]; exact zero_ne_one)).mpr hc)
-    · -- divw
-      refine absRem_lt_absC_sW hC (by rw [h4, h5, add_zero]) h0 h2 ?_
-      exact fun hc => hP ((cComp_zero_iff_signedW hC (by rw [h4, h5, add_zero])).mpr hc)
-    · -- remw
-      refine absRem_lt_absC_sW hC (by rw [h4, h5, zero_add]) h0 h2 ?_
-      exact fun hc => hP ((cComp_zero_iff_signedW hC (by rw [h4, h5, zero_add])).mpr hc)
-    · -- divuw
-      refine absRem_lt_absC_uW hC (by rw [h6, h7, add_zero]) h0 h2 h4 h5 ?_
-      exact fun hc => hP ((cComp_zero_iff_unsignedW hC
-        (by rw [h4, h5, add_zero]; exact zero_ne_one)
-        (by rw [h6, h7, add_zero])).mpr hc)
-    · -- remuw
-      refine absRem_lt_absC_uW hC (by rw [h6, h7, zero_add]) h0 h2 h4 h5 ?_
-      exact fun hc => hP ((cComp_zero_iff_unsignedW hC
-        (by rw [h4, h5, add_zero]; exact zero_ne_one)
-        (by rw [h6, h7, zero_add])).mpr hc)
+    rcases one.arithmetic with ⟨hs, h4, h5, h6, h7⟩ | ⟨hs, h0, h2, -, -⟩ |
+        ⟨hu, h0, h2, h4, h5⟩ | ⟨h0, h2, h4, h5, h6, h7⟩
+    · refine absRem_lt_absC_s64 hs h4 h5 h6 h7 ?_
+      exact fun hc => hP ((cComp_zero_iff_64 hC (by simp [h4, h5]) (by simp [h6, h7])).mpr hc)
+    · refine absRem_lt_absC_sW hC hs h0 h2 ?_
+      exact fun hc => hP ((cComp_zero_iff_signedW hC hs).mpr hc)
+    · refine absRem_lt_absC_uW hC hu h0 h2 h4 h5 ?_
+      exact fun hc => hP ((cComp_zero_iff_unsignedW hC (by simp [h4, h5]) hu).mpr hc)
+    · refine absRem_lt_absC_u64 hC h0 h2 h4 h5 h6 h7 ?_
+      exact fun hc => hP ((cComp_zero_iff_64 hC (by simp [h4, h5]) (by simp [h6, h7])).mpr hc)
   have hclw : ltClWitness ir B C f = LtOperationUnsigned.comparisonLimbsWitness
       (populateAbsRem B C f) (populateMaxAbsCOr1 C f) := by
     unfold ltClWitness
@@ -1150,24 +1115,28 @@ lemma ltBit_one_of_gate {B C : Word (ZMod p)} (hC : C.isU64) {ir : ZMod p}
 /-! ### Off-gate corollaries -/
 
 
+omit [Fact (2 ^ 24 < p)] in
 /-- Off the remainder-check gate the `comparison_limbs` block is zero. -/
 lemma ltCl_zero_of_gate_ne {ir : ZMod p} (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
     (h : ltGate ir C f ≠ 1) : ltClWitness ir B C f = #v[0, 0] := by
   unfold ltClWitness
   rw [ite_eq_right h]
 
+omit [Fact (2 ^ 24 < p)] in
 /-- Off the remainder-check gate the `u16_flags` block is zero. -/
 lemma ltFlags_zero_of_gate_ne {ir : ZMod p} (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
     (h : ltGate ir C f ≠ 1) : ltFlagsWitness ir B C f = #v[0, 0, 0, 0] := by
   unfold ltFlagsWitness
   rw [ite_eq_right h]
 
+omit [Fact (2 ^ 24 < p)] in
 /-- Off the remainder-check gate the `not_eq_inv` cell is zero. -/
 lemma ltNotEqInv_zero_of_gate_ne {ir : ZMod p} (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
     (h : ltGate ir C f ≠ 1) : ltNotEqInvWitness ir B C f = #v[0] := by
   unfold ltNotEqInvWitness
   rw [ite_eq_right h]
 
+omit [Fact (2 ^ 24 < p)] in
 /-- Off the remainder-check gate the `U16CompareOperation` bit is zero. -/
 lemma ltBit_zero_of_gate_ne {ir : ZMod p} (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
     (h : ltGate ir C f ≠ 1) : ltBitWitness ir B C f = #v[0] := by

@@ -36,7 +36,7 @@ For a U64-bounded word, the 64-bit BitVec's msb (bit 63) sits in the high limb
 `b[3]` (which occupies bit positions 48..63 of the combined Nat). Used by SRA/SRAW
 proofs to bridge `BitVec.sshiftRight` semantics (case-splits on msb) to the
 `U16MSBOperation` constraint on `b[3]` (case-splits on `b[3].val ≥ 32768 = 2^15`). -/
-lemma toBitVec64_msb_eq_b3_ge {p : ℕ} [NeZero p]
+lemma toBitVec64_msb_eq_b3_ge {p : ℕ}
     {b : Word (ZMod p)} (h_isU64 : Word.isU64 b) :
     (Word.toBitVec64 b).msb = decide (b[3].val ≥ 32768) := by
   have ⟨b0_16, b1_16, b2_16, b3_16⟩ := Word.lt_cases_of_isU64 h_isU64

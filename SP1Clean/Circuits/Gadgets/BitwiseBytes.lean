@@ -93,10 +93,10 @@ theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := 
   obtain ⟨hopcode, hbin⟩ := h_assumptions
   simp only [circuit_norm, byteChannel] at h_holds ⊢
   obtain ⟨hg0, hg1, hg2, hg3, hg4, hg5, hg6, hg7, _hbool⟩ := h_holds
-  -- The eight trailing conjuncts are the byte pulls' own `Requirements` — vacuous off-gate.
+  -- `hbin` proves the shared selector is binary for all eight byte pulls.
   refine ⟨fun h1 => ?_, hbin⟩
   have hneg : input_is_real = 1 := h1
-  -- The byte table guarantees each fired send's operands are bytes and `result = byteOp`.
+  -- Each active pull certifies byte operands and `result = byteOp`.
   have H : ∀ i : Fin 8,
       (input_cols_result[(i : ℕ)].val < 256 ∧ input_a[(i : ℕ)].val < 256 ∧ input_b[(i : ℕ)].val < 256) ∧
         input_cols_result[(i : ℕ)].val

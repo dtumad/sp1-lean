@@ -7,7 +7,6 @@ public import SP1Clean.Proofs.Chips.ShiftRightChip.Populate
 import Mathlib.Data.List.GetD
 import ToClean.Circuit.ComputableWitnesses
 import ToClean.Circuit.WitgenEval
-import SP1ToMathlib.General
 
 /-! # Locality of the right-shift witness
 

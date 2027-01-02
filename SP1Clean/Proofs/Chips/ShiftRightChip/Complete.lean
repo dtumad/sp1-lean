@@ -85,6 +85,7 @@ theorem proverAssumptions_of_event {e : ALUTypeEvent} (h : e.WellFormed) (hop : 
   exact ⟨Word.isU64_ofNat _, aluTypeOpCCols_prev_value_isU64 e, fun _ => Word.isU64_ofNat _,
     Or.inr trivial, hf0, hf1, hf2, hf3, h.witnessAccess.shift (Or.inr rfl)⟩
 
+omit [Fact (2 ^ 24 < p)] in
 /-- **A padding row satisfies the same contract**, for any hint: all four selectors are zero,
 and the `imm_c` conjuncts hold because a zero row's
 `imm_c` is `0`. -/

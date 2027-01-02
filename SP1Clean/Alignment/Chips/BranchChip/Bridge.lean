@@ -5,6 +5,7 @@ public import SP1Clean.Semantics.Sail.SailWrap
 public import SP1Clean.Math.Word
 public import SP1Clean.Semantics.Specs.Chips.Branch
 import SP1Clean.Alignment.Chips.JalChip.Bridge
+import SP1ToMathlib.ExtDHashMapOfFintype
 public import SP1Clean.Soundness.ChipRow
 import SP1Clean.Proofs.Sail.Retire
 import SP1Clean.Semantics.ISA.Decode
@@ -97,9 +98,7 @@ theorem correct_branch_native
           Sail.run_readReg_bind_of_isInitialized _ _ hsp_init, hsp_pc, hjump, RETIRE_SUCCESS,
           zopz0zI_s_eq_slt, zopz0zI_u_eq_ult, zopz0zKzJ_s_true_iff, zopz0zKzJ_u_true_iff,
           hc]
-         simp [hsp, hnpc]
-         intro x hx
-         simp [Std.ExtDHashMap.get?_insert, hx])
+         simp [hsp, hnpc])
     · have hnpc := h_not_taken hc
       cases op <;> simp only [branchCond, not_not, ne_eq] at hc ⊢ <;>
         (simp [execute_BTYPE, run_rX_bits, hsp_rs1, hsp_rs2, RETIRE_SUCCESS,

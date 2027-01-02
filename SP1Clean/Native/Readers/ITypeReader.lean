@@ -61,8 +61,8 @@ trusted rows. Operand `op_a` is a read-prior pull only (its write push is factor
   let cols := input.cols
   assertion RegisterAccessCols.circuit ⟨cols.op_a_memory, input.is_real, input.clk_low + 4⟩
   assertion RegisterAccessCols.circuit ⟨cols.op_b_memory, input.is_real, input.clk_low + 3⟩
-  -- A binary fetch selector discharges the off-gate requirement. On trusted rows
-  -- the Program guarantee supplies the decode bounds in `Spec`.
+  -- The Program pull requires a binary selector. On trusted rows its guarantee
+  -- supplies the decode bounds in `Spec`.
   assertZero (input.is_trusted * (input.is_trusted - 1))
   programChannel.pullIf input.is_trusted
     (⟨input.pc[0], input.pc[1], input.pc[2], input.opcode,
@@ -86,9 +86,8 @@ trusted rows. Operand `op_a` is a read-prior pull only (its write push is factor
 
 instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
   elaborate_circuit_with {
-    -- Byte checks come from the composed `RegisterAccessCols`. The Program fetch and Memory
-    -- read-prior pulls carry guarantees (`ProgramMsg.RowSpec`, `MemoryMsg.isU64`); the Memory write
-    -- and read-back pushes owe requirements (`channelsWithRequirements`).
+    -- `RegisterAccessCols` supplies Byte checks. The Program and Memory pulls carry
+    -- guarantees. `RegisterWrite` handles the destination push separately.
     channelsWithGuarantees := [byteChannel.toRaw, programChannel.toRaw, memoryChannel.toRaw]
   }
 
@@ -134,9 +133,8 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main AssumptionsD Sp
     programChannel] at h_holds h_assumptions ⊢
   obtain ⟨h_rac_a, h_rac_b, h_trust, h_prog, z0, z1, z2, z3, h_mem_a, h_mem_b⟩ := h_holds
   have htbin := bool_of_mul_pred h_trust
-  -- Spec: decode bounds (program pull) + op_a/op_b `isU64` (memory pulls — the whole-`Word` messages make
-  -- the pull guarantees the Spec conjuncts verbatim). Requirements: 2 rac, program off-gate, then per
-  -- operand a pull off-gate (vacuous); op_a is read-only (no push), op_b has one push.
+  -- `htbin` covers the Program pull and `h_assumptions.1` both Memory pulls.
+  -- Only `op_b` has a read-back push.
   refine ⟨⟨⟨z0, z1, z2, z3⟩, (fun ht => ?_),
       h_rac_a h_assumptions.1, h_rac_b h_assumptions.1, fun ht => ?_,
       -- the `show` retyping is load-bearing: unlike `ALUTypeReader`, this file's opening `simp only`

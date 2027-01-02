@@ -125,8 +125,8 @@ go into the Program message together with `imm_c`. Returns `Unit` (the adapter b
   cols.imm_c * (cols.op_c_memory.prev_value[1] - cols.op_c[1]) === 0
   cols.imm_c * (cols.op_c_memory.prev_value[2] - cols.op_c[2]) === 0
   cols.imm_c * (cols.op_c_memory.prev_value[3] - cols.op_c[3]) === 0
-  -- A binary fetch selector discharges the off-gate requirement. On trusted rows
-  -- the Program guarantee supplies the decode bounds in `Spec`.
+  -- The Program pull requires a binary selector. On trusted rows its guarantee
+  -- supplies the decode bounds in `Spec`.
   assertZero (input.is_trusted * (input.is_trusted - 1))
   programChannel.pullIf input.is_trusted
     (⟨input.pc[0], input.pc[1], input.pc[2], input.opcode,
@@ -188,9 +188,8 @@ theorem eval_opCPrev_eq_opC_of_mainConstraints
 
 instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
   elaborate_circuit_with {
-    -- Byte checks come from the composed `RegisterAccessCols`. The Program fetch and Memory
-    -- read-prior pulls carry guarantees (`ProgramMsg.RowSpec`, `MemoryMsg.isU64`); the Memory write
-    -- and read-back pushes owe requirements (`channelsWithRequirements`).
+    -- `RegisterAccessCols` supplies Byte checks. The Program and Memory pulls carry
+    -- guarantees. `RegisterWrite` handles the destination push separately.
     channelsWithGuarantees := [byteChannel.toRaw, programChannel.toRaw, memoryChannel.toRaw]
   }
 

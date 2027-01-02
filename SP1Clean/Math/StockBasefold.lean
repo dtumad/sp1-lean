@@ -98,6 +98,7 @@ theorem commit_authPath (d : Domain F) (columns : Array (Array F)) (i : d.Idx) :
     compress (PerfectMerkleTree.climb nodeHash i.val (leaf i.val) siblings)
       (hash #[(d.logN : F), (columns.size : F)]) = commit d columns := by
   dsimp only
-  rw [PerfectMerkleTree.climb_authPath, Nat.div_eq_of_lt (show i.val < 2 ^ d.logN from i.isLt), commit, rootFold_eq_root]
+  simp only [PerfectMerkleTree.climb_authPath, Nat.div_eq_of_lt (show i.val < 2 ^ d.logN from i.isLt),
+    commit, rootFold_eq_root]
 
 end SP1Clean.StockBasefold

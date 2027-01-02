@@ -54,7 +54,7 @@ Deliberately **not** `@[circuit_norm]`; `nextPcIR_eval` is the boundary. -/
                br * (bs1 % 65536).toField + (rl - br) * (fs1 % 65536).toField,
                br * (bs2 % 65536).toField + (rl - br) * (fs2 % 65536).toField]
 
-omit [Fact (2 ^ 17 < p)] in
+omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
 private lemma word4_isU64 {v : Word (ZMod p)} (h : Word.isU64 v) :
     v[0].val < 2 ^ 16 ∧ v[1].val < 2 ^ 16 ∧ v[2].val < 2 ^ 16 ∧ v[3].val < 2 ^ 16 :=
   Word.lt_cases_of_isU64 h

@@ -1,9 +1,9 @@
 module
 
-public import SP1Clean.Proofs.Chips.DivRemChip.Populate.Bounds
-import SP1Clean.Proofs.Chips.DivRemChip.Populate.Shapes
+public import SP1Clean.Proofs.Chips.DivRemChip.Populate.Shapes
 import SP1Clean.Circuits.Gadgets.Mul
 import SP1Clean.Math.WordEquality
+import SP1ToMathlib.BitVec
 
 /-! # `DivRemChip` populate value bundles — the `c_times_quotient` ↔ `MulOperation` glue
 
@@ -21,34 +21,17 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 attribute [local instance] SP1Clean.neZero_of_limb_bound
 
-/-- The 128-bit sign-extended product truncates to the wrapping 64-bit product. -/
-private lemma setWidth_signExtend_mul (x y : BitVec 64) :
-    (x.signExtend 128 * y.signExtend 128).setWidth 64 = x * y := by
-  have hself : ∀ z : BitVec 64, (z.signExtend 128).setWidth 64 = z := by
-    intro z
-    rw [← BitVec.toNat_inj, BitVec.toNat_setWidth, BitVec.toNat_signExtend]
-    have hz : z.toNat < 2 ^ 64 := z.isLt
-    rcases Bool.eq_false_or_eq_true z.msb with h | h
-    · rw [h]; simp; omega
-    · rw [h]; simp
-  rw [BitVec.setWidth_mul _ _ (by norm_num), hself, hself]
-
-/-- The 128-bit zero-extended product truncates to the wrapping 64-bit product. -/
-private lemma setWidth_setWidth_mul (x y : BitVec 64) :
-    (x.setWidth 128 * y.setWidth 128).setWidth 64 = x * y := by
-  rw [BitVec.setWidth_mul _ _ (by norm_num), BitVec.setWidth_setWidth, BitVec.setWidth_eq,
-    BitVec.setWidth_setWidth, BitVec.setWidth_eq]
-  all_goals omega
-
+omit [Fact (2 ^ 24 < p)] in
 /-- In **every** flag class, the 128-bit `ctqProd` truncates to the wrapping product
 `quotient_comp · c` — the low four `populateCtq` limbs never see the sign choice. -/
 lemma ctqProd_setWidth (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     (ctqProd B C f).setWidth 64
       = Word.toBitVec64 (populateQuotComp B C f) * Word.toBitVec64 (cComp C f) := by
+  have h : 64 ≤ 128 := by decide
   unfold ctqProd
   split
-  · exact setWidth_signExtend_mul _ _
-  · exact setWidth_setWidth_mul _ _
+  · simp only [BitVec.setWidth_mul _ _ h, BitVec.setWidth_signExtend_eq_self h]
+  · simp only [BitVec.setWidth_mul _ _ h, BitVec.setWidth_setWidth_of_le _ h, BitVec.setWidth_eq]
 
 /-- The low four `populateCtq` limbs, as a word: the wrapping product `quotient_comp · c`. -/
 lemma ctqLo_eq (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
@@ -130,11 +113,7 @@ lemma populateMulLower_product_pair (B C : Word (ZMod p)) (f : Vector (ZMod p) 8
 the upper-product witness.  The one-hot flag facts choose the signed or unsigned Mul semantics. -/
 lemma populateMulUpper_product_pair (B C : Word (ZMod p)) (f : Vector (ZMod p) 8)
     (ir : ZMod p) (hcU : Word.isU64 C)
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1)
-    (hf2 : f[2] = 0 ∨ f[2] = 1) (hf3 : f[3] = 0 ∨ f[3] = 1)
-    (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1) :
+    (one : OneHot f) :
     ir = 1 → f[0] + f[1] + f[2] + f[3] = 1 → ∀ (k : ℕ) (hk : k < 4),
       (populateCtq B C f)[4 + k]'(by omega)
         = (populateMulUpper ir B C f).product[8 + 2 * k]'(by omega)
@@ -191,16 +170,10 @@ lemma populateMulUpper_product_pair (B C : Word (ZMod p)) (f : Vector (ZMod p) 8
     simp [MulOperation.resultWord, MulOperation.productVal] at hword
     obtain ⟨w0, w1, w2, w3⟩ := hword
     interval_cases k <;> assumption
-  rcases flags_cases hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum with
-      h | h | h | h | h | h | h | h
-  all_goals obtain ⟨g0, g1, g2, g3, g4, g5, g6, g7⟩ := h
-  · exact hsigned (by rw [g0, g2]; norm_num) (by rw [g0, g2, g4, g5]; norm_num)
-  · exact hunsigned (by rw [g0, g2]; norm_num) (by rw [g0, g2, g4, g5]; norm_num)
-  · exact hsigned (by rw [g0, g2]; norm_num) (by rw [g0, g2, g4, g5]; norm_num)
-  · exact hunsigned (by rw [g0, g2]; norm_num) (by rw [g0, g2, g4, g5]; norm_num)
-  all_goals
-    rw [g0, g1, g2, g3] at hg
-    norm_num at hg
+  obtain ⟨h4, h5, -, -⟩ := one.fullWidth hg
+  rcases one.signed64 with hu | hs
+  · exact hunsigned hu (by simp [hu, h4, h5])
+  · exact hsigned hs (by simp [hs, h4, h5])
 
 /-- Every committed product limb is zero on SP1's canonical DivRem padding template. -/
 private lemma populateCtq_padding (k : ℕ) (hk : k < 8) :

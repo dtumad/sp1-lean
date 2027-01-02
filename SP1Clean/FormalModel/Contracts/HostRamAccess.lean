@@ -42,11 +42,11 @@ structure Message (F : Type) where
 deriving ProvableStruct
 provable_struct_eval_lemmas Message
 
-@[expose] def channel {p : ℕ} [Fact p.Prime] : Channel (ZMod p) Message where
+@[expose] def channel {p : ℕ} : Channel (ZMod p) Message where
   name := "sp1.native.host_ram_access"
   Guarantees _ _ := True
 
-@[expose] def Inputs.clockLow {R : Type} [Add R] [Mul R] [OfNat R 65536] [One R] (input : Inputs R) : R :=
+@[expose] def Inputs.clockLow {R : Type} [Add R] [Mul R] [OfNat R 65536] (input : Inputs R) : R :=
   input.clk_0_16 + input.clk_16_24 * 65536
 
 @[expose] def Inputs.prior {R : Type} (input : Inputs R) : MemoryMsg R :=
@@ -56,7 +56,7 @@ provable_struct_eval_lemmas Message
 @[expose] def Inputs.pushed {R : Type} [Add R] [Mul R] [OfNat R 65536] [One R] (input : Inputs R) : MemoryMsg R :=
   ⟨input.clk_high, input.clockLow + 1, input.addr0, input.addr1, input.addr2, input.new_value⟩
 
-@[expose] def Inputs.message {R : Type} [Add R] [Mul R] [OfNat R 65536] [One R] (input : Inputs R) : Message R :=
+@[expose] def Inputs.message {R : Type} [Add R] [Mul R] [OfNat R 65536] (input : Inputs R) : Message R :=
   ⟨input.clk_high, input.clockLow, input.addr0, input.addr1, input.addr2,
     input.access.prev_value, input.new_value⟩
 

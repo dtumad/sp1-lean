@@ -34,7 +34,7 @@ lemma populateQuotComp_isU64 (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
 lemma populateRemComp_isU64 (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     Word.isU64 (populateRemComp B C f) := Word.isU64_ofBitVec64 _
 
-omit [Fact p.Prime] in
+omit [Fact (2 ^ 24 < p)] [Fact p.Prime] in
 /-- A four-limb literal word is `isU64` as soon as each limb's value is a u16. The shared
 `#v[…]`-getElem reduction behind `Word.isU64_zero` / `oneWord_isU64` / `signFill_isU64` /
 `zeroFill_isU64`. -/
@@ -65,6 +65,7 @@ private lemma signFill_isU64 {x y m : ZMod p} (hx : x.val < 2 ^ 16) (hy : y.val 
     · rw [one_mul, val_65535_zmod_p]; norm_num
   exact vecLit_isU64 hx hy h65535 h65535
 
+omit [Fact (2 ^ 24 < p)] in
 /-- A zero-extension word `#v[x, y, 0, 0]` is `isU64` for u16 `x`/`y`. -/
 private lemma zeroFill_isU64 {x y : ZMod p} (hx : x.val < 2 ^ 16) (hy : y.val < 2 ^ 16) :
     Word.isU64 (#v[x, y, 0, 0] : Word (ZMod p)) :=
@@ -104,6 +105,7 @@ lemma populateAbsRem_isU64 (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
   split
   exacts [Word.isU64_ofBitVec64 _, populateRemComp_isU64 B C f]
 
+omit [Fact (2 ^ 24 < p)] in
 /-- The word `#v[1, 0, 0, 0]` is `isU64`. -/
 private lemma oneWord_isU64 : Word.isU64 (#v[1, 0, 0, 0] : Word (ZMod p)) :=
   vecLit_isU64 (by rw [ZMod.val_one]; norm_num) (by simp) (by simp) (by simp)
@@ -130,6 +132,7 @@ lemma populateCtq_val_lt (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) (i : ℕ)
     ((populateCtq B C f)[i]'hi).val < 2 ^ 16 := by
   rw [populateCtq_val B C f i hi]; exact Nat.mod_lt _ (by norm_num)
 
+omit [Fact (2 ^ 24 < p)] in
 /-- The MSB witness cells are boolean given the raw reads are `isU64`. -/
 lemma bMsbCell_bool {B : Word (ZMod p)} (hB : B.isU64) (f : Vector (ZMod p) 8) :
     bMsbCell B f = 0 ∨ bMsbCell B f = 1 := by
@@ -138,6 +141,7 @@ lemma bMsbCell_bool {B : Word (ZMod p)} (hB : B.isU64) (f : Vector (ZMod p) 8) :
   split
   exacts [U16MSBOperation.populate_msb_bool h1, U16MSBOperation.populate_msb_bool h3]
 
+omit [Fact (2 ^ 24 < p)] in
 /-- As `bMsbCell_bool`, for `c`. -/
 lemma cMsbCell_bool {C : Word (ZMod p)} (hC : C.isU64) (f : Vector (ZMod p) 8) :
     cMsbCell C f = 0 ∨ cMsbCell C f = 1 := by
@@ -171,6 +175,7 @@ lemma populateRemNeg_bool (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
   · rw [h, zero_mul]; exact Or.inl rfl
   · rw [h, one_mul]; exact remMsbCell_bool B C f
 
+omit [Fact (2 ^ 24 < p)] in
 /-- As `populateRemNeg_bool`, for `b_neg`. -/
 lemma populateBNeg_bool {B : Word (ZMod p)} (hB : B.isU64) {f : Vector (ZMod p) 8}
     (hsig : f[0] + f[2] + f[4] + f[5] = 0 ∨ f[0] + f[2] + f[4] + f[5] = 1) :
@@ -180,6 +185,7 @@ lemma populateBNeg_bool {B : Word (ZMod p)} (hB : B.isU64) {f : Vector (ZMod p) 
   · rw [h, zero_mul]; exact Or.inl rfl
   · rw [h, one_mul]; exact bMsbCell_bool hB f
 
+omit [Fact (2 ^ 24 < p)] in
 /-- As `populateRemNeg_bool`, for `c_neg`. -/
 lemma populateCNeg_bool {C : Word (ZMod p)} (hC : C.isU64) {f : Vector (ZMod p) 8}
     (hsig : f[0] + f[2] + f[4] + f[5] = 0 ∨ f[0] + f[2] + f[4] + f[5] = 1) :

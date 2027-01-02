@@ -60,8 +60,7 @@ theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := 
     rw [← c16] at R1
     show input_cols_value[1].val < 2 ^ 16
     exact (byteRowSpec_u16 _).mp R1
-  -- The two direct byte pulls are vacuous off-gate. The composed MSB gadget now exposes its empty
-  -- requirement list through canonical metadata, so its local assumption does not leak into this tail.
+  -- `hbin` proves the shared selector is binary for every direct byte pull.
   refine ⟨⟨(h_msb h_msb_as).1, ?_⟩,
     hbin⟩
   intro hr1eq

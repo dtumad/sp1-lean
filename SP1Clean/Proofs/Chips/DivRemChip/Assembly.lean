@@ -53,7 +53,7 @@ lemma assemble_unsigned {b c quotient remainder rwlo rwhi : Word (ZMod p)} {carr
     (hid_of_carry_chain hcU hbU hqU hrU hloU hhiU hc0 hc1 hc2 hc3 hc4 hc5 hc6 hc7
       hl0 hl1 hl2 hl3 hh4 hh5 hh6 hh7 hlo hhi) hlt hzero
 
-omit [Fact p.Prime] in
+omit [Fact (2 ^ 24 < p)] [Fact p.Prime] in
 /-- **Signed family core, normal (non-overflow, nonzero-divisor) case (`DIV`/`REM`).** The signed
 Euclidean identity (from `euclid_identity_signed`), the abs-column remainder range (`hlt_signed_of_abs`),
 and the sign conditions (`sign_conditions`) feed `Math.div_rem_of_identity`: the quotient column is

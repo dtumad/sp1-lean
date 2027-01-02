@@ -26,33 +26,33 @@ abbrev HWord (F : Type) := Vector F 2
 namespace HWord
 
 /-- Each limb is a genuine 16-bit value. -/
-def isU32 [NeZero p] (w : HWord (ZMod p)) : Prop :=
+def isU32 (w : HWord (ZMod p)) : Prop :=
   ∀ i : Fin 2, w[i].val < 2 ^ 16
 
-lemma isU32_of_cases [NeZero p] {w : HWord (ZMod p)}
+lemma isU32_of_cases {w : HWord (ZMod p)}
     (h0 : w[0].val < 2 ^ 16) (h1 : w[1].val < 2 ^ 16) : w.isU32 := by
   intro i; fin_cases i <;> simpa [isU32]
 
-lemma lt_cases_of_isU32 [NeZero p] {w : HWord (ZMod p)} (hw : w.isU32) :
+lemma lt_cases_of_isU32 {w : HWord (ZMod p)} (hw : w.isU32) :
     w[0].val < 2 ^ 16 ∧ w[1].val < 2 ^ 16 :=
   ⟨hw 0, hw 1⟩
 
 /-- Little-endian reassembly to `ℕ`. -/
-def toNat [NeZero p] (w : HWord (ZMod p)) : ℕ :=
+def toNat (w : HWord (ZMod p)) : ℕ :=
   w[0].val + w[1].val * 2 ^ 16
 
-lemma toNat_def [NeZero p] (w : HWord (ZMod p)) :
+lemma toNat_def (w : HWord (ZMod p)) :
     w.toNat = w[0].val + w[1].val * 2 ^ 16 := rfl
 
-lemma toNat_lt_of_isU32 [NeZero p] {w : HWord (ZMod p)} (hw : w.isU32) : w.toNat < 2 ^ 32 := by
+lemma toNat_lt_of_isU32 {w : HWord (ZMod p)} (hw : w.isU32) : w.toNat < 2 ^ 32 := by
   have := lt_cases_of_isU32 hw
   simp only [toNat]; omega
 
 /-- The 32-bit value of the half-word. -/
-def toBitVec32 [NeZero p] (w : HWord (ZMod p)) : BitVec 32 :=
+def toBitVec32 (w : HWord (ZMod p)) : BitVec 32 :=
   BitVec.ofNat 32 (toNat w)
 
-lemma toBitVec32_toNat [NeZero p] {w : HWord (ZMod p)} (hw : w.isU32) :
+lemma toBitVec32_toNat {w : HWord (ZMod p)} (hw : w.isU32) :
     w.toBitVec32.toNat = w.toNat := by
   simp only [toBitVec32, BitVec.toNat_ofNat, toNat]
   have := lt_cases_of_isU32 hw

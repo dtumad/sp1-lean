@@ -427,7 +427,7 @@ theorem spec_populate {b c : Word (ZMod p)} (hb : Word.isU64 b) (hc : Word.isU64
     intro i
     fin_cases i <;>
       refine ⟨?_, ?_⟩ <;>
-      · simp only [populate, decompBytes, Vector.getElem_mk, List.getElem_toArray,
+      · simp only [populate, decompBytes, U16toU8OperationSafe.bytes, Vector.getElem_mk, List.getElem_toArray,
           List.getElem_cons_zero, List.getElem_cons_succ]
         first
           | exact low_lt _

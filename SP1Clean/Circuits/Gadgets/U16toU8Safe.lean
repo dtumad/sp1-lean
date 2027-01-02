@@ -114,7 +114,7 @@ theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := 
   have e8 : (2 : ℕ) ^ 8 = 256 := by norm_num
   simp only [circuit_norm, byteChannel] at h_holds ⊢
   obtain ⟨hr0, hr1, hr2, hr3, _hbool⟩ := h_holds
-  -- The four trailing conjuncts are the byte pulls' own `Requirements` — vacuous off-gate.
+  -- `hbin` proves the shared selector is binary for every direct byte pull.
   refine ⟨fun hr1eq => ?_, hbin⟩
   have hneg : input_is_real = 1 := hr1eq
   have R0 := hr0 hneg; have R1 := hr1 hneg; have R2 := hr2 hneg; have R3 := hr3 hneg

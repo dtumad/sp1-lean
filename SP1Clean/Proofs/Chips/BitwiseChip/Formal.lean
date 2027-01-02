@@ -413,25 +413,6 @@ single structural source consumed by semantic grounding. -/
           var { index := offset + 12 } + var { index := offset + 13 } * 256,
           var { index := offset + 14 } + var { index := offset + 15 } * 256]⟩ ]
 
-omit [Fact (2 ^ 17 < p)] in
-/-- The exact source-B pull occupies its declared slot in Bitwise's exposed Memory list. -/
-theorem opBPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    memoryChannel.pulledIf input.is_real
-      ⟨input.state.clk_high, input.adapter.op_b_memory.access_timestamp.prev_low,
-       input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩ ∈
-      exposedMemoryInteractions input offset := by
-  simp [exposedMemoryInteractions]
-
-omit [Fact (2 ^ 17 < p)] in
-/-- The exact (`is_real - imm_c`)-gated source-C pull occupies its declared slot in Bitwise's exposed
-Memory list. -/
-theorem opCPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    memoryChannel.pulledIf (input.is_real - input.adapter.imm_c)
-      ⟨input.state.clk_high, input.adapter.op_c_memory.access_timestamp.prev_low,
-       input.adapter.op_c[0], 0, 0, input.adapter.op_c_memory.prev_value⟩ ∈
-      exposedMemoryInteractions input offset := by
-  simp [exposedMemoryInteractions]
-
 /-- Program opcode selected by the input flags: XOR = 3, OR = 4, AND = 5. -/
 @[expose] def exposedOpcode (input : Var Inputs (ZMod p)) : Expression (ZMod p) :=
   input.isXor * 3 + input.isOr * 4 + input.isAnd * 5
@@ -584,7 +565,7 @@ theorem interactionsWith_byte_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((main input).operations offset).interactionsWith byteChannel.toRaw =
       (exposedByteInteractions input offset).map ChannelInteraction.toRaw := by
   simp [main, exposedByteInteractions, exposedByteOpcode, exposedBBytes,
-    exposedCBytes, exposedResultBytes,
+    exposedCBytes, exposedResultBytes, U16toU8OperationSafe.bytes,
     Readers.CPUState.circuit, Readers.CPUState.main,
     Readers.ALUTypeReader.circuit, Readers.ALUTypeReader.main,
     Readers.RegisterWrite.circuit, Readers.RegisterWrite.main,

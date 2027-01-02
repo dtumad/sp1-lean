@@ -34,7 +34,7 @@ theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := 
   have c16 : ((16 : ℕ) : ZMod p) = (16 : ZMod p) := Nat.cast_ofNat
   simp only [circuit_norm, byteChannel] at h_holds ⊢
   obtain ⟨hr0, hr1, hr2, hr3, _hbool, hgc0, hgc1, hgc2, hgc3⟩ := h_holds
-  -- The four trailing conjuncts are the limb byte pulls' own `Requirements` — vacuous off-gate (`cedc171b`).
+  -- `hbin` proves the shared selector is binary for every direct byte pull.
   refine ⟨fun hr1eq => ?_, hbin⟩
   obtain ⟨ha, hb⟩ := hab_imp hr1eq
   have hneg : input_is_real = 1 := by rw [hr1eq]

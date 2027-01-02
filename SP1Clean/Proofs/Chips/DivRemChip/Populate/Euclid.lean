@@ -115,7 +115,7 @@ private lemma extNat_int32 (v : BitVec 32) {fv : ℕ} (hf : fv = if v.msb then 1
   · rw [ite_eq_left hm] at hI hse ⊢; rw [ite_eq_left hm, hse]; push_cast; omega
   · rw [ite_eq_right hm] at hI hse ⊢; rw [ite_eq_right hm, hse]; push_cast; omega
 
-omit [Fact (Nat.Prime p)] in
+omit [Fact (2 ^ 24 < p)] [Fact (Nat.Prime p)] in
 /-- The low-32 truncation of a committed u64 word reads off its two low limbs. -/
 private lemma setWidth32_toNat {B : Word (ZMod p)} (hB : B.isU64) :
     ((Word.toBitVec64 B).setWidth 32).toNat = B[0].val + B[1].val * 2 ^ 16 := by
@@ -138,6 +138,7 @@ private lemma populateCtq_cast (B C : Word (ZMod p)) (f : Vector (ZMod p) 8)
     (populateCtq B C f)[i]'hi = ((ctqLimbNat B C f i : ℕ) : ZMod p) := by
   rw [← populateCtq_val B C f i hi, ZMod.natCast_zmod_val]
 
+omit [Fact (2 ^ 24 < p)] in
 /-- `populateCarry` cell `i` is the cast of `carryNat i`. -/
 private lemma populateCarry_cast (B C : Word (ZMod p)) (f : Vector (ZMod p) 8)
     (i : ℕ) (hi : i < 8) :
@@ -174,6 +175,7 @@ off — the natural the byte pull at E123/E127/…/E151 range-checks. -/
   (ctqLimbNat B C f i + remAddendNat B C f i
     + if i = 0 then 0 else carryNat B C f (i - 1)) % 2 ^ 16
 
+omit [Fact (2 ^ 24 < p)] in
 /-- Every chain residue is a u16. -/
 lemma chainResidueNat_lt (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) (i : ℕ) :
     chainResidueNat B C f i < 2 ^ 16 :=
@@ -629,7 +631,7 @@ private lemma signed_agg {A R Z : ℕ} {b1 b2 b3 : Bool}
   · exact ⟨1, by omega⟩
 
 /-- Signed 64-bit class core (`div`/`rem`), from the reduced flag sums. -/
-private lemma euclid_limbs_s64_core {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
+lemma euclid_limbs_s64 {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
     (hB : B.isU64)
     (h45 : f[4] + f[5] = 0) (h67 : f[6] + f[7] = 0) (h02 : f[0] + f[2] = 1)
     (hnotmin : ¬(Word.toBitVec64 B = BitVec.intMin 64
@@ -738,7 +740,7 @@ private lemma euclid_limbs_s64_core {B C : Word (ZMod p)} {f : Vector (ZMod p) 8
         (bExtNat_lt hB (Or.inr hsig)) hcomb)
 
 /-- Unsigned 64-bit class core (`divu`/`remu`): `k = 0`, pure `Nat.div_add_mod`. -/
-private lemma euclid_limbs_u64_core {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
+lemma euclid_limbs_u64 {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
     (hB : B.isU64)
     (h45 : f[4] + f[5] = 0) (h67 : f[6] + f[7] = 0) (h02 : f[0] + f[2] = 0) :
     EuclidLimbEqs B C f := by
@@ -805,7 +807,7 @@ private lemma euclid_limbs_u64_core {B C : Word (ZMod p)} {f : Vector (ZMod p) 8
 
 /-- Signed word class core (`divw`/`remw`): the 32-bit signed identity, transported through the
 sign extensions. -/
-private lemma euclid_limbs_sW_core {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
+lemma euclid_limbs_sW {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
     (hB : B.isU64) (hC : C.isU64)
     (h45 : f[4] + f[5] = 1) (h67 : f[6] + f[7] = 0) (h02 : f[0] + f[2] = 0)
     (hnotmin : ¬((Word.toBitVec64 B).setWidth 32 = BitVec.intMin 32
@@ -964,7 +966,7 @@ private lemma euclid_limbs_sW_core {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
         (bExtNat_lt hB (Or.inr hsig)) hcomb)
 
 /-- Unsigned word class core (`divuw`/`remuw`): zero-extended truncations, `k = 0`. -/
-private lemma euclid_limbs_uW_core {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
+lemma euclid_limbs_uW {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
     (hB : B.isU64) (hC : C.isU64)
     (h45 : f[4] + f[5] = 0) (h67 : f[6] + f[7] = 1) (h02 : f[0] + f[2] = 0) :
     EuclidLimbEqs B C f := by
@@ -1057,81 +1059,5 @@ private lemma euclid_limbs_uW_core {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
           / ((Word.toBitVec64 C).setWidth 32).toNat)
           ((Word.toBitVec64 C).setWidth 32).toNat]
     exact Nat.div_add_mod _ _
-
-/-! ## §2 The four class-bundle deliverables -/
-
-/-- **Master Euclidean limb identities, signed 64-bit class** (`div`/`rem`, no overflow). The
-no-overflow side condition is the primitive divisor/dividend exclusion; the Phase-6 assembler
-bridges `is_overflow = 0` to it. -/
-theorem euclid_limbs_s64 {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
-    (hB : B.isU64)
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1) (hf2 : f[2] = 0 ∨ f[2] = 1)
-    (hf3 : f[3] = 0 ∨ f[3] = 1) (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1)
-    (hcls : f[0] + f[2] = 1)
-    (hnotmin : ¬(Word.toBitVec64 B = BitVec.intMin 64
-        ∧ Word.toBitVec64 C = BitVec.allOnes 64)) :
-    EuclidLimbEqs B C f := by
-  rcases flags_cases hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum with h | h | h | h | h | h | h | h
-  all_goals obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ := h
-  all_goals first
-    | (rw [h0, h2, add_zero] at hcls
-       exact absurd hcls (Ne.symm one_ne_zero))
-    | (exact euclid_limbs_s64_core hB (by rw [h4, h5, add_zero]) (by rw [h6, h7, add_zero])
-        hcls hnotmin)
-
-/-- **Master Euclidean limb identities, unsigned 64-bit class** (`divu`/`remu`). -/
-theorem euclid_limbs_u64 {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
-    (hB : B.isU64)
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1) (hf2 : f[2] = 0 ∨ f[2] = 1)
-    (hf3 : f[3] = 0 ∨ f[3] = 1) (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1)
-    (hcls : f[1] + f[3] = 1) :
-    EuclidLimbEqs B C f := by
-  rcases flags_cases hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum with h | h | h | h | h | h | h | h
-  all_goals obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ := h
-  all_goals first
-    | (rw [h1, h3, add_zero] at hcls
-       exact absurd hcls (Ne.symm one_ne_zero))
-    | (exact euclid_limbs_u64_core hB (by rw [h4, h5, add_zero]) (by rw [h6, h7, add_zero])
-        (by rw [h0, h2, add_zero]))
-
-/-- **Master Euclidean limb identities, signed word class** (`divw`/`remw`, no 32-bit overflow). -/
-theorem euclid_limbs_sW {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
-    (hB : B.isU64) (hC : C.isU64)
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1) (hf2 : f[2] = 0 ∨ f[2] = 1)
-    (hf3 : f[3] = 0 ∨ f[3] = 1) (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1)
-    (hcls : f[4] + f[5] = 1)
-    (hnotmin : ¬((Word.toBitVec64 B).setWidth 32 = BitVec.intMin 32
-        ∧ (Word.toBitVec64 C).setWidth 32 = BitVec.allOnes 32)) :
-    EuclidLimbEqs B C f := by
-  rcases flags_cases hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum with h | h | h | h | h | h | h | h
-  all_goals obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ := h
-  all_goals first
-    | (rw [h4, h5, add_zero] at hcls
-       exact absurd hcls (Ne.symm one_ne_zero))
-    | (exact euclid_limbs_sW_core hB hC hcls (by rw [h6, h7, add_zero])
-        (by rw [h0, h2, add_zero]) hnotmin)
-
-/-- **Master Euclidean limb identities, unsigned word class** (`divuw`/`remuw`). -/
-theorem euclid_limbs_uW {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
-    (hB : B.isU64) (hC : C.isU64)
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1) (hf2 : f[2] = 0 ∨ f[2] = 1)
-    (hf3 : f[3] = 0 ∨ f[3] = 1) (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1)
-    (hcls : f[6] + f[7] = 1) :
-    EuclidLimbEqs B C f := by
-  rcases flags_cases hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum with h | h | h | h | h | h | h | h
-  all_goals obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ := h
-  all_goals first
-    | (rw [h6, h7, add_zero] at hcls
-       exact absurd hcls (Ne.symm one_ne_zero))
-    | (exact euclid_limbs_uW_core hB hC (by rw [h4, h5, add_zero]) hcls
-        (by rw [h0, h2, add_zero]))
 
 end SP1Clean.DivRemChip

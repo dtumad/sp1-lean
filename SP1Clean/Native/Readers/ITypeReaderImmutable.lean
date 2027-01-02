@@ -40,8 +40,8 @@ supplies `op_a_0` booleanity on trusted rows. -/
   let cols := input.cols
   assertion RegisterAccessCols.circuit ⟨cols.op_a_memory, input.is_real, input.clk_low + 4⟩
   assertion RegisterAccessCols.circuit ⟨cols.op_b_memory, input.is_real, input.clk_low + 3⟩
-  -- A binary fetch selector discharges the off-gate requirement. On trusted rows
-  -- the Program guarantee supplies the decode bounds in `Spec`.
+  -- The Program pull requires a binary selector. On trusted rows its guarantee
+  -- supplies the decode bounds in `Spec`.
   assertZero (input.is_trusted * (input.is_trusted - 1))
   programChannel.pullIf input.is_trusted
     (⟨input.pc[0], input.pc[1], input.pc[2], input.opcode,

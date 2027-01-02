@@ -144,11 +144,9 @@ theorem eval_opCDiffLow {F : Type} [FiniteField F]
   rw [eval_cols]
   exact evalDiffLow_aux env cols.op_c_memory
 
-/-- Witness the four scalar adapter columns (`op_a`, `op_a_0`, `op_b`, `op_c`, all `0`) and compose a
-`RegisterAccessCols.circuit` per operand (access clocks `clk_low + 4/3/2`) — emitting columns in the
-`Circuits.Types.RTypeReader` field order so the assembled output's offsets line up. Then impose the four
-`op_a_0` zeroing gates (unconditional `assertZero`, matching SP1's bare gates). Returns the assembled
-`Circuits.Types.RTypeReader` column struct. -/
+/-- Check the three operand timestamps at `clk_low + 4/3/2`, pull the instruction and
+previous register values, and push back the two source registers. The four `op_a_0`
+zeroing gates are unconditional. -/
 @[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let cols := input.cols
   -- The adapter block `cols` is an **input** (the composing chip witnesses it); this reader witnesses
@@ -157,15 +155,10 @@ theorem eval_opCDiffLow {F : Type} [FiniteField F]
   assertion RegisterAccessCols.circuit ⟨cols.op_a_memory, input.is_real, input.clk_low + 4⟩
   assertion RegisterAccessCols.circuit ⟨cols.op_b_memory, input.is_real, input.clk_low + 3⟩
   assertion RegisterAccessCols.circuit ⟨cols.op_c_memory, input.is_real, input.clk_low + 2⟩
-  -- No local range checks on the register **indices** `op_a`/`op_b`/`op_c`: SP1's R-type adapter
-  -- (`crates/core/machine/src/adapter/register/r_type.rs:100-126`) does not range-check them — the index
-  -- bounds (`op_a < 32`, `op_b0`/`op_c0 < 2^16`) come from the instruction *decode* / Program ROM on the
-  -- receive side, not a local send. They are derived by typed Program grounding, not part of the
-  -- send-proven `ProgramMsg.Spec`. The `op_a_0` binary gate stays
-  -- — a genuine local `assertZero` (SP1's `op_a_0` flag), and is the one index-side fact the send can prove.
+  -- The adapter checks `op_a_0` locally.
   cols.op_a_0 * (cols.op_a_0 - 1) === 0
-  -- A binary fetch selector discharges the off-gate requirement. On trusted rows
-  -- the Program guarantee supplies the decode bounds in `Spec`.
+  -- The Program pull requires a binary selector. On trusted rows its guarantee
+  -- supplies the decode bounds in `Spec`.
   assertZero (input.is_trusted * (input.is_trusted - 1))
   programChannel.pullIf input.is_trusted
     (⟨input.pc[0], input.pc[1], input.pc[2], input.opcode,
@@ -194,9 +187,8 @@ theorem eval_opCDiffLow {F : Type} [FiniteField F]
 
 instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
   elaborate_circuit_with {
-    -- Byte checks come from the composed `RegisterAccessCols`. The Program fetch and Memory
-    -- read-prior pulls carry guarantees (`ProgramMsg.RowSpec`, `MemoryMsg.isU64`); the Memory write
-    -- and read-back pushes owe requirements (`channelsWithRequirements`).
+    -- `RegisterAccessCols` supplies Byte checks. The Program and Memory pulls carry
+    -- guarantees. `RegisterWrite` handles the destination push separately.
     channelsWithGuarantees := [byteChannel.toRaw, programChannel.toRaw, memoryChannel.toRaw]
   }
 
@@ -239,17 +231,14 @@ of the committed program.  ROM membership is established once, globally, from pr
 
 theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main AssumptionsD SpecD := by
   circuit_proof_start
-  -- After simp: `h_holds` = 3 rac subs + hbin + h_trust + h_prog (program pull) + z0..z3 (zeroing) +
-  -- h_mem_a/b/c (memory pull guarantees: `-is_real = -1 → Word.isU64 {prev_value}` — the message
-  -- carries the whole `Word`, so the guarantee is the Spec's `isU64` proposition verbatim).
-  -- `AssumptionsD`/`SpecD` unfold to the data-free content in the same `circuit_norm` pass.
+  -- When `is_real = 1`, each Memory pull supplies the previous word and clock bounds.
   simp only [circuit_norm, AssumptionsD, SpecD, memoryChannel, MemoryMsg.isU64, MemoryMsg.ClkBound,
     programChannel] at h_holds h_assumptions ⊢
   obtain ⟨h_rac_a, h_rac_b, h_rac_c, hbin, h_trust, h_prog, z0, z1, z2, z3, h_mem_a, h_mem_b, h_mem_c⟩ :=
     h_holds
   have htbin := bool_of_mul_pred h_trust
-  -- Spec: pair `(decode if trusted) ∧ (isU64 trio if real)`. Requirements: 3 rac (Or.inr), program
-  -- off-gate (vacuous via binary is_trusted), 3 pull off-gates (vacuous via binary is_real), 3 push reqs.
+  -- `htbin` covers the Program pull and `h_assumptions.1` the three Memory pulls.
+  -- The two read-back pushes also require word and clock bounds.
   refine ⟨⟨⟨z0, z1, z2, z3⟩, bool_of_mul_pred hbin,
       h_rac_a h_assumptions.1, h_rac_b h_assumptions.1, h_rac_c h_assumptions.1,
       ⟨fun ht => ?_, fun ht2 => ?_⟩⟩,

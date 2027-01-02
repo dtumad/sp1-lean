@@ -28,11 +28,10 @@ namespace SP1Clean.LoadWordSail
 open Sail Sail.ArchSem LeanRV64D LeanRV64D.Functions
 open SP1Clean.SailMem
 
-variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
+variable {p : ℕ}
 
 /-! ## Byte-concatenation + extension lemmas -/
 
-omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
 /-- The little-endian concatenation of the four bytes of two 16-bit limbs equals `x + y·2^16`. -/
 private lemma toNat_concat_word_bytes
     (x y : ZMod p) (hx : x.val < 65536) (hy : y.val < 65536) :
@@ -59,9 +58,8 @@ private lemma toNat_concat_word_bytes
   have := hx_decomp
   omega
 
-omit [Fact (2 ^ 17 < p)] in
 /-- Zero-extension (LWU) of the 32-bit concatenation is the word `#v[x, y, 0, 0]`. -/
-private lemma zeroExtend64_ofNat32_concat [NeZero p]
+private lemma zeroExtend64_ofNat32_concat
     (x y : ZMod p) (hx : x.val < 65536) (hy : y.val < 65536) :
     Sail.BitVec.zeroExtend (BitVec.ofNat 8 (y.val >>> 8) ++ BitVec.ofNat 8 y.val ++
       BitVec.ofNat 8 (x.val >>> 8) ++ BitVec.ofNat 8 x.val) 64 =
@@ -74,9 +72,8 @@ private lemma zeroExtend64_ofNat32_concat [NeZero p]
     List.getElem_cons_succ, ZMod.val_zero]
   rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]; ring
 
-omit [Fact (2 ^ 17 < p)] in
 /-- Sign-extension (LW), low half: when `y < 2^15` the sign bit is `0`, giving `#v[x, y, 0, 0]`. -/
-private lemma signExtend64_ofNat32_concat_of_lt_32768 [NeZero p]
+private lemma signExtend64_ofNat32_concat_of_lt_32768
     (x y : ZMod p) (hx : x.val < 65536) (hy : y.val < 65536) (hmsb : y.val < 32768) :
     BitVec.signExtend 64 (BitVec.ofNat 8 (y.val >>> 8) ++ BitVec.ofNat 8 y.val ++
       BitVec.ofNat 8 (x.val >>> 8) ++ BitVec.ofNat 8 x.val) =
@@ -98,7 +95,7 @@ private lemma signExtend64_ofNat32_concat_of_lt_32768 [NeZero p]
   rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)]; ring
 
 /-- Sign-extension (LW), high half: when `y ≥ 2^15` the sign bit is `1`, giving `#v[x, y, 65535, 65535]`. -/
-private lemma signExtend64_ofNat32_concat_of_ge_32768 [NeZero p]
+private lemma signExtend64_ofNat32_concat_of_ge_32768 [Fact (2 ^ 17 < p)]
     (x y : ZMod p) (hx : x.val < 65536) (hy : y.val < 65536) (hmsb : 32768 ≤ y.val) :
     BitVec.signExtend 64 (BitVec.ofNat 8 (y.val >>> 8) ++ BitVec.ofNat 8 y.val ++
       BitVec.ofNat 8 (x.val >>> 8) ++ BitVec.ofNat 8 x.val) =
@@ -124,6 +121,8 @@ private lemma signExtend64_ofNat32_concat_of_ge_32768 [NeZero p]
   omega
 
 /-! ## The Sail bridge -/
+
+variable [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the width-4 Sail `LOAD`. -/
 @[expose] noncomputable def spec_lw (imm : BitVec 12) (rs1 rd : BitVec 5) (is_unsigned : Bool) :

@@ -128,6 +128,7 @@ theorem umulhU_toNat (x y : Clean.U64Expr (ZMod p)) {xv yv : ℕ}
   simp only [umulhU, circuit_norm, hx, hy, Nat.shiftRight_eq_div_pow,
     show (4294967296 : ℕ) = 2 ^ 32 from by norm_num]
 
+omit [Fact (2 ^ 24 < p)] in
 /-- Evaluating a product limb is `ctqLimbNat` (of the raw operand words): the low four limbs read
 the wrapping product (`ctqProd_setWidth`), the high four the `umulhU` slice with the signed
 classes' two's-complement corrections — the `mulh`-from-`umulh` identity, discharged here per

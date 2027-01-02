@@ -1,7 +1,7 @@
 module
 
 public import Mathlib.Data.ZMod.Basic
-public import SP1Clean.Math.Bitwise
+import Mathlib.Tactic.IntervalCases
 
 /-! # SP1 byte-channel opcodes and their semantic predicates
 
@@ -55,7 +55,7 @@ lemma idx_ofNat {n : ℕ} (bound : n ≤ 6) : (ofNat n).idx = n := by interval_c
 The six byte operations use bytes as operands and derive their result. U8Range fixes
 the result field to zero and MSB fixes the unused operand to zero. Range publishes
 one bounded value, its width from 0 through 16 and a zero final field. -/
-def constrain {p : ℕ} [NeZero p] (op : ByteOpcode) (a b c : ZMod p) : Prop :=
+def constrain {p : ℕ} (op : ByteOpcode) (a b c : ZMod p) : Prop :=
   match op with
   | AND => (a.val < 256 ∧ b.val < 256 ∧ c.val < 256) ∧ a.val = b.val &&& c.val
   | OR  => (a.val < 256 ∧ b.val < 256 ∧ c.val < 256) ∧ a.val = b.val ||| c.val
@@ -69,13 +69,13 @@ def constrain {p : ℕ} [NeZero p] (op : ByteOpcode) (a b c : ZMod p) : Prop :=
 interaction tuple: a valid byte row must exhibit an actual `ByteOpcode` whose numeric index is the
 raw opcode field. Keeping this relation separate from `ByteOpcode.ofNat` is essential because the
 generated enum decoder maps every out-of-range natural to `.Range`. -/
-def constrainField {p : ℕ} [NeZero p] (opcode a b c : ZMod p) : Prop :=
+def constrainField {p : ℕ} (opcode a b c : ZMod p) : Prop :=
   ∃ op : ByteOpcode, ((op.idx : ℕ) : ZMod p) = opcode ∧ op.constrain a b c
 
 /-- Decode a raw byte opcode known to be one of the seven table indices. The large-field
 hypothesis makes the numeric opcode casts injective; all SP1 chip theorems use the stronger
 standard assumption `2^17 < p`. -/
-lemma constrainField_natCast {p k : ℕ} [NeZero p] [Fact (2 ^ 17 < p)]
+lemma constrainField_natCast {p k : ℕ} [Fact (2 ^ 17 < p)]
     (hk : k ≤ 6) (a b c : ZMod p) :
     constrainField ((k : ℕ) : ZMod p) a b c ↔ (ofNat k).constrain a b c := by
   have hp : 2 ^ 17 < p := Fact.out
@@ -91,55 +91,55 @@ lemma constrainField_natCast {p k : ℕ} [NeZero p] [Fact (2 ^ 17 < p)]
     have hidx := idx_ofNat hk
     exact ⟨ofNat k, by rw [hidx], hc⟩
 
-@[simp] lemma constrainField_zero {p : ℕ} [NeZero p] [Fact (2 ^ 17 < p)]
+@[simp] lemma constrainField_zero {p : ℕ} [Fact (2 ^ 17 < p)]
     (a b c : ZMod p) :
     constrainField (0 : ZMod p) a b c ↔ AND.constrain a b c := by
   simpa only [Nat.cast_zero, ofNat_zero] using
     constrainField_natCast (p := p) (k := 0) (by omega) a b c
 
-@[simp] lemma constrainField_one {p : ℕ} [NeZero p] [Fact (2 ^ 17 < p)]
+@[simp] lemma constrainField_one {p : ℕ} [Fact (2 ^ 17 < p)]
     (a b c : ZMod p) :
     constrainField (1 : ZMod p) a b c ↔ OR.constrain a b c := by
   simpa only [Nat.cast_one, ofNat_one] using
     constrainField_natCast (p := p) (k := 1) (by omega) a b c
 
-@[simp] lemma constrainField_two {p : ℕ} [NeZero p] [Fact (2 ^ 17 < p)]
+@[simp] lemma constrainField_two {p : ℕ} [Fact (2 ^ 17 < p)]
     (a b c : ZMod p) :
     constrainField (2 : ZMod p) a b c ↔ XOR.constrain a b c :=
   constrainField_natCast (k := 2) (by omega) a b c
 
-@[simp] lemma constrainField_three {p : ℕ} [NeZero p] [Fact (2 ^ 17 < p)]
+@[simp] lemma constrainField_three {p : ℕ} [Fact (2 ^ 17 < p)]
     (a b c : ZMod p) :
     constrainField (3 : ZMod p) a b c ↔ U8Range.constrain a b c :=
   constrainField_natCast (k := 3) (by omega) a b c
 
-@[simp] lemma constrainField_four {p : ℕ} [NeZero p] [Fact (2 ^ 17 < p)]
+@[simp] lemma constrainField_four {p : ℕ} [Fact (2 ^ 17 < p)]
     (a b c : ZMod p) :
     constrainField (4 : ZMod p) a b c ↔ LTU.constrain a b c :=
   constrainField_natCast (k := 4) (by omega) a b c
 
-@[simp] lemma constrainField_five {p : ℕ} [NeZero p] [Fact (2 ^ 17 < p)]
+@[simp] lemma constrainField_five {p : ℕ} [Fact (2 ^ 17 < p)]
     (a b c : ZMod p) :
     constrainField (5 : ZMod p) a b c ↔ MSB.constrain a b c :=
   constrainField_natCast (k := 5) (by omega) a b c
 
-@[simp] lemma constrainField_six {p : ℕ} [NeZero p] [Fact (2 ^ 17 < p)]
+@[simp] lemma constrainField_six {p : ℕ} [Fact (2 ^ 17 < p)]
     (a b c : ZMod p) :
     constrainField (6 : ZMod p) a b c ↔ Range.constrain a b c :=
   constrainField_natCast (k := 6) (by omega) a b c
 
-@[simp] lemma constrain_Range {p : ℕ} [NeZero p] (a b c : ZMod p) :
+@[simp] lemma constrain_Range {p : ℕ} (a b c : ZMod p) :
     ByteOpcode.Range.constrain a b c ↔ a.val < 2 ^ b.val ∧ b.val ≤ 16 ∧ c = 0 := Iff.rfl
 
-@[simp] lemma constrain_U8Range {p : ℕ} [NeZero p] (a b c : ZMod p) :
+@[simp] lemma constrain_U8Range {p : ℕ} (a b c : ZMod p) :
     ByteOpcode.U8Range.constrain a b c ↔ a = 0 ∧ b.val < 256 ∧ c.val < 256 := Iff.rfl
 
-@[simp] lemma constrain_LTU {p : ℕ} [NeZero p] (a b c : ZMod p) :
+@[simp] lemma constrain_LTU {p : ℕ} (a b c : ZMod p) :
     ByteOpcode.LTU.constrain a b c ↔
       ((a.val < 256 ∧ b.val < 256 ∧ c.val < 256) ∧ (a = 0 ∨ a = 1) ∧ (a = 1 ↔ b.val < c.val)) :=
   Iff.rfl
 
-@[simp] lemma constrain_MSB {p : ℕ} [NeZero p] (a b c : ZMod p) :
+@[simp] lemma constrain_MSB {p : ℕ} (a b c : ZMod p) :
     ByteOpcode.MSB.constrain a b c ↔
       (a.val < 256 ∧ b.val < 256) ∧ (a = 0 ∨ a = 1) ∧ (a = 1 ↔ 128 ≤ b.val) ∧ c = 0 :=
   Iff.rfl

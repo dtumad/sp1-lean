@@ -212,7 +212,7 @@ folded while structural consumers select the early reader boundary. -/
   assertZero (input.is_real * (input.is_real - 1))
   -- The chip-local assertions retain the exact Rust order.  The four flag booleans and combined
   -- boolean gate stay at parent level: the latter must be visible to `ConstraintsHold.Shallow` to
-  -- discharge the off-gate byte requirements.  The remaining 53 assertions form a genuine folded
+  -- prove the byte pull selector is binary. The remaining 53 assertions form a genuine folded
   -- proof boundary, whose virtual-subcircuit elaboration preserves the flat operation sequence.
   let cols : Var Columns (ZMod p) :=
     ⟨input.state, input.adapter, a, ⟨b_msb[0]⟩, ⟨srw_msb[0]⟩, c_bits, sra_msb_v0123[0],

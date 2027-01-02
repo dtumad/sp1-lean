@@ -179,6 +179,7 @@ zero-extended for the unsigned W-variants, `quotBits` otherwise). -/
 
 variable (env : ProverEnvironment (ZMod p))
 
+omit [Fact (2 ^ 24 < p)] in
 /-- Evaluating the computational-quotient dispatch is `quotCompBits`. -/
 theorem quotCompBitsU_toNat (B C : Word (Expression (ZMod p))) (vB vC : Word (ZMod p))
     (hWB : ∀ (i : ℕ) (_ : i < 4), Expression.eval env.toEnvironment B[i] = vB[i])
@@ -196,6 +197,7 @@ theorem quotCompBitsU_toNat (B C : Word (Expression (ZMod p))) (vB vC : Word (ZM
     omega
   · exact hq
 
+omit [Fact (2 ^ 24 < p)] in
 /-- Evaluating the computational-remainder dispatch is `remCompBits`. -/
 theorem remCompBitsU_toNat (B C : Word (Expression (ZMod p))) (vB vC : Word (ZMod p))
     (hWB : ∀ (i : ℕ) (_ : i < 4), Expression.eval env.toEnvironment B[i] = vB[i])

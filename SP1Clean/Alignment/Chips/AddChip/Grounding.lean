@@ -37,7 +37,7 @@ theorem addChip_rtypeGroundingData :
     chip_subst addChipDescriptor (p := p)
     exact trivial
   routingLocal := by
-    chip_routing_rowViewOpA0 AddChip.rowViewOpA0_eq_zero_of_constraints,
+    chip_routing_rowViewOpA0 AddChip.outputOpA0_eq_zero_of_constraints,
       addChipDescriptor (p := p)
   readinessLocal := by
     intro proverData decoded hchip staticInputs real guard program decode

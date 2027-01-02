@@ -1,9 +1,7 @@
 module
 
 import ToClean.Gadgets.Equality
-public import SP1Clean.Alignment.Chips.SubChip.Bridge
 public import SP1Clean.Proofs.Chips.SubChip.Formal
-import SP1Clean.Soundness.TypedMemory
 
 /-! # Sub — circuit-grounding contracts
 
@@ -53,9 +51,10 @@ theorem SubChip.inputOutputAdapter (env : Environment (ZMod p)) :
 
 /-- Sub's complete physical assertion system forces the canonical zero-register indicator onto its
 non-`x0` routing branch. -/
-theorem SubChip.inputOpA0_eq_zero_of_constraints (env : Environment (ZMod p))
+theorem SubChip.outputOpA0_eq_zero_of_constraints (env : Environment (ZMod p))
     (constraints : (SubChip.component (p := p)).operations.ConstraintsHold env) :
-    ((SubChip.component (p := p)).rowInput env).adapter.op_a_0 = 0 := by
+    ((SubChip.component (p := p)).rowOutput env).adapter.op_a_0 = 0 := by
+  rw [← SubChip.inputOutputAdapter env]
   let input : Var SubChip.Inputs (ZMod p) := varFromOffset SubChip.Inputs 0
   let offset := size SubChip.Inputs
   have rowConstraints : Operations.ConstraintsHold env ((SubChip.main input).operations offset) :=
@@ -66,15 +65,5 @@ theorem SubChip.inputOpA0_eq_zero_of_constraints (env : Environment (ZMod p))
     eval_varFromOffset_valueFromOffset SubChip.Inputs 0 env
   rw [← inputEq, SubChip.eval_inputs, Readers.RTypeReader.eval_opA0]
   exact flagConstraint
-
-/-- Row-view form of Sub's physical routing constraint. -/
-theorem SubChip.rowViewOpA0_eq_zero_of_constraints (env : Environment (ZMod p))
-    (constraints : (SubChip.component (p := p)).operations.ConstraintsHold env) :
-    (SubChip.rowView
-      ((SubChip.component (p := p)).rowInput env)
-      ((SubChip.component (p := p)).rowOutput env)).adapter.op_a_0 = 0 := by
-  change ((SubChip.component (p := p)).rowOutput env).adapter.op_a_0 = 0
-  rw [← SubChip.inputOutputAdapter env]
-  exact SubChip.inputOpA0_eq_zero_of_constraints env constraints
 
 end SP1Clean.Soundness

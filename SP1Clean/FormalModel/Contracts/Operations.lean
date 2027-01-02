@@ -52,7 +52,7 @@ end SP1Clean.AddrAddOperation
 
 namespace SP1Clean.AddressOperation
 
-variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
+variable {p : ℕ}
 
 /-- The two operand words, the three witnessed offset bits, and the row selector passed by the
 composing load/store chip.  The selector is part of the operation input because upstream SP1 gates
@@ -94,7 +94,6 @@ additions; the aligned RAM-bus address is a separate projection obtained by clea
 def effectiveAddress (input : Inputs (ZMod p)) : BitVec 64 :=
   Word.toBitVec64 input.b + Word.toBitVec64 input.cc
 
-omit [Fact (2 ^ 17 < p)] in
 /-- `effectiveAddress` is exactly Rust's `u64::wrapping_add`, expressed through the semantic word
 encoding. This is the shared bridge fact that permits negative sign-extended load/store immediates. -/
 theorem effectiveAddress_toNat {input : Inputs (ZMod p)}
@@ -103,7 +102,6 @@ theorem effectiveAddress_toNat {input : Inputs (ZMod p)}
       (Word.toNat input.b + Word.toNat input.cc) % 2 ^ 64 := by
   rw [effectiveAddress, BitVec.toNat_add, Word.toBitVec64_toNat hb, Word.toBitVec64_toNat hcc]
 
-omit [Fact (2 ^ 17 < p)] in
 /-- The compact AIR address contract, rephrased at the actual wrapped effective address consumed by
 the Sail memory semantics. In particular, this does not assume that the natural-number sum of the
 base and sign-extended immediate avoids 64-bit wraparound. -/
@@ -123,7 +121,6 @@ theorem effectiveAddress_facts {input : Inputs (ZMod p)}
   rw [effectiveAddress_toNat hb hcc]
   exact ⟨hfit, hmod ▸ hlo, by rwa [← hmod]⟩
 
-omit [Fact (2 ^ 17 < p)] in
 /-- The 48-bit address reconstructed by the AIR is the natural value of the wrapped 64-bit effective
 address. This is the common reconciliation used by load/store row views: the AIR separately proves
 that the wrapped result lies below `2^48`, so reducing that result modulo `2^48` is lossless. -/
@@ -168,14 +165,12 @@ def RowSpec (input : Inputs (ZMod p)) (cols : Circuits.Types.AddressOperation (Z
     (input.offset_bit2 = 0 ∨ input.offset_bit2 = 1) ∧
     (input.is_real = 1 → Spec input cols)
 
-omit [Fact (2 ^ 17 < p)] in
 /-- Project the compact Sail-facing address contract from the complete operation `Spec`. -/
 theorem validAddress_of_spec {input : Inputs (ZMod p)}
     {cols : Circuits.Types.AddressOperation (ZMod p)} (h : Spec input cols) :
     ValidAddress input :=
   ⟨h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1⟩
 
-omit [Fact (2 ^ 17 < p)] in
 /-- The retained address-add byte pulls make the public three-limb address representation
 canonical. This projection is used by the RAM-cell bridge without reopening the circuit. -/
 theorem limbBounds_of_spec {input : Inputs (ZMod p)}
@@ -185,7 +180,6 @@ theorem limbBounds_of_spec {input : Inputs (ZMod p)}
       cols.addr_operation.value[2].val < 2 ^ 16 :=
   h.2.2.2.2.2.2.2
 
-omit [Fact (2 ^ 17 < p)] in
 /-- The three output limbs recover the effective byte address even when the
 addition wraps at 64 bits. The row's validity rules out truncation at 48 bits. -/
 theorem Spec.address_toNat {input : Inputs (ZMod p)}

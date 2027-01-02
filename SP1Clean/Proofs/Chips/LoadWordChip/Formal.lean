@@ -270,28 +270,6 @@ semantic grounding. -/
        #v[input.selected_word[0], input.selected_word[1], 65535 * input.msb,
           65535 * input.msb]⟩ ]
 
-omit [Fact (2 ^ 17 < p)] in
-/-- The exact RAM-access pull occupies its declared slot in LoadWord's exposed Memory list. -/
-theorem ramPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    memoryChannel.pulledIf (isReal input)
-      ⟨input.memory_access.access_timestamp.prev_high,
-       input.memory_access.access_timestamp.prev_low,
-       var { index := offset } - (4 : Expression (ZMod p)) * input.offset_bit -
-         (2 : Expression (ZMod p)) * 0 - 0,
-       var { index := offset + 1 }, var { index := offset + 2 },
-       input.memory_access.prev_value⟩ ∈
-      exposedMemoryInteractions input offset := by
-  simp [exposedMemoryInteractions]
-
-omit [Fact (2 ^ 17 < p)] in
-/-- The exact source-B pull occupies its declared slot in LoadWord's exposed Memory list. -/
-theorem opBPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    memoryChannel.pulledIf (isReal input)
-      ⟨input.state.clk_high, input.adapter.op_b_memory.access_timestamp.prev_low,
-       input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩ ∈
-      exposedMemoryInteractions input offset := by
-  simp [exposedMemoryInteractions]
-
 /-- The `LoadWord` chip row as a `GeneralFormalCircuit`; output is the extracted `Columns`. -/
 @[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
   { name := "sp1.native.load_word", main, elaborated,

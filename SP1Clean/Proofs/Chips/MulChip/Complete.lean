@@ -89,6 +89,7 @@ theorem proverAssumptions_of_event {e : RTypeEvent} (h : e.WellFormed) (hop : e.
   exact ⟨Word.isU64_ofNat _, Word.isU64_ofNat _, fun _ => Word.isU64_ofNat _, Or.inr trivial, hf0,
     hf1, hf2, hf3, hf4, h.witnessAccess⟩
 
+omit [Fact (2 ^ 24 < p)] in
 /-- The zero input satisfies the contract, including its ungated operand bounds. -/
 theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
     ProverAssumptions (mulPaddingInputs (p := p)) data hint := by

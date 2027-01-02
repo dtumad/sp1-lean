@@ -1,17 +1,14 @@
 module
 
 import ToClean.Gadgets.Equality
-public import SP1Clean.Soundness.TypedMemory
-import SP1Clean.Soundness.TypedSelectors
+public import SP1Clean.Proofs.Chips.AddChip.Formal
 
-/-! # Add — circuit-grounding contracts
+/-! # ADD routing and row projections
 
-The first `CircuitGroundingContracts`-family per-chip file: closed-form evaluation and membership
-facts connecting `AddChip.circuit`'s public Clean surface (the retained `main` interaction list and
-the elaborated `circuit.output`) to the generic typed-Memory grounding layer.  Nothing here touches
-the flattened `Component` projections — the single `rowOutput → circuit.output` identification
-happens once, over abstract circuits, in `circuitRegisterOperandPullShape_of_exposure`
-(`Soundness/TypedMemory.lean`), which keeps the kernel cost of these per-chip theorems low. -/
+The circuit passes the CPU state and adapter through unchanged. Its routing assertion
+pins the zero-register indicator. The shared R-type grounding proof supplies the full
+Memory ledger, including both source register pulls.
+-/
 
 public section
 
@@ -20,7 +17,6 @@ open Clean
 namespace SP1Clean.Soundness
 
 open Air.Flat Circuit
-open SP1Clean.Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
@@ -40,70 +36,6 @@ private theorem addInputOpA0_eq_zero_of_mainConstraints
   rw [eval_sub] at flagConstraint
   simpa only [Expression.eval] using sub_eq_zero.mp flagConstraint
 
--- This lemma and its `op_c` twin run at the plain default: the former 1000000 ceilings were ~25x
--- over; measured floors <= 40000.
-omit [Fact (2 ^ 24 < p)] in
-/-- Add's evaluated `op_b` reader index is the corresponding evaluated input projection. -/
-theorem AddChip.eval_opB (env : Environment (ZMod p)) (input : Var AddChip.Inputs (ZMod p)) :
-    Expression.eval env input.adapter.op_b = (Eval.eval env input).adapter.op_b := by
-  rw [ProvableStruct.Clean.eval_var_eq_eval]
-  have hAdapter : (ProvableStruct.Clean.eval env input).adapter = Eval.eval env input.adapter := rfl
-  rw [hAdapter, ProvableStruct.Clean.eval_eq_eval]
-  symm
-  simp only [ProvableStruct.structEvalProjectionExpr]
-
-omit [Fact (2 ^ 24 < p)] in
-/-- Add's evaluated `op_c` reader index is the corresponding evaluated input projection. -/
-theorem AddChip.eval_opC (env : Environment (ZMod p)) (input : Var AddChip.Inputs (ZMod p)) :
-    Expression.eval env input.adapter.op_c = (Eval.eval env input).adapter.op_c := by
-  rw [ProvableStruct.Clean.eval_var_eq_eval]
-  have hAdapter : (ProvableStruct.Clean.eval env input).adapter = Eval.eval env input.adapter := rfl
-  rw [hAdapter, ProvableStruct.Clean.eval_eq_eval]
-  symm
-  simp only [ProvableStruct.structEvalProjectionExpr]
-
-omit [Fact (2 ^ 24 < p)] in
-/-- Add's evaluated `op_b` prior word is the corresponding evaluated input projection. -/
-theorem AddChip.eval_opBPrevValue (env : Environment (ZMod p))
-    (input : Var AddChip.Inputs (ZMod p)) :
-    Eval.eval env input.adapter.op_b_memory.prev_value =
-      (Eval.eval env input).adapter.op_b_memory.prev_value := by
-  rw [ProvableStruct.Clean.eval_var_eq_eval]
-  have hAdapter : (ProvableStruct.Clean.eval env input).adapter = Eval.eval env input.adapter := rfl
-  rw [hAdapter, ProvableStruct.Clean.eval_eq_eval]
-  have hMemory : (ProvableStruct.Clean.eval env input.adapter).op_b_memory =
-      Eval.eval env input.adapter.op_b_memory := rfl
-  rw [hMemory, ProvableStruct.Clean.eval_eq_eval]
-  rfl
-
-omit [Fact (2 ^ 24 < p)] in
-/-- Add's evaluated `op_c` prior word is the corresponding evaluated input projection. -/
-theorem AddChip.eval_opCPrevValue (env : Environment (ZMod p))
-    (input : Var AddChip.Inputs (ZMod p)) :
-    Eval.eval env input.adapter.op_c_memory.prev_value =
-      (Eval.eval env input).adapter.op_c_memory.prev_value := by
-  rw [ProvableStruct.Clean.eval_var_eq_eval]
-  have hAdapter : (ProvableStruct.Clean.eval env input).adapter = Eval.eval env input.adapter := rfl
-  rw [hAdapter, ProvableStruct.Clean.eval_eq_eval]
-  have hMemory : (ProvableStruct.Clean.eval env input.adapter).op_c_memory =
-      Eval.eval env input.adapter.op_c_memory := rfl
-  rw [hMemory, ProvableStruct.Clean.eval_eq_eval]
-  rfl
-
-/-- The native Add circuit passes its independent state input through to the output row. -/
-theorem AddChip.inputOutputState (env : Environment (ZMod p)) :
-    ((AddChip.component (p := p)).rowInput env).state =
-      ((AddChip.component (p := p)).rowOutput env).state := by
-  have inputEq : (Eval.eval env (varFromOffset AddChip.Inputs 0) : AddChip.Inputs (ZMod p)) =
-      ((AddChip.component (p := p)).rowInput env) :=
-    eval_varFromOffset_valueFromOffset AddChip.Inputs 0 env
-  have outputEq : Eval.eval env
-      ((AddChip.circuit (p := p)).output (varFromOffset AddChip.Inputs 0)
-        (size AddChip.Inputs)) =
-      ((AddChip.component (p := p)).rowOutput env) := rfl
-  rw [← inputEq, ← outputEq]
-  simp only [AddChip.circuit, circuit_norm]
-
 /-- The native Add circuit passes its independent R-type adapter input through to the output row. -/
 theorem AddChip.inputOutputAdapter (env : Environment (ZMod p)) :
     ((AddChip.component (p := p)).rowInput env).adapter =
@@ -121,9 +53,10 @@ theorem AddChip.inputOutputAdapter (env : Environment (ZMod p)) :
 /-- Add's physical assertion system pins the canonical zero-register indicator to the non-`x0`
 routing branch.  This is read from the complete flattened constraint list, independently of the
 chip's semantic `Spec` and of any Memory-channel guarantee. -/
-theorem AddChip.inputOpA0_eq_zero_of_constraints (env : Environment (ZMod p))
+theorem AddChip.outputOpA0_eq_zero_of_constraints (env : Environment (ZMod p))
     (constraints : (AddChip.component (p := p)).operations.ConstraintsHold env) :
-    ((AddChip.component (p := p)).rowInput env).adapter.op_a_0 = 0 := by
+    ((AddChip.component (p := p)).rowOutput env).adapter.op_a_0 = 0 := by
+  rw [← AddChip.inputOutputAdapter env]
   let input : Var AddChip.Inputs (ZMod p) := varFromOffset AddChip.Inputs 0
   let offset := size AddChip.Inputs
   have rowConstraints : Operations.ConstraintsHold env ((AddChip.main input).operations offset) :=
@@ -135,80 +68,5 @@ theorem AddChip.inputOpA0_eq_zero_of_constraints (env : Environment (ZMod p))
     eval_varFromOffset_valueFromOffset AddChip.Inputs 0 env
   rw [← inputEq, AddChip.eval_inputs, Readers.RTypeReader.eval_opA0]
   exact flagConstraint
-
-/-- Row-view form of Add's physical routing constraint.  The circuit passes the adapter block through
-unchanged, so the constraint on the input flag is the flag committed by the Program interaction. -/
-theorem AddChip.rowViewOpA0_eq_zero_of_constraints (env : Environment (ZMod p))
-    (constraints : (AddChip.component (p := p)).operations.ConstraintsHold env) :
-    (AddChip.rowView
-      ((AddChip.component (p := p)).rowInput env)
-      ((AddChip.component (p := p)).rowOutput env)).adapter.op_a_0 = 0 := by
-  change ((AddChip.component (p := p)).rowOutput env).adapter.op_a_0 = 0
-  rw [← AddChip.inputOutputAdapter env]
-  exact AddChip.inputOpA0_eq_zero_of_constraints env constraints
-
-/-- Closed-form facts for Add's source-B register pull: the exact `RTypeReader` Memory pull is in
-`main`'s retained interaction list, and its gate/index/prior-value expressions evaluate to the
-semantic row view. -/
-theorem AddChip.opBPullContract :
-    DecodedInstructionRow.CircuitRegisterOperandPullContractAt
-      (AddChip.circuit (p := p)) AddChip.rowView (fun input => input.is_real)
-      (fun adapter => adapter.op_b[0]) (fun adapter => adapter.op_b_memory.prev_value) := by
-  unfold DecodedInstructionRow.CircuitRegisterOperandPullContractAt
-  dsimp only
-  refine ⟨fun input _ => input.is_real, fun input _ => input.state.clk_high,
-    fun input _ => input.adapter.op_b_memory.access_timestamp.prev_low,
-    fun input _ => input.adapter.op_b,
-    fun input _ => input.adapter.op_b_memory.prev_value, ?_, ?_, ?_, ?_⟩
-  · intro input offset
-    show _ ∈ ((AddChip.main input).operations offset).interactionsWith memoryChannel.toRaw
-    rw [AddChip.interactionsWith_memory_eq]
-    exact List.mem_map_of_mem (AddChip.opBPull_mem_exposedMemoryInteractions input offset)
-  · intro env
-    exact (AddChip.eval_isReal env _).symm
-  · intro env
-    simp only [AddChip.circuit, AddChip.rowView, Circuits.Types.RTypeReader.toAdapterView, circuit_norm]
-  · intro env
-    simp only [AddChip.circuit, AddChip.rowView, Circuits.Types.RTypeReader.toAdapterView, circuit_norm]
-
-/-- Closed-form facts for Add's source-C register pull. -/
-theorem AddChip.opCPullContract :
-    DecodedInstructionRow.CircuitRegisterOperandPullContractAt
-      (AddChip.circuit (p := p)) AddChip.rowView (fun input => input.is_real)
-      (fun adapter => adapter.op_c[0]) (fun adapter => adapter.op_c_memory.prev_value) := by
-  unfold DecodedInstructionRow.CircuitRegisterOperandPullContractAt
-  dsimp only
-  refine ⟨fun input _ => input.is_real, fun input _ => input.state.clk_high,
-    fun input _ => input.adapter.op_c_memory.access_timestamp.prev_low,
-    fun input _ => input.adapter.op_c,
-    fun input _ => input.adapter.op_c_memory.prev_value, ?_, ?_, ?_, ?_⟩
-  · intro input offset
-    show _ ∈ ((AddChip.main input).operations offset).interactionsWith memoryChannel.toRaw
-    rw [AddChip.interactionsWith_memory_eq]
-    exact List.mem_map_of_mem (AddChip.opCPull_mem_exposedMemoryInteractions input offset)
-  · intro env
-    exact (AddChip.eval_isReal env _).symm
-  · intro env
-    simp only [AddChip.circuit, AddChip.rowView, Circuits.Types.RTypeReader.toAdapterView, circuit_norm]
-  · intro env
-    simp only [AddChip.circuit, AddChip.rowView, Circuits.Types.RTypeReader.toAdapterView, circuit_norm]
-
-/-- Add's two source-register values are carried by the exact `RTypeReader` Memory pulls composed
-into the chip.  This bundle is the template obligation for the other reader families. -/
-theorem AddChip.registerOperandPullContract :
-    DecodedInstructionRow.CircuitRegisterOperandPullContract
-      (AddChip.circuit (p := p)) AddChip.rowView (fun input => input.is_real) :=
-  ⟨AddChip.opBPullContract, AddChip.opCPullContract⟩
-
-/-- Descriptor-level Add instance consumed by decoded rows and, eventually, the supported-chip
-registry theorem. -/
-theorem addChip_registerOperandPullShape_descriptor :
-    DecodedInstructionRow.RegisterOperandPullShape
-      (⟨.add, AddChip.kind, AddChip.circuit, AddChip.generation, rfl⟩ : SupportedChip p) := by
-  apply DecodedInstructionRow.registerOperandPullShape_of_circuitContract
-    AddChip.kind AddChip.circuit AddChip.generation rfl .add (fun input => input.is_real)
-  · intro input output
-    rfl
-  · exact AddChip.registerOperandPullContract
 
 end SP1Clean.Soundness

@@ -338,6 +338,7 @@ lemma aluTypeReaderCols_imm_copy {e : ALUTypeEvent}
         aluTypeOpCCols, ite_eq_left h, sub_self]
   exact ⟨hgate 0 (by omega), hgate 1 (by omega), hgate 2 (by omega), hgate 3 (by omega)⟩
 
+omit [Fact p.Prime] in
 /-- The value a built ALU-type `op_c` block commits is a u64 in **both** row forms — the `rs2`
 read value on a register row, the copied immediate word on an immediate row. Both are built by
 `Word.ofNat`, so neither owes the event a limb bound. -/
@@ -581,6 +582,7 @@ theorem iTypeReaderImmutable_spec_x0 {e : ITypeEvent} (hclk : e.clk % 8 = 1) (hA
   iTypeReaderImmutable_spec hclk (by omega) (fun _ => hprevA) hprevTsA hprevTsB
     is_real is_trusted clk_high opcode
 
+omit [Fact p.Prime] in
 /-- The effective address the `AddressOperation` gadget sees — the `ℕ` sum of the two committed
 operand words, truncated to 64 bits — is the event's own `addr`. The two words are `Word.ofNat` of
 `ℕ` fields the event already bounds by `2 ^ 64`, so nothing is lost. -/

@@ -25,11 +25,10 @@ namespace SP1Clean.LoadHalfSail
 open Sail Sail.ArchSem LeanRV64D LeanRV64D.Functions
 open SP1Clean.SailMem
 
-variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
+variable {p : ℕ}
 
 /-! ## Byte-concatenation + extension lemmas (16-bit, the half-word analogues of the word lemmas) -/
 
-omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
 /-- The little-endian concatenation of the two bytes of a 16-bit limb equals `h`. -/
 private lemma toNat_concat_half_bytes (h : ZMod p) (hh : h.val < 65536) :
     (BitVec.ofNat 8 (h.val >>> 8) ++ BitVec.ofNat 8 h.val).toNat = h.val := by
@@ -40,9 +39,8 @@ private lemma toNat_concat_half_bytes (h : ZMod p) (hh : h.val < 65536) :
   rw [Nat.mod_eq_of_lt h_hi, show h.val >>> 8 <<< 8 ||| h.val % 256 = h.val by
     rw [← Nat.shiftLeft_add_eq_or_of_lt (i := 8) (by omega), Nat.shiftLeft_eq]; omega]
 
-omit [Fact (2 ^ 17 < p)] in
 /-- Zero-extension (LHU) of the 16-bit concatenation is the word `#v[h, 0, 0, 0]`. -/
-private lemma zeroExtend64_ofNat16_concat [NeZero p] (h : ZMod p) (hh : h.val < 65536) :
+private lemma zeroExtend64_ofNat16_concat (h : ZMod p) (hh : h.val < 65536) :
     Sail.BitVec.zeroExtend (BitVec.ofNat 8 (h.val >>> 8) ++ BitVec.ofNat 8 h.val) 64 =
       Word.toBitVec64 #v[h, (0 : ZMod p), (0 : ZMod p), (0 : ZMod p)] := by
   apply BitVec.toNat_inj.mp
@@ -53,9 +51,8 @@ private lemma zeroExtend64_ofNat16_concat [NeZero p] (h : ZMod p) (hh : h.val < 
     List.getElem_cons_succ, ZMod.val_zero]
   omega
 
-omit [Fact (2 ^ 17 < p)] in
 /-- Sign-extension (LH), low half: when `h < 2^15` the sign bit is `0`, giving `#v[h, 0, 0, 0]`. -/
-private lemma signExtend64_ofNat16_concat_of_lt_32768 [NeZero p]
+private lemma signExtend64_ofNat16_concat_of_lt_32768
     (h : ZMod p) (hh : h.val < 65536) (hmsb : h.val < 32768) :
     BitVec.signExtend 64 (BitVec.ofNat 8 (h.val >>> 8) ++ BitVec.ofNat 8 h.val) =
       Word.toBitVec64 #v[h, (0 : ZMod p), (0 : ZMod p), (0 : ZMod p)] := by
@@ -75,7 +72,7 @@ private lemma signExtend64_ofNat16_concat_of_lt_32768 [NeZero p]
   omega
 
 /-- Sign-extension (LH), high half: when `h ≥ 2^15` the sign bit is `1`, giving `#v[h, 65535, 65535, 65535]`. -/
-private lemma signExtend64_ofNat16_concat_of_ge_32768 [NeZero p]
+private lemma signExtend64_ofNat16_concat_of_ge_32768 [Fact (2 ^ 17 < p)]
     (h : ZMod p) (hh : h.val < 65536) (hmsb : 32768 ≤ h.val) :
     BitVec.signExtend 64 (BitVec.ofNat 8 (h.val >>> 8) ++ BitVec.ofNat 8 h.val) =
       Word.toBitVec64 #v[h, (65535 : ZMod p), (65535 : ZMod p), (65535 : ZMod p)] := by
@@ -97,6 +94,8 @@ private lemma signExtend64_ofNat16_concat_of_ge_32768 [NeZero p]
   omega
 
 /-! ## The Sail bridge -/
+
+variable [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the width-2 Sail `LOAD`. -/
 @[expose] noncomputable def spec_lh (imm : BitVec 12) (rs1 rd : BitVec 5) (is_unsigned : Bool) :

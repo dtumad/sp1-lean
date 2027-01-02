@@ -62,6 +62,13 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
   · exact (SoundSraw.soundness i₀ env input_var input h_input h_assumptions h_holds).1 hr
   · exact (SoundSrl.soundness  i₀ env input_var input h_input h_assumptions h_holds).2
 
+omit [Fact (2 ^ 17 < p)] in
+private theorem binary_pair {a b : ZMod p} (ha : a = 0 ∨ a = 1) (hb : b = 0 ∨ b = 1)
+    (exclusive : a = 1 → b = 0) : a + b = 0 ∨ a + b = 1 := by
+  rcases ha with ha | ha
+  · rwa [ha, zero_add]
+  · exact .inr (by rw [exclusive ha, add_zero, ha])
+
 /-- Completeness: input-determined witnesses satisfy every constraint under `ProverAssumptions`. -/
 theorem completeness :
     GeneralFormalCircuit.Completeness (ZMod p) main ProverAssumptions (fun _ _ _ => True) := by
@@ -80,30 +87,9 @@ theorem completeness :
     h_env_lr, h_env_s, h_env_fl, -⟩ := h_env
   have h_clk := Readers.ClkDiscipline.of_cpuState_spec h_cpu
   -- project (not destructure — rcases on `h_input` disturbs the bound `h_env_*` hypotheses)
-  have hpc := h_input.1.2.2.2
   have hbpv := h_input.2.1.2.2.2.2.1.1
   have hcpv := h_input.2.1.2.2.2.2.2.2.1.1
   have himm_eval := h_input.2.1.2.2.2.2.2.2.2
-  have hbpv_map :
-      Eval.eval env.toEnvironment input_var_adapter_op_b_memory_prev_value =
-        input_adapter_op_b_memory_prev_value := by
-    exact hbpv
-  have hapv := h_input.2.1.2.1.1
-  have hopc := h_input.2.1.2.2.2.2.2.1
-  have hapv_map :
-      Eval.eval env.toEnvironment input_var_adapter_op_a_memory_prev_value =
-        input_adapter_op_a_memory_prev_value := by
-    exact hapv
-  have hopc_map :
-      Eval.eval env.toEnvironment input_var_adapter_op_c = input_adapter_op_c := by
-    exact hopc
-  have hcpv_map :
-      Eval.eval env.toEnvironment input_var_adapter_op_c_memory_prev_value =
-        input_adapter_op_c_memory_prev_value := by
-    exact hcpv
-  have hpc_map :
-      Eval.eval env.toEnvironment input_var_state_pc = input_state_pc := by
-    exact hpc
   have ec0 : Expression.eval env.toEnvironment input_var_adapter_op_c_memory_prev_value[0]
       = input_adapter_op_c_memory_prev_value[0] := by
     rw [ProvableType.Clean.getElem_eval_fields, hcpv]
@@ -112,13 +98,6 @@ theorem completeness :
         = input_adapter_op_b_memory_prev_value[k]'hk := by
     intro k hk
     rw [ProvableType.Clean.getElem_eval_fields, hbpv]
-  have heb1 := heb 1 (by norm_num); have heb3 := heb 3 (by norm_num)
-  have epc0 : Expression.eval env.toEnvironment input_var_state_pc[0] = input_state_pc[0] := by
-    rw [ProvableType.Clean.getElem_eval_fields, hpc]
-  have epc1 : Expression.eval env.toEnvironment input_var_state_pc[1] = input_state_pc[1] := by
-    rw [ProvableType.Clean.getElem_eval_fields, hpc]
-  have epc2 : Expression.eval env.toEnvironment input_var_state_pc[2] = input_state_pc[2] := by
-    rw [ProvableType.Clean.getElem_eval_fields, hpc]
   simp only [circuit_norm] at h_env_a h_env_bmsb h_env_srwmsb h_env_cb h_env_sram h_env_v
   simp only [circuit_norm] at h_env_lo h_env_hi h_env_lr h_env_s h_env_fl
   set B := input_adapter_op_b_memory_prev_value with hB
@@ -133,24 +112,11 @@ theorem completeness :
   let selectors := #v[input_var_isSrl, input_var_isSra, input_var_isSrlw, input_var_isSraw]
   have hselectors : Eval.eval env.toEnvironment selectors = F := by
     simp only [selectors, F, circuit_norm, h_input]
-  -- Flag facts for the family eval lemmas (the placement block below re-derives its own copies
-  -- over the `set` aliases).
-  have hsum01e : F[0] + F[1] + F[2]
-        + F[3] = 0
-      ∨ F[0] + F[1] + F[2]
-        + F[3] = 1 := by
-    rw [← hsum]; exact hbin
-  obtain ⟨hoe0, hoe1, -, -⟩ := one_hot_resolve F hf0 hf1 hf2 hf3 hsum01e
-  have he14e : F[0] + F[1] = 0
-      ∨ F[0] + F[1] = 1 := by
-    rcases hf0 with h0 | h0
-    · rcases hf1 with h1 | h1
-      · left; rw [h0, h1, add_zero]
-      · right; rw [h0, h1, zero_add]
-    · obtain ⟨h1z, -, -⟩ := hoe0 h0
-      right; rw [h0, h1z, add_zero]
-  have honee : F[1] = 1 → F[3] = 0 :=
-    fun h => (hoe1 h).2.2
+  have hsum01 : F[0] + F[1] + F[2] + F[3] = 0 ∨ F[0] + F[1] + F[2] + F[3] = 1 := hbin
+  obtain ⟨ho0, ho1, ho2, ho3⟩ := one_hot_resolve F hf0 hf1 hf2 hf3 hsum01
+  have he14 := binary_pair hf0 hf1 (fun h => (ho0 h).1)
+  have he13 := binary_pair hf2 hf3 (fun h => (ho2 h).2.2)
+  have honee : F[1] = 1 → F[3] = 0 := fun h => (ho1 h).2.2
   obtain ⟨hc0v, -, -, -⟩ := Word.lt_cases_of_isU64 hcU
   -- The witness stream is the exportable IR; the family eval lemmas rewrite each pinned
   -- obligation to the value-level witness functions.
@@ -161,9 +127,9 @@ theorem completeness :
     (by simpa only [selectors, F, circuit_norm, h_input] using hf1)
     (by simpa only [selectors, F, circuit_norm, h_input] using hf2)
     (by simpa only [selectors, F, circuit_norm, h_input] using hf3)
-    (by simpa only [selectors, F, circuit_norm, h_input] using he14e)
+    (by simpa only [selectors, F, circuit_norm, h_input] using he14)
     (by simpa only [selectors, F, circuit_norm, h_input] using honee)
-    (by simpa only [selectors, F, circuit_norm, h_input] using hsum01e)
+    (by simpa only [selectors, F, circuit_norm, h_input] using hsum01)
   have hIRbm := bMsbIR_eval selectors env input_var_adapter_op_b_memory_prev_value
     B heb hbU
   have hIRsw := srwMsbIR_eval selectors env input_var_adapter_op_b_memory_prev_value
@@ -173,9 +139,9 @@ theorem completeness :
     (by simpa only [selectors, F, circuit_norm, h_input] using hf1)
     (by simpa only [selectors, F, circuit_norm, h_input] using hf2)
     (by simpa only [selectors, F, circuit_norm, h_input] using hf3)
-    (by simpa only [selectors, F, circuit_norm, h_input] using he14e)
+    (by simpa only [selectors, F, circuit_norm, h_input] using he14)
     (by simpa only [selectors, F, circuit_norm, h_input] using honee)
-    (by simpa only [selectors, F, circuit_norm, h_input] using hsum01e)
+    (by simpa only [selectors, F, circuit_norm, h_input] using hsum01)
   have hIRcb := ShiftLeftChip.cBitsIR_eval env input_var_adapter_op_c_memory_prev_value[0]
     c0 ec0 hc0v
   have hIRsram := sraMsbV0123IR_eval selectors env input_var_adapter_op_b_memory_prev_value
@@ -186,15 +152,15 @@ theorem completeness :
   have hIRlo := lowerLimbIR_eval selectors env input_var_adapter_op_b_memory_prev_value
     input_var_adapter_op_c_memory_prev_value[0] B
     c0 heb ec0 hbU hc0v
-    (by simpa only [selectors, F, circuit_norm, h_input] using he14e)
+    (by simpa only [selectors, F, circuit_norm, h_input] using he14)
   have hIRhi := higherLimbIR_eval selectors env input_var_adapter_op_b_memory_prev_value
     input_var_adapter_op_c_memory_prev_value[0] B
     c0 heb ec0 hbU hc0v
-    (by simpa only [selectors, F, circuit_norm, h_input] using he14e)
+    (by simpa only [selectors, F, circuit_norm, h_input] using he14)
   have hIRlr := limbResultIR_eval selectors env input_var_adapter_op_b_memory_prev_value
     input_var_adapter_op_c_memory_prev_value[0] B
     c0 heb ec0 hbU hc0v
-    (by simpa only [selectors, F, circuit_norm, h_input] using he14e)
+    (by simpa only [selectors, F, circuit_norm, h_input] using he14)
   have hIRs := shiftU16IR_eval selectors env input_var_adapter_op_c_memory_prev_value[0]
     c0 ec0 hc0v
   have hIRfl := wordImmIR_eval selectors env input_var_adapter_imm_c
@@ -210,90 +176,18 @@ theorem completeness :
   simp only [hIRlr, hselectors] at h_env_lr
   simp only [hIRs, hselectors] at h_env_s
   simp only [hIRfl, circuit_norm, himm_eval, h_input] at h_env_fl
-  have hA0 : env.get i₀ = (populateA B c0 F)[0] := by simpa using h_env_a 0
-  have hA1 : env.get (i₀ + 1) = (populateA B c0 F)[1] := by simpa using h_env_a 1
-  have hA2 : env.get (i₀ + 2) = (populateA B c0 F)[2] := by simpa using h_env_a 2
-  have hA3 : env.get (i₀ + 3) = (populateA B c0 F)[3] := by simpa using h_env_a 3
-  have hbm : env.get (i₀ + 4) = bMsb B F := by simpa using h_env_bmsb
-  have hsw : env.get (i₀ + 4 + 1) = srwMsb B c0 F := by simpa using h_env_srwmsb
-  have hcb0 : env.get (i₀ + 4 + 1 + 1) = (ShiftLeftChip.cBits c0)[0] := by simpa using h_env_cb 0
-  have hcb1 : env.get (i₀ + 4 + 1 + 1 + 1) = (ShiftLeftChip.cBits c0)[1] := by
-    simpa using h_env_cb 1
-  have hcb2 : env.get (i₀ + 4 + 1 + 1 + 2) = (ShiftLeftChip.cBits c0)[2] := by
-    simpa using h_env_cb 2
-  have hcb3 : env.get (i₀ + 4 + 1 + 1 + 3) = (ShiftLeftChip.cBits c0)[3] := by
-    simpa using h_env_cb 3
-  have hcb4 : env.get (i₀ + 4 + 1 + 1 + 4) = (ShiftLeftChip.cBits c0)[4] := by
-    simpa using h_env_cb 4
-  have hcb5 : env.get (i₀ + 4 + 1 + 1 + 5) = (ShiftLeftChip.cBits c0)[5] := by
-    simpa using h_env_cb 5
-  have hsram : env.get (i₀ + 4 + 1 + 1 + 6) = sraMsbV0123 B c0 F := by simpa using h_env_sram
-  have hv0 : env.get (i₀ + 4 + 1 + 1 + 6 + 1) = (vPowersInv c0)[0] := by simpa using h_env_v 0
-  have hv1 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 1) = (vPowersInv c0)[1] := by
-    simpa using h_env_v 1
-  have hv2 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 2) = (vPowersInv c0)[2] := by
-    simpa using h_env_v 2
-  have hlo0 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3) = (lowerLimb B c0 F)[0] := by
-    simpa using h_env_lo 0
-  have hlo1 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 1) = (lowerLimb B c0 F)[1] := by
-    simpa using h_env_lo 1
-  have hlo2 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 2) = (lowerLimb B c0 F)[2] := by
-    simpa using h_env_lo 2
-  have hlo3 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 3) = (lowerLimb B c0 F)[3] := by
-    simpa using h_env_lo 3
-  have hhi0 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4) = (higherLimb B c0 F)[0] := by
-    simpa using h_env_hi 0
-  have hhi1 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 1) = (higherLimb B c0 F)[1] := by
-    simpa using h_env_hi 1
-  have hhi2 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 2) = (higherLimb B c0 F)[2] := by
-    simpa using h_env_hi 2
-  have hhi3 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 3) = (higherLimb B c0 F)[3] := by
-    simpa using h_env_hi 3
-  have hlr0 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4) = (limbResult B c0 F)[0] := by
-    simpa using h_env_lr 0
-  have hlr1 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 1) = (limbResult B c0 F)[1] := by
-    simpa using h_env_lr 1
-  have hlr2 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 2) = (limbResult B c0 F)[2] := by
-    simpa using h_env_lr 2
-  have hlr3 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 3) = (limbResult B c0 F)[3] := by
-    simpa using h_env_lr 3
-  have hs0 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4) = (shiftU16 c0 F)[0] := by
-    simpa using h_env_s 0
-  have hs1 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 1) = (shiftU16 c0 F)[1] := by
-    simpa using h_env_s 1
-  have hs2 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 2) = (shiftU16 c0 F)[2] := by
-    simpa using h_env_s 2
-  have hs3 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 3) = (shiftU16 c0 F)[3] := by
-    simpa using h_env_s 3
+  -- Specialize the vector witness equalities at all physical limbs.
+  simp [Fin.forall_fin_succ] at h_env_a h_env_cb h_env_v h_env_lo h_env_hi h_env_lr h_env_s
+  simp at h_env_bmsb h_env_srwmsb h_env_sram
   have hfl4 : env.get (i₀ + 4 + 1 + 1 + 6 + 1 + 3 + 4 + 4 + 4 + 4)
       = (F[2] + F[3]) * input_adapter_imm_c := by
     simpa only [circuit_norm, himm_eval, F] using h_env_fl
-  have hsum01 : F[0] + F[1] + F[2] + F[3] = 0 ∨ F[0] + F[1] + F[2] + F[3] = 1 := by
-    rw [← hsum]; exact hbin
-  obtain ⟨hc0v, -, -, -⟩ := Word.lt_cases_of_isU64 hcU
   have hz : ∀ w : ZMod p, input_adapter_op_a_0 * w = 0 := fun w => by rw [hop_a_0, zero_mul]
   simp +instances only [main, circuit_norm, h_input, Inputs.is_real]
-  simp only [hA0, hA1, hA2, hA3, hbm, hsw, hcb0, hcb1, hcb2, hcb3, hcb4, hcb5, hsram, hv0, hv1,
-    hv2, hlo0, hlo1, hlo2, hlo3, hhi0, hhi1, hhi2, hhi3,
-    hfl4,
-    ]
+  simp only [h_env_a, h_env_bmsb, h_env_srwmsb, h_env_cb, h_env_sram, h_env_v, h_env_lo, h_env_hi,
+    hfl4]
   have hbUw : Word.isU64 B := hbU
   obtain ⟨hbU0, hbU1, hbU2, hbU3⟩ := Word.lt_cases_of_isU64 hbUw
-  obtain ⟨ho0, ho1, ho2, ho3⟩ := one_hot_resolve F hf0 hf1 hf2 hf3 hsum01
-  have he14 : F[0] + F[1] = 0 ∨ F[0] + F[1] = 1 := by
-    rcases hf0 with h0 | h0
-    · rcases hf1 with h1 | h1
-      · left; rw [h0, h1, add_zero]
-      · right; rw [h0, h1, zero_add]
-    · obtain ⟨h1z, -, -⟩ := ho0 h0
-      right; rw [h0, h1z, add_zero]
-  have he13 : F[2] + F[3] = 0 ∨ F[2] + F[3] = 1 := by
-    rcases hf2 with h2 | h2
-    · rcases hf3 with h3 | h3
-      · left; rw [h2, h3, add_zero]
-      · right; rw [h2, h3, zero_add]
-    · obtain ⟨-, -, h3z⟩ := ho2 h2
-      right; rw [h2, h3z, add_zero]
   have hbmB := bMsb_bool B F hbUw hf1 hf3 (fun h => (ho1 h).2.2)
   obtain ⟨hcba0, hcba1, hcba2, hcba3, hcba4, hcba5⟩ := ShiftLeftChip.cBits_asserts c0
   simp only [← sub_eq_add_neg] at hcba0 hcba1 hcba2 hcba3 hcba4 hcba5
@@ -327,23 +221,13 @@ theorem completeness :
     -- latter through populateA_val_lt.
     ⟨⟨hsum01, fun _ => ?_, by simpa only [hsum] using h_clk.at_four⟩, trivial⟩,
     by rcases hbin with h | h <;> rw [h] <;> simp,
-    by
-      change F[0] * (F[0] - 1) = 0
-      rcases hf0 with h | h <;> rw [h] <;> simp,
-    by
-      change F[1] * (F[1] - 1) = 0
-      rcases hf1 with h | h <;> rw [h] <;> simp,
-    by
-      change F[2] * (F[2] - 1) = 0
-      rcases hf2 with h | h <;> rw [h] <;> simp,
-    by
-      change F[3] * (F[3] - 1) = 0
-      rcases hf3 with h | h <;> rw [h] <;> simp,
+    mul_eq_zero.mpr (hf0.imp_right sub_eq_zero.mpr),
+    mul_eq_zero.mpr (hf1.imp_right sub_eq_zero.mpr),
+    mul_eq_zero.mpr (hf2.imp_right sub_eq_zero.mpr),
+    mul_eq_zero.mpr (hf3.imp_right sub_eq_zero.mpr),
     ⟨trivial, by
       simp only [ShiftRightCore.circuit, ShiftRightChip.CoreSpec, circuit_norm,
-        Vector.getElem_mapRange, hA0, hA1, hA2, hA3, hcb0, hcb1, hcb2, hcb3, hcb4, hcb5,
-        hlo0, hlo1, hlo2, hlo3, hhi0, hhi1, hhi2, hhi3, hlr0, hlr1, hlr2, hlr3,
-        hs0, hs1, hs2, hs3]
+        Vector.getElem_mapRange, h_env_a, h_env_cb, h_env_lo, h_env_hi, h_env_lr, h_env_s]
       exact ⟨by simp [F],
         hcba0, hcba1, hcba2, hcba3, hcba4, hcba5,
         by simp only [sub_zero]; exact_mod_cast hsel0,
@@ -387,30 +271,11 @@ theorem completeness :
       (populateA_val_lt B c0 F hbUw hf0 hf1 hf2 hf3 hsum01 1 (by norm_num)) 1).2 rfl
   · -- `RegisterWrite` write value `a = populateA` is `U64` (each limb `< 2^16`, `populateA_val_lt`).
     refine Word.isU64_of_cases ?_ ?_ ?_ ?_ <;>
-      simp only [Vector.getElem_mapRange, circuit_norm, hA0, hA1, hA2, hA3]
+      simp only [Vector.getElem_mapRange, circuit_norm, h_env_a]
     · exact populateA_val_lt B c0 F hbUw hf0 hf1 hf2 hf3 hsum01 0 (by norm_num)
     · exact populateA_val_lt B c0 F hbUw hf0 hf1 hf2 hf3 hsum01 1 (by norm_num)
     · exact populateA_val_lt B c0 F hbUw hf0 hf1 hf2 hf3 hsum01 2 (by norm_num)
     · exact populateA_val_lt B c0 F hbUw hf0 hf1 hf2 hf3 hsum01 3 (by norm_num)
-
-omit [Fact (2 ^ 17 < p)] in
-/-- The exact source-B pull occupies its declared slot in ShiftRight's exposed Memory list. -/
-theorem opBPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    memoryChannel.pulledIf input.is_real
-      ⟨input.state.clk_high, input.adapter.op_b_memory.access_timestamp.prev_low,
-       input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩ ∈
-      exposedMemoryInteractions input offset := by
-  simp [exposedMemoryInteractions]
-
-omit [Fact (2 ^ 17 < p)] in
-/-- The exact (`is_real - imm_c`)-gated source-C pull occupies its declared slot in ShiftRight's
-exposed Memory list. -/
-theorem opCPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    memoryChannel.pulledIf (input.is_real - input.adapter.imm_c)
-      ⟨input.state.clk_high, input.adapter.op_c_memory.access_timestamp.prev_low,
-       input.adapter.op_c[0], 0, 0, input.adapter.op_c_memory.prev_value⟩ ∈
-      exposedMemoryInteractions input offset := by
-  simp [exposedMemoryInteractions]
 
 /-- ShiftRight's exposed channels: the State pair through the canonical `CPUState` child interface,
 the Memory-channel closed form above, plus the Program-bus instruction fetch (descended from the

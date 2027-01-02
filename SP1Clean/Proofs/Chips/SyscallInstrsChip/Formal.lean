@@ -1,5 +1,6 @@
 module
 
+import ToClean.Gadgets.Boolean
 import ToClean.Circuit.ComputableWitnesses
 public import SP1Clean.Native.Witgen.StateDemand
 public import Clean.Air.FlatComponent
@@ -29,14 +30,6 @@ open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel ex
   syscallChannel publicValuesChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-
-omit [Fact (2 ^ 17 < p)] in
-/-- A gated constraint holds when the gate is boolean and the gated fact holds on a live gate. -/
-private lemma gate_zero {x y : ZMod p}
-    (hx : x = 0 ∨ x = 1) (h : x = 1 → y = 0) : x * y = 0 := by
-  rcases hx with h0 | h1
-  · rw [h0]; ring
-  · rw [h1, one_mul]; exact h h1
 
 omit [Fact (2 ^ 17 < p)] in
 /-- The mirror shape: a constraint gated on `is_real - 1`, which vanishes on a live row. -/
@@ -234,11 +227,11 @@ theorem completeness :
     | exact h_racb
     | exact h_racc
     | linear_combination h_halteq
-    | exact gate_zero h_rbin (fun h => by rw [h]; ring)
-    | exact gate_zero h_cbin (fun h => by rw [h]; ring)
-    | exact gate_zero h_dbin (fun h => by rw [h]; ring)
-    | exact gate_zero h_hbin (fun h => by rw [h]; ring)
-    | exact gate_zero h_tbin (fun h => by rw [h]; ring))
+    | exact IsBool.mul_eq_zero_of_active h_rbin (fun h => by rw [h]; ring)
+    | exact IsBool.mul_eq_zero_of_active h_cbin (fun h => by rw [h]; ring)
+    | exact IsBool.mul_eq_zero_of_active h_dbin (fun h => by rw [h]; ring)
+    | exact IsBool.mul_eq_zero_of_active h_hbin (fun h => by rw [h]; ring)
+    | exact IsBool.mul_eq_zero_of_active h_tbin (fun h => by rw [h]; ring))
   all_goals try (first
     | exact pad_zero h_rbin (fun h => (h_pad h).1)
     | exact pad_zero h_rbin (fun h => (h_pad h).2.1)

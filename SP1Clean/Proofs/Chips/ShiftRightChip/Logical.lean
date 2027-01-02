@@ -105,7 +105,7 @@ lemma srl_within_byte_shift {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
       Nat.add_mul_div_right _ _ h_N_pos, Nat.div_eq_of_lt lt_ll0, Nat.zero_add]
 
 /-- Moving the window by one limb discards the low sixteen bits. -/
-private lemma dropLow {p : ℕ} [NeZero p] {a b c d : ZMod p}
+private lemma dropLow {p : ℕ} {a b c d : ZMod p}
     (ha : a.val < 65536) (hb : b.val < 65536) (hc : c.val < 65536) (hd : d.val < 65536) :
     (Word.toBitVec64 #v[b, c, d, 0]).toNat = (Word.toBitVec64 #v[a, b, c, d]).toNat / 2 ^ 16 := by
   simp only [Word.toBitVec64, BitVec.toNat_ofNat, Word.toNat_def, Vector.getElem_mk,

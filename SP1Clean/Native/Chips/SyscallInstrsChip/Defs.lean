@@ -116,7 +116,7 @@ cell decodes back to `a0`. -/
 
 /-- The syscall row. -/
 @[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
-  -- Shallow booleanity gates, so every off-gate pull discharges its `Requirements`.
+  -- These shallow gates establish booleanity of the pull selectors.
   assertZero (input.is_real * (input.is_real - 1))
   assertZero (input.is_commit.result * (input.is_commit.result - 1))
   assertZero (input.is_commit_deferred.result * (input.is_commit_deferred.result - 1))

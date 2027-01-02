@@ -94,11 +94,13 @@ lemma rs2WordInput_toBranchInputs (e : ITypeEvent) :
     registerAccessCols_prev_value]
   exact Word.eta _
 
+omit [Fact p.Prime] in
 /-- The two operand words of a built row mean the event's two register values. -/
 lemma rs1BV_toBranchInputs (e : ITypeEvent) :
     Word.toBitVec64 (BranchChip.rs1WordInput (e.toBranchInputs (p := p))) = e.rs1BV := by
   rw [rs1WordInput_toBranchInputs, Word.toBitVec64_ofNat, ITypeEvent.rs1BV]
 
+omit [Fact p.Prime] in
 private lemma rs2BV_toBranchInputs (e : ITypeEvent) :
     Word.toBitVec64 (BranchChip.rs2WordInput (e.toBranchInputs (p := p))) = e.rs2BV := by
   rw [rs2WordInput_toBranchInputs, Word.toBitVec64_ofNat, ITypeEvent.rs2BV]

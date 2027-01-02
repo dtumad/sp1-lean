@@ -300,7 +300,7 @@ theorem table_spec_and_requirements [Fact (2 ^ 17 < p)] (image : ProgramImage)
 theorem program_emission [Fact (2 ^ 17 < p)] (image : ProgramImage) (env : Environment (ZMod p)) :
     let c := component (p := p) image
     c.operations.interactionValuesWith programChannel.toRaw env =
-      [programChannel.emittedValue (c.rowInput env).2 (c.rowInput env).1] := by
+      [programChannel.pushedIfValue (c.rowInput env).2 (c.rowInput env).1] := by
   let c := component (p := p) image
   let input := varFromOffset Input (F := ZMod p) 0
   change c.operations.interactionValuesWith programChannel.toRaw env = _
@@ -309,7 +309,7 @@ theorem program_emission [Fact (2 ^ 17 < p)] (image : ProgramImage) (env : Envir
   rw [main_program_interactions, List.map_singleton, Channel.eval_pushedIf]
   have coords := eval_varFromOffset_valueFromOffset (F := ZMod p) Input 0 env
   simp only [CircuitType.eval_provablePair_dispatch] at coords
-  exact congrArg (fun r : Input (ZMod p) => [programChannel.emittedValue r.2 r.1]) coords
+  exact congrArg (fun r : Input (ZMod p) => [programChannel.pushedIfValue r.2 r.1]) coords
 
 /-- A physical occurrence identifies both its complete instruction and its chosen count. -/
 theorem program_interaction [Fact (2 ^ 17 < p)] (image : ProgramImage)

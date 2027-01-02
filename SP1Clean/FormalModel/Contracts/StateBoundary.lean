@@ -90,7 +90,7 @@ end Recombined
 in-circuit (`sp1StateVerifier.Spec`): each clock in genuine `(16, 8, 8, 16)` limbs and each pc limb
 16-bit. This is the goodness-filter base case: the pushed initial State message is canonical by
 construction, with no boundary premise. -/
-@[expose] def SP1StateBoundary.LimbBounds {p : ℕ} [Fact p.Prime] (b : SP1StateBoundary (ZMod p)) : Prop :=
+@[expose] def SP1StateBoundary.LimbBounds {p : ℕ} (b : SP1StateBoundary (ZMod p)) : Prop :=
   b.init_clk_0_16.val < 2 ^ 16 ∧ b.init_clk_16_24.val < 2 ^ 8 ∧
   b.init_clk_24_32.val < 2 ^ 8 ∧ b.init_clk_32_48.val < 2 ^ 16 ∧
   b.init_pc0.val < 2 ^ 16 ∧ b.init_pc1.val < 2 ^ 16 ∧ b.init_pc2.val < 2 ^ 16 ∧

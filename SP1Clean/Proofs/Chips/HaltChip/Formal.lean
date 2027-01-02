@@ -65,8 +65,7 @@ theorem soundness :
         z6⟩,
       (h_m5 hneg).1, (h_m10 hneg).1, (h_m11 hneg).1,
       (h_m5 hneg).2, (h_m10 hneg).2, (h_m11 hneg).2⟩
-  · -- the requirement tail: sub-circuit assumptions, off-gate pulls, push requirements (the two
-    -- Exit pushes owe nothing — `exitChannel.Guarantees := True`).
+  · -- Check subcircuit assumptions, binary pull selectors and active push requirements.
     and_intros <;>
       first
         | exact h_bin

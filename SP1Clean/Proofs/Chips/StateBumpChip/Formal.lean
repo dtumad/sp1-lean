@@ -12,8 +12,8 @@ The flat own-assert table's proofs. Soundness derives the two boolean gates and 
 cascade from the ungated asserts, and — on a real row — the pushed-limb range facts from the byte
 pull `Guarantees` and the clock-carry equations from the gated asserts. Completeness replays the
 same facts from `ProverAssumptions := Spec` (an all-zero padding row satisfies it: both selectors
-`0`, the cascade with zero borrows, the gated tail vacuous). The State bus carries `Guarantees :=
-True`, so the pull/push pair owes nothing on either side. -/
+`0`, the cascade with zero borrows, the gated tail vacuous). The State push has a trivial
+guarantee. The State pull requires a binary selector. -/
 
 public section
 
@@ -141,8 +141,7 @@ theorem completeness :
       rw [Operations.inChannelsOrRequirements_iff_forall_mem]
       intro interaction h_interaction
       simp only [circuit_norm] at h_interaction
-      -- Two shapes only: the State pair's requirement is `True`, and the byte pulls are
-      -- `is_real`-gated so their requirement is off-gate vacuous.
+      -- The State and byte pulls share `h_bool`. The State push only requires `True`.
       rcases h_interaction with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> right <;>
         simp only [circuit_norm, stateChannel, byteChannel]
       all_goals simpa only [circuit_norm] using h_bool

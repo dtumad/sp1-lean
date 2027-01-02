@@ -22,6 +22,8 @@ open SP1Clean.Channels (byteChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
+attribute [local circuit_norm] U16toU8OperationSafe.bytes
+
 /-- SP1's `BitwiseU16Operation::eval` as a `FormalAssertion`: the `is_real` binary gate plus the
 composed `BitwiseOperation.circuit` on the two byte decompositions. Witnesses nothing. -/
 def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
@@ -31,10 +33,8 @@ def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let lc := input.cols.c_low_bytes.low_bytes
   input.is_real * (input.is_real - 1) === 0
   assertion BitwiseOperation.circuit
-    (⟨#v[lb[0], (b[0] - lb[0]) * (256 : ZMod p)⁻¹, lb[1], (b[1] - lb[1]) * (256 : ZMod p)⁻¹,
-         lb[2], (b[2] - lb[2]) * (256 : ZMod p)⁻¹, lb[3], (b[3] - lb[3]) * (256 : ZMod p)⁻¹],
-      #v[lc[0], (c[0] - lc[0]) * (256 : ZMod p)⁻¹, lc[1], (c[1] - lc[1]) * (256 : ZMod p)⁻¹,
-         lc[2], (c[2] - lc[2]) * (256 : ZMod p)⁻¹, lc[3], (c[3] - lc[3]) * (256 : ZMod p)⁻¹],
+    (⟨U16toU8OperationSafe.bytes (.const (256 : ZMod p)⁻¹) b lb,
+      U16toU8OperationSafe.bytes (.const (256 : ZMod p)⁻¹) c lc,
       input.cols.bitwise_operation, input.opcode, input.is_real⟩ :
       Var SP1Clean.BitwiseOperation.Inputs (ZMod p))
 
@@ -57,7 +57,7 @@ theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := 
   have h_spec := h_bw ⟨hop, hbin⟩
   change BitwiseOperation.Spec _ at h_spec
   refine ⟨?_, Or.inr ⟨hop, hbin⟩⟩
-  simpa only [decompBytes, ← sub_eq_add_neg] using h_spec
+  simpa only [decompBytes, U16toU8OperationSafe.bytes, ← sub_eq_add_neg] using h_spec
 
 theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Spec := by
   circuit_proof_start
@@ -65,7 +65,9 @@ theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Sp
   refine ⟨?_, ⟨hop, hbin⟩, ?_⟩
   · rcases hbin with h | h <;> rw [h] <;> simp
   · change BitwiseOperation.Spec _
-    simpa only [decompBytes, ← sub_eq_add_neg] using h_spec
+    simpa only [decompBytes, U16toU8OperationSafe.bytes, ← sub_eq_add_neg] using h_spec
+
+attribute [local circuit_norm] U16toU8OperationSafe.bytes
 
 /-- SP1's `BitwiseU16Operation::eval` as a Clean-native `FormalAssertion`: the `is_real` binary gate
 plus the composed `BitwiseOperation` on the two `U16toU8` byte decompositions, witnessing nothing. -/

@@ -331,25 +331,6 @@ beside `circuit` makes Clean's exposure interface the single structural source c
       ⟨input.state.clk_high, input.state.clkLow + 4,
        input.adapter.op_a, 0, 0, #v[var { index := offset }, 0, 0, 0]⟩ ]
 
-omit [Fact (2 ^ 17 < p)] in
-/-- The exact source-B pull occupies its declared slot in Lt's exposed Memory list. -/
-theorem opBPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    memoryChannel.pulledIf input.is_real
-      ⟨input.state.clk_high, input.adapter.op_b_memory.access_timestamp.prev_low,
-       input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩ ∈
-      exposedMemoryInteractions input offset := by
-  simp [exposedMemoryInteractions]
-
-omit [Fact (2 ^ 17 < p)] in
-/-- The exact (`is_real - imm_c`)-gated source-C pull occupies its declared slot in Lt's exposed
-Memory list. -/
-theorem opCPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    memoryChannel.pulledIf (input.is_real - input.adapter.imm_c)
-      ⟨input.state.clk_high, input.adapter.op_c_memory.access_timestamp.prev_low,
-       input.adapter.op_c[0], 0, 0, input.adapter.op_c_memory.prev_value⟩ ∈
-      exposedMemoryInteractions input offset := by
-  simp [exposedMemoryInteractions]
-
 /-- The fetched opcode selected by the committed inputs: SLT = 9, SLTU = 10. -/
 @[expose] def exposedOpcode (input : Var Inputs (ZMod p)) : Expression (ZMod p) :=
   input.isSlt * 9 + input.isSltu * 10

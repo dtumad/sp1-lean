@@ -37,13 +37,11 @@ attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 /-- Impose the three `is_real`-gated timestamp asserts (`compare_low` boolean, the high-limb-equality gate,
 the diff decomposition), the two `is_real`-gated byte range checks (`diff_low < 2^16`, `diff_high < 2^8`),
-and emit the two Memory interactions (send prior value at prev timestamp `+is_real`, receive `new_value` at
-`(clk_high, clk_low + 1)` `−is_real`). -/
+and the two Memory interactions. Pull the prior value at its previous timestamp and push
+`new_value` at `(clk_high, clk_low + 1)`, both with multiplicity `is_real`. -/
 @[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let ts := input.mem.access_timestamp
-  -- Local, shallow `is_real` boolean gate (faithful — SP1's memory-access `assert_bool`); kept inline
-  -- (`assertZero`, not `=== 0`) so it is visible to `ConstraintsHold.Shallow`, discharging the off-gate
-  -- byte-pull `Requirements` without keeping `byteChannel` in `channelsWithRequirements`.
+  -- The inline gate proves every pull selector is binary in `ConstraintsHold.Shallow`.
   assertZero (input.is_real * (input.is_real - 1))
   input.is_real * (ts.compare_low * (ts.compare_low - 1)) === 0
   input.is_real * (ts.compare_low * (input.clk_high - ts.prev_high)) === 0
@@ -87,9 +85,8 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main AssumptionsD Sp
   -- `h_mem` the memory read-prior pull's guarantee — now a PAIR: `Word.isU64` of the whole `prev_value`
   -- word and the pulled record's `prev_low` 24-bit clock bound.
   obtain ⟨_, a1, a2, a3, b4, b5, h_mem⟩ := h_holds
-  -- The byte-pull off-gate `Requirements` + the memory pull off-gate are vacuous; the memory **push** owes
-  -- `Word.isU64` of `new_value` and the `ClkBound` of its `clk_low + 1` push clock — exactly the two gated
-  -- `Assumptions` conjuncts (real row via ¬is_real = 0).
+  -- `h_assumptions.1` proves all three pull selectors binary. The active Memory push
+  -- requires a bounded `new_value` and a bounded `clk_low + 1`.
   refine ⟨fun hr1 => ?_, h_assumptions.1, h_assumptions.1, h_assumptions.1,
     fun h0 => ⟨h_assumptions.2.1 (h_assumptions.1.resolve_left h0),
       h_assumptions.2.2.at_one (h_assumptions.1.resolve_left h0)⟩⟩
@@ -139,7 +136,7 @@ theorem completeness :
 /-- The native memory-access primitive as a Clean `GeneralFormalCircuit`: timestamp monotonicity columns +
 the two Memory-bus interactions at a real 48-bit address, parameterised by the written `new_value`. -/
 @[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs unit :=
-  -- The local selector check discharges the off-gate Byte requirements.
+  -- The local selector check discharges the Byte pulls' booleanity requirement.
   { main, elaborated,
     Assumptions := AssumptionsD, Spec := SpecD,
     ProverAssumptions := ProverAssumptionsD, ProverSpec := fun _ _ _ => True,

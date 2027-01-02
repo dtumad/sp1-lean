@@ -294,24 +294,6 @@ consumed by semantic grounding. -/
       ⟨input.state.clk_high, input.state.clkLow + 4,
        input.adapter.op_a, 0, 0, Vector.mapRange 4 fun i => var { index := offset + 45 + i }⟩ ]
 
-omit [Fact (2 ^ 24 < p)] in
-/-- The exact source-B pull occupies its declared slot in Mul's exposed Memory list. -/
-theorem opBPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    memoryChannel.pulledIf input.is_real
-      ⟨input.state.clk_high, input.adapter.op_b_memory.access_timestamp.prev_low,
-       input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩ ∈
-      exposedMemoryInteractions input offset := by
-  simp [exposedMemoryInteractions]
-
-omit [Fact (2 ^ 24 < p)] in
-/-- The exact source-C pull occupies its declared slot in Mul's exposed Memory list. -/
-theorem opCPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    memoryChannel.pulledIf input.is_real
-      ⟨input.state.clk_high, input.adapter.op_c_memory.access_timestamp.prev_low,
-       input.adapter.op_c, 0, 0, input.adapter.op_c_memory.prev_value⟩ ∈
-      exposedMemoryInteractions input offset := by
-  simp [exposedMemoryInteractions]
-
 /-- Program opcode encoded by the five committed input selectors. -/
 @[expose] def exposedOpcode (input : Var Inputs (ZMod p)) : Expression (ZMod p) :=
   input.isMul * 11 + input.isMulh * 12 + input.isMulhu * 13 +

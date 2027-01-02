@@ -27,33 +27,36 @@ open SP1Clean.Channels (byteChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-/-- Bridge from the op5 `MSB` byte guarantee (`msb` is the byte-MSB of `hi = (x-lo)/256`) plus the
-`U16toU8` decomposition (`x = lo + hi·256`) to the limb-MSB form `msb = if x.val ≥ 32768 then 1 else 0`. -/
-private lemma msb_eq_of_op5 {x lo msb : ZMod p}
-    (hlo : lo.val < 256) (hhi : ((x - lo) * 256⁻¹).val < 256)
-    (hreass : x = lo + (x - lo) * 256⁻¹ * 256)
-    (hbool : msb = 0 ∨ msb = 1) (hiff : msb = 1 ↔ 128 ≤ ((x - lo) * 256⁻¹).val) :
-    msb = if x.val ≥ 32768 then 1 else 0 := by
-  have hxval : x.val = lo.val + ((x - lo) * 256⁻¹).val * 256 := byte_compose_val hlo hhi hreass
-  have key : (32768 ≤ x.val) ↔ (128 ≤ ((x - lo) * 256⁻¹).val) := by omega
-  rcases hbool with h0 | h1
-  · subst h0; rw [ite_eq_right (fun hx => zero_ne_one (hiff.mpr (key.mp hx)))]
-  · subst h1; rw [ite_eq_left (key.mpr (hiff.mp rfl))]
+/-- For a decomposed operand, the most significant bit of the top limb is
+exactly the bit checked by the byte table on that limb's upper byte. -/
+private lemma msb_eq_iff_op5 {w : Word (ZMod p)} {lower : Circuits.Types.U16toU8Operation (ZMod p)}
+    (msb : ZMod p) (dec : U16toU8OperationSafe.DecompSpec w lower) :
+    (msb = if w[3].val ≥ 32768 then 1 else 0) ↔
+      ByteRowSpec (⟨5, msb, (w[3] - lower.low_bytes[3]) * 256⁻¹, 0⟩ : ByteRow (ZMod p)) := by
+  obtain ⟨hlo, hhi, hreass⟩ := dec 3
+  have hxval : w[3].val = lower.low_bytes[3].val +
+      ((w[3] - lower.low_bytes[3]) * 256⁻¹).val * 256 := byte_compose_val hlo hhi hreass
+  have low : lower.low_bytes[3].val < 256 := hlo
+  have key : (32768 ≤ w[3].val) ↔ (128 ≤ ((w[3] - lower.low_bytes[3]) * 256⁻¹).val) := by omega
+  rw [byteRowSpec_msb]
+  constructor
+  · intro hmsb
+    rw [hmsb]
+    split
+    · rename_i h
+      exact ⟨⟨by rw [ZMod.val_one]; norm_num, hhi⟩, Or.inr rfl, iff_of_true rfl (key.mp h)⟩
+    · rename_i h
+      exact ⟨⟨by rw [ZMod.val_zero]; norm_num, hhi⟩, Or.inl rfl,
+        iff_of_false zero_ne_one (fun hc => h (key.mpr hc))⟩
+  · rintro ⟨_, hbool, hiff⟩
+    rcases hbool with h0 | h1
+    · subst h0
+      rw [ite_eq_right (fun hx => zero_ne_one (hiff.mpr (key.mp hx)))]
+    · subst h1
+      rw [ite_eq_left (key.mpr (hiff.mp rfl))]
 
-/-- Reverse of `msb_eq_of_op5` (for completeness): recover the op5 `MSB` byte-row content. -/
-private lemma op5_iff_of_msb_eq {x lo msb : ZMod p}
-    (hlo : lo.val < 256) (hhi : ((x - lo) * 256⁻¹).val < 256)
-    (hreass : x = lo + (x - lo) * 256⁻¹ * 256)
-    (hmsb : msb = if x.val ≥ 32768 then 1 else 0) :
-    (msb = 0 ∨ msb = 1) ∧ (msb = 1 ↔ 128 ≤ ((x - lo) * 256⁻¹).val) := by
-  have hxval : x.val = lo.val + ((x - lo) * 256⁻¹).val * 256 := byte_compose_val hlo hhi hreass
-  have key : (32768 ≤ x.val) ↔ (128 ≤ ((x - lo) * 256⁻¹).val) := by omega
-  rw [hmsb]; split
-  · rename_i h; exact ⟨Or.inr rfl, iff_of_true rfl (key.mp h)⟩
-  · rename_i h; exact ⟨Or.inl rfl, iff_of_false zero_ne_one (fun hc => h (key.mpr hc))⟩
-
--- The gadget composes the 8×8 limb product's carry chain plus four sub-gadget boundaries;
--- soundness normalizes all 45 witnessed columns' constraints in one `circuit_proof_start` pass.
+-- One pass exposes the three subcircuit specifications, the byte pulls
+-- and the schoolbook equations on the 45 supplied columns.
 theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := by
   circuit_proof_start [ProductSpec]
   obtain ⟨hir_bin, hmw_real, hmul_b, hmh_b, hmhu_b, hmhsu_b, hmw_b, hsum⟩ := h_assumptions
@@ -67,6 +70,12 @@ theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := 
     have h := haw1
     rw [hmw, one_mul] at h
     linear_combination -h
+  have hpmspec := hpm ⟨fun hmw => by
+    have hr1 : input_is_real = 1 := hmw_real hmw
+    obtain ⟨pb2, pb3⟩ :=
+      (byteRowSpec_u8range_pair input_cols_product[2] input_cols_product[3]).mp (hpG1 hr1)
+    rw [ha1 hmw, byte_compose_val pb2 pb3 rfl]
+    omega, hmw_b⟩
   refine ⟨?_spec, ?_tail⟩
   · constructor
     · -- structural `Spec`: 5 ungated facts (sign-extend defs + 3 MSB booleans) then the gated body.
@@ -74,70 +83,49 @@ theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := 
       refine ⟨hsdb, hsdc,
         bool_of_mul_pred (by simpa only [sub_eq_add_neg] using hb_bool),
         bool_of_mul_pred (by simpa only [sub_eq_add_neg] using hc_bool),
-        (hpm ⟨fun hmw => by
-          have hr1 : input_is_real = 1 := hmw_real hmw
-          have pb2 : input_cols_product[2].val < 2 ^ 8 := by
-            exact ((byteRowSpec_u8range_pair _ _).mp (hpG1 (by rw [hr1]))).1
-          have pb3 : input_cols_product[3].val < 2 ^ 8 := by
-            exact ((byteRowSpec_u8range_pair _ _).mp (hpG1 (by rw [hr1]))).2
-          rw [ha1 hmw, byte_compose_val pb2 pb3 rfl]; omega, hmw_b⟩).1,
-        ?_⟩
+        hpmspec.1, ?_⟩
       intro hr
       have hb_low := (hA hir_bin) hr
       have hc_low := (hB hir_bin) hr
-      have hbU := U16toU8OperationSafe.isU64_of_decomp hb_low
-      have hcU := U16toU8OperationSafe.isU64_of_decomp hc_low
-      obtain ⟨hbU0, hbU1, hbU2, hbU3⟩ := Word.lt_cases_of_isU64 hbU
-      obtain ⟨hcU0, hcU1, hcU2, hcU3⟩ := Word.lt_cases_of_isU64 hcU
-      have hneg : input_is_real = 1 := by rw [hr]
-      have cb0 : input_cols_carry[0].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF0 hneg)
-      have cb1 : input_cols_carry[1].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF1 hneg)
-      have cb2 : input_cols_carry[2].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF2 hneg)
-      have cb3 : input_cols_carry[3].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF3 hneg)
-      have cb4 : input_cols_carry[4].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF4 hneg)
-      have cb5 : input_cols_carry[5].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF5 hneg)
-      have cb6 : input_cols_carry[6].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF6 hneg)
-      have cb7 : input_cols_carry[7].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF7 hneg)
-      have cb8 : input_cols_carry[8].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF8 hneg)
-      have cb9 : input_cols_carry[9].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF9 hneg)
-      have cb10 : input_cols_carry[10].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF10 hneg)
-      have cb11 : input_cols_carry[11].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF11 hneg)
-      have cb12 : input_cols_carry[12].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF12 hneg)
-      have cb13 : input_cols_carry[13].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF13 hneg)
-      have cb14 : input_cols_carry[14].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF14 hneg)
-      have cb15 : input_cols_carry[15].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF15 hneg)
-      have pb0 : input_cols_product[0].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG0 hneg)).1
-      have pb1 : input_cols_product[1].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG0 hneg)).2
-      have pb2 : input_cols_product[2].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG1 hneg)).1
-      have pb3 : input_cols_product[3].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG1 hneg)).2
-      have pb4 : input_cols_product[4].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG2 hneg)).1
-      have pb5 : input_cols_product[5].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG2 hneg)).2
-      have pb6 : input_cols_product[6].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG3 hneg)).1
-      have pb7 : input_cols_product[7].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG3 hneg)).2
-      have pb8 : input_cols_product[8].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG4 hneg)).1
-      have pb9 : input_cols_product[9].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG4 hneg)).2
-      have pb10 : input_cols_product[10].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG5 hneg)).1
-      have pb11 : input_cols_product[11].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG5 hneg)).2
-      have pb12 : input_cols_product[12].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG6 hneg)).1
-      have pb13 : input_cols_product[13].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG6 hneg)).2
-      have pb14 : input_cols_product[14].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG7 hneg)).1
-      have pb15 : input_cols_product[15].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG7 hneg)).2
+      have cb0 : input_cols_carry[0].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF0 hr)
+      have cb1 : input_cols_carry[1].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF1 hr)
+      have cb2 : input_cols_carry[2].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF2 hr)
+      have cb3 : input_cols_carry[3].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF3 hr)
+      have cb4 : input_cols_carry[4].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF4 hr)
+      have cb5 : input_cols_carry[5].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF5 hr)
+      have cb6 : input_cols_carry[6].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF6 hr)
+      have cb7 : input_cols_carry[7].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF7 hr)
+      have cb8 : input_cols_carry[8].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF8 hr)
+      have cb9 : input_cols_carry[9].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF9 hr)
+      have cb10 : input_cols_carry[10].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF10 hr)
+      have cb11 : input_cols_carry[11].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF11 hr)
+      have cb12 : input_cols_carry[12].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF12 hr)
+      have cb13 : input_cols_carry[13].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF13 hr)
+      have cb14 : input_cols_carry[14].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF14 hr)
+      have cb15 : input_cols_carry[15].val < 2 ^ 16 := by exact (byteRowSpec_u16 _).mp (hcF15 hr)
+      have pb0 : input_cols_product[0].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG0 hr)).1
+      have pb1 : input_cols_product[1].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG0 hr)).2
+      have pb2 : input_cols_product[2].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG1 hr)).1
+      have pb3 : input_cols_product[3].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG1 hr)).2
+      have pb4 : input_cols_product[4].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG2 hr)).1
+      have pb5 : input_cols_product[5].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG2 hr)).2
+      have pb6 : input_cols_product[6].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG3 hr)).1
+      have pb7 : input_cols_product[7].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG3 hr)).2
+      have pb8 : input_cols_product[8].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG4 hr)).1
+      have pb9 : input_cols_product[9].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG4 hr)).2
+      have pb10 : input_cols_product[10].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG5 hr)).1
+      have pb11 : input_cols_product[11].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG5 hr)).2
+      have pb12 : input_cols_product[12].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG6 hr)).1
+      have pb13 : input_cols_product[13].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG6 hr)).2
+      have pb14 : input_cols_product[14].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG7 hr)).1
+      have pb15 : input_cols_product[15].val < 2 ^ 8 := by exact ((byteRowSpec_u8range_pair _ _).mp (hpG7 hr)).2
       simp only [hr, one_mul] at hch0 hch1 hch2 hch3 hch4 hch5 hch6 hch7 hch8 hch9 hch10 hch11 hch12 hch13 hch14 hch15
-      have hpmspec := hpm ⟨fun hmw => by rw [ha1 hmw, byte_compose_val pb2 pb3 rfl]; omega, hmw_b⟩
       have hmsb_bool : input_cols_product_msb_msb = 0 ∨ input_cols_product_msb_msb = 1 := hpmspec.1
       have hmsb : input_is_mulw = 1 → input_cols_product_msb_msb =
           if (input_cols_product[2] + input_cols_product[3] * 256).val ≥ 32768 then 1 else 0 := by
         intro h; have := hpmspec.2 h; rwa [ha1 h] at this
-      have hb_msb : input_cols_b_msb = if input_b[3].val ≥ 32768 then 1 else 0 := by
-        obtain ⟨hlo3, hhi3, hreass3⟩ := hb_low 3
-        dsimp only at hlo3 hhi3 hreass3
-        have hg := (byteRowSpec_msb _ _).mp (hb5 hneg)
-        exact msb_eq_of_op5 hlo3 hhi3 hreass3 hg.2.1 hg.2.2
-      have hc_msb : input_cols_c_msb = if input_c[3].val ≥ 32768 then 1 else 0 := by
-        obtain ⟨hlo3, hhi3, hreass3⟩ := hc_low 3
-        dsimp only at hlo3 hhi3 hreass3
-        have hg := (byteRowSpec_msb _ _).mp (hc5 hneg)
-        exact msb_eq_of_op5 hlo3 hhi3 hreass3 hg.2.1 hg.2.2
+      have hb_msb := (msb_eq_iff_op5 input_cols_b_msb hb_low).mpr (hb5 hr)
+      have hc_msb := (msb_eq_iff_op5 input_cols_c_msb hc_low).mpr (hc5 hr)
       refine ⟨?_, hb_low, hc_low, hb_msb, hc_msb, hmsb_bool, hmsb⟩
       refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
       · intro k hk
@@ -225,9 +213,7 @@ theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := 
       · linear_combination -haw1 - hal1 - hah1 - input_a[1] * hs
       · linear_combination -haw2 - hal2 - hah2 - input_a[2] * hs
       · linear_combination -haw3 - hal3 - hah3 - input_a[3] * hs
-  · -- The 26 direct byte pulls' off-gate requirements (2 op5 MSB + 16 carry + 8 product range)
-    -- are all vacuous under the binary `is_real` gate.  The three composed gadgets now expose their
-    -- byte channel through canonical Clean metadata, so their interactions do not reappear here.
+  · -- All 26 direct byte pulls require the same binary `is_real` selector.
     exact hir_bin
 
 /-- Byte-value bridge: the `k`-th byte of the `ZMod`-level sign/zero-extended operand equals the `ℕ`
@@ -515,8 +501,8 @@ theorem productSpec_populate {b c a : Word (ZMod p)} (hb : b.isU64) (hc : c.isU6
   rw [ite_eq_left hw]
   exact (U16MSBOperation.spec_populate hpm_arg_lt 1).2 rfl
 
--- Completeness re-runs the same 45-column carry-chain normalization as soundness above, with the
--- `populate` witness closure substituted cell-by-cell.
+-- Completeness accepts any columns satisfying the certificate, including
+-- inactive rows whose product and carry bytes are unconstrained.
 theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Spec := by
   circuit_proof_start [ProductSpec]
   obtain ⟨hir_bin, hmw_real, hmul_b, hmh_b, hmhu_b, hmhsu_b, hmw_b, hsum⟩ := h_assumptions
@@ -554,12 +540,23 @@ theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Sp
       · exact (rest_zero hmul_b hmh_b hmhu_b hmw_b h (by linear_combination hs)).2.2.2
     simpa only [resultWord, hmw, zero_ne_one, ite_false, ite_eq_left hh, productVal,
       Nat.reduceLT, dite_eq_left] using h_output hs
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  -- leading `is_real` binary gate (W11 cwr: byte sends are locally `is_real`-gated, shallow `assertZero`)
+  -- Product bytes share range lookups in adjacent pairs. Each carry has its own lookup.
+  have carry (i : Fin 16) (hr : input_is_real = 1) :=
+    (byteRowSpec_u16 (p := p) _).mpr ((h_gated hr).1.2.2.1 i.val i.isLt)
+  have pair (i j : Fin 16) (hr : input_is_real = 1) :=
+    (byteRowSpec_u8range_pair (p := p) _ _).mpr
+      ⟨(h_gated hr).1.2.1 i.val i.isLt, (h_gated hr).1.2.1 j.val j.isLt⟩
+  have column (k : ℕ) (hk : k < 16) (hr : input_is_real = 1) := (h_gated hr).1.1 k hk
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
+    carry 0, carry 1, carry 2, carry 3, carry 4, carry 5, carry 6, carry 7,
+    carry 8, carry 9, carry 10, carry 11, carry 12, carry 13, carry 14, carry 15,
+    pair 0 1, pair 2 3, pair 4 5, pair 6 7, pair 8 9, pair 10 11, pair 12 13, pair 14 15,
+    ?_, ?_, ?_, ?_,
+    ?c0, ?c1, ?c2, ?c3, ?c4, ?c5, ?c6, ?c7, ?c8, ?c9, ?c10, ?c11, ?c12, ?c13, ?c14, ?c15,
+    ?outputs⟩
+  -- The activity bit controls byte sends and the product equations.
   · rcases hir_bin with h | h <;> simp [h]
-  -- 3 subcircuit `⟨Assumptions, Spec⟩`: U16toU8(b), U16toU8(c), U16MSB(product)
+  -- The three subcircuits decompose the two operands and read the sign of the word result.
   · exact ⟨hir_bin, fun h => (h_gated h).2.1⟩
   · exact ⟨hir_bin, fun h => (h_gated h).2.2.1⟩
   · refine ⟨⟨fun hmw => ?_, hmw_b⟩, ⟨h_pmb, fun hmw => ?_⟩⟩
@@ -573,207 +570,59 @@ theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Sp
   -- 2 ungated `b_msb`/`c_msb` booleanity asserts (from the Spec's ungated bool)
   · rcases h_bmb with h | h <;> rw [h] <;> ring
   · rcases h_cmb with h | h <;> rw [h] <;> ring
-  -- 2 op5 `MSB` byte sends: provide the `MSB` byte-row guarantee on a real row
-  · refine fun hneg => ?_
-    have hr1 : input_is_real = 1 := hneg
-    obtain ⟨hlo3, hhi3, hreass3⟩ := (h_gated hr1).2.1 3
-    dsimp only at hlo3 hhi3 hreass3
-    obtain ⟨hbool, hiff⟩ := op5_iff_of_msb_eq hlo3 hhi3 hreass3 (h_gated hr1).2.2.2.1
-    have hmlt : input_cols_b_msb.val < 256 := by
-      rcases hbool with h | h <;> rw [h] <;> (first | rw [ZMod.val_zero] | rw [ZMod.val_one]) <;> norm_num
-    exact (byteRowSpec_msb _ _).mpr ⟨⟨hmlt, hhi3⟩, hbool, hiff⟩
-  · refine fun hneg => ?_
-    have hr1 : input_is_real = 1 := hneg
-    obtain ⟨hlo3, hhi3, hreass3⟩ := (h_gated hr1).2.2.1 3
-    dsimp only at hlo3 hhi3 hreass3
-    obtain ⟨hbool, hiff⟩ := op5_iff_of_msb_eq hlo3 hhi3 hreass3 (h_gated hr1).2.2.2.2.1
-    have hmlt : input_cols_c_msb.val < 256 := by
-      rcases hbool with h | h <;> rw [h] <;> (first | rw [ZMod.val_zero] | rw [ZMod.val_one]) <;> norm_num
-    exact (byteRowSpec_msb _ _).mpr ⟨⟨hmlt, hhi3⟩, hbool, hiff⟩
-  -- 16 carry `slice_range_check_u16` byte pulls
-  · exact fun hneg => (byteRowSpec_u16 _).mpr ((h_gated hneg).1.2.2.1 0 (by norm_num))
-  · exact fun hneg => (byteRowSpec_u16 _).mpr ((h_gated hneg).1.2.2.1 1 (by norm_num))
-  · exact fun hneg => (byteRowSpec_u16 _).mpr ((h_gated hneg).1.2.2.1 2 (by norm_num))
-  · exact fun hneg => (byteRowSpec_u16 _).mpr ((h_gated hneg).1.2.2.1 3 (by norm_num))
-  · exact fun hneg => (byteRowSpec_u16 _).mpr ((h_gated hneg).1.2.2.1 4 (by norm_num))
-  · exact fun hneg => (byteRowSpec_u16 _).mpr ((h_gated hneg).1.2.2.1 5 (by norm_num))
-  · exact fun hneg => (byteRowSpec_u16 _).mpr ((h_gated hneg).1.2.2.1 6 (by norm_num))
-  · exact fun hneg => (byteRowSpec_u16 _).mpr ((h_gated hneg).1.2.2.1 7 (by norm_num))
-  · exact fun hneg => (byteRowSpec_u16 _).mpr ((h_gated hneg).1.2.2.1 8 (by norm_num))
-  · exact fun hneg => (byteRowSpec_u16 _).mpr ((h_gated hneg).1.2.2.1 9 (by norm_num))
-  · exact fun hneg => (byteRowSpec_u16 _).mpr ((h_gated hneg).1.2.2.1 10 (by norm_num))
-  · exact fun hneg => (byteRowSpec_u16 _).mpr ((h_gated hneg).1.2.2.1 11 (by norm_num))
-  · exact fun hneg => (byteRowSpec_u16 _).mpr ((h_gated hneg).1.2.2.1 12 (by norm_num))
-  · exact fun hneg => (byteRowSpec_u16 _).mpr ((h_gated hneg).1.2.2.1 13 (by norm_num))
-  · exact fun hneg => (byteRowSpec_u16 _).mpr ((h_gated hneg).1.2.2.1 14 (by norm_num))
-  · exact fun hneg => (byteRowSpec_u16 _).mpr ((h_gated hneg).1.2.2.1 15 (by norm_num))
-  -- 8 product `slice_range_check_u8` byte-pair pulls
-  · exact fun hneg => (byteRowSpec_u8range_pair _ _).mpr
-      ⟨(h_gated hneg).1.2.1 0 (by norm_num), (h_gated hneg).1.2.1 1 (by norm_num)⟩
-  · exact fun hneg => (byteRowSpec_u8range_pair _ _).mpr
-      ⟨(h_gated hneg).1.2.1 2 (by norm_num), (h_gated hneg).1.2.1 3 (by norm_num)⟩
-  · exact fun hneg => (byteRowSpec_u8range_pair _ _).mpr
-      ⟨(h_gated hneg).1.2.1 4 (by norm_num), (h_gated hneg).1.2.1 5 (by norm_num)⟩
-  · exact fun hneg => (byteRowSpec_u8range_pair _ _).mpr
-      ⟨(h_gated hneg).1.2.1 6 (by norm_num), (h_gated hneg).1.2.1 7 (by norm_num)⟩
-  · exact fun hneg => (byteRowSpec_u8range_pair _ _).mpr
-      ⟨(h_gated hneg).1.2.1 8 (by norm_num), (h_gated hneg).1.2.1 9 (by norm_num)⟩
-  · exact fun hneg => (byteRowSpec_u8range_pair _ _).mpr
-      ⟨(h_gated hneg).1.2.1 10 (by norm_num), (h_gated hneg).1.2.1 11 (by norm_num)⟩
-  · exact fun hneg => (byteRowSpec_u8range_pair _ _).mpr
-      ⟨(h_gated hneg).1.2.1 12 (by norm_num), (h_gated hneg).1.2.1 13 (by norm_num)⟩
-  · exact fun hneg => (byteRowSpec_u8range_pair _ _).mpr
-      ⟨(h_gated hneg).1.2.1 14 (by norm_num), (h_gated hneg).1.2.1 15 (by norm_num)⟩
+  · exact fun hr => (msb_eq_iff_op5 input_cols_b_msb (h_gated hr).2.1).mp
+      (h_gated hr).2.2.2.1
+  · exact fun hr => (msb_eq_iff_op5 input_cols_c_msb (h_gated hr).2.2.1).mp
+      (h_gated hr).2.2.2.2.1
   -- 4 sign-extend asserts
   · exact h_bsd
   · exact h_csd
   · rw [h_bsd]; rcases h_bmb with h | h <;> rw [h] <;> simp
   · rw [h_csd]; rcases h_cmb with h | h <;> rw [h] <;> simp
-  -- 16 `is_real`-gated schoolbook carry-chain product equations
-  · rcases hir_bin with h | h
+  -- Each output limb has the same three selectors, independently of row activity.
+  case outputs =>
+    refine ⟨?w0, ?l0, ?u0, ?w1, ?l1, ?u1, ?w2, ?l2, ?u2, ?w3, ?l3, ?u3⟩
+    case w0 | w1 | w2 | w3 =>
+      rcases hmw_b with h | h
+      · simp [h]
+      · simp [h, h_word h]
+    case l0 | l1 | l2 | l3 =>
+      rcases hmul_b with h | h
+      · simp [h]
+      · simp [h, h_low h]
+    case u0 | u1 | u2 | u3 =>
+      by_cases hh : input_is_mulh = 1 ∨ input_is_mulhu = 1 ∨ input_is_mulhsu = 1
+      · simp [h_high hh]
+      · have hm := hmh_b.resolve_right (fun h => hh (Or.inl h))
+        have hu := hmhu_b.resolve_right (fun h => hh (Or.inr (Or.inl h)))
+        have hs := hmhsu_b.resolve_right (fun h => hh (Or.inr (Or.inr h)))
+        simp [hm, hu, hs]
+  -- Match the unrolled assertions to the corresponding convolution coefficients.
+  case' c0 => have step := column 0 (by decide)
+  case' c1 => have step := column 1 (by decide)
+  case' c2 => have step := column 2 (by decide)
+  case' c3 => have step := column 3 (by decide)
+  case' c4 => have step := column 4 (by decide)
+  case' c5 => have step := column 5 (by decide)
+  case' c6 => have step := column 6 (by decide)
+  case' c7 => have step := column 7 (by decide)
+  case' c8 => have step := column 8 (by decide)
+  case' c9 => have step := column 9 (by decide)
+  case' c10 => have step := column 10 (by decide)
+  case' c11 => have step := column 11 (by decide)
+  case' c12 => have step := column 12 (by decide)
+  case' c13 => have step := column 13 (by decide)
+  case' c14 => have step := column 14 (by decide)
+  case' c15 => have step := column 15 (by decide)
+  all_goals
+    rcases hir_bin with h | h
     · simp [h]
-    · have hchain := (h_gated h).1.1 0 (by norm_num)
-      rw [colSum_0] at hchain
+    · have hchain := step h
+      simp only [colSum_0, colSum_1, colSum_2, colSum_3, colSum_4, colSum_5, colSum_6, colSum_7,
+        colSum_8, colSum_9, colSum_10, colSum_11, colSum_12, colSum_13, colSum_14, colSum_15] at hchain
       simp [productVal, carryVal, byteAt, extendedBytes] at hchain
-      rw [h, one_mul]; linear_combination hchain
-  · rcases hir_bin with h | h
-    · simp [h]
-    · have hchain := (h_gated h).1.1 1 (by norm_num)
-      rw [colSum_1] at hchain
-      simp [productVal, carryVal, byteAt, extendedBytes] at hchain
-      rw [h, one_mul]; linear_combination hchain
-  · rcases hir_bin with h | h
-    · simp [h]
-    · have hchain := (h_gated h).1.1 2 (by norm_num)
-      rw [colSum_2] at hchain
-      simp [productVal, carryVal, byteAt, extendedBytes] at hchain
-      rw [h, one_mul]; linear_combination hchain
-  · rcases hir_bin with h | h
-    · simp [h]
-    · have hchain := (h_gated h).1.1 3 (by norm_num)
-      rw [colSum_3] at hchain
-      simp [productVal, carryVal, byteAt, extendedBytes] at hchain
-      rw [h, one_mul]; linear_combination hchain
-  · rcases hir_bin with h | h
-    · simp [h]
-    · have hchain := (h_gated h).1.1 4 (by norm_num)
-      rw [colSum_4] at hchain
-      simp [productVal, carryVal, byteAt, extendedBytes] at hchain
-      rw [h, one_mul]; linear_combination hchain
-  · rcases hir_bin with h | h
-    · simp [h]
-    · have hchain := (h_gated h).1.1 5 (by norm_num)
-      rw [colSum_5] at hchain
-      simp [productVal, carryVal, byteAt, extendedBytes] at hchain
-      rw [h, one_mul]; linear_combination hchain
-  · rcases hir_bin with h | h
-    · simp [h]
-    · have hchain := (h_gated h).1.1 6 (by norm_num)
-      rw [colSum_6] at hchain
-      simp [productVal, carryVal, byteAt, extendedBytes] at hchain
-      rw [h, one_mul]; linear_combination hchain
-  · rcases hir_bin with h | h
-    · simp [h]
-    · have hchain := (h_gated h).1.1 7 (by norm_num)
-      rw [colSum_7] at hchain
-      simp [productVal, carryVal, byteAt, extendedBytes] at hchain
-      rw [h, one_mul]; linear_combination hchain
-  · rcases hir_bin with h | h
-    · simp [h]
-    · have hchain := (h_gated h).1.1 8 (by norm_num)
-      rw [colSum_8] at hchain
-      simp [productVal, carryVal, byteAt, extendedBytes] at hchain
-      rw [h, one_mul]; linear_combination hchain
-  · rcases hir_bin with h | h
-    · simp [h]
-    · have hchain := (h_gated h).1.1 9 (by norm_num)
-      rw [colSum_9] at hchain
-      simp [productVal, carryVal, byteAt, extendedBytes] at hchain
-      rw [h, one_mul]; linear_combination hchain
-  · rcases hir_bin with h | h
-    · simp [h]
-    · have hchain := (h_gated h).1.1 10 (by norm_num)
-      rw [colSum_10] at hchain
-      simp [productVal, carryVal, byteAt, extendedBytes] at hchain
-      rw [h, one_mul]; linear_combination hchain
-  · rcases hir_bin with h | h
-    · simp [h]
-    · have hchain := (h_gated h).1.1 11 (by norm_num)
-      rw [colSum_11] at hchain
-      simp [productVal, carryVal, byteAt, extendedBytes] at hchain
-      rw [h, one_mul]; linear_combination hchain
-  · rcases hir_bin with h | h
-    · simp [h]
-    · have hchain := (h_gated h).1.1 12 (by norm_num)
-      rw [colSum_12] at hchain
-      simp [productVal, carryVal, byteAt, extendedBytes] at hchain
-      rw [h, one_mul]; linear_combination hchain
-  · rcases hir_bin with h | h
-    · simp [h]
-    · have hchain := (h_gated h).1.1 13 (by norm_num)
-      rw [colSum_13] at hchain
-      simp [productVal, carryVal, byteAt, extendedBytes] at hchain
-      rw [h, one_mul]; linear_combination hchain
-  · rcases hir_bin with h | h
-    · simp [h]
-    · have hchain := (h_gated h).1.1 14 (by norm_num)
-      rw [colSum_14] at hchain
-      simp [productVal, carryVal, byteAt, extendedBytes] at hchain
-      rw [h, one_mul]; linear_combination hchain
-  · rcases hir_bin with h | h
-    · simp [h]
-    · have hchain := (h_gated h).1.1 15 (by norm_num)
-      rw [colSum_15] at hchain
-      simp [productVal, carryVal, byteAt, extendedBytes] at hchain
-      rw [h, one_mul]; linear_combination hchain
-  · rcases hmw_b with h | h
-    · simp [h]
-    · simp [h, h_word h]
-  · rcases hmul_b with h | h
-    · simp [h]
-    · simp [h, h_low h]
-  · by_cases hh : input_is_mulh = 1 ∨ input_is_mulhu = 1 ∨ input_is_mulhsu = 1
-    · simp [h_high hh]
-    · have hm : input_is_mulh = 0 := hmh_b.resolve_right (fun h => hh (Or.inl h))
-      have hu : input_is_mulhu = 0 := hmhu_b.resolve_right (fun h => hh (Or.inr (Or.inl h)))
-      have hs : input_is_mulhsu = 0 := hmhsu_b.resolve_right (fun h => hh (Or.inr (Or.inr h)))
-      simp [hm, hu, hs]
-  · rcases hmw_b with h | h
-    · simp [h]
-    · simp [h, h_word h]
-  · rcases hmul_b with h | h
-    · simp [h]
-    · simp [h, h_low h]
-  · by_cases hh : input_is_mulh = 1 ∨ input_is_mulhu = 1 ∨ input_is_mulhsu = 1
-    · simp [h_high hh]
-    · have hm : input_is_mulh = 0 := hmh_b.resolve_right (fun h => hh (Or.inl h))
-      have hu : input_is_mulhu = 0 := hmhu_b.resolve_right (fun h => hh (Or.inr (Or.inl h)))
-      have hs : input_is_mulhsu = 0 := hmhsu_b.resolve_right (fun h => hh (Or.inr (Or.inr h)))
-      simp [hm, hu, hs]
-  · rcases hmw_b with h | h
-    · simp [h]
-    · simp [h, h_word h]
-  · rcases hmul_b with h | h
-    · simp [h]
-    · simp [h, h_low h]
-  · by_cases hh : input_is_mulh = 1 ∨ input_is_mulhu = 1 ∨ input_is_mulhsu = 1
-    · simp [h_high hh]
-    · have hm : input_is_mulh = 0 := hmh_b.resolve_right (fun h => hh (Or.inl h))
-      have hu : input_is_mulhu = 0 := hmhu_b.resolve_right (fun h => hh (Or.inr (Or.inl h)))
-      have hs : input_is_mulhsu = 0 := hmhsu_b.resolve_right (fun h => hh (Or.inr (Or.inr h)))
-      simp [hm, hu, hs]
-  · rcases hmw_b with h | h
-    · simp [h]
-    · simp [h, h_word h]
-  · rcases hmul_b with h | h
-    · simp [h]
-    · simp [h, h_low h]
-  · by_cases hh : input_is_mulh = 1 ∨ input_is_mulhu = 1 ∨ input_is_mulhsu = 1
-    · simp [h_high hh]
-    · have hm : input_is_mulh = 0 := hmh_b.resolve_right (fun h => hh (Or.inl h))
-      have hu : input_is_mulhu = 0 := hmhu_b.resolve_right (fun h => hh (Or.inr (Or.inl h)))
-      have hs : input_is_mulhsu = 0 := hmhsu_b.resolve_right (fun h => hh (Or.inr (Or.inr h)))
-      simp [hm, hu, hs]
+      rw [h, one_mul]
+      linear_combination hchain
 
 omit [Fact (2 ^ 24 < p)] in
 /-- `ProductSpec` holds at the all-zero column struct whenever the gate is off (`is_real = 0`) — the

@@ -3,27 +3,15 @@ module
 public import SP1Clean.Semantics.Specs.Chips.Branch
 import SP1Clean.Math.Gate
 
-/-! # `SP1Clean.BranchChip` — the six-way decision dispatch (shared field lemmas)
+/-! # Branch decisions from six opcode selectors
 
-The BRANCH chip relates the prover's `is_branching` bit to a six-way, one-hot opcode dispatch
-(BEQ/BNE/BLT/BGE/BLTU/BGEU). Both soundness and completeness need this dispatch, in opposite
-directions:
+The natural sum of the six selectors agrees with their field sum. The sum
+bounds every group of selectors, even on padding rows. On an active row it
+also singles out the opcode whose comparison determines the decision.
 
-* `branch_conditions_of_decision_eq` — from the in-circuit decision equation `is_branching = decision`
-  derive the six per-opcode `is_branching = 1 ↔ <RV64 condition>` biconditionals (soundness);
-* `branch_decision_eq_of_conditions` — the dual: from the six biconditionals reconstruct
-  `is_branching = decision` (completeness / honest-prover witness generation).
-
-Both are stated over **plain `ZMod p` field elements** and two operand words — no `Environment`/circuit
-context — so the heavy one-hot case analysis is elaborated **once, in a small context** instead of twice
-under the giant `circuit_proof_start` chip goal. This is what lets `Formal.lean`'s soundness/completeness
-drop their `maxHeartbeats` ceilings.
-
-The flag↔index convention matches `Defs.lean`'s `main` and `Semantics/Specs/Chips/Branch.lean`'s `Spec`:
-`is_beq = b0, is_bne = b1, is_blt = b2, is_bge = b3, is_bltu = b4, is_bgeu = b5`; the signed-compare
-selector is `is_signed = is_blt + is_bge = b2 + b3`; `is_eq = 1 - sum` where `sum` is the four
-`u16_flags`; and
-`decision = b0·(1-sum) + b1·(1-(1-sum)) + (b3+b5)·(1-bit) + (b2+b4)·bit`. -/
+The flag order is BEQ, BNE, BLT, BGE, BLTU, BGEU. BLT and BGE select the
+signed comparison. The other flags use equality or unsigned order.
+-/
 
 public section
 
@@ -32,42 +20,34 @@ namespace SP1Clean.BranchChip
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 attribute [local instance] SP1Clean.neZero_of_limb_bound
 
-/-! ## Field micro-lemmas (binary-element algebra) -/
+/-- The six binary flags have the same total in the field and in the naturals. -/
+private lemma flags_val_sum {b0 b1 b2 b3 b4 b5 : ZMod p}
+    (h0 : b0 = 0 ∨ b0 = 1) (h1 : b1 = 0 ∨ b1 = 1) (h2 : b2 = 0 ∨ b2 = 1)
+    (h3 : b3 = 0 ∨ b3 = 1) (h4 : b4 = 0 ∨ b4 = 1) (h5 : b5 = 0 ∨ b5 = 1) :
+    (b0 + b1 + b2 + b3 + b4 + b5).val =
+      b0.val + b1.val + b2.val + b3.val + b4.val + b5.val := by
+  let flags := #v[b0, b1, b2, b3, b4, b5]
+  have binary (i : Fin 6) : flags[i] = 0 ∨ flags[i] = 1 := by
+    fin_cases i
+    exacts [h0, h1, h2, h3, h4, h5]
+  have small : Fintype.card (Fin 6) < p := by
+    rw [Fintype.card_fin]
+    exact lt_of_limb_bound (by decide)
+  have total := val_sum_of_bool (fun i : Fin 6 => flags[i]) small binary
+  simp only [Fin.sum_univ_castSucc, Fin.sum_univ_zero, zero_add] at total
+  exact total
 
-/-- `(0 : ZMod p) ≠ 1` (since `2^17 < p`). -/
-lemma zero_ne_one' : (0 : ZMod p) ≠ 1 := by
-  have : Fact (1 < p) := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
-  exact zero_ne_one
-
-/-- The `ℕ`-value of a binary field element (`0` or `1`). -/
-lemma val_of_bool {b : ZMod p} (h : b = 0 ∨ b = 1) : b.val = 0 ∨ b.val = 1 := by
-  have : Fact (1 < p) := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
-  rcases h with h | h <;> rw [h] <;> simp [ZMod.val_one]
-
-/-- **One-hot.** Six binary flags whose sum is binary have at most one flag set: the sum of all six
-values is `≤ 1`. -/
+/-- Six binary flags with a binary sum have total weight at most one. -/
 lemma one_hot6 {b0 b1 b2 b3 b4 b5 : ZMod p}
     (h0 : b0 = 0 ∨ b0 = 1) (h1 : b1 = 0 ∨ b1 = 1) (h2 : b2 = 0 ∨ b2 = 1)
     (h3 : b3 = 0 ∨ b3 = 1) (h4 : b4 = 0 ∨ b4 = 1) (h5 : b5 = 0 ∨ b5 = 1)
     (hsum : (b0 + b1 + b2 + b3 + b4 + b5) * (b0 + b1 + b2 + b3 + b4 + b5 - 1) = 0) :
     b0.val + b1.val + b2.val + b3.val + b4.val + b5.val ≤ 1 := by
-  have hp : (7 : ℕ) < p := lt_of_limb_bound (by decide)
-  set S := b0 + b1 + b2 + b3 + b4 + b5 with hS
-  have v0 := bool_val_le h0; have v1 := bool_val_le h1; have v2 := bool_val_le h2
-  have v3 := bool_val_le h3; have v4 := bool_val_le h4; have v5 := bool_val_le h5
-  have hScast : S = ((b0.val + b1.val + b2.val + b3.val + b4.val + b5.val : ℕ) : ZMod p) := by
-    rw [hS]; push_cast [ZMod.natCast_zmod_val]; ring
-  have hSval : S.val = b0.val + b1.val + b2.val + b3.val + b4.val + b5.val := by
-    rw [hScast]; exact ZMod.val_natCast_of_lt (by omega)
-  have hSbool : S.val = 0 ∨ S.val = 1 := by
-    rcases bool_of_mul_pred hsum with h | h
-    · left; rw [h, ZMod.val_zero]
-    · right; rw [h, ZMod.val_one]
-  omega
+  rw [← flags_val_sum h0 h1 h2 h3 h4 h5]
+  exact bool_val_le (bool_of_mul_pred hsum)
 
 /-- Six binary flags whose field sum is one form the exact disjunction used by the Branch
-semantic contract.  Keeping the finite case split here prevents the whole-chip soundness proof
-from elaborating it under the full circuit context. -/
+semantic contract. Splitting a natural sum of one leaves only the six possible active flags. -/
 lemma flagsOneHot_of_sum_one {b0 b1 b2 b3 b4 b5 : ZMod p}
     (h0 : b0 = 0 ∨ b0 = 1) (h1 : b1 = 0 ∨ b1 = 1) (h2 : b2 = 0 ∨ b2 = 1)
     (h3 : b3 = 0 ∨ b3 = 1) (h4 : b4 = 0 ∨ b4 = 1) (h5 : b5 = 0 ∨ b5 = 1)
@@ -78,27 +58,13 @@ lemma flagsOneHot_of_sum_one {b0 b1 b2 b3 b4 b5 : ZMod p}
       (b3 = 1 ∧ b0 = 0 ∧ b1 = 0 ∧ b2 = 0 ∧ b4 = 0 ∧ b5 = 0) ∨
       (b4 = 1 ∧ b0 = 0 ∧ b1 = 0 ∧ b2 = 0 ∧ b3 = 0 ∧ b5 = 0) ∨
       (b5 = 1 ∧ b0 = 0 ∧ b1 = 0 ∧ b2 = 0 ∧ b3 = 0 ∧ b4 = 0) := by
-  have atMost := one_hot6 h0 h1 h2 h3 h4 h5 (by rw [hsum]; simp)
-  rcases h0 with rfl | rfl <;> rcases h1 with rfl | rfl <;>
-    rcases h2 with rfl | rfl <;> rcases h3 with rfl | rfl <;>
-    rcases h4 with rfl | rfl <;> rcases h5 with rfl | rfl
-  all_goals
-    simp only [ZMod.val_zero, ZMod.val_one] at atMost
-    first | omega | simp at hsum ⊢
-
-/-- **One-hot, resolved.** If the binary flag `x` is set and the six binary flags sum to `1`, the
-other five are zero. This is the per-branch specialisation both dispatch lemmas below need; the
-argument order is permuted at each call site, with the sum hypothesis carried by
-`linear_combination`. -/
-private lemma rest_zero {x y z w u v : ZMod p} (hx : x = 1)
-    (hy : y = 0 ∨ y = 1) (hz : z = 0 ∨ z = 1) (hw : w = 0 ∨ w = 1)
-    (hu : u = 0 ∨ u = 1) (hv : v = 0 ∨ v = 1) (hsum : x + y + z + w + u + v = 1) :
-    y = 0 ∧ z = 0 ∧ w = 0 ∧ u = 0 ∧ v = 0 := by
-  have hle := one_hot6 (Or.inr hx) hy hz hw hu hv (by rw [hsum]; simp)
-  have hxv : x.val = 1 := by rw [hx]; simp [ZMod.val_one]
-  exact ⟨(ZMod.val_eq_zero _).mp (by omega), (ZMod.val_eq_zero _).mp (by omega),
-    (ZMod.val_eq_zero _).mp (by omega), (ZMod.val_eq_zero _).mp (by omega),
-    (ZMod.val_eq_zero _).mp (by omega)⟩
+  have weight := (flags_val_sum h0 h1 h2 h3 h4 h5).symm
+  rw [hsum, ZMod.val_one] at weight
+  clear h0 h1 h2 h3 h4 h5 hsum
+  simp only [Nat.add_eq_one_iff, Nat.add_eq_zero_iff, ZMod.val_eq_zero,
+    ZMod.val_eq_one (Fact.out : p.Prime).one_lt, or_and_right, and_assoc] at weight
+  rcases weight with h | h | h | h | h | h <;>
+    obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ := h <;> simp
 
 omit [Fact (2 ^ 17 < p)] in
 /-- A binary `x` with `x = 1 ↔ ¬ P` (where `bit = if P then 1 else 0`) is `1 - bit`. -/
@@ -128,20 +94,9 @@ lemma flags_zero_of_sum_zero {b0 b1 b2 b3 b4 b5 : ZMod p}
     (h3 : b3 = 0 ∨ b3 = 1) (h4 : b4 = 0 ∨ b4 = 1) (h5 : b5 = 0 ∨ b5 = 1)
     (hsum : b0 + b1 + b2 + b3 + b4 + b5 = 0) :
     b0 = 0 ∧ b1 = 0 ∧ b2 = 0 ∧ b3 = 0 ∧ b4 = 0 ∧ b5 = 0 := by
-  have hp : 6 < p := lt_of_limb_bound (by decide)
-  have v0 := bool_val_le h0
-  have v1 := bool_val_le h1
-  have v2 := bool_val_le h2
-  have v3 := bool_val_le h3
-  have v4 := bool_val_le h4
-  have v5 := bool_val_le h5
-  have hc : ((b0.val + b1.val + b2.val + b3.val + b4.val + b5.val : ℕ) : ZMod p) = 0 := by
-    simpa only [Nat.cast_add, ZMod.natCast_zmod_val] using hsum
-  have hv := congrArg ZMod.val hc
-  rw [ZMod.val_natCast_of_lt (by omega), ZMod.val_zero] at hv
-  exact ⟨(ZMod.val_eq_zero _).mp (by omega), (ZMod.val_eq_zero _).mp (by omega),
-    (ZMod.val_eq_zero _).mp (by omega), (ZMod.val_eq_zero _).mp (by omega),
-    (ZMod.val_eq_zero _).mp (by omega), (ZMod.val_eq_zero _).mp (by omega)⟩
+  have weight := (flags_val_sum h0 h1 h2 h3 h4 h5).symm
+  rw [hsum, ZMod.val_zero] at weight
+  simpa only [Nat.add_eq_zero_iff, ZMod.val_eq_zero, and_assoc] using weight
 
 /-- Signed comparison is selected only by BLT/BGE, and only on active rows. -/
 lemma signed_selector_valid {b0 b1 b2 b3 b4 b5 : ZMod p}
@@ -153,11 +108,8 @@ lemma signed_selector_valid {b0 b1 b2 b3 b4 b5 : ZMod p}
   rcases hreal with hz | ho
   · obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ := flags_zero_of_sum_zero h0 h1 h2 h3 h4 h5 hz
     simp
-  · refine ⟨?_, by rw [ho]; simp⟩
-    rcases flagsOneHot_of_sum_one h0 h1 h2 h3 h4 h5 ho with
-      ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ |
-      ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ |
-      ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ <;> simp
+  · have weight := one_hot6 h0 h1 h2 h3 h4 h5 (by rw [ho]; simp)
+    exact ⟨bool_add_of_val_le_one (by omega), by rw [ho, sub_self, zero_mul]⟩
 
 /-- Computing a decision from a binary comparison certificate produces a binary bit. -/
 lemma branchDecision_binary {b0 b1 b2 b3 b4 b5 bit sum : ZMod p}
@@ -167,14 +119,12 @@ lemma branchDecision_binary {b0 b1 b2 b3 b4 b5 bit sum : ZMod p}
     (hbit : bit = 0 ∨ bit = 1) (hsum : sum = 0 ∨ sum = 1) :
     branchDecision b0 b1 b2 b3 b4 b5 bit sum = 0 ∨
       branchDecision b0 b1 b2 b3 b4 b5 bit sum = 1 := by
-  rcases hreal with hz | ho
-  · obtain ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ := flags_zero_of_sum_zero h0 h1 h2 h3 h4 h5 hz
-    simp [branchDecision]
-  · rcases flagsOneHot_of_sum_one h0 h1 h2 h3 h4 h5 ho with
-      ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ |
-      ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ |
-      ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
-    all_goals rcases hbit with rfl | rfl <;> rcases hsum with rfl | rfl <;> simp [branchDecision]
+  have weight := one_hot6 h0 h1 h2 h3 h4 h5 (by rcases hreal with h | h <;> simp [h])
+  have := ZMod.val_add_le b3 b5
+  have := ZMod.val_add_le b2 b4
+  rcases hbit with rfl | rfl <;> rcases hsum with rfl | rfl <;>
+    simp only [branchDecision, sub_zero, sub_self, mul_zero, mul_one, zero_add, add_zero] <;>
+    exact bool_add_of_val_le_one (by omega)
 
 /-- **Soundness direction.** Given the in-circuit decision equation `br = branchDecision …`, the six
 binary opcode flags (one-hot, summing to `1`), the binary `br`, and the signed-compare couplings, derive
@@ -197,56 +147,30 @@ lemma branch_conditions_of_decision_eq {rs1 rs2 : Word (ZMod p)}
       ∧ (b3 = 1 → (br = 1 ↔ (Word.toBitVec64 rs1).slt (Word.toBitVec64 rs2) = false))
       ∧ (b4 = 1 → (br = 1 ↔ (Word.toBitVec64 rs1).ult (Word.toBitVec64 rs2) = true))
       ∧ (b5 = 1 → (br = 1 ↔ (Word.toBitVec64 rs1).ult (Word.toBitVec64 rs2) = false)) := by
-  simp only [branchDecision] at hbrdec
-  refine ⟨fun hf => ?_, fun hf => ?_, fun hf => ?_, fun hf => ?_, fun hf => ?_, fun hf => ?_⟩
-  · -- BEQ: other five flags zero; `br = 1 - sum`; `is_signed = 0`.
-    obtain ⟨e1, e2, e3, e4, e5⟩ := rest_zero hf hb1 hb2 hb3 hb4 hb5 hone
-    rw [hf, e1, e2, e3, e4, e5] at hbrdec
-    refine Iff.trans ?_ h_eqf
-    constructor
-    · intro hib; linear_combination hbrdec - hib
-    · intro hF; linear_combination hbrdec - hF
-  · -- BNE: `br = sum-indicator`; binary; `br = 1 ↔ sum ≠ 0 ↔ rs1 ≠ rs2`.
-    obtain ⟨e0, e2, e3, e4, e5⟩ := rest_zero hf hb0 hb2 hb3 hb4 hb5 (by linear_combination hone)
-    rw [hf, e0, e2, e3, e4, e5] at hbrdec
+  rcases flagsOneHot_of_sum_one hb0 hb1 hb2 hb3 hb4 hb5 hone with
+    ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ |
+    ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ |
+    ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+  all_goals
+    simp only [branchDecision, zero_mul, one_mul, zero_add, add_zero, sub_sub_cancel] at hbrdec
+    simp only [zero_ne_one, false_implies, true_implies, true_and, and_true]
+  · rw [hbrdec, sub_eq_self]
+    exact h_eqf
+  · rw [hbrdec] at hbr ⊢
     refine Iff.trans ?_ (not_congr h_eqf)
-    constructor
-    · intro hib hF; exact zero_ne_one' (by linear_combination -hbrdec + hib - hF)
-    · intro hF; rcases hbr with h0 | h1
-      · exact absurd (by linear_combination -hbrdec + h0) hF
-      · exact h1
-  · -- BLT: `br = bit`; `is_signed = 1`; `br = 1 ↔ rs1 <ₛ rs2`.
-    obtain ⟨e0, e1, e3, e4, e5⟩ := rest_zero hf hb0 hb1 hb3 hb4 hb5 (by linear_combination hone)
-    have hsig1 : b2 + b3 = 1 := by rw [hf, e3]; simp
-    rw [hf, e0, e1, e3, e4, e5] at hbrdec
-    simp only [ite_eq_left hsig1] at h_bit
+    exact ⟨fun h => h.trans_ne one_ne_zero, fun h => hbr.resolve_left h⟩
+  · simp only [add_zero, ite_true] at h_bit
     rw [BitVec.slt_iff_toInt_lt]
-    exact eq_one_iff_of_ite (x := br) (by linear_combination hbrdec + h_bit)
-  · -- BGE: `br = 1 - bit`; `is_signed = 1`; `br = 1 ↔ ¬ rs1 <ₛ rs2`.
-    obtain ⟨e0, e1, e2, e4, e5⟩ := rest_zero hf hb0 hb1 hb2 hb4 hb5 (by linear_combination hone)
-    have hsig1 : b2 + b3 = 1 := by rw [hf, e2]; simp
-    rw [hf, e0, e1, e2, e4, e5] at hbrdec
-    simp only [ite_eq_left hsig1] at h_bit
-    rw [slt_false_iff]
-    rw [h_bit] at hbrdec
-    refine eq_one_iff_of_one_sub_ite (x := br) ?_
-    linear_combination hbrdec
-  · -- BLTU: `br = bit`; `is_signed = 0`; `br = 1 ↔ rs1 <ᵤ rs2`.
-    obtain ⟨e0, e1, e2, e3, e5⟩ := rest_zero hf hb0 hb1 hb2 hb3 hb5 (by linear_combination hone)
-    have hsig0 : ¬ (b2 + b3 = 1) := by rw [e2, e3, add_zero]; exact zero_ne_one'
-    rw [hf, e0, e1, e2, e3, e5] at hbrdec
-    simp only [ite_eq_right hsig0] at h_bit
+    exact eq_one_iff_of_ite (hbrdec.trans h_bit)
+  · simp only [zero_add, ite_true] at h_bit
+    rw [slt_false_iff, hbrdec, h_bit]
+    exact eq_one_iff_of_one_sub_ite rfl
+  · simp only [zero_add, zero_ne_one, ite_false] at h_bit
     rw [BitVec.ult_iff_toNat_lt, Word.toBitVec64_toNat hrs1U, Word.toBitVec64_toNat hrs2U]
-    exact eq_one_iff_of_ite (x := br) (by linear_combination hbrdec + h_bit)
-  · -- BGEU: `br = 1 - bit`; `is_signed = 0`; `br = 1 ↔ ¬ rs1 <ᵤ rs2`.
-    obtain ⟨e0, e1, e2, e3, e4⟩ := rest_zero hf hb0 hb1 hb2 hb3 hb4 (by linear_combination hone)
-    have hsig0 : ¬ (b2 + b3 = 1) := by rw [e2, e3, add_zero]; exact zero_ne_one'
-    rw [hf, e0, e1, e2, e3, e4] at hbrdec
-    simp only [ite_eq_right hsig0] at h_bit
-    rw [ult_false_iff, Word.toBitVec64_toNat hrs1U, Word.toBitVec64_toNat hrs2U]
-    rw [h_bit] at hbrdec
-    refine eq_one_iff_of_one_sub_ite (x := br) ?_
-    linear_combination hbrdec
+    exact eq_one_iff_of_ite (hbrdec.trans h_bit)
+  · simp only [zero_add, zero_ne_one, ite_false] at h_bit
+    rw [ult_false_iff, Word.toBitVec64_toNat hrs1U, Word.toBitVec64_toNat hrs2U, hbrdec, h_bit]
+    exact eq_one_iff_of_one_sub_ite rfl
 
 /-- **Completeness direction.** The dual: from the six per-opcode biconditionals (the honest-prover
 contract), the one-hot binary flags, and the signed-compare couplings, reconstruct the in-circuit
@@ -269,41 +193,24 @@ lemma branch_decision_eq_of_conditions {rs1 rs2 : Word (ZMod p)}
     (hd4 : b4 = 1 → (br = 1 ↔ (Word.toBitVec64 rs1).ult (Word.toBitVec64 rs2) = true))
     (hd5 : b5 = 1 → (br = 1 ↔ (Word.toBitVec64 rs1).ult (Word.toBitVec64 rs2) = false)) :
     br = branchDecision b0 b1 b2 b3 b4 b5 bit sum := by
-  simp only [branchDecision]
   rcases flagsOneHot_of_sum_one hb0 hb1 hb2 hb3 hb4 hb5 hone with
-    ⟨hf0, e1, e2, e3, e4, e5⟩ | ⟨hf1, e0, e2, e3, e4, e5⟩ | ⟨hf2, e0, e1, e3, e4, e5⟩ |
-      ⟨hf3, e0, e1, e2, e4, e5⟩ | ⟨hf4, e0, e1, e2, e3, e5⟩ | ⟨hf5, e0, e1, e2, e3, e4⟩
-  · -- BEQ (`b0 = 1`): `br = 1 - sum-indicator`, `is_signed = 0`.
-    rw [hf0, e1, e2, e3, e4, e5]
-    linear_combination bool_eq_one_sub hbr h_eqbin ((hd0 hf0).trans h_eqf.symm)
-  · -- BNE (`b1 = 1`): `br = sum-indicator`, `is_signed = 0`.
-    rw [e0, hf1, e2, e3, e4, e5]
-    linear_combination bool_eq_of_iff_ne hbr h_eqbin
-      ((hd1 hf1).trans (not_congr h_eqf).symm)
-  · -- BLT (`b2 = 1`): `br = bit`, `is_signed = 1`.
-    have hsig1 : b2 + b3 = 1 := by rw [hf2, e3, add_zero]
-    simp only [eq_true hsig1] at h_bit
-    have hbreq := (bool_eq_ite_of_iff hbr ((hd2 hf2).trans BitVec.slt_iff_toInt_lt)).trans h_bit.symm
-    rw [e0, e1, hf2, e3, e4, e5]
-    linear_combination hbreq
-  · -- BGE (`b3 = 1`): `br = 1 - bit`, `is_signed = 1`.
-    have hsig1 : b2 + b3 = 1 := by rw [e2, hf3, zero_add]
-    simp only [eq_true hsig1] at h_bit
-    rw [e0, e1, e2, hf3, e4, e5]
-    linear_combination bool_eq_one_sub_ite hbr h_bit ((hd3 hf3).trans (slt_false_iff _ _))
-  · -- BLTU (`b4 = 1`): `br = bit`, `is_signed = 0`.
-    have hsigne : ¬ (b2 + b3 = 1) := by rw [e2, e3, add_zero]; exact zero_ne_one'
-    simp only [eq_false hsigne] at h_bit
-    have hiff := (hd4 hf4).trans BitVec.ult_iff_toNat_lt
+    ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ |
+    ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ |
+    ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+  all_goals simp only [branchDecision, zero_mul, one_mul, zero_add, add_zero, sub_sub_cancel]
+  · exact bool_eq_one_sub hbr h_eqbin ((hd0 rfl).trans h_eqf.symm)
+  · exact bool_eq_of_iff_ne hbr h_eqbin ((hd1 rfl).trans (not_congr h_eqf).symm)
+  · simp only [add_zero, ite_true] at h_bit
+    exact (bool_eq_ite_of_iff hbr ((hd2 rfl).trans BitVec.slt_iff_toInt_lt)).trans h_bit.symm
+  · simp only [zero_add, ite_true] at h_bit
+    exact bool_eq_one_sub_ite hbr h_bit ((hd3 rfl).trans (slt_false_iff _ _))
+  · simp only [zero_add, zero_ne_one, ite_false] at h_bit
+    have hiff := (hd4 rfl).trans BitVec.ult_iff_toNat_lt
     rw [Word.toBitVec64_toNat hrs1U, Word.toBitVec64_toNat hrs2U] at hiff
-    rw [e0, e1, e2, e3, hf4, e5]
-    linear_combination (bool_eq_ite_of_iff hbr hiff).trans h_bit.symm
-  · -- BGEU (`b5 = 1`): `br = 1 - bit`, `is_signed = 0`.
-    have hsigne : ¬ (b2 + b3 = 1) := by rw [e2, e3, add_zero]; exact zero_ne_one'
-    simp only [eq_false hsigne] at h_bit
-    have hiff := (hd5 hf5).trans (ult_false_iff _ _)
+    exact (bool_eq_ite_of_iff hbr hiff).trans h_bit.symm
+  · simp only [zero_add, zero_ne_one, ite_false] at h_bit
+    have hiff := (hd5 rfl).trans (ult_false_iff _ _)
     rw [Word.toBitVec64_toNat hrs1U, Word.toBitVec64_toNat hrs2U] at hiff
-    rw [e0, e1, e2, e3, e4, hf5]
-    linear_combination bool_eq_one_sub_ite hbr h_bit hiff
+    exact bool_eq_one_sub_ite hbr h_bit hiff
 
 end SP1Clean.BranchChip

@@ -17,7 +17,7 @@ namespace SP1Clean.FinalMemoryValue
 
 open Circuit Channels
 
-def channel {p : ℕ} [Fact p.Prime] (ram : Bool) : Channel (ZMod p) MemoryMsg where
+def channel {p : ℕ} (ram : Bool) : Channel (ZMod p) MemoryMsg where
   name := if ram then "SP1FinalRamValue" else "SP1FinalRegisterValue"
   Guarantees _ _ := True
 

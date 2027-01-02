@@ -36,13 +36,11 @@ variable {p : ℕ} [Fact p.Prime]
 /-- The `cols` block (`prev_low`, `diff_low_limb`) is an **input** (the composing chip witnesses it);
 `main` witnesses nothing and imposes the two `is_real`-gated byte checks over `input.cols.*`: a 16-bit
 `Range` on `diff_low_limb` and a `U8Range` (`< 256`) on the scaled high part `(clk_target - prev_low - 1 -
-diff) * 65536⁻¹`. Each is a `byteChannel.pullIf` (mult `-is_real`, **raw** value — `toRaw`),
-handing soundness the `ByteRowSpec` guarantee on real rows; on padding (`mult = 0`) it owes nothing. -/
+diff) * 65536⁻¹`. Both byte pulls have multiplicity `is_real` and give `ByteRowSpec`
+when `is_real = 1`. -/
 @[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let cols := input.cols
-  -- Local, shallow `is_real` boolean gate (faithful — SP1's `eval_register_access_*` `assert_bool`);
-  -- kept inline (`assertZero`, not `=== 0`) so it is visible to `ConstraintsHold.Shallow`, discharging the
-  -- off-gate byte-pull `Requirements` without keeping `byteChannel` in `channelsWithRequirements`.
+  -- The inline gate proves every pull selector is binary in `ConstraintsHold.Shallow`.
   assertZero (input.is_real * (input.is_real - 1))
   byteChannel.pullIf input.is_real
     (⟨6, cols.diff_low_limb, Expression.const ((16 : ℕ) : ZMod p), 0⟩ :
@@ -53,10 +51,7 @@ handing soundness the `ByteRowSpec` guarantee on real rows; on padding (`mult = 
 
 instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
   elaborate_circuit_with {
-    -- The two timestamp byte checks are gated receives (mult `-is_real`). They derive `ByteRowSpec`
-    -- on real rows. Their off-gate obligations are discharged from the inline boolean assertion, so
-    -- this elaborated circuit advertises the guarantee channel only; the formal assertion below has
-    -- an empty requirements list.
+    -- The inline boolean gate discharges both pull requirements locally.
     channelsWithGuarantees := [byteChannel.toRaw]
   }
 
@@ -78,19 +73,15 @@ Discharged by the chip's gate. -/
 variable [Fact (2 ^ 17 < p)]
 
 theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := by
-  -- `Spec` = the two byte bounds (`is_real`-gated), derived from the gated-receive guarantees (which fire
-  -- at `mult = -1`, i.e. `is_real = 1`); a receive owes no padding requirement at all.
+  -- Both byte guarantees are available on an active row. The pull selector is binary.
   circuit_proof_start
   simp only [circuit_norm, byteChannel] at h_holds ⊢
-  -- The two trailing conjuncts are the byte pulls' own `Requirements`: each fires only
-  -- at an off-gate multiplicity (`-is_real ∉ {0,-1}`), impossible under the binary `Assumptions` — vacuous.
   refine ⟨fun hr1 => ?_, h_assumptions⟩
   exact ⟨(byteRowSpec_u16 _).mp (by rw [Nat.cast_ofNat]; exact h_holds.2.1 hr1),
     ((byteRowSpec_u8range_pair _ _).mp (h_holds.2.2 hr1)).1⟩
 
 theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Spec := by
-  -- The two byte pulls' completeness obligation (their `ByteRowSpec` guarantee) only fires on real rows
-  -- (`-is_real = -1`); there the `Spec` byte bounds supply it.
+  -- On real rows (`is_real = 1`), `Spec` supplies both `ByteRowSpec` guarantees.
   circuit_proof_start
   simp only [circuit_norm, byteChannel]
   refine ⟨?_, ?_, ?_⟩
@@ -104,7 +95,7 @@ theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Sp
 /-- The inner timestamp reader as a Clean `FormalAssertion`: takes the chip-owned `cols` block plus
 `is_real`/`clk_target`, imposes the two `is_real`-gated byte checks, with `Spec` the two byte bounds. -/
 @[expose] def circuit : FormalAssertion (ZMod p) Inputs :=
-  -- The local selector check discharges the off-gate Byte requirements.
+  -- The selector is checked locally.
   { main, elaborated,
     Assumptions := Assumptions, Spec := Spec,
     soundness := soundness, completeness := completeness,

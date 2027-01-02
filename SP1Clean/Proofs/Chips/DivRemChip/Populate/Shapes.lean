@@ -1,13 +1,13 @@
 module
 
+public import ToClean.Gadgets.Boolean
 public import SP1Clean.Proofs.Chips.DivRemChip.Populate.Bounds
-import SP1Clean.Circuits.Gadgets.DivRem.Selection
 import SP1Clean.Math.Gate
 
 /-! # `DivRemChip` populate value bundles — constraint shapes
 
 Value-level forms of the chip's own constraints (`OwnAsserts.lean`) at the honest populate
-witnesses: the one-hot flag destructor `flags_cases`, the operand-tie forms E20–E47
+witnesses: the width and arithmetic classes, the operand-tie forms E20–E47
 (`bComp`/`cComp` limbs against the raw reads), the quotient/remainder ↔ comp links E48–E91
 (low limbs agree; high limbs are zero / the `msb`-fill on the word classes), the writeback
 placement E184–E219 (`populateA`), and the definitional scal/misc cell forms
@@ -20,61 +20,117 @@ namespace SP1Clean.DivRemChip
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-/-! ## The one-hot flag destructor -/
+/-! ## Selector classes
 
-/-- **The 8-way one-hot destructor.** Eight boolean flags summing to `1` are exactly one of the
-eight one-hot vectors `[div, divu, rem, remu, divw, remw, divuw, remuw]`. Proved by the val route
-(`flags_val_sum` + `omega`), not a `2^8` case bash. -/
-lemma flags_cases {f : Vector (ZMod p) 8}
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1) (hf2 : f[2] = 0 ∨ f[2] = 1)
-    (hf3 : f[3] = 0 ∨ f[3] = 1) (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1) :
-    (f[0] = 1 ∧ f[1] = 0 ∧ f[2] = 0 ∧ f[3] = 0 ∧ f[4] = 0 ∧ f[5] = 0 ∧ f[6] = 0 ∧ f[7] = 0) ∨
-    (f[0] = 0 ∧ f[1] = 1 ∧ f[2] = 0 ∧ f[3] = 0 ∧ f[4] = 0 ∧ f[5] = 0 ∧ f[6] = 0 ∧ f[7] = 0) ∨
-    (f[0] = 0 ∧ f[1] = 0 ∧ f[2] = 1 ∧ f[3] = 0 ∧ f[4] = 0 ∧ f[5] = 0 ∧ f[6] = 0 ∧ f[7] = 0) ∨
-    (f[0] = 0 ∧ f[1] = 0 ∧ f[2] = 0 ∧ f[3] = 1 ∧ f[4] = 0 ∧ f[5] = 0 ∧ f[6] = 0 ∧ f[7] = 0) ∨
-    (f[0] = 0 ∧ f[1] = 0 ∧ f[2] = 0 ∧ f[3] = 0 ∧ f[4] = 1 ∧ f[5] = 0 ∧ f[6] = 0 ∧ f[7] = 0) ∨
-    (f[0] = 0 ∧ f[1] = 0 ∧ f[2] = 0 ∧ f[3] = 0 ∧ f[4] = 0 ∧ f[5] = 1 ∧ f[6] = 0 ∧ f[7] = 0) ∨
-    (f[0] = 0 ∧ f[1] = 0 ∧ f[2] = 0 ∧ f[3] = 0 ∧ f[4] = 0 ∧ f[5] = 0 ∧ f[6] = 1 ∧ f[7] = 0) ∨
-    (f[0] = 0 ∧ f[1] = 0 ∧ f[2] = 0 ∧ f[3] = 0 ∧ f[4] = 0 ∧ f[5] = 0 ∧ f[6] = 0 ∧ f[7] = 1) := by
-  have hval := flags_val_sum hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum
-  rcases (by omega :
-      f[0].val = 1 ∨ f[1].val = 1 ∨ f[2].val = 1 ∨ f[3].val = 1 ∨ f[4].val = 1 ∨
-      f[5].val = 1 ∨ f[6].val = 1 ∨ f[7].val = 1) with h | h | h | h | h | h | h | h
-  · refine Or.inl ⟨(ZMod.val_eq_one (Fact.out : p.Prime).one_lt _).mp h, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-      exact (ZMod.val_eq_zero _).mp (by omega)
-  · refine Or.inr <| Or.inl ⟨?_, (ZMod.val_eq_one (Fact.out : p.Prime).one_lt _).mp h, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
-      exact (ZMod.val_eq_zero _).mp (by omega)
-  · refine Or.inr <| Or.inr <| Or.inl ⟨?_, ?_, (ZMod.val_eq_one (Fact.out : p.Prime).one_lt _).mp h, ?_, ?_, ?_, ?_, ?_⟩ <;>
-      exact (ZMod.val_eq_zero _).mp (by omega)
-  · refine Or.inr <| Or.inr <| Or.inr <| Or.inl
-      ⟨?_, ?_, ?_, (ZMod.val_eq_one (Fact.out : p.Prime).one_lt _).mp h, ?_, ?_, ?_, ?_⟩ <;> exact (ZMod.val_eq_zero _).mp (by omega)
-  · refine Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inl
-      ⟨?_, ?_, ?_, ?_, (ZMod.val_eq_one (Fact.out : p.Prime).one_lt _).mp h, ?_, ?_, ?_⟩ <;> exact (ZMod.val_eq_zero _).mp (by omega)
-  · refine Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inl
-      ⟨?_, ?_, ?_, ?_, ?_, (ZMod.val_eq_one (Fact.out : p.Prime).one_lt _).mp h, ?_, ?_⟩ <;> exact (ZMod.val_eq_zero _).mp (by omega)
-  · refine Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inl
-      ⟨?_, ?_, ?_, ?_, ?_, ?_, (ZMod.val_eq_one (Fact.out : p.Prime).one_lt _).mp h, ?_⟩ <;> exact (ZMod.val_eq_zero _).mp (by omega)
-  · refine Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inr <| Or.inr
-      ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, (ZMod.val_eq_one (Fact.out : p.Prime).one_lt _).mp h⟩ <;> exact (ZMod.val_eq_zero _).mp (by omega)
+DIV and REM use identical operand and arithmetic rules. Group them by width
+and signedness before applying any of these rules. -/
 
-/-- The five flag sums consumed throughout the DivRem circuit are boolean under the one-hot flag
-contract.  Factoring the one-hot case split here keeps it out of the whole-chip completeness term. -/
-lemma flagSums_bool {f : Vector (ZMod p) 8}
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1) (hf2 : f[2] = 0 ∨ f[2] = 1)
-    (hf3 : f[3] = 0 ∨ f[3] = 1) (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1) :
-    (f[4] + f[5] + f[6] + f[7] = 0 ∨ f[4] + f[5] + f[6] + f[7] = 1) ∧
-      (f[0] + f[2] + f[4] + f[5] = 0 ∨ f[0] + f[2] + f[4] + f[5] = 1) ∧
-      (f[0] + f[1] + f[2] + f[3] = 0 ∨ f[0] + f[1] + f[2] + f[3] = 1) ∧
-      (f[0] + f[2] = 0 ∨ f[0] + f[2] = 1) ∧
-      (f[1] + f[3] = 0 ∨ f[1] + f[3] = 1) := by
-  have total := flags_val_sum hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum
-  exact ⟨bool_add_four_of_val_le_one (by omega), bool_add_four_of_val_le_one (by omega),
-    bool_add_four_of_val_le_one (by omega), bool_add_of_val_le_one (by omega),
-    bool_add_of_val_le_one (by omega)⟩
+section
+omit [Fact (2 ^ 24 < p)]
+
+/-- Exactly one selector is set. The sum of canonical representatives rules out
+wraparound and implies both the field equation and all eight boolean checks. -/
+@[expose] def OneHot (f : Vector (ZMod p) 8) : Prop :=
+  f[0].val + f[1].val + f[2].val + f[3].val + f[4].val + f[5].val + f[6].val + f[7].val = 1
+
+lemma OneHot.field_sum {f : Vector (ZMod p) 8} (one : OneHot f) :
+    f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1 := by
+  unfold OneHot at one
+  simpa only [Nat.cast_add, ZMod.natCast_zmod_val, Nat.cast_one] using
+    congrArg (fun n : ℕ => (n : ZMod p)) one
+
+lemma OneHot.bit {f : Vector (ZMod p) 8} (one : OneHot f) (i : Fin 8) :
+    IsBool f[i.val] := by
+  have total : ∑ k : Fin 8, f[k.val].val = 1 := by
+    simp only [Fin.sum_univ_castSucc, Fin.sum_univ_zero, zero_add]
+    exact one
+  exact bool_of_val_le_one ((Finset.single_le_sum
+    (f := fun k : Fin 8 => f[k.val].val) (fun k _ => Nat.zero_le _) (Finset.mem_univ i)).trans total.le)
+
+/-- Full width, signed word, or unsigned word. A word operation disables both
+signed 64-bit selectors. -/
+lemma OneHot.widths {f : Vector (ZMod p) 8} (one : OneHot f) :
+    (f[4] = 0 ∧ f[5] = 0 ∧ f[6] = 0 ∧ f[7] = 0) ∨
+    (f[4] + f[5] = 1 ∧ f[0] = 0 ∧ f[2] = 0 ∧ f[6] = 0 ∧ f[7] = 0) ∨
+    (f[6] + f[7] = 1 ∧ f[0] = 0 ∧ f[2] = 0 ∧ f[4] = 0 ∧ f[5] = 0) := by
+  have hp := (Fact.out : p.Prime).one_lt
+  unfold OneHot at one
+  have h45 := ZMod.val_add_of_lt (a := f[4]) (b := f[5]) (by omega)
+  have h67 := ZMod.val_add_of_lt (a := f[6]) (b := f[7]) (by omega)
+  simp only [← ZMod.val_eq_zero, ← ZMod.val_eq_one hp, h45, h67]
+  omega
+
+/-- Separate the signed full-width case for the Euclidean and remainder-bound proofs. -/
+lemma OneHot.arithmetic {f : Vector (ZMod p) 8} (one : OneHot f) :
+    (f[0] + f[2] = 1 ∧ f[4] = 0 ∧ f[5] = 0 ∧ f[6] = 0 ∧ f[7] = 0) ∨
+    (f[4] + f[5] = 1 ∧ f[0] = 0 ∧ f[2] = 0 ∧ f[6] = 0 ∧ f[7] = 0) ∨
+    (f[6] + f[7] = 1 ∧ f[0] = 0 ∧ f[2] = 0 ∧ f[4] = 0 ∧ f[5] = 0) ∨
+    (f[0] = 0 ∧ f[2] = 0 ∧ f[4] = 0 ∧ f[5] = 0 ∧ f[6] = 0 ∧ f[7] = 0) := by
+  rcases one.widths with full | signed | unsigned
+  · have hp := (Fact.out : p.Prime).one_lt
+    unfold OneHot at one
+    have h02 := ZMod.val_add_of_lt (a := f[0]) (b := f[2]) (by omega)
+    by_cases active : f[0].val + f[2].val = 1
+    · exact .inl ⟨(ZMod.val_eq_one hp _).mp (h02.trans active), full⟩
+    · exact .inr (.inr (.inr ⟨(ZMod.val_eq_zero _).mp (by omega),
+        (ZMod.val_eq_zero _).mp (by omega), full⟩))
+  · exact .inr (.inl signed)
+  · exact .inr (.inr (.inl unsigned))
+
+lemma OneHot.fullWidth {f : Vector (ZMod p) 8} (one : OneHot f)
+    (h : f[0] + f[1] + f[2] + f[3] = 1) :
+    f[4] = 0 ∧ f[5] = 0 ∧ f[6] = 0 ∧ f[7] = 0 := by
+  have off : f[4] + f[5] + f[6] + f[7] = 0 := by linear_combination one.field_sum - h
+  rcases one.widths with full | ⟨hs, -, -, h6, h7⟩ | ⟨hu, -, -, h4, h5⟩
+  · exact full
+  · simp [hs, h6, h7] at off
+  · simp [h4, h5, hu] at off
+
+-- The order of each sum follows the corresponding circuit expression.
+variable {f : Vector (ZMod p) 8}
+
+lemma OneHot.word (one : OneHot f) : IsBool (f[4] + f[5] + f[6] + f[7]) := by
+  unfold OneHot at one
+  exact bool_add_four_of_val_le_one (by omega)
+
+/-- A real row that uses the full width activates the upper product. -/
+lemma OneHot.realNotWord (one : OneHot f) {ir : ZMod p} (h : IsBool ir) :
+    IsBool (ir * ((1 : ZMod p) - (f[4] + f[5] + f[6] + f[7]))) :=
+  IsBool.and_is_bool h (IsBool.one_sub one.word)
+
+lemma OneHot.signed (one : OneHot f) : IsBool (f[0] + f[2] + f[4] + f[5]) := by
+  unfold OneHot at one
+  exact bool_add_four_of_val_le_one (by omega)
+
+lemma OneHot.full (one : OneHot f) : IsBool (f[0] + f[1] + f[2] + f[3]) := by
+  unfold OneHot at one
+  exact bool_add_four_of_val_le_one (by omega)
+
+lemma OneHot.signed64 (one : OneHot f) : IsBool (f[0] + f[2]) := by
+  unfold OneHot at one
+  exact bool_add_of_val_le_one (by omega)
+
+lemma OneHot.unsigned64 (one : OneHot f) : IsBool (f[1] + f[3]) := by
+  unfold OneHot at one
+  exact bool_add_of_val_le_one (by omega)
+
+lemma OneHot.signedWord (one : OneHot f) : IsBool (f[4] + f[5]) := by
+  unfold OneHot at one
+  exact bool_add_of_val_le_one (by omega)
+
+lemma OneHot.unsignedWord (one : OneHot f) : IsBool (f[6] + f[7]) := by
+  unfold OneHot at one
+  exact bool_add_of_val_le_one (by omega)
+
+lemma OneHot.divGate (one : OneHot f) : IsBool (f[1] + f[0] + f[4] + f[6]) := by
+  unfold OneHot at one
+  exact bool_add_four_of_val_le_one (by omega)
+
+lemma OneHot.remGate (one : OneHot f) : IsBool (f[3] + f[2] + f[5] + f[7]) := by
+  unfold OneHot at one
+  exact bool_add_four_of_val_le_one (by omega)
+
+end
 
 /-! ## Operand ties (E20–E47) -/
 
@@ -97,65 +153,48 @@ lemma cComp_limb0 (C : Word (ZMod p)) (f : Vector (ZMod p) 8) : (cComp C f)[0] =
 lemma cComp_limb1 (C : Word (ZMod p)) (f : Vector (ZMod p) 8) : (cComp C f)[1] = C[1] := by
   unfold cComp; split_ifs <;> rfl
 
-end
-
 /-- E25–E29's value form: `bComp` limb 2 is the raw limb gated off the word classes plus the
 `b_neg` sign fill gated on them. -/
 lemma bComp_limb2 (B : Word (ZMod p)) {f : Vector (ZMod p) 8}
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1) (hf2 : f[2] = 0 ∨ f[2] = 1)
-    (hf3 : f[3] = 0 ∨ f[3] = 1) (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1) :
+    (one : OneHot f) :
     (bComp B f)[2] = B[2] * (1 - (f[4] + f[5] + f[6] + f[7]))
       + populateBNeg B f * ((f[4] + f[5] + f[6] + f[7]) * 65535) := by
-  rcases flags_cases hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum with h | h | h | h | h | h | h | h <;>
-    obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ := h <;>
-    simp [bComp, populateBNeg, bMsbCell, h0, h2, h4, h5, h6, h7]
+  rcases one.widths with ⟨h4, h5, h6, h7⟩ | ⟨hs, h0, h2, h6, h7⟩ | ⟨hu, h0, h2, h4, h5⟩
+  · simp [bComp, h4, h5, h6, h7]
+  · simp [bComp, populateBNeg, bMsbCell, h0, h2, hs, h6, h7]
+  · simp [bComp, populateBNeg, h0, h2, h4, h5, hu]
 
 /-- E37–E41's value form: as `bComp_limb2`, for limb 3. -/
 lemma bComp_limb3 (B : Word (ZMod p)) {f : Vector (ZMod p) 8}
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1) (hf2 : f[2] = 0 ∨ f[2] = 1)
-    (hf3 : f[3] = 0 ∨ f[3] = 1) (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1) :
+    (one : OneHot f) :
     (bComp B f)[3] = B[3] * (1 - (f[4] + f[5] + f[6] + f[7]))
       + populateBNeg B f * ((f[4] + f[5] + f[6] + f[7]) * 65535) := by
-  rcases flags_cases hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum with h | h | h | h | h | h | h | h <;>
-    obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ := h <;>
-    simp [bComp, populateBNeg, bMsbCell, h0, h2, h4, h5, h6, h7]
+  rcases one.widths with ⟨h4, h5, h6, h7⟩ | ⟨hs, h0, h2, h6, h7⟩ | ⟨hu, h0, h2, h4, h5⟩
+  · simp [bComp, h4, h5, h6, h7]
+  · simp [bComp, populateBNeg, bMsbCell, h0, h2, hs, h6, h7]
+  · simp [bComp, populateBNeg, h0, h2, h4, h5, hu]
 
 /-- E31–E35's value form: as `bComp_limb2`, for the `c` operand. -/
 lemma cComp_limb2 (C : Word (ZMod p)) {f : Vector (ZMod p) 8}
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1) (hf2 : f[2] = 0 ∨ f[2] = 1)
-    (hf3 : f[3] = 0 ∨ f[3] = 1) (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1) :
+    (one : OneHot f) :
     (cComp C f)[2] = C[2] * (1 - (f[4] + f[5] + f[6] + f[7]))
       + populateCNeg C f * ((f[4] + f[5] + f[6] + f[7]) * 65535) := by
-  rcases flags_cases hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum with h | h | h | h | h | h | h | h <;>
-    obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ := h <;>
-    simp [cComp, populateCNeg, cMsbCell, h0, h2, h4, h5, h6, h7]
+  exact bComp_limb2 C one
 
 /-- E43–E47's value form: as `cComp_limb2`, for limb 3. -/
 lemma cComp_limb3 (C : Word (ZMod p)) {f : Vector (ZMod p) 8}
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1) (hf2 : f[2] = 0 ∨ f[2] = 1)
-    (hf3 : f[3] = 0 ∨ f[3] = 1) (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1) :
+    (one : OneHot f) :
     (cComp C f)[3] = C[3] * (1 - (f[4] + f[5] + f[6] + f[7]))
       + populateCNeg C f * ((f[4] + f[5] + f[6] + f[7]) * 65535) := by
-  rcases flags_cases hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum with h | h | h | h | h | h | h | h <;>
-    obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ := h <;>
-    simp [cComp, populateCNeg, cMsbCell, h0, h2, h4, h5, h6, h7]
+  exact bComp_limb3 C one
+
+end
 
 /-! ## Comp links (E48–E91)
 
-The word-class high-limb facts factor through one ℕ-level core: a `Word.ofNat` word whose limbs
-2/3 satisfy the `msb·65535` fill equations (at the ℕ level) satisfies them at the field level,
-with the msb read off limb 1 by `U16MSBOperation.populate_msb`. `signExtend32_limbs` (the sign
-extension of any 32-bit value) and `allOnes64_limbs` (the divisor-zero `allOnes` quotient)
-instantiate it; `quotBits_shape`/`remBits_shape` show every word-class bit pattern is one of
-those two forms. -/
+All word-class results are sign-extended 32-bit values, including the all-ones
+quotient on a zero divisor. The same high-limb argument applies in every case.
+-/
 
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 /-- Truncation `setWidth 32 |>.setWidth 64` keeps limb 0 (bits 0–15). -/
@@ -209,14 +248,14 @@ private lemma wordOfNat_limbs23_eq_msb_fill {n : ℕ}
       | (rw [h2, Nat.cast_mul]; norm_num)
       | (rw [h3, Nat.cast_mul]; norm_num)
 
-/-- **Sign-extension high limbs.** For any 32-bit `x`, limbs 2/3 of the committed
-`x.signExtend 64` word are the all-`msb` fill `populate_msb (limb 1) · 65535`
-(`BitVec.toNat_signExtend`: the extension adds `2^64 - 2^32` exactly when `x.msb`). -/
-private lemma signExtend32_limbs (x : BitVec 32) :
-    (Word.ofBitVec64 (p := p) (x.signExtend 64))[2]
-        = U16MSBOperation.populate_msb ((Word.ofBitVec64 (p := p) (x.signExtend 64))[1]) * 65535 ∧
-      (Word.ofBitVec64 (p := p) (x.signExtend 64))[3]
-        = U16MSBOperation.populate_msb ((Word.ofBitVec64 (p := p) (x.signExtend 64))[1]) * 65535 := by
+/-- The high limbs of a sign-extended word are filled from the high bit of limb one. -/
+private lemma wordOfBits_msb_fill {y : BitVec 64}
+    (hy : ∃ x : BitVec 32, y = x.signExtend 64) :
+    (Word.ofBitVec64 (p := p) y)[2]
+        = U16MSBOperation.populate_msb ((Word.ofBitVec64 (p := p) y)[1]) * 65535 ∧
+      (Word.ofBitVec64 (p := p) y)[3]
+        = U16MSBOperation.populate_msb ((Word.ofBitVec64 (p := p) y)[1]) * 65535 := by
+  obtain ⟨x, rfl⟩ := hy
   have hx : x.toNat < 2 ^ 32 := x.isLt
   have hse : (x.signExtend 64).toNat = x.toNat + if x.msb then 2 ^ 64 - 2 ^ 32 else 0 := by
     rw [BitVec.toNat_signExtend, BitVec.toNat_setWidth_of_le (by decide : (32 : ℕ) ≤ 64)]
@@ -225,102 +264,46 @@ private lemma signExtend32_limbs (x : BitVec 32) :
     rw [BitVec.msb_eq_decide x]; simp
   refine wordOfNat_limbs23_eq_msb_fill ?_ ?_ <;> rw [hse, hmsb] <;> split <;> omega
 
-/-- The divisor-zero quotient `allOnes 64` also carries the msb fill (all limbs `65535`,
-`populate_msb 65535 = 1`). -/
-private lemma allOnes64_limbs :
-    (Word.ofBitVec64 (p := p) (BitVec.allOnes 64))[2]
-        = U16MSBOperation.populate_msb ((Word.ofBitVec64 (p := p) (BitVec.allOnes 64))[1]) * 65535 ∧
-      (Word.ofBitVec64 (p := p) (BitVec.allOnes 64))[3]
-        = U16MSBOperation.populate_msb ((Word.ofBitVec64 (p := p) (BitVec.allOnes 64))[1]) * 65535 := by
-  have hall : (BitVec.allOnes 64).toNat = 2 ^ 64 - 1 := BitVec.toNat_allOnes
-  have h2 : (BitVec.allOnes 64).toNat / 2 ^ 32 % 2 ^ 16
-      = (BitVec.allOnes 64).toNat / 2 ^ 16 % 2 ^ 16 / 32768 * 65535 := by
-    rw [hall]; omega
-  have h3 : (BitVec.allOnes 64).toNat / 2 ^ 48 % 2 ^ 16
-      = (BitVec.allOnes 64).toNat / 2 ^ 16 % 2 ^ 16 / 32768 * 65535 := by
-    rw [hall]; omega
-  exact wordOfNat_limbs23_eq_msb_fill h2 h3
+section
+omit [Fact (2 ^ 24 < p)]
 
-/-- Any bit pattern that is `allOnes` or a sign-extended 32-bit value commits to a word whose
-limbs 2/3 are the `populate_msb (limb 1) · 65535` fill. -/
-private lemma wordOfBits_msb_fill {y : BitVec 64}
-    (hy : y = BitVec.allOnes 64 ∨ ∃ x : BitVec 32, y = x.signExtend 64) :
-    (Word.ofBitVec64 (p := p) y)[2]
-        = U16MSBOperation.populate_msb ((Word.ofBitVec64 (p := p) y)[1]) * 65535 ∧
-      (Word.ofBitVec64 (p := p) y)[3]
-        = U16MSBOperation.populate_msb ((Word.ofBitVec64 (p := p) y)[1]) * 65535 := by
-  rcases hy with rfl | ⟨x, rfl⟩
-  · exact allOnes64_limbs
-  · exact signExtend32_limbs x
-
-/-- On the word classes the quotient bit pattern is `allOnes` (divisor zero) or a sign-extended
-32-bit value (both `sdiv` and `udiv` results are sign-extended — Rust's `as i32 as i64 as u64`). -/
 private lemma quotBits_shape {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1) (hf2 : f[2] = 0 ∨ f[2] = 1)
-    (hf3 : f[3] = 0 ∨ f[3] = 1) (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1)
+    (one : OneHot f)
     (hW : f[4] + f[5] + f[6] + f[7] = 1) :
-    quotBits B C f = BitVec.allOnes 64 ∨
-      ∃ x : BitVec 32, quotBits B C f = x.signExtend 64 := by
-  rcases flags_cases hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum with h | h | h | h | h | h | h | h <;>
-    obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ := h
-  all_goals first
-    | (simp only [h4, h5, h6, h7, add_zero, zero_add] at hW
-       exact absurd hW zero_ne_one)
-    | (simp only [quotBits, h0, h2, h4, h5, h6, h7, add_zero, zero_add, zero_ne_one,
-         ite_true, ite_false]
-       split
-       · exact Or.inl rfl
-       · exact Or.inr ⟨_, rfl⟩)
+    ∃ x : BitVec 32, quotBits B C f = x.signExtend 64 := by
+  rcases one.widths with ⟨h4, h5, h6, h7⟩ | ⟨hs, -, -, -, -⟩ | ⟨hu, -, -, h4, h5⟩
+  · simp [h4, h5, h6, h7] at hW
+  · simp only [quotBits, hs, ite_true]
+    split
+    · exact ⟨BitVec.allOnes 32, by decide⟩
+    · exact ⟨_, rfl⟩
+  · simp only [quotBits, h4, h5, add_zero, zero_ne_one, ite_false, hu, ite_true]
+    split
+    · exact ⟨BitVec.allOnes 32, by decide⟩
+    · exact ⟨_, rfl⟩
 
 /-- On the word classes the remainder bit pattern is always a sign-extended 32-bit value (the
 divisor-zero branch returns the sign-extended low dividend in **both** W-classes). -/
 private lemma remBits_shape {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1) (hf2 : f[2] = 0 ∨ f[2] = 1)
-    (hf3 : f[3] = 0 ∨ f[3] = 1) (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1)
+    (one : OneHot f)
     (hW : f[4] + f[5] + f[6] + f[7] = 1) :
-    remBits B C f = BitVec.allOnes 64 ∨
-      ∃ x : BitVec 32, remBits B C f = x.signExtend 64 := by
-  rcases flags_cases hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum with h | h | h | h | h | h | h | h <;>
-    obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ := h
-  all_goals first
-    | (simp only [h4, h5, h6, h7, add_zero, zero_add] at hW
-       exact absurd hW zero_ne_one)
-    | (simp only [remBits, h0, h2, h4, h5, h6, h7, add_zero, zero_add, zero_ne_one,
-         ite_true, ite_false]
-       split <;> exact Or.inr ⟨_, rfl⟩)
+    ∃ x : BitVec 32, remBits B C f = x.signExtend 64 := by
+  rcases one.widths with ⟨h4, h5, h6, h7⟩ | ⟨hs, -, -, -, -⟩ | ⟨hu, -, -, h4, h5⟩
+  · simp [h4, h5, h6, h7] at hW
+  · simp only [remBits, hs, ite_true]
+    split <;> exact ⟨_, rfl⟩
+  · simp only [remBits, h4, h5, add_zero, zero_ne_one, ite_false, hu, ite_true]
+    split <;> exact ⟨_, rfl⟩
 
 /-- Under one-hot flags, a signed-word class (`divw`/`remw`) forces the unsigned-word flags to
 zero. -/
 private lemma flags67_eq_zero_of_sum45 {f : Vector (ZMod p) 8}
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1) (hf2 : f[2] = 0 ∨ f[2] = 1)
-    (hf3 : f[3] = 0 ∨ f[3] = 1) (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1)
+    (one : OneHot f)
     (hW : f[4] + f[5] = 1) : f[6] = 0 ∧ f[7] = 0 := by
-  rcases flags_cases hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum with h | h | h | h | h | h | h | h <;>
-    obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ := h
-  all_goals first
-    | exact ⟨h6, h7⟩
-    | (simp only [h4, h5, add_zero] at hW
-       exact absurd hW zero_ne_one)
-
-/-- Under one-hot flags, a 64-bit class forces the unsigned-word flags to zero. -/
-private lemma flags67_eq_zero_of_sum0123 {f : Vector (ZMod p) 8}
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1) (hf2 : f[2] = 0 ∨ f[2] = 1)
-    (hf3 : f[3] = 0 ∨ f[3] = 1) (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1)
-    (h64 : f[0] + f[1] + f[2] + f[3] = 1) : f[6] = 0 ∧ f[7] = 0 := by
-  rcases flags_cases hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum with h | h | h | h | h | h | h | h <;>
-    obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ := h
-  all_goals first
-    | exact ⟨h6, h7⟩
-    | (simp only [h0, h1, h2, h3, add_zero] at h64
-       exact absurd h64 zero_ne_one)
+  rcases one.widths with ⟨-, -, h6, h7⟩ | ⟨-, -, -, h6, h7⟩ | ⟨-, -, -, h4, h5⟩
+  · exact ⟨h6, h7⟩
+  · exact ⟨h6, h7⟩
+  · simp [h4, h5] at hW
 
 /-- E48's value form: `quotient_comp` limb 0 equals `quotient` limb 0 (the unsigned-word
 truncation only touches the high 32 bits). -/
@@ -366,17 +349,16 @@ lemma remComp_hi_unsignedW (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
   unfold populateRemComp remCompBits; rw [ite_eq_left hW]
   exact wordOfBits_setWidth32_hi _
 
+end
+
 /-- E52–E54/E62–E64's value form: on the signed-word class `quotient_comp`'s high limbs are the
 `quot_msb · 65535` sign fill. -/
 lemma quotComp_hi_signedW (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1) (hf2 : f[2] = 0 ∨ f[2] = 1)
-    (hf3 : f[3] = 0 ∨ f[3] = 1) (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1)
+    (one : OneHot f)
     (hW : f[4] + f[5] = 1) :
     (populateQuotComp B C f)[2] = quotMsbCell B C f * 65535 ∧
       (populateQuotComp B C f)[3] = quotMsbCell B C f * 65535 := by
-  obtain ⟨h6, h7⟩ := flags67_eq_zero_of_sum45 hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum hW
+  obtain ⟨h6, h7⟩ := flags67_eq_zero_of_sum45 one hW
   have hword : f[4] + f[5] + f[6] + f[7] = 1 := by
     rw [h6, h7, add_zero, add_zero]; exact hW
   have hcomp : quotCompBits B C f = quotBits B C f := by
@@ -385,19 +367,16 @@ lemma quotComp_hi_signedW (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
       = U16MSBOperation.populate_msb (populateQuotient B C f)[1] := by
     unfold quotMsbCell; rw [ite_eq_left hword]
   unfold populateQuotComp; rw [hcomp, hcell]
-  exact wordOfBits_msb_fill (quotBits_shape hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum hword)
+  exact wordOfBits_msb_fill (quotBits_shape one hword)
 
 /-- E74–E76/E84–E86's value form: as `quotComp_hi_signedW`, for `remainder_comp` with
 `rem_msb`. -/
 lemma remComp_hi_signedW (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1) (hf2 : f[2] = 0 ∨ f[2] = 1)
-    (hf3 : f[3] = 0 ∨ f[3] = 1) (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1)
+    (one : OneHot f)
     (hW : f[4] + f[5] = 1) :
     (populateRemComp B C f)[2] = remMsbCell B C f * 65535 ∧
       (populateRemComp B C f)[3] = remMsbCell B C f * 65535 := by
-  obtain ⟨h6, h7⟩ := flags67_eq_zero_of_sum45 hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum hW
+  obtain ⟨h6, h7⟩ := flags67_eq_zero_of_sum45 one hW
   have hword : f[4] + f[5] + f[6] + f[7] = 1 := by
     rw [h6, h7, add_zero, add_zero]; exact hW
   have hcomp : remCompBits B C f = remBits B C f := by
@@ -406,16 +385,13 @@ lemma remComp_hi_signedW (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
       = U16MSBOperation.populate_msb (populateRemainder B C f)[1] := by
     unfold remMsbCell; rw [ite_eq_left hword]
   unfold populateRemComp; rw [hcomp, hcell]
-  exact wordOfBits_msb_fill (remBits_shape hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum hword)
+  exact wordOfBits_msb_fill (remBits_shape one hword)
 
 /-- E55–E57/E65–E67's value form: on **every** word class the writeback `quotient`'s high limbs
 are the `quot_msb · 65535` sign fill (`divuw` also sign-extends its 32-bit result; the
 divisor-zero `allOnes` quotient fills consistently with `populate_msb 65535 = 1`). -/
 lemma quotient_hi_word (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1) (hf2 : f[2] = 0 ∨ f[2] = 1)
-    (hf3 : f[3] = 0 ∨ f[3] = 1) (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1)
+    (one : OneHot f)
     (hW : f[4] + f[5] + f[6] + f[7] = 1) :
     (populateQuotient B C f)[2] = quotMsbCell B C f * 65535 ∧
       (populateQuotient B C f)[3] = quotMsbCell B C f * 65535 := by
@@ -423,15 +399,12 @@ lemma quotient_hi_word (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
       = U16MSBOperation.populate_msb (populateQuotient B C f)[1] := by
     unfold quotMsbCell; rw [ite_eq_left hW]
   rw [hcell]
-  exact wordOfBits_msb_fill (quotBits_shape hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum hW)
+  exact wordOfBits_msb_fill (quotBits_shape one hW)
 
 /-- E77–E79/E87–E89's value form: as `quotient_hi_word`, for the writeback `remainder` with
 `rem_msb`. -/
 lemma remainder_hi_word (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1) (hf2 : f[2] = 0 ∨ f[2] = 1)
-    (hf3 : f[3] = 0 ∨ f[3] = 1) (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1)
+    (one : OneHot f)
     (hW : f[4] + f[5] + f[6] + f[7] = 1) :
     (populateRemainder B C f)[2] = remMsbCell B C f * 65535 ∧
       (populateRemainder B C f)[3] = remMsbCell B C f * 65535 := by
@@ -439,19 +412,19 @@ lemma remainder_hi_word (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
       = U16MSBOperation.populate_msb (populateRemainder B C f)[1] := by
     unfold remMsbCell; rw [ite_eq_left hW]
   rw [hcell]
-  exact wordOfBits_msb_fill (remBits_shape hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum hW)
+  exact wordOfBits_msb_fill (remBits_shape one hW)
+
+section
+omit [Fact (2 ^ 24 < p)]
 
 /-- E58–E59/E68–E69's value form: on the 64-bit classes `quotient_comp`'s high limbs equal
 `quotient`'s (the truncation gate is off). -/
 lemma quotComp_hi_64 (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1) (hf2 : f[2] = 0 ∨ f[2] = 1)
-    (hf3 : f[3] = 0 ∨ f[3] = 1) (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1)
+    (one : OneHot f)
     (h64 : f[0] + f[1] + f[2] + f[3] = 1) :
     (populateQuotComp B C f)[2] = (populateQuotient B C f)[2] ∧
       (populateQuotComp B C f)[3] = (populateQuotient B C f)[3] := by
-  obtain ⟨h6, h7⟩ := flags67_eq_zero_of_sum0123 hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum h64
+  obtain ⟨-, -, h6, h7⟩ := one.fullWidth h64
   have hcomp : quotCompBits B C f = quotBits B C f := by
     simp [quotCompBits, h6, h7]
   unfold populateQuotComp populateQuotient; rw [hcomp]
@@ -459,14 +432,11 @@ lemma quotComp_hi_64 (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
 
 /-- E80–E81/E90–E91's value form: as `quotComp_hi_64`, for `remainder_comp`. -/
 lemma remComp_hi_64 (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1) (hf2 : f[2] = 0 ∨ f[2] = 1)
-    (hf3 : f[3] = 0 ∨ f[3] = 1) (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1)
+    (one : OneHot f)
     (h64 : f[0] + f[1] + f[2] + f[3] = 1) :
     (populateRemComp B C f)[2] = (populateRemainder B C f)[2] ∧
       (populateRemComp B C f)[3] = (populateRemainder B C f)[3] := by
-  obtain ⟨h6, h7⟩ := flags67_eq_zero_of_sum0123 hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum h64
+  obtain ⟨-, -, h6, h7⟩ := one.fullWidth h64
   have hcomp : remCompBits B C f = remBits B C f := by
     simp [remCompBits, h6, h7]
   unfold populateRemComp populateRemainder; rw [hcomp]
@@ -483,20 +453,11 @@ lemma populateA_div (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
 /-- E189…E219's value form (rem family): the writeback `a` is the remainder (needs one-hot to
 rule the div-gate out). -/
 lemma populateA_rem (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1) (hf2 : f[2] = 0 ∨ f[2] = 1)
-    (hf3 : f[3] = 0 ∨ f[3] = 1) (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1)
+    (one : OneHot f)
     (hrem : f[2] + f[3] + f[5] + f[7] = 1) :
     populateA B C f = populateRemainder B C f := by
-  rcases flags_cases hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum with h | h | h | h | h | h | h | h <;>
-    obtain ⟨h0, h1, h2, h3, h4, h5, h6, h7⟩ := h
-  all_goals first
-    | (simp only [h2, h3, h5, h7, add_zero, zero_add] at hrem
-       exact absurd hrem zero_ne_one)
-    | (have hdiv : ¬f[0] + f[1] + f[4] + f[6] = 1 := by
-         rw [h0, h1, h4, h6]; simp
-       unfold populateA; rw [ite_eq_right hdiv, ite_eq_left hrem])
+  have hdiv : f[0] + f[1] + f[4] + f[6] = 0 := by linear_combination one.field_sum - hrem
+  simp [populateA, hdiv, hrem]
 
 /-! ## Scal/misc cell definitional forms (E13/E15/E17/E19/E96/E99/E103) -/
 
@@ -542,9 +503,6 @@ lemma populateMisc_1 (ir : ZMod p) (B C : Word (ZMod p)) (f : Vector (ZMod p) 8)
 lemma populateMisc_2 (ir : ZMod p) (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     (populateMisc ir B C f)[2] = ltGate ir C f := rfl
 
-section
-omit [Fact (2 ^ 24 < p)]
-
 /-- E15's defining product: `b_neg = is_signed_type · b_msb`. -/
 lemma populateBNeg_def (B : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     populateBNeg B f = (f[0] + f[2] + f[4] + f[5]) * bMsbCell B f := rfl
@@ -553,10 +511,10 @@ lemma populateBNeg_def (B : Word (ZMod p)) (f : Vector (ZMod p) 8) :
 lemma populateCNeg_def (C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     populateCNeg C f = (f[0] + f[2] + f[4] + f[5]) * cMsbCell C f := rfl
 
-end
-
 /-- E17's defining product: `rem_neg = is_signed_type · rem_msb`. -/
 lemma populateRemNeg_def (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     populateRemNeg B C f = (f[0] + f[2] + f[4] + f[5]) * remMsbCell B C f := rfl
+
+end
 
 end SP1Clean.DivRemChip

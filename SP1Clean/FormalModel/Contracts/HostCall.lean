@@ -27,7 +27,7 @@ structure Message (F : Type) where
 deriving ProvableStruct
 provable_struct_eval_lemmas Message
 
-@[expose] def channel {p : ℕ} [Fact p.Prime] : Channel (ZMod p) Message where
+@[expose] def channel {p : ℕ} : Channel (ZMod p) Message where
   name := "sp1.native.host_call"
   Guarantees _ _ := True
 

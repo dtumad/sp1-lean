@@ -285,7 +285,7 @@ lemma operand_isU64 {w : Word (ZMod p)} {r0 r1 r2 r3 e2 s : ZMod p}
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 /-- The low 32 bits of `toBitVec64 w` depend only on limbs 0,1 — the lever for the `*w` read-lift: the
 operand and the raw read agree on limbs 0,1 (E20/E22/E21/E23), and `RV64.*w` use only `extractLsb 31 0`. -/
-lemma toBitVec64_extractLsb [NeZero p] {w w' : Word (ZMod p)} (hw : w.isU64) (hw' : w'.isU64)
+lemma toBitVec64_extractLsb {w w' : Word (ZMod p)} (hw : w.isU64) (hw' : w'.isU64)
     (h0 : w[0] = w'[0]) (h1 : w[1] = w'[1]) :
     BitVec.extractLsb 31 0 (Word.toBitVec64 w) = BitVec.extractLsb 31 0 (Word.toBitVec64 w') := by
   simp only [BitVec.extractLsb, BitVec.extractLsb']

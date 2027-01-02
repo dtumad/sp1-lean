@@ -48,26 +48,6 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
         input.state.clkLow + 3,
         input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩ ]
 
-omit [Fact (2 ^ 17 < p)] in
-theorem opAPull_mem_exposedMemoryInteractions
-    (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    memoryChannel.pulledIf input.is_real
-      ⟨input.state.clk_high,
-        input.adapter.op_a_memory.access_timestamp.prev_low,
-        input.adapter.op_a, 0, 0, input.adapter.op_a_memory.prev_value⟩ ∈
-      exposedMemoryInteractions input offset := by
-  simp [exposedMemoryInteractions]
-
-omit [Fact (2 ^ 17 < p)] in
-theorem opBPull_mem_exposedMemoryInteractions
-    (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    memoryChannel.pulledIf input.is_real
-      ⟨input.state.clk_high,
-        input.adapter.op_b_memory.access_timestamp.prev_low,
-        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩ ∈
-      exposedMemoryInteractions input offset := by
-  simp [exposedMemoryInteractions]
-
 /-- These three columns supply the successor PC of the State interaction. -/
 @[expose, circuit_norm] def exposedNextPc (offset : ℕ) : Vector (Expression (ZMod p)) 3 :=
   #v[var ⟨offset + 11⟩, var ⟨offset + 12⟩, var ⟨offset + 13⟩]

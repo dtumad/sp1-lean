@@ -166,25 +166,6 @@ is a full `Word`).  The op_a write push carries the **sign-extended** W result
        #v[var { index := offset }, var { index := offset + 1 },
           var { index := offset + 2 } * 65535, var { index := offset + 2 } * 65535]⟩ ]
 
-omit [Fact (2 ^ 17 < p)] in
-/-- The exact source-B pull occupies its declared slot in Addw's exposed Memory list. -/
-theorem opBPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    memoryChannel.pulledIf input.is_real
-      ⟨input.state.clk_high, input.adapter.op_b_memory.access_timestamp.prev_low,
-       input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩ ∈
-      exposedMemoryInteractions input offset := by
-  simp [exposedMemoryInteractions]
-
-omit [Fact (2 ^ 17 < p)] in
-/-- The exact (`is_real - imm_c`)-gated source-C pull occupies its declared slot in Addw's exposed
-Memory list. -/
-theorem opCPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    memoryChannel.pulledIf (input.is_real - input.adapter.imm_c)
-      ⟨input.state.clk_high, input.adapter.op_c_memory.access_timestamp.prev_low,
-       input.adapter.op_c[0], 0, 0, input.adapter.op_c_memory.prev_value⟩ ∈
-      exposedMemoryInteractions input offset := by
-  simp [exposedMemoryInteractions]
-
 /-- The ADDW chip row as a `GeneralFormalCircuit`: semantic contract, composing the witnessed gadget +
 the CPUState + the immediate-capable register reader; output is the native `Columns` row. -/
 @[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=

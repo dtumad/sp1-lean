@@ -34,7 +34,7 @@ def OwnAssertsHold {p : ℕ} (cols : DivRemChip.Columns (ZMod p)) : Prop :=
 /-- The two bundled Mul contracts, each carrying the actual committed result word. Product
 placement is proved inside MulOperation and is not duplicated in the DivRem contract. This cluster
 stays folded at chip boundaries so generated witness blocks remain opaque. -/
-def ProductSpec {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
+def ProductSpec {p : ℕ} [Fact p.Prime]
     (cols : DivRemChip.Columns (ZMod p)) : Prop :=
   let lo := cols.c_times_quotient_lower
   let up := cols.c_times_quotient_upper
@@ -85,7 +85,7 @@ def RangeSpec {p : ℕ} (cols : DivRemChip.Columns (ZMod p)) : Prop :=
 
 /-- The arithmetic core's auditable contract, split into four independently folded clusters:
 products, the exact raw Rust assertion tail, selection, and byte ranges. -/
-def CoreSpec {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)] (cols : DivRemChip.Columns (ZMod p)) : Prop :=
+def CoreSpec {p : ℕ} [Fact p.Prime] (cols : DivRemChip.Columns (ZMod p)) : Prop :=
   ProductSpec cols ∧ OwnAssertsHold cols ∧ SelectionEvidenceSpec cols ∧ RangeSpec cols
 
 end SP1Clean.DivRemCore

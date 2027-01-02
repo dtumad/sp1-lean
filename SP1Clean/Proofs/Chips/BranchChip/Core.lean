@@ -193,6 +193,38 @@ theorem soundness :
   ∀ k : Fin 3, cols.next_pc[k] = populateBranching input * (branchTargetWord input)[k.val] +
     (input.is_real - populateBranching input) * (fallThroughWord input)[k.val]
 
+/-- Either PC path can use the same four-limb addition argument. Only the enabled
+path must agree with the three witnessed limbs and have zero high limb. -/
+private theorem gatedPcCarries {pc delta : Word (ZMod p)}
+    (hpc : pc.isU64) (hdelta : delta.isU64) (x y z gate : ZMod p)
+    (selected : gate ≠ 0 →
+      x = (AddOperation.populate pc delta)[0] ∧
+      y = (AddOperation.populate pc delta)[1] ∧
+      z = (AddOperation.populate pc delta)[2] ∧
+      (AddOperation.populate pc delta)[3] = 0) :
+    let c := AddOperation.carries pc delta #v[x, y, z, 0]
+    gate * (c[0] * (c[0] - 1)) = 0 ∧ gate * (c[1] * (c[1] - 1)) = 0 ∧
+    gate * (c[2] * (c[2] - 1)) = 0 ∧ gate * (c[3] * (c[3] - 1)) = 0 := by
+  by_cases disabled : gate = 0
+  · simp [disabled]
+  have word : #v[x, y, z, 0] = AddOperation.populate pc delta := by
+    obtain ⟨hx, hy, hz, high⟩ := selected disabled
+    apply Vector.ext
+    intro i hi
+    interval_cases i
+    · exact hx
+    · exact hy
+    · exact hz
+    · exact high.symm
+  have sum := AddOperation.spec_populate hpc hdelta (1 : ZMod p) rfl
+  have binary : ∀ i : Fin 4,
+      IsBool (AddOperation.carries pc delta (AddOperation.populate pc delta))[i] :=
+    AddOperation.carries_of_addSemantics hpc hdelta sum.1 sum.2
+  rw [← word] at binary
+  have check (i : Fin 4) :=
+    (congrArg (gate * ·) (IsBool.iff_mul_sub_one.mp (binary i))).trans (mul_zero _)
+  exact ⟨check 0, check 1, check 2, check 3⟩
+
 theorem completeness :
     GeneralFormalCircuit.Completeness (ZMod p) main ProverAssumptions
       (fun input cols _ => GeneratedTarget input cols) := by
@@ -212,7 +244,6 @@ theorem completeness :
   provable_struct_simp
   let input_is_real := input_isBeq + input_isBne + input_isBlt + input_isBge + input_isBltu + input_isBgeu
   let input_var_is_real := input_var_isBeq + input_var_isBne + input_var_isBlt + input_var_isBge + input_var_isBltu + input_var_isBgeu
-  have hsumreal : input_isBeq + input_isBne + input_isBlt + input_isBge + input_isBltu + input_isBgeu = input_is_real := rfl
   change input_is_real = 0 ∨ input_is_real = 1 at h_bin
   change input_isBeq = 0 ∨ input_isBeq = 1 at fb0
   change input_isBne = 0 ∨ input_isBne = 1 at fb1
@@ -225,466 +256,124 @@ theorem completeness :
   have h_real_eval : Expression.eval env.toEnvironment input_var_is_real = input_is_real := by
     simp only [input_var_is_real, circuit_norm, h_input]
     rfl
-  simp only [branchTargetWord, fallThroughWord] at h_bt3 h_ft3 h_ranges
-  have hpc :
-      Eval.eval env.toEnvironment input_var_state_pc =
-        input_state_pc := by
-    exact h_input.1.2.2.2
-  have ep : ∀ i (hi : i < 3),
-      Expression.eval env.toEnvironment input_var_state_pc[i] =
-        input_state_pc[i] := by
-    intro i hi
-    rw [← hpc]
-    simp only [ProvableType.Clean.getElem_eval_fields]
-  have ep0 := ep 0 (by omega)
-  have ep1 := ep 1 (by omega)
-  have ep2 := ep 2 (by omega)
-  have ha1eq :
-      (#v[Expression.eval env.toEnvironment input_var_state_pc[0],
-          Expression.eval env.toEnvironment input_var_state_pc[1],
-          Expression.eval env.toEnvironment input_var_state_pc[2], 0] :
-        Word (ZMod p)) =
-        #v[input_state_pc[0], input_state_pc[1], input_state_pc[2], 0] := by
-    rw [ep0, ep1, ep2]
-  have ha1U :
-      Word.isU64
-        (#v[Expression.eval env.toEnvironment input_var_state_pc[0],
-            Expression.eval env.toEnvironment input_var_state_pc[1],
-            Expression.eval env.toEnvironment input_var_state_pc[2], 0] :
-          Word (ZMod p)) :=
-    ha1eq ▸ h_pcU
   have h_clk := Readers.ClkDiscipline.of_cpuState_spec h_cpu
-  have h4U :
-      Word.isU64 (#v[(4 : ZMod p), 0, 0, 0] : Word (ZMod p)) :=
-    Word.isU64_four
-  have hcimm :
-      Eval.eval env.toEnvironment input_var_adapter_op_c_imm =
-        input_adapter_op_c_imm := by
-    exact h_input.2.1.2.2.2.2.2
-  have hapv_map :
-      Eval.eval env.toEnvironment input_var_adapter_op_a_memory_prev_value =
-        input_adapter_op_a_memory_prev_value := by
-    exact h_input.2.1.2.1.1
-  have hbpv_map :
-      Eval.eval env.toEnvironment input_var_adapter_op_b_memory_prev_value =
-        input_adapter_op_b_memory_prev_value := by
-    exact h_input.2.1.2.2.2.2.1.1
-  have hcimmeq :
-      (#v[Expression.eval env.toEnvironment input_var_adapter_op_c_imm[0],
-          Expression.eval env.toEnvironment input_var_adapter_op_c_imm[1],
-          Expression.eval env.toEnvironment input_var_adapter_op_c_imm[2],
-          Expression.eval env.toEnvironment input_var_adapter_op_c_imm[3]] :
-        Word (ZMod p)) = input_adapter_op_c_imm := by
-    rw [← hcimm]
-    apply Vector.ext
-    intro i hi
+  have evalPrev {v : Word (Expression (ZMod p))} {w : Word (ZMod p)}
+      (evaluated : Eval.eval env.toEnvironment v = w) :
+      #v[Expression.eval env.toEnvironment v[0], Expression.eval env.toEnvironment v[1],
+         Expression.eval env.toEnvironment v[2], Expression.eval env.toEnvironment v[3]] =
+        #v[w[0], w[1], w[2], w[3]] := by
+    rw [← evaluated]
     simp only [ProvableType.Clean.getElem_eval_fields]
-    interval_cases i <;> rfl
-  have ec : ∀ i (hi : i < 4),
-      Expression.eval env.toEnvironment input_var_adapter_op_c_imm[i] =
-        input_adapter_op_c_imm[i] := by
-    intro i hi
-    rw [← hcimm]
-    simp only [ProvableType.Clean.getElem_eval_fields]
-  have ec0 := ec 0 (by omega)
-  have ec1 := ec 1 (by omega)
-  have ec2 := ec 2 (by omega)
-  have ec3 := ec 3 (by omega)
-  have hrs1eq :
-      (#v[Expression.eval env.toEnvironment
-            input_var_adapter_op_a_memory_prev_value[0],
-          Expression.eval env.toEnvironment
-            input_var_adapter_op_a_memory_prev_value[1],
-          Expression.eval env.toEnvironment
-            input_var_adapter_op_a_memory_prev_value[2],
-          Expression.eval env.toEnvironment
-            input_var_adapter_op_a_memory_prev_value[3]] :
-        Word (ZMod p)) =
-        #v[input_adapter_op_a_memory_prev_value[0],
-          input_adapter_op_a_memory_prev_value[1],
-          input_adapter_op_a_memory_prev_value[2],
-          input_adapter_op_a_memory_prev_value[3]] := by
-    rw [← hapv_map]
-    simp only [ProvableType.Clean.getElem_eval_fields]
-  have hrs2eq :
-      (#v[Expression.eval env.toEnvironment
-            input_var_adapter_op_b_memory_prev_value[0],
-          Expression.eval env.toEnvironment
-            input_var_adapter_op_b_memory_prev_value[1],
-          Expression.eval env.toEnvironment
-            input_var_adapter_op_b_memory_prev_value[2],
-          Expression.eval env.toEnvironment
-            input_var_adapter_op_b_memory_prev_value[3]] :
-        Word (ZMod p)) =
-        #v[input_adapter_op_b_memory_prev_value[0],
-          input_adapter_op_b_memory_prev_value[1],
-          input_adapter_op_b_memory_prev_value[2],
-          input_adapter_op_b_memory_prev_value[3]] := by
-    rw [← hbpv_map]
-    simp only [ProvableType.Clean.getElem_eval_fields]
-  have hrs1U :
-      Word.isU64
-        (#v[Expression.eval env.toEnvironment
-              input_var_adapter_op_a_memory_prev_value[0],
-            Expression.eval env.toEnvironment
-              input_var_adapter_op_a_memory_prev_value[1],
-            Expression.eval env.toEnvironment
-              input_var_adapter_op_a_memory_prev_value[2],
-            Expression.eval env.toEnvironment
-              input_var_adapter_op_a_memory_prev_value[3]] :
-          Word (ZMod p)) :=
-    hrs1eq ▸ h_rs1U
-  have hrs2U :
-      Word.isU64
-        (#v[Expression.eval env.toEnvironment
-              input_var_adapter_op_b_memory_prev_value[0],
-            Expression.eval env.toEnvironment
-              input_var_adapter_op_b_memory_prev_value[1],
-            Expression.eval env.toEnvironment
-              input_var_adapter_op_b_memory_prev_value[2],
-            Expression.eval env.toEnvironment
-              input_var_adapter_op_b_memory_prev_value[3]] :
-          Word (ZMod p)) :=
-    hrs2eq ▸ h_rs2U
-  have hsumbin :
-      (input_isBeq + input_isBne + input_isBlt +
-          input_isBge + input_isBltu + input_isBgeu) *
-          (input_isBeq + input_isBne + input_isBlt +
-            input_isBge + input_isBltu +
-              input_isBgeu - 1) = 0 := by
-    rw [hsumreal]
-    rcases h_bin with h | h <;> rw [h] <;> simp
   obtain ⟨h_sig_bin, hbg_gate⟩ :=
     signed_selector_valid fb0 fb1 fb2 fb3 fb4 fb5 h_bin
-  have h_lt_spec : LtOperationSigned.Spec
-      ⟨#v[Expression.eval env.toEnvironment
-            input_var_adapter_op_a_memory_prev_value[0],
-          Expression.eval env.toEnvironment
-            input_var_adapter_op_a_memory_prev_value[1],
-          Expression.eval env.toEnvironment
-            input_var_adapter_op_a_memory_prev_value[2],
-          Expression.eval env.toEnvironment
-            input_var_adapter_op_a_memory_prev_value[3]],
-        #v[Expression.eval env.toEnvironment
-            input_var_adapter_op_b_memory_prev_value[0],
-          Expression.eval env.toEnvironment
-            input_var_adapter_op_b_memory_prev_value[1],
-          Expression.eval env.toEnvironment
-            input_var_adapter_op_b_memory_prev_value[2],
-          Expression.eval env.toEnvironment
-            input_var_adapter_op_b_memory_prev_value[3]],
-        ⟨⟨⟨env.get (i₀)⟩,
-            Vector.mapRange 4 fun i => env.get (i₀ + 1 + i),
-            env.get (i₀ + 5),
-            Vector.mapRange 2 fun i => env.get (i₀ + 6 + i)⟩,
-          ⟨env.get (i₀ + 8)⟩, ⟨env.get (i₀ + 9)⟩⟩,
-        input_isBlt + input_isBge, input_is_real⟩ := by
-    rw [he_lt, LtOperationSigned.populateFE_eval env
-      #v[input_var_adapter_op_a_memory_prev_value[0], input_var_adapter_op_a_memory_prev_value[1],
-         input_var_adapter_op_a_memory_prev_value[2], input_var_adapter_op_a_memory_prev_value[3]]
-      #v[input_var_adapter_op_b_memory_prev_value[0], input_var_adapter_op_b_memory_prev_value[1],
-         input_var_adapter_op_b_memory_prev_value[2], input_var_adapter_op_b_memory_prev_value[3]]
-      _ _ _ _ rfl rfl hrs1U hrs2U]
-    simp only [circuit_norm, h_input]
-    exact LtOperationSigned.spec_populate h_rs1U h_rs2U h_sig_bin h_bin hbg_gate
-  have he_dec := he_br
-  have he_cmp := he_lt
+  have evalA := evalPrev h_input.2.1.2.1.1
+  have evalB := evalPrev h_input.2.1.2.2.2.2.1.1
+  -- The same comparison columns certify the child assertion and determine the branch bit.
   rw [LtOperationSigned.populateFE_eval env
     #v[input_var_adapter_op_a_memory_prev_value[0], input_var_adapter_op_a_memory_prev_value[1],
        input_var_adapter_op_a_memory_prev_value[2], input_var_adapter_op_a_memory_prev_value[3]]
     #v[input_var_adapter_op_b_memory_prev_value[0], input_var_adapter_op_b_memory_prev_value[1],
        input_var_adapter_op_b_memory_prev_value[2], input_var_adapter_op_b_memory_prev_value[3]]
-    _ _ _ _ rfl rfl hrs1U hrs2U] at he_cmp
-  simp only [circuit_norm, h_input] at he_cmp
+    _ _ _ _ evalA evalB h_rs1U h_rs2U] at he_lt
+  simp only [circuit_norm, h_input] at he_lt
+  have h_lt_spec := LtOperationSigned.spec_populate h_rs1U h_rs2U h_sig_bin h_bin hbg_gate
+  have he_dec := he_br
   have hdecision := congrArg (fun c : Circuits.Types.LtOperationSigned (ZMod p) =>
     branchDecision input_isBeq input_isBne input_isBlt input_isBge input_isBltu input_isBgeu
       c.result.u16_compare_operation.bit
-      (c.result.u16_flags[0] + c.result.u16_flags[1] + c.result.u16_flags[2] + c.result.u16_flags[3])) he_cmp
+      (c.result.u16_flags[0] + c.result.u16_flags[1] + c.result.u16_flags[2] + c.result.u16_flags[3])) he_lt
   simp only [branchDecision, circuit_norm] at hdecision
   replace he_br := he_br.trans hdecision
   have brb : env.get (i₀ + 10) = 0 ∨ env.get (i₀ + 10) = 1 := he_br ▸ h_brbin
-  have hnp0 :
-      env.get (i₀ + 11) =
-        env.get (i₀ + 10) *
-            (AddOperation.populate
-              #v[input_state_pc[0], input_state_pc[1], input_state_pc[2], 0]
-              input_adapter_op_c_imm)[0] +
-          (input_is_real - env.get (i₀ + 10)) *
-            (AddOperation.populate
-              #v[input_state_pc[0], input_state_pc[1], input_state_pc[2], 0]
-              #v[4, 0, 0, 0])[0] := by
-    have hcell := SP1Clean.BranchChip.nextPcIR_eval env
+  -- Evaluate the witness program once at an arbitrary output limb.
+  have hnp (k : ℕ) (hk : k < 3) :
+      env.get (i₀ + 11 + k) =
+        env.get (i₀ + 10) * (AddOperation.populate
+          #v[input_state_pc[0], input_state_pc[1], input_state_pc[2], 0] input_adapter_op_c_imm)[k] +
+        (input_is_real - env.get (i₀ + 10)) * (AddOperation.populate
+          #v[input_state_pc[0], input_state_pc[1], input_state_pc[2], 0] #v[4, 0, 0, 0])[k] := by
+    have hcell := nextPcIR_eval env
       #v[input_var_state_pc[0], input_var_state_pc[1], input_var_state_pc[2]]
       input_var_adapter_op_c_imm (var { index := i₀ + 10 }) input_var_is_real
       #v[input_state_pc[0], input_state_pc[1], input_state_pc[2]] input_adapter_op_c_imm
       (by simp only [Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
-            List.getElem_cons_succ, ep0, ep1, ep2])
-      hcimmeq h_pcU h_imm 0 (by omega)
+            List.getElem_cons_succ, ProvableType.Clean.getElem_eval_fields, h_input])
+      (by
+        rw [← h_input.2.1.2.2.2.2.2]
+        apply Vector.ext
+        intro i hi
+        simp only [ProvableType.Clean.getElem_eval_fields]
+        interval_cases i <;> rfl)
+      h_pcU h_imm k hk
     simp only [circuit_norm, h_real_eval] at hcell
-    exact (he_np ⟨0, by omega⟩).trans hcell
-  have hnp1 :
-      env.get (i₀ + 12) =
-        env.get (i₀ + 10) *
-            (AddOperation.populate
-              #v[input_state_pc[0], input_state_pc[1], input_state_pc[2], 0]
-              input_adapter_op_c_imm)[1] +
-          (input_is_real - env.get (i₀ + 10)) *
-            (AddOperation.populate
-              #v[input_state_pc[0], input_state_pc[1], input_state_pc[2], 0]
-              #v[4, 0, 0, 0])[1] := by
-    have hcell := SP1Clean.BranchChip.nextPcIR_eval env
-      #v[input_var_state_pc[0], input_var_state_pc[1], input_var_state_pc[2]]
-      input_var_adapter_op_c_imm (var { index := i₀ + 10 }) input_var_is_real
-      #v[input_state_pc[0], input_state_pc[1], input_state_pc[2]] input_adapter_op_c_imm
-      (by simp only [Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
-            List.getElem_cons_succ, ep0, ep1, ep2])
-      hcimmeq h_pcU h_imm 1 (by omega)
-    simp only [circuit_norm, h_real_eval] at hcell
-    exact (he_np ⟨1, by omega⟩).trans hcell
-  have hnp2 :
-      env.get (i₀ + 13) =
-        env.get (i₀ + 10) *
-            (AddOperation.populate
-              #v[input_state_pc[0], input_state_pc[1], input_state_pc[2], 0]
-              input_adapter_op_c_imm)[2] +
-          (input_is_real - env.get (i₀ + 10)) *
-            (AddOperation.populate
-              #v[input_state_pc[0], input_state_pc[1], input_state_pc[2], 0]
-              #v[4, 0, 0, 0])[2] := by
-    have hcell := SP1Clean.BranchChip.nextPcIR_eval env
-      #v[input_var_state_pc[0], input_var_state_pc[1], input_var_state_pc[2]]
-      input_var_adapter_op_c_imm (var { index := i₀ + 10 }) input_var_is_real
-      #v[input_state_pc[0], input_state_pc[1], input_state_pc[2]] input_adapter_op_c_imm
-      (by simp only [Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
-            List.getElem_cons_succ, ep0, ep1, ep2])
-      hcimmeq h_pcU h_imm 2 (by omega)
-    simp only [circuit_norm, h_real_eval] at hcell
-    exact (he_np ⟨2, by omega⟩).trans hcell
-  have hBranchSemantics :
-      Word.isU64
-          (AddOperation.populate
-            #v[input_state_pc[0], input_state_pc[1], input_state_pc[2], 0]
-            input_adapter_op_c_imm) ∧
-        Word.toBitVec64
-            (AddOperation.populate
-              #v[input_state_pc[0], input_state_pc[1], input_state_pc[2], 0]
-              input_adapter_op_c_imm) =
-          Word.toBitVec64
-              (#v[input_state_pc[0], input_state_pc[1], input_state_pc[2], 0] :
-                Word (ZMod p)) +
-            Word.toBitVec64 input_adapter_op_c_imm :=
-    AddOperation.spec_populate h_pcU h_imm (1 : ZMod p) rfl
-  have hFallSemantics :
-      Word.isU64
-          (AddOperation.populate
-            #v[input_state_pc[0], input_state_pc[1], input_state_pc[2], 0]
-            #v[4, 0, 0, 0]) ∧
-        Word.toBitVec64
-            (AddOperation.populate
-              #v[input_state_pc[0], input_state_pc[1], input_state_pc[2], 0]
-              #v[4, 0, 0, 0]) =
-          Word.toBitVec64
-              (#v[input_state_pc[0], input_state_pc[1], input_state_pc[2], 0] :
-                Word (ZMod p)) +
-            Word.toBitVec64 (#v[(4 : ZMod p), 0, 0, 0] :
-              Word (ZMod p)) :=
-    AddOperation.spec_populate h_pcU h4U (1 : ZMod p) rfl
-  have nextEqBranch (hr1 : input_is_real = 1)
-      (hbr1 : env.get (i₀ + 10) = 1) :
-      (#v[env.get (i₀ + 11), env.get (i₀ + 12), env.get (i₀ + 13), 0] :
-          Word (ZMod p)) =
-        AddOperation.populate
-          #v[input_state_pc[0], input_state_pc[1], input_state_pc[2], 0]
-          input_adapter_op_c_imm := by
-    apply Vector.ext
-    intro i hi
-    interval_cases i
-    · simp only [Vector.getElem_mk, List.getElem_toArray,
-        List.getElem_cons_zero]
-      rw [hnp0, hbr1, hr1]
-      simp
-    · simp only [Vector.getElem_mk, List.getElem_toArray,
-        List.getElem_cons_succ, List.getElem_cons_zero]
-      rw [hnp1, hbr1, hr1]
-      simp
-    · simp only [Vector.getElem_mk, List.getElem_toArray,
-        List.getElem_cons_succ, List.getElem_cons_zero]
-      rw [hnp2, hbr1, hr1]
-      simp
-    · simp only [Vector.getElem_mk, List.getElem_toArray,
-        List.getElem_cons_succ, List.getElem_cons_zero]
-      exact (h_bt3 hr1 (he_br.symm.trans hbr1)).symm
-  have nextEqFall (hr1 : input_is_real = 1)
-      (hbr0 : env.get (i₀ + 10) = 0) :
-      (#v[env.get (i₀ + 11), env.get (i₀ + 12), env.get (i₀ + 13), 0] :
-          Word (ZMod p)) =
-        AddOperation.populate
-          #v[input_state_pc[0], input_state_pc[1], input_state_pc[2], 0]
-          #v[4, 0, 0, 0] := by
-    apply Vector.ext
-    intro i hi
-    interval_cases i
-    · simp only [Vector.getElem_mk, List.getElem_toArray,
-        List.getElem_cons_zero]
-      rw [hnp0, hbr0, hr1]
-      simp
-    · simp only [Vector.getElem_mk, List.getElem_toArray,
-        List.getElem_cons_succ, List.getElem_cons_zero]
-      rw [hnp1, hbr0, hr1]
-      simp
-    · simp only [Vector.getElem_mk, List.getElem_toArray,
-        List.getElem_cons_succ, List.getElem_cons_zero]
-      rw [hnp2, hbr0, hr1]
-      simp
-    · simp only [Vector.getElem_mk, List.getElem_toArray,
-        List.getElem_cons_succ, List.getElem_cons_zero]
-      exact (h_ft3 hr1 (he_br.symm.trans hbr0)).symm
-  have real_of_branching (hbr1 : env.get (i₀ + 10) = 1) :
-      input_is_real = 1 := by
-    rcases h_bin with hr0 | hr1
-    · have hbr0 : env.get (i₀ + 10) = 0 :=
-        he_br.trans (h_brpad hr0)
-      exfalso
-      rw [hbr0] at hbr1
-      exact zero_ne_one hbr1
-    · exact hr1
-  have branchPredicates (hr1 : input_is_real = 1)
-      (hbr1 : env.get (i₀ + 10) = 1) :
-      let c0 :=
-        (input_state_pc[0] + input_adapter_op_c_imm[0] -
-          env.get (i₀ + 11)) * (65536 : ZMod p)⁻¹
-      let c1 :=
-        (input_state_pc[1] + input_adapter_op_c_imm[1] -
-          env.get (i₀ + 12) + c0) * (65536 : ZMod p)⁻¹
-      let c2 :=
-        (input_state_pc[2] + input_adapter_op_c_imm[2] -
-          env.get (i₀ + 13) + c1) * (65536 : ZMod p)⁻¹
-      let c3 :=
-        (input_adapter_op_c_imm[3] + c2) * (65536 : ZMod p)⁻¹
-      c0 * (c0 - 1) = 0 ∧ c1 * (c1 - 1) = 0 ∧
-        c2 * (c2 - 1) = 0 ∧ c3 * (c3 - 1) = 0 := by
-    have binary := AddOperation.carries_of_addSemantics h_pcU h_imm hBranchSemantics.1 hBranchSemantics.2
-    rw [← nextEqBranch hr1 hbr1] at binary
-    have gate (i : ℕ) (small : i < 4) := IsBool.iff_mul_sub_one.mp (binary ⟨i, small⟩)
-    have gates := And.intro (gate 0 (by decide)) (And.intro (gate 1 (by decide))
-      (And.intro (gate 2 (by decide)) (gate 3 (by decide))))
-    simpa only [AddOperation.carries, Fin.getElem_fin, Vector.getElem_mk, List.getElem_toArray,
-      List.getElem_cons_succ, List.getElem_cons_zero, zero_add, add_zero, sub_zero] using gates
-  have fallPredicates (hr1 : input_is_real = 1)
-      (hbr0 : env.get (i₀ + 10) = 0) :
-      let c0 :=
-        (input_state_pc[0] + 4 - env.get (i₀ + 11)) *
-          (65536 : ZMod p)⁻¹
-      let c1 :=
-        (input_state_pc[1] - env.get (i₀ + 12) + c0) *
-          (65536 : ZMod p)⁻¹
-      let c2 :=
-        (input_state_pc[2] - env.get (i₀ + 13) + c1) *
-          (65536 : ZMod p)⁻¹
-      let c3 := c2 * (65536 : ZMod p)⁻¹
-      c0 * (c0 - 1) = 0 ∧ c1 * (c1 - 1) = 0 ∧
-        c2 * (c2 - 1) = 0 ∧ c3 * (c3 - 1) = 0 := by
-    have binary := AddOperation.carries_of_addSemantics h_pcU h4U hFallSemantics.1 hFallSemantics.2
-    rw [← nextEqFall hr1 hbr0] at binary
-    have gate (i : ℕ) (small : i < 4) := IsBool.iff_mul_sub_one.mp (binary ⟨i, small⟩)
-    have gates := And.intro (gate 0 (by decide)) (And.intro (gate 1 (by decide))
-      (And.intro (gate 2 (by decide)) (gate 3 (by decide))))
-    simpa only [AddOperation.carries, Fin.getElem_fin, Vector.getElem_mk, List.getElem_toArray,
-      List.getElem_cons_succ, List.getElem_cons_zero, zero_add, add_zero, sub_zero] using gates
+    exact (he_np ⟨k, hk⟩).trans hcell
+  simp only [branchTargetWord, fallThroughWord] at h_bt3 h_ft3
+  have taken := gatedPcCarries h_pcU h_imm
+    (env.get (i₀ + 11)) (env.get (i₀ + 12)) (env.get (i₀ + 13)) (env.get (i₀ + 10)) (by
+      intro active
+      have hb := brb.resolve_left active
+      have hr := h_bin.resolve_left fun off => active (he_br.trans (h_brpad off))
+      have selected := hnp
+      simp only [hb, hr, sub_self, one_mul, zero_mul, add_zero] at selected
+      exact ⟨selected 0 (by decide), selected 1 (by decide), selected 2 (by decide),
+        h_bt3 hr (he_br.symm.trans hb)⟩)
+  have fall := gatedPcCarries h_pcU Word.isU64_four
+    (env.get (i₀ + 11)) (env.get (i₀ + 12)) (env.get (i₀ + 13)) (input_is_real - env.get (i₀ + 10)) (by
+      intro active
+      have hr := h_bin.resolve_left fun off =>
+        active (by rw [off, he_br.trans (h_brpad off), sub_self])
+      have hb := brb.resolve_right fun on => active (by rw [hr, on, sub_self])
+      have selected := hnp
+      simp only [hb, hr, sub_zero, zero_mul, one_mul, zero_add] at selected
+      exact ⟨selected 0 (by decide), selected 1 (by decide), selected 2 (by decide),
+        h_ft3 hr (he_br.symm.trans hb)⟩)
+  simp only [AddOperation.carries, Vector.getElem_mk, List.getElem_toArray,
+    List.getElem_cons_succ, List.getElem_cons_zero, zero_add, add_zero, sub_zero] at taken fall
+  have hnp0 := hnp 0 (by decide)
+  have hnp1 := hnp 1 (by decide)
+  have hnp2 := hnp 2 (by decide)
+  simp only [Nat.add_assoc, Nat.reduceAdd] at hnp0 hnp1 hnp2
   simp only [SP1Clean.BranchChip.committedNextPc,
     SP1Clean.BranchChip.branchTargetWord,
     SP1Clean.BranchChip.fallThroughWord, populateBranching, populateComparison,
     branchDecision, rs1WordInput, rs2WordInput, Inputs.is_real,
     Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
     List.getElem_cons_succ] at h_ranges
-  simp +instances only [main, branchDecision, circuit_norm, h_input, ep0, ep1, ep2, ec0, ec1, ec2, ec3]
+  have ep (i : ℕ) (hi : i < 3) :
+      Expression.eval env.toEnvironment input_var_state_pc[i] = input_state_pc[i] := by
+    rw [← h_input.1.2.2.2]
+    simp only [ProvableType.Clean.getElem_eval_fields]
+  have ec (i : ℕ) (hi : i < 4) :
+      Expression.eval env.toEnvironment input_var_adapter_op_c_imm[i] = input_adapter_op_c_imm[i] := by
+    rw [← h_input.2.1.2.2.2.2.2]
+    simp only [ProvableType.Clean.getElem_eval_fields]
+  simp +instances only [main, branchDecision, circuit_norm, h_input, ep, ec]
   refine ⟨?_, ?_⟩
   swap
   · unfold GeneratedTarget
     intro k
-    rw [he_br] at hnp0 hnp1 hnp2
-    fin_cases k <;> simp only [branchTargetWord,fallThroughWord,populateBranching,populateComparison,
-      branchDecision,rs1WordInput,rs2WordInput,Inputs.is_real,Fin.getElem_fin,Vector.getElem_mapRange,Nat.add_assoc] <;>
-      first | exact hnp0 | exact hnp1 | exact hnp2
+    rw [he_br] at hnp
+    simpa only [branchTargetWord, fallThroughWord, populateBranching, populateComparison,
+      branchDecision, rs1WordInput, rs2WordInput, Inputs.is_real, Fin.getElem_fin,
+      Vector.getElem_mapRange, input_is_real, show (11 : ℕ) = 10 + 1 from rfl, Nat.add_assoc]
+      using hnp k.val k.isLt
   refine
     ⟨⟨⟨h_rs1U, h_rs2U, h_bin, h_sig_bin⟩,
-        by simpa only [LtOperationSigned.circuit, circuit_norm, h_input] using h_lt_spec⟩,
-        ?_, ?_, ?_, ?_, ?_, ?_,
-        hsumbin, ?_, ?_,
-        ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-        ⟨h_bin, by simpa only [Readers.CPUState.Spec] using h_cpu⟩,
-        ⟨⟨h_bin, h_bin, h_clk⟩,
-          by simpa only [Readers.ITypeReaderImmutable.Spec] using h_it⟩,
-        ?_, ?_, ?_⟩
-  · rcases fb0 with h | h <;> rw [h] <;> simp
-  · rcases fb1 with h | h <;> rw [h] <;> simp
-  · rcases fb2 with h | h <;> rw [h] <;> simp
-  · rcases fb3 with h | h <;> rw [h] <;> simp
-  · rcases fb4 with h | h <;> rw [h] <;> simp
-  · rcases fb5 with h | h <;> rw [h] <;> simp
-  · rcases brb with h | h <;> rw [h] <;> simp
+        by
+          simp only [circuit_norm, he_lt]
+          exact h_lt_spec⟩,
+      IsBool.iff_mul_sub_one.mp fb0, IsBool.iff_mul_sub_one.mp fb1,
+      IsBool.iff_mul_sub_one.mp fb2, IsBool.iff_mul_sub_one.mp fb3,
+      IsBool.iff_mul_sub_one.mp fb4, IsBool.iff_mul_sub_one.mp fb5,
+      IsBool.iff_mul_sub_one.mp h_bin, IsBool.iff_mul_sub_one.mp brb, ?_,
+      taken.1, taken.2.1, taken.2.2.1, taken.2.2.2,
+      fall.1, fall.2.1, fall.2.2.1, fall.2.2.2,
+      ⟨h_bin, by simpa only [Readers.CPUState.Spec] using h_cpu⟩,
+      ⟨⟨h_bin, h_bin, h_clk⟩,
+        by simpa only [Readers.ITypeReaderImmutable.Spec] using h_it⟩,
+      ?_, ?_, ?_⟩
   · rw [he_dec]
     simp
-  · rcases brb with hbr0 | hbr1
-    · rw [hbr0]
-      simp
-    · rw [hbr1, one_mul]
-      exact (branchPredicates (real_of_branching hbr1) hbr1).1
-  · rcases brb with hbr0 | hbr1
-    · rw [hbr0]
-      simp
-    · rw [hbr1, one_mul]
-      exact (branchPredicates (real_of_branching hbr1) hbr1).2.1
-  · rcases brb with hbr0 | hbr1
-    · rw [hbr0]
-      simp
-    · rw [hbr1, one_mul]
-      exact (branchPredicates (real_of_branching hbr1) hbr1).2.2.1
-  · rcases brb with hbr0 | hbr1
-    · rw [hbr0]
-      simp
-    · rw [hbr1, one_mul]
-      exact (branchPredicates (real_of_branching hbr1) hbr1).2.2.2
-  · rcases h_bin with hr0 | hr1
-    · have hbr0 : env.get (i₀ + 10) = 0 :=
-        he_br.trans (h_brpad hr0)
-      rw [hsumreal, hr0, hbr0]
-      simp
-    · rcases brb with hbr0 | hbr1
-      · rw [hsumreal, hr1, hbr0]
-        simpa using (fallPredicates hr1 hbr0).1
-      · rw [hsumreal, hr1, hbr1]
-        simp
-  · rcases h_bin with hr0 | hr1
-    · have hbr0 : env.get (i₀ + 10) = 0 :=
-        he_br.trans (h_brpad hr0)
-      rw [hsumreal, hr0, hbr0]
-      simp
-    · rcases brb with hbr0 | hbr1
-      · rw [hsumreal, hr1, hbr0]
-        simpa using (fallPredicates hr1 hbr0).2.1
-      · rw [hsumreal, hr1, hbr1]
-        simp
-  · rcases h_bin with hr0 | hr1
-    · have hbr0 : env.get (i₀ + 10) = 0 :=
-        he_br.trans (h_brpad hr0)
-      rw [hsumreal, hr0, hbr0]
-      simp
-    · rcases brb with hbr0 | hbr1
-      · rw [hsumreal, hr1, hbr0]
-        simpa using (fallPredicates hr1 hbr0).2.2.1
-      · rw [hsumreal, hr1, hbr1]
-        simp
-  · rcases h_bin with hr0 | hr1
-    · have hbr0 : env.get (i₀ + 10) = 0 :=
-        he_br.trans (h_brpad hr0)
-      rw [hsumreal, hr0, hbr0]
-      simp
-    · rcases brb with hbr0 | hbr1
-      · rw [hsumreal, hr1, hbr0]
-        simpa using (fallPredicates hr1 hbr0).2.2.2
-      · rw [hsumreal, hr1, hbr1]
-        simp
   · intro hneg
     have hr1 : input_is_real = 1 := hneg
     have hranges := h_ranges hr1

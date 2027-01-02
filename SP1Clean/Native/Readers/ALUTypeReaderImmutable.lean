@@ -50,8 +50,8 @@ the receive carries `prev_value`, not a write value). Returns `Unit` (the adapte
   cols.imm_c * (cols.op_c_memory.prev_value[1] - cols.op_c[1]) === 0
   cols.imm_c * (cols.op_c_memory.prev_value[2] - cols.op_c[2]) === 0
   cols.imm_c * (cols.op_c_memory.prev_value[3] - cols.op_c[3]) === 0
-  -- A binary fetch selector discharges the off-gate requirement. On trusted rows
-  -- the Program guarantee supplies the decode bounds in `Spec`.
+  -- The Program pull requires a binary selector. On trusted rows its guarantee
+  -- supplies the decode bounds in `Spec`.
   assertZero (input.is_trusted * (input.is_trusted - 1))
   programChannel.pullIf input.is_trusted
     (⟨input.pc[0], input.pc[1], input.pc[2], input.opcode,

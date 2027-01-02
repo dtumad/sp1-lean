@@ -76,23 +76,18 @@ theorem eval_clk1 {F : Type} [FiniteField F]
 @[expose] def exposedState (input : Var Inputs (ZMod p)) : List (ExposedChannel (ZMod p)) :=
   expose stateChannel (stateInteractions input)
 
-/-- The `cols` block is an **input** (the composing chip witnesses it), so `main` witnesses nothing and
-imposes the two `is_real`-gated clock byte checks (`byteChannel` gated receives, mult `-is_real`, **raw**
-value — `toRaw`, padding owes nothing) plus the two State-bus interactions — `receive` the
-current `(clk, cols.pc)` with `-is_real`, `send` the next `(clk + clk_inc, next_pc)` with `+is_real`. -/
+/-- The composing chip supplies `cols`. The two clock byte pulls, the pull of the current
+State and the push of the next State all have multiplicity `is_real`. -/
 @[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let cols := input.cols
-  -- Local, shallow `is_real` boolean gate (faithful — SP1's adapter `assert_bool(is_real)`); kept inline
-  -- (`assertZero`, not `=== 0`) so it is visible to `ConstraintsHold.Shallow`, discharging the off-gate
-  -- byte-pull `Requirements` without keeping `byteChannel` in `channelsWithRequirements`.
+  -- The inline gate proves every pull selector is binary in `ConstraintsHold.Shallow`.
   assertZero (input.is_real * (input.is_real - 1))
   byteChannel.pullIf input.is_real
     (⟨6, (cols.clk_0_16 - 1) * (8 : ZMod p)⁻¹, Expression.const ((13 : ℕ) : ZMod p), 0⟩ :
       ByteRow (Expression (ZMod p)))
   byteChannel.pullIf input.is_real
     (⟨3, 0, cols.clk_16_24, 0⟩ : ByteRow (Expression (ZMod p)))
-  -- The State bus is structural. `toAccess` ignores `assumeGuarantees`, so using the typed pull/push
-  -- pair preserves exactly the extracted interaction projection.
+  -- `toAccess` subtracts the current State's weight and adds the next State's weight.
   stateChannel.pullIf input.is_real (currentMsg input)
   stateChannel.pushIf input.is_real (nextMsg input)
 
@@ -199,9 +194,7 @@ State interactions, with `Spec` the two clock bounds. -/
       rw [Operations.inChannelsOrRequirements_iff_forall_mem]
       intro interaction h_interaction
       simp only [circuit_norm] at h_interaction
-      -- Two shapes only: the State pair's requirement is `True`, and the two byte pulls are
-      -- `is_real`-gated so their requirement is off-gate vacuous. (The State *push* carries the
-      -- unnegated multiplicity `is_real`, so it cannot go through `off_gate_vacuous`.)
+      -- Both State interactions and both byte pulls use the same binary selector.
       rcases h_interaction with rfl | rfl | rfl | rfl <;> right <;>
         simp only [circuit_norm, stateChannel, byteChannel]
       all_goals simpa only [circuit_norm] using h_bool

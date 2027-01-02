@@ -58,30 +58,9 @@ theorem completeness :
   obtain ⟨-, h_env_a, h_env_cb, h_env_v, h_env_s, h_env_lo, h_env_hi, h_env_lr,
     h_env_msb, h_env_fl, -⟩ := h_env
   have h_clk := Readers.ClkDiscipline.of_cpuState_spec h_cpu
-  have hpc := h_input.1.2.2.2
   have hbpv := h_input.2.1.2.2.2.2.1.1
   have hcpv := h_input.2.1.2.2.2.2.2.2.1.1
   have himm_eval := h_input.2.1.2.2.2.2.2.2.2
-  have hbpv_map :
-      Eval.eval env.toEnvironment input_var_adapter_op_b_memory_prev_value =
-        input_adapter_op_b_memory_prev_value := by
-    exact hbpv
-  have hapv := h_input.2.1.2.1.1
-  have hopc := h_input.2.1.2.2.2.2.2.1
-  have hapv_map :
-      Eval.eval env.toEnvironment input_var_adapter_op_a_memory_prev_value =
-        input_adapter_op_a_memory_prev_value := by
-    exact hapv
-  have hopc_map :
-      Eval.eval env.toEnvironment input_var_adapter_op_c = input_adapter_op_c := by
-    exact hopc
-  have hcpv_map :
-      Eval.eval env.toEnvironment input_var_adapter_op_c_memory_prev_value =
-        input_adapter_op_c_memory_prev_value := by
-    exact hcpv
-  have hpc_map :
-      Eval.eval env.toEnvironment input_var_state_pc = input_state_pc := by
-    exact hpc
   have ec0 : Expression.eval env.toEnvironment input_var_adapter_op_c_memory_prev_value[0]
       = input_adapter_op_c_memory_prev_value[0] := by
     rw [ProvableType.Clean.getElem_eval_fields, hcpv]
@@ -90,16 +69,6 @@ theorem completeness :
         = input_adapter_op_b_memory_prev_value[k]'hk := by
     intro k hk
     rw [ProvableType.Clean.getElem_eval_fields, hbpv]
-  have heb0 := heb 0 (by norm_num)
-  have heb1 := heb 1 (by norm_num)
-  have heb2 := heb 2 (by norm_num)
-  have heb3 := heb 3 (by norm_num)
-  have epc0 : Expression.eval env.toEnvironment input_var_state_pc[0] = input_state_pc[0] := by
-    rw [ProvableType.Clean.getElem_eval_fields, hpc]
-  have epc1 : Expression.eval env.toEnvironment input_var_state_pc[1] = input_state_pc[1] := by
-    rw [ProvableType.Clean.getElem_eval_fields, hpc]
-  have epc2 : Expression.eval env.toEnvironment input_var_state_pc[2] = input_state_pc[2] := by
-    rw [ProvableType.Clean.getElem_eval_fields, hpc]
   simp only [circuit_norm] at h_env_a h_env_cb h_env_v h_env_s h_env_lo h_env_hi h_env_lr
   simp only [circuit_norm] at h_env_msb h_env_fl
   -- The witness stream is the exportable IR; the family eval lemmas rewrite each pinned
@@ -143,35 +112,8 @@ theorem completeness :
   set c0 := input_adapter_op_c_memory_prev_value[0] with hc0
   let F := #v[input_isSll, input_isSllw]
   have hsum : input_isSll + input_isSllw = F[0] + F[1] := rfl
-  have hA0 : env.get i₀ = (populateA B c0 F)[0] := by simpa using h_env_a 0
-  have hA1 : env.get (i₀ + 1) = (populateA B c0 F)[1] := by simpa using h_env_a 1
-  have hA2 : env.get (i₀ + 2) = (populateA B c0 F)[2] := by simpa using h_env_a 2
-  have hA3 : env.get (i₀ + 3) = (populateA B c0 F)[3] := by simpa using h_env_a 3
-  have hcb0 : env.get (i₀ + 4) = (cBits c0)[0] := by simpa using h_env_cb 0
-  have hcb1 : env.get (i₀ + 4 + 1) = (cBits c0)[1] := by simpa using h_env_cb 1
-  have hcb2 : env.get (i₀ + 4 + 2) = (cBits c0)[2] := by simpa using h_env_cb 2
-  have hcb3 : env.get (i₀ + 4 + 3) = (cBits c0)[3] := by simpa using h_env_cb 3
-  have hcb4 : env.get (i₀ + 4 + 4) = (cBits c0)[4] := by simpa using h_env_cb 4
-  have hcb5 : env.get (i₀ + 4 + 5) = (cBits c0)[5] := by simpa using h_env_cb 5
-  have hv0 : env.get (i₀ + 4 + 6) = (vPowers c0)[0] := by simpa using h_env_v 0
-  have hv1 : env.get (i₀ + 4 + 6 + 1) = (vPowers c0)[1] := by simpa using h_env_v 1
-  have hv2 : env.get (i₀ + 4 + 6 + 2) = (vPowers c0)[2] := by simpa using h_env_v 2
-  have hs0 : env.get (i₀ + 4 + 6 + 3) = (shiftU16 c0 F)[0] := by simpa using h_env_s 0
-  have hs1 : env.get (i₀ + 4 + 6 + 3 + 1) = (shiftU16 c0 F)[1] := by simpa using h_env_s 1
-  have hs2 : env.get (i₀ + 4 + 6 + 3 + 2) = (shiftU16 c0 F)[2] := by simpa using h_env_s 2
-  have hs3 : env.get (i₀ + 4 + 6 + 3 + 3) = (shiftU16 c0 F)[3] := by simpa using h_env_s 3
-  have hlo0 : env.get (i₀ + 4 + 6 + 3 + 4) = (lowerLimb B c0)[0] := by simpa using h_env_lo 0
-  have hlo1 : env.get (i₀ + 4 + 6 + 3 + 4 + 1) = (lowerLimb B c0)[1] := by simpa using h_env_lo 1
-  have hlo2 : env.get (i₀ + 4 + 6 + 3 + 4 + 2) = (lowerLimb B c0)[2] := by simpa using h_env_lo 2
-  have hlo3 : env.get (i₀ + 4 + 6 + 3 + 4 + 3) = (lowerLimb B c0)[3] := by simpa using h_env_lo 3
-  have hhi0 : env.get (i₀ + 4 + 6 + 3 + 4 + 4) = (higherLimb B c0)[0] := by simpa using h_env_hi 0
-  have hhi1 : env.get (i₀ + 4 + 6 + 3 + 4 + 4 + 1) = (higherLimb B c0)[1] := by simpa using h_env_hi 1
-  have hhi2 : env.get (i₀ + 4 + 6 + 3 + 4 + 4 + 2) = (higherLimb B c0)[2] := by simpa using h_env_hi 2
-  have hhi3 : env.get (i₀ + 4 + 6 + 3 + 4 + 4 + 3) = (higherLimb B c0)[3] := by simpa using h_env_hi 3
-  have hlr0 : env.get (i₀ + 4 + 6 + 3 + 4 + 4 + 4) = (limbResult B c0)[0] := by simpa using h_env_lr 0
-  have hlr1 : env.get (i₀ + 4 + 6 + 3 + 4 + 4 + 4 + 1) = (limbResult B c0)[1] := by simpa using h_env_lr 1
-  have hlr2 : env.get (i₀ + 4 + 6 + 3 + 4 + 4 + 4 + 2) = (limbResult B c0)[2] := by simpa using h_env_lr 2
-  have hlr3 : env.get (i₀ + 4 + 6 + 3 + 4 + 4 + 4 + 3) = (limbResult B c0)[3] := by simpa using h_env_lr 3
+  -- Specialize the vector witness equalities at all physical limbs.
+  simp [Fin.forall_fin_succ] at h_env_a h_env_cb h_env_v h_env_lo h_env_hi h_env_lr h_env_s
   have hmsbc : env.get (i₀ + 4 + 6 + 3 + 4 + 4 + 4 + 4) = sllwMsb B c0 F := by
     simpa using h_env_msb 0
   have hfl2 : env.get (i₀ + 4 + 6 + 3 + 4 + 4 + 4 + 4 + 1) = F[1] * input_adapter_imm_c := by
@@ -200,9 +142,7 @@ theorem completeness :
   have hz : ∀ w : ZMod p, input_adapter_op_a_0 * w = 0 := fun w => by
     rw [hop_a_0, zero_mul]
   simp +instances only [main, circuit_norm, h_input, Inputs.is_real]
-  simp only [hA0, hA1, hA2, hA3, hcb0, hcb1, hcb2, hcb3, hcb4, hcb5, hv0, hv1, hv2,
-    hlo0, hlo1, hlo2, hlo3, hhi0, hhi1, hhi2, hhi3, hmsbc, hfl2,
-    ]
+  simp only [h_env_a, h_env_cb, h_env_v, h_env_lo, h_env_hi, hmsbc, hfl2]
   refine ⟨⟨hbin, h_cpu⟩,
     ⟨⟨fun _ => populateA_val_lt B c0 F hbUw 1 (by norm_num), hf1⟩,
       sllwMsb_bool B c0 F hbUw, fun h1 => ?_⟩,
@@ -223,8 +163,7 @@ theorem completeness :
     by rcases hf1 with h | h <;> rw [h] <;> simp,
     ⟨trivial, by
       simp only [ShiftLeftCore.circuit, ShiftLeftChip.CoreSpec, circuit_norm,
-        Vector.getElem_mapRange, hA0, hA1, hA2, hA3, hcb0, hcb1, hcb2, hcb3, hcb4, hcb5, hs0, hs1,
-        hs2, hs3, hlo0, hlo1, hlo2, hlo3, hhi0, hhi1, hhi2, hhi3, hlr0, hlr1, hlr2, hlr3]
+        Vector.getElem_mapRange, h_env_a, h_env_cb, h_env_lo, h_env_hi, h_env_lr, h_env_s]
       exact ⟨hcba0, hcba1, hcba2, hcba3, hcba4, hcba5,
         by simp only [sub_zero]; exact_mod_cast hsel0,
         hsb0, hsel1, hsb1, hsel2, hsb2, hsel3, hsb3, hone,
@@ -256,31 +195,12 @@ theorem completeness :
       rw [sllwMsb, ite_eq_left (show F[1] = 1 from h1)]]
     exact (U16MSBOperation.spec_populate (populateA_val_lt B c0 F hbUw 1 (by norm_num)) 1).2 rfl
   · refine Word.isU64_of_cases ?_ ?_ ?_ ?_ <;>
-      simp only [Vector.getElem_mapRange, circuit_norm, hA0, hA1, hA2, hA3] <;>
+      simp only [Vector.getElem_mapRange, circuit_norm, h_env_a] <;>
       first
         | exact populateA_val_lt B c0 F hbUw 0 (by norm_num)
         | exact populateA_val_lt B c0 F hbUw 1 (by norm_num)
         | exact populateA_val_lt B c0 F hbUw 2 (by norm_num)
         | exact populateA_val_lt B c0 F hbUw 3 (by norm_num)
-
-omit [Fact (2 ^ 17 < p)] in
-/-- The exact source-B pull occupies its declared slot in ShiftLeft's exposed Memory list. -/
-theorem opBPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    memoryChannel.pulledIf (exposedGate input)
-      ⟨input.state.clk_high, input.adapter.op_b_memory.access_timestamp.prev_low,
-       input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩ ∈
-      exposedMemoryInteractions input offset := by
-  simp [exposedMemoryInteractions]
-
-omit [Fact (2 ^ 17 < p)] in
-/-- The exact (`exposedGate input - imm_c`)-gated source-C pull occupies its declared slot in
-ShiftLeft's exposed Memory list. -/
-theorem opCPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    memoryChannel.pulledIf (exposedGate input - input.adapter.imm_c)
-      ⟨input.state.clk_high, input.adapter.op_c_memory.access_timestamp.prev_low,
-       input.adapter.op_c[0], 0, 0, input.adapter.op_c_memory.prev_value⟩ ∈
-      exposedMemoryInteractions input offset := by
-  simp [exposedMemoryInteractions]
 
 /-- ShiftLeft's exposed channels: the State pair through the canonical `CPUState` child interface,
 the Memory-channel closed form above, plus the Program-bus instruction fetch (descended from the

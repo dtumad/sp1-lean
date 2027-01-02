@@ -98,12 +98,14 @@ variable (B C : Word (Expression (ZMod p))) (vB vC : Word (ZMod p))
 
 include hWB hWC hUB hUC
 
+omit [Fact (2 ^ 24 < p)] in
 /-- Evaluating the `quotient` site is `populateQuotient`. -/
 theorem quotFE_eval (i : ℕ) (hi : i < 4) :
     ((quotFE selectors B C)[i]).eval { env := env }
       = (populateQuotient vB vC (selectorFlags (Eval.eval env.toEnvironment selectors)))[i] :=
   wordFOfU64_eval env _ (quotBitsU_toNat selectors env B C vB vC hWB hWC hUB hUC) i hi
 
+omit [Fact (2 ^ 24 < p)] in
 /-- Evaluating the `remainder` site is `populateRemainder`. -/
 theorem remFE_eval (i : ℕ) (hi : i < 4) :
     ((remFE selectors B C)[i]).eval { env := env }

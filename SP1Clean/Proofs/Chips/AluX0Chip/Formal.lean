@@ -23,31 +23,12 @@ open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 attribute [local instance] SP1Clean.neZero_of_limb_bound
 
-/-- The byte-table meaning of AluX0's dynamic-opcode lookup.  This is an equivalence, not merely
-the completeness direction: soundness uses the same trusted Byte table row to recover
-`opcode.val < 29`. -/
+/-- AluX0 asserts that the unsigned comparison of its opcode with 29 returns one. -/
 lemma byteRowSpec_ltu_29_iff {op : ZMod p} :
     ByteRowSpec (⟨(4 : ZMod p), 1, op, 29⟩ : ByteRow (ZMod p)) ↔ op.val < 29 := by
-  have h29 : (29 : ZMod p).val = 29 := val_29_zmod_p
-  constructor
-  · rintro ⟨byteOpcode, opcodeEq, constrained⟩
-    have indexEq : byteOpcode.idx = 4 :=
-      cast_le6_inj (by cases byteOpcode <;> decide) (by norm_num) (by
-        rw [opcodeEq]
-        norm_cast)
-    cases byteOpcode <;> simp only [ByteOpcode.idx] at indexEq
-    all_goals try omega
-    simp only [ByteOpcode.constrain_LTU, ZMod.val_one, h29] at constrained
-    exact constrained.2.2.mp trivial
-  · intro h
-    refine ⟨ByteOpcode.LTU, by norm_cast, ?_⟩
-    simp only [ByteOpcode.constrain_LTU, ZMod.val_one, h29]
-    exact ⟨⟨by norm_num, by omega, by norm_num⟩, Or.inr trivial, fun _ => h, fun _ => trivial⟩
-
-/-- Completeness-facing projection of `byteRowSpec_ltu_29_iff`. -/
-private lemma byteRowSpec_ltu_29 {op : ZMod p} (h : op.val < 29) :
-    ByteRowSpec (⟨(4 : ZMod p), 1, op, 29⟩ : ByteRow (ZMod p)) :=
-  byteRowSpec_ltu_29_iff.mpr h
+  rw [byteRowSpec_ltu, ZMod.val_one, val_29_zmod_p]
+  simp
+  omega
 
 -- Runs at the plain default: the former 4000000 ceiling was ~100x over; measured floor <= 40000.
 theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spec := by
@@ -66,8 +47,7 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
   -- destructured state columns.
   have h_clk := Readers.ClkDiscipline.of_cpuState_spec (h_cpu h_bin)
   simp only [isReal, opcodeVal]
-  -- The per-emitter channel-requirement tail: the off-gate-vacuous byte pull (`is_real ∈ {0,1}`
-  -- rules out the `¬is_real = 0` ∧ `¬-is_real = -1` antecedents), and the immutable reader.
+  -- The byte pull requires `h_bin`. The immutable reader also uses the clock bounds.
   exact ⟨⟨h_reader ⟨h_bin, h_bin, h_clk⟩,
       h_bin, h_oa1, h_oa2, h_op_lt⟩,
     h_bin,
@@ -89,7 +69,7 @@ theorem completeness :
   · -- the LTU `opcode < 29` byte pull (fires on real rows).
     intro hneg
     simp only [byteChannel]
-    exact byteRowSpec_ltu_29 (h_op_lt hneg)
+    exact byteRowSpec_ltu_29_iff.mpr (h_op_lt hneg)
   · -- `is_real` binary gate.
     rcases h_bin with h | h <;> rw [h] <;> simp
 
@@ -171,35 +151,6 @@ beside `circuit` makes Clean's exposure interface the single structural source c
       ⟨input.state.pc[0], input.state.pc[1], input.state.pc[2], input.opcode,
        input.adapter.op_a, #v[input.adapter.op_b, 0, 0, 0], input.adapter.op_c,
        input.adapter.op_a_0, 0, input.adapter.imm_c⟩ ]
-
-omit [Fact (2 ^ 17 < p)] in
-/-- The exact op_a (x0 rd read-prior) pull occupies its declared slot in AluX0's exposed Memory
-list. -/
-theorem opAPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    memoryChannel.pulledIf input.is_real
-      ⟨input.state.clk_high, input.adapter.op_a_memory.access_timestamp.prev_low,
-       input.adapter.op_a, 0, 0, input.adapter.op_a_memory.prev_value⟩ ∈
-      exposedMemoryInteractions input offset := by
-  simp [exposedMemoryInteractions]
-
-omit [Fact (2 ^ 17 < p)] in
-/-- The exact source-B (rs1) pull occupies its declared slot in AluX0's exposed Memory list. -/
-theorem opBPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    memoryChannel.pulledIf input.is_real
-      ⟨input.state.clk_high, input.adapter.op_b_memory.access_timestamp.prev_low,
-       input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩ ∈
-      exposedMemoryInteractions input offset := by
-  simp [exposedMemoryInteractions]
-
-omit [Fact (2 ^ 17 < p)] in
-/-- The exact (`is_real - imm_c`)-gated source-C pull occupies its declared slot in AluX0's exposed
-Memory list. -/
-theorem opCPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    memoryChannel.pulledIf (input.is_real - input.adapter.imm_c)
-      ⟨input.state.clk_high, input.adapter.op_c_memory.access_timestamp.prev_low,
-       input.adapter.op_c[0], 0, 0, input.adapter.op_c_memory.prev_value⟩ ∈
-      exposedMemoryInteractions input offset := by
-  simp [exposedMemoryInteractions]
 
 /-- The `AluX0` chip row as a `GeneralFormalCircuit`: validates the ALU-into-`x0` program/register accesses
 and advances state (the result discarded); output is the native `Columns` row. -/

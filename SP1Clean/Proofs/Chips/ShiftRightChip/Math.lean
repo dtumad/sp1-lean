@@ -61,7 +61,9 @@ lemma sra_toNat_true (c b : BitVec 64) (h_msb : b.msb = true) :
   rw [BitVec.sshiftRight_eq', BitVec.toNat_sshiftRight_of_msb_true h_msb,
       Nat.shiftRight_eq_div_pow, extractLsb_5_0_toNat]
 
-omit [Fact (Nat.Prime p)] in
+section
+omit [Fact p.Prime] [Fact (2 ^ 17 < p)]
+
 /-- **Goal-shape conversion for SRL.** Reduces the `RV64.srl` Spec equality to the Nat division form the
 `srl_close_su16_*` lemmas produce, with the shift count normalised to `rs2[0].val % 64`. The `2^64`
 kernel landmine is isolated in `srl_toNat`; here only `BitVec.eq_of_toNat_eq` and the clean shift-count
@@ -74,7 +76,6 @@ lemma srl_div_to_bitvec (W rs1 rs2 : Word (ZMod p))
   rw [srl_toNat, Word.toBitVec64_toNat_mod64 rs2]
   exact hdiv
 
-omit [Fact (Nat.Prime p)] in
 /-- **SRA goal-shape conversion, MSB = 0 arm.** On a non-negative `rs1` (`toBitVec64 rs1`.msb = false),
 arithmetic shift = logical shift, so `RV64.sra` reduces to the same Nat division form as `RV64.srl`. -/
 lemma sra_div_to_bitvec_false (W rs1 rs2 : Word (ZMod p))
@@ -85,7 +86,6 @@ lemma sra_div_to_bitvec_false (W rs1 rs2 : Word (ZMod p))
   rw [sra_toNat_false _ _ h_msb, Word.toBitVec64_toNat_mod64 rs2]
   exact hdiv
 
-omit [Fact (Nat.Prime p)] in
 /-- **SRA goal-shape conversion, MSB = 1 arm.** On a negative `rs1`, arithmetic shift fills the high bits
 with the sign, giving the `2^64 - 1 - (2^64 - 1 - rs1) / 2^shamt` form (`toNat_sshiftRight_of_msb_true`). -/
 lemma sra_div_to_bitvec_true (W rs1 rs2 : Word (ZMod p))
@@ -97,12 +97,11 @@ lemma sra_div_to_bitvec_true (W rs1 rs2 : Word (ZMod p))
   rw [sra_toNat_true _ _ h_msb, Word.toBitVec64_toNat_mod64 rs2]
   exact hsra
 
-omit [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)] in
 /-- The MSB of `rs1`'s low 32 bits is the high bit of limb 1 (`rs1[1] ≥ 2^15`). The SRAW sign bit.
 Mirrors the kernel-clean `ShiftRightMath.toBitVec64_msb_eq_b3_ge` template: a `rw` chain (not
 `simp only`) plus full concrete-literal masking of every `2^N` power (incl. `2^48`), so the kernel
 never deep-recurses on a symbolic power. -/
-lemma low32_msb_eq_b1 [NeZero p] {b : Word (ZMod p)} (h_isU64 : Word.isU64 b) :
+lemma low32_msb_eq_b1 {b : Word (ZMod p)} (h_isU64 : Word.isU64 b) :
     (BitVec.extractLsb' 0 32 (Word.toBitVec64 b)).msb = decide (b[1].val ≥ 32768) := by
   obtain ⟨b0_16, b1_16, _, _⟩ := Word.lt_cases_of_isU64 h_isU64
   rw [BitVec.msb_eq_decide, BitVec.extractLsb'_toNat, Nat.shiftRight_zero,
@@ -115,7 +114,6 @@ lemma low32_msb_eq_b1 [NeZero p] {b : Word (ZMod p)} (h_isU64 : Word.isU64 b) :
   simp only [decide_eq_decide]
   omega
 
-omit [Fact (Nat.Prime p)] in
 /-- `HWord.toBitVec32 #v[a,b]`'s `toNat` is the little-endian sum when both limbs are `< 2^16`. -/
 lemma hword_toNat {a b : ZMod p} (ha : a.val < 2 ^ 16) (hb : b.val < 2 ^ 16) :
     (HWord.toBitVec32 #v[a, b]).toNat = a.val + b.val * 2 ^ 16 := by
@@ -124,7 +122,6 @@ lemma hword_toNat {a b : ZMod p} (ha : a.val < 2 ^ 16) (hb : b.val < 2 ^ 16) :
     List.getElem_toArray, List.getElem_cons_zero, List.getElem_cons_succ]
   omega
 
-omit [Fact (Nat.Prime p)] in
 /-- The low 32 bits of a `Word`'s `toBitVec64` are its bottom two limbs, little-endian.
 Shared by the three W-variant goal-shape conversions below. -/
 private lemma low32_toNat {rs1 : Word (ZMod p)} (h_rs1U : Word.isU64 rs1) :
@@ -134,7 +131,6 @@ private lemma low32_toNat {rs1 : Word (ZMod p)} (h_rs1U : Word.isU64 rs1) :
       Nat.shiftRight_zero]
   omega
 
-omit [Fact (Nat.Prime p)] in
 /-- The 5-bit W-variant shift amount reduces to the bottom limb mod 32.
 Shared by the two SRAW arms. -/
 private lemma shamt5_toNat {rs2 : Word (ZMod p)} (h_rs2U : Word.isU64 rs2) :
@@ -143,6 +139,8 @@ private lemma shamt5_toNat {rs2 : Word (ZMod p)} (h_rs2U : Word.isU64 rs2) :
   rw [BitVec.extractLsb'_toNat, Word.toBitVec64_toNat h_rs2U, Word.toNat_def,
       Nat.shiftRight_zero]
   omega
+
+end
 
 /-- **SRLW goal-shape conversion.** The committed result word `Wd` is the 64-bit sign-extension of the
 low-32 logical shift. Uses `toBitVec64_signExtend_word` (the W-variant keystone): `Wd[2] = Wd[3] = m*65535`

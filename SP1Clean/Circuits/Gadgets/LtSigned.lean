@@ -95,16 +95,6 @@ private lemma toInt_compare_of_bias {b cc : Word (ZMod p)} (hb : b.isU64) (hcc :
   have hcc' := adj_bias hcc
   omega
 
-omit [Fact (2 ^ 17 < p)] in
-/-- For 64-bit words, `toBitVec64` equality is `toNat` equality (it round-trips through `toNat`). Used
-to carry the unsigned core's `toNat`-equality up to the signed semantics' `toBitVec64` equality. -/
-private lemma toBitVec64_eq_iff {b cc : Word (ZMod p)} (hb : b.isU64) (hcc : cc.isU64) :
-    (Word.toBitVec64 b = Word.toBitVec64 cc) ↔ (Word.toNat b = Word.toNat cc) := by
-  constructor
-  · intro h; rw [← Word.toBitVec64_toNat hb, ← Word.toBitVec64_toNat hcc, h]
-  · intro h; apply BitVec.eq_of_toNat_eq
-    rw [Word.toBitVec64_toNat hb, Word.toBitVec64_toNat hcc, h]
-
 /-- Check the comparison certificate using two high-bit assertions and an unsigned comparison. -/
 def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let b := input.b
@@ -567,7 +557,7 @@ private lemma adj_top {x m s : ZMod p} (hx : x.val < 2 ^ 16) (hs : s = 0 ∨ s =
     rw [h, hm0]; simpa using hx
   · rw [h, one_mul, hm h]; simpa using (adj_limb hx).2
 
-omit [Fact (2 ^ 17 < p)] in
+omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
 /-- Replacing a 64-bit word's top limb by any 16-bit value (here the sign-adjusted limb of
 `adj_top`) leaves it 64-bit — the three low limbs are untouched. -/
 private lemma isU64_top {b : Word (ZMod p)} {t : ZMod p} (hb : Word.isU64 b)
@@ -596,7 +586,7 @@ private theorem result_of_evidence {input : Inputs (ZMod p)}
       simp only [hs0, ite_eq_right h01, Word.toNat_def, Vector.getElem_mk, List.getElem_toArray,
         List.getElem_cons_zero, List.getElem_cons_succ]
       rfl
-    · rw [toBitVec64_eq_iff hb hcc]
+    · rw [← BitVec.toNat_inj, Word.toBitVec64_toNat hb, Word.toBitVec64_toNat hcc]
       have key := hbit.2
       simp only [Word.toNat_def, Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
         List.getElem_cons_succ] at key ⊢

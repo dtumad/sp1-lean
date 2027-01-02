@@ -1,6 +1,7 @@
 module
 
 import SP1Clean.Circuits.Gadgets.DivRem.Selection
+import SP1Clean.Proofs.Chips.DivRemChip.Evidence.SignedCommon
 import SP1Clean.Proofs.Chips.DivRemChip.Evidence.Signed64
 public import SP1Clean.Proofs.Chips.DivRemChip.Evidence.Unsigned64
 import SP1Clean.Proofs.Chips.DivRemChip.Evidence.Signed32
@@ -22,6 +23,7 @@ open SP1Clean.DivRemContract
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
+omit [Fact (2 ^ 24 < p)] in
 /-- The selected opcode's output gate routes `cols.a` to the corresponding quotient or remainder
 word. This is intentionally separate from all arithmetic reasoning. -/
 theorem routedWord {cols : Columns (ZMod p)} {case : Case}
@@ -30,19 +32,11 @@ theorem routedWord {cols : Columns (ZMod p)} {case : Case}
       | .quotient => cols.quotient
       | .remainder => cols.remainder := by
   obtain ⟨_, hown, _, _⟩ := hcore
-  simp only [DivRemCore.OwnAssertsHold, ownAsserts, List.forall_mem_cons] at hown
-  obtain ⟨e13, e15, e17, e19, e20, e21, e22, e23, e29, e35, e41, e47, e48, e49, e51, e54, e57, e59, e61,
-    e64, rest⟩ := hown
-  obtain ⟨e67, e69, e70, e71, e73, e76, e79, e81, e83, e86, e89, e91, e96, e99, e103, e105, e107, e109,
-    e111, e113, rest⟩ := rest
-  obtain ⟨e115, e117, e119, e154, e157, e160, e163, e167, e171, e175, e179, e184, e189, e194, e199, e204,
-    e209, e214, e219, e225, rest⟩ := rest
-  obtain ⟨e228, e230, e232, e234, e236, e238, e240, e242, e244, e247, e250, e253, e256, e259, e262, e265,
-    e268, e270, e272, e274, rest⟩ := rest
-  obtain ⟨e276, e278, e280, e282, e284, e286, e288, e299, e300, e301, e302, e305, e307, e309, e311, e313,
-    e315, e317, e319, e321, rest⟩ := rest
-  obtain ⟨e323, e325, e327, e329, e331, e333, e335, e337, e339, e341, e343, e345, e347, e349, e351, e353,
-    e355, e357, e359, e367, eopa0⟩ := rest
+  obtain ⟨_, division, _⟩ := ownAssertionGroups hown
+  simp only [divisionAsserts, List.forall_mem_cons] at division
+  project_assertions division into
+      _, _, _, _, _, _, _, _, e184, e189, e194, e199,
+      e204, e209, e214, e219, _
   have hqGate : cols.is_divu + cols.is_div + cols.is_divw + cols.is_divuw =
       if case.output = .quotient then 1 else 0 := by
     cases case
@@ -65,20 +59,20 @@ theorem routedWord {cols : Columns (ZMod p)} {case : Case}
   | quotient =>
       have hg : cols.is_divu + cols.is_div + cols.is_divw + cols.is_divuw = 1 := by
         simpa [ho] using hqGate
-      have ha0 : cols.a[0] = cols.quotient[0] := by rw [hg] at e184; linear_combination -e184
-      have ha1 : cols.a[1] = cols.quotient[1] := by rw [hg] at e194; linear_combination -e194
-      have ha2 : cols.a[2] = cols.quotient[2] := by rw [hg] at e204; linear_combination -e204
-      have ha3 : cols.a[3] = cols.quotient[3] := by rw [hg] at e214; linear_combination -e214
+      have ha0 : cols.a[0] = cols.quotient[0] := (eq_of_gate_eq_one hg e184).symm
+      have ha1 : cols.a[1] = cols.quotient[1] := (eq_of_gate_eq_one hg e194).symm
+      have ha2 : cols.a[2] = cols.quotient[2] := (eq_of_gate_eq_one hg e204).symm
+      have ha3 : cols.a[3] = cols.quotient[3] := (eq_of_gate_eq_one hg e214).symm
       have ha : cols.a = cols.quotient := by
         apply Vector.ext; intro i hi; interval_cases i <;> assumption
       simpa [ho] using ha
   | remainder =>
       have hg : cols.is_remu + cols.is_rem + cols.is_remw + cols.is_remuw = 1 := by
         simpa [ho] using hrGate
-      have ha0 : cols.a[0] = cols.remainder[0] := by rw [hg] at e189; linear_combination -e189
-      have ha1 : cols.a[1] = cols.remainder[1] := by rw [hg] at e199; linear_combination -e199
-      have ha2 : cols.a[2] = cols.remainder[2] := by rw [hg] at e209; linear_combination -e209
-      have ha3 : cols.a[3] = cols.remainder[3] := by rw [hg] at e219; linear_combination -e219
+      have ha0 : cols.a[0] = cols.remainder[0] := (eq_of_gate_eq_one hg e189).symm
+      have ha1 : cols.a[1] = cols.remainder[1] := (eq_of_gate_eq_one hg e199).symm
+      have ha2 : cols.a[2] = cols.remainder[2] := (eq_of_gate_eq_one hg e209).symm
+      have ha3 : cols.a[3] = cols.remainder[3] := (eq_of_gate_eq_one hg e219).symm
       have ha : cols.a = cols.remainder := by
         apply Vector.ext; intro i hi; interval_cases i <;> assumption
       simpa [ho] using ha
@@ -119,19 +113,23 @@ theorem compareAssumptionsOfCore {input : Inputs (ZMod p)} {cols : Columns (ZMod
     (hreal : cols.is_real = 1) :
     DivRemCompare.Assumptions (DivRemCompare.Inputs.ofCols cols) := by
   obtain ⟨_, hown, hselection, hrange⟩ := hcore
-  simp only [DivRemCore.OwnAssertsHold, ownAsserts, List.forall_mem_cons] at hown
-  obtain ⟨e13, e15, e17, e19, e20, e21, e22, e23, e29, e35, e41, e47, e48, e49, e51, e54, e57, e59, e61,
-    e64, rest⟩ := hown
-  obtain ⟨e67, e69, e70, e71, e73, e76, e79, e81, e83, e86, e89, e91, e96, e99, e103, e105, e107, e109,
-    e111, e113, rest⟩ := rest
-  obtain ⟨e115, e117, e119, e154, e157, e160, e163, e167, e171, e175, e179, e184, e189, e194, e199, e204,
-    e209, e214, e219, e225, rest⟩ := rest
-  obtain ⟨e228, e230, e232, e234, e236, e238, e240, e242, e244, e247, e250, e253, e256, e259, e262, e265,
-    e268, e270, e272, e274, rest⟩ := rest
-  obtain ⟨e276, e278, e280, e282, e284, e286, e288, e299, e300, e301, e302, e305, e307, e309, e311, e313,
-    e315, e317, e319, e321, rest⟩ := rest
-  obtain ⟨e323, e325, e327, e329, e331, e333, e335, e337, e339, e341, e343, e345, e347, e349, e351, e353,
-    e355, e357, e359, e367, eopa0⟩ := rest
+  obtain ⟨operands, division, checks⟩ := ownAssertionGroups hown
+  simp only [operandAsserts, List.forall_mem_cons] at operands
+  project_assertions operands into
+      e13, _, e17, _, _, e21, _, e23, _, e35, _, e47,
+      _, _, _, _, _, _, _, _, _, _, e70, e71,
+      e73, e76, _, e81, e83, e86, _, e91, _
+  simp only [divisionAsserts, List.forall_mem_cons] at division
+  project_assertions division into
+      _, _, _, _, _, _, _, _, _, _, _, _,
+      _, _, _, _, _, _, _, _, _, _, _, _,
+      _, _, _, _, _, _, _, _, _, _, _, _,
+      _, _, _, _, _, _, e286, e288, _
+  simp only [checkAsserts, List.forall_mem_cons] at checks
+  project_assertions checks into
+      e299, e300, e301, e302, e305, _, _, _, _, _, _, _,
+      _, _, _, _, _, _, _, _, _, _, _, _,
+      _, _, _, e351, e353, _, e357, e359, _
   simp only [DivRemCore.SelectionEvidenceSpec] at hselection
   obtain ⟨bIr, bIrnw, bDiv, bDivu, bRem, bRemu, bDivw, bRemw, bDivuw, bRemuw,
     hsum, hselected⟩ := hselection
@@ -213,38 +211,38 @@ theorem compareAssumptionsOfCore {input : Inputs (ZMod p)} {cols : Columns (ZMod
         simp [hd, hdu, hrem, hremu, hdw, hrw, hduw, hruw]
     have hrc2 : cols.remainder_comp[2].val < 2 ^ 16 := by
       rcases hgroups with h64 | hword | huword
-      · have heq : cols.remainder_comp[2] = cols.remainder[2] := by
-          rw [h64] at e81; linear_combination e81
+      · have heq : cols.remainder_comp[2] = cols.remainder[2] :=
+          eq_of_gate_eq_one h64 e81
         rw [heq]
         exact hremRange
       · rcases hword with ⟨hword, hsigned⟩
         have hmsb : cols.rem_msb.msb = cols.rem_neg := by
           rw [hsigned] at e17
           linear_combination e17
-        have heq : cols.remainder_comp[2] = cols.rem_msb.msb * 65535 := by
-          rw [hword] at e76; linear_combination e76
+        have heq : cols.remainder_comp[2] = cols.rem_msb.msb * 65535 :=
+          eq_of_gate_eq_one hword e76
         rw [heq, hmsb]
         rcases bRneg with h | h <;> rw [h] <;> simp [val_65535_zmod_p]
-      · have heq : cols.remainder_comp[2] = 0 := by
-          rw [huword] at e73; linear_combination e73
+      · have heq : cols.remainder_comp[2] = 0 :=
+          eq_of_gate_eq_one huword e73
         rw [heq]
         simp
     have hrc3 : cols.remainder_comp[3].val < 2 ^ 16 := by
       rcases hgroups with h64 | hword | huword
-      · have heq : cols.remainder_comp[3] = cols.remainder[3] := by
-          rw [h64] at e91; linear_combination e91
+      · have heq : cols.remainder_comp[3] = cols.remainder[3] :=
+          eq_of_gate_eq_one h64 e91
         rw [heq]
         exact (Word.lt_cases_of_isU64 hremU).2.2.2
       · rcases hword with ⟨hword, hsigned⟩
         have hmsb : cols.rem_msb.msb = cols.rem_neg := by
           rw [hsigned] at e17
           linear_combination e17
-        have heq : cols.remainder_comp[3] = cols.rem_msb.msb * 65535 := by
-          rw [hword] at e86; linear_combination e86
+        have heq : cols.remainder_comp[3] = cols.rem_msb.msb * 65535 :=
+          eq_of_gate_eq_one hword e86
         rw [heq, hmsb]
         rcases bRneg with h | h <;> rw [h] <;> simp [val_65535_zmod_p]
-      · have heq : cols.remainder_comp[3] = 0 := by
-          rw [huword] at e83; linear_combination e83
+      · have heq : cols.remainder_comp[3] = 0 :=
+          eq_of_gate_eq_one huword e83
         rw [heq]
         simp
     exact Word.isU64_of_cases (by rw [hrc0]; exact (Word.lt_cases_of_isU64 hremU).1)

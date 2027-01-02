@@ -4,7 +4,7 @@ import Mathlib.Data.List.GetD
 import ToClean.Circuit.ComputableWitnesses
 import ToClean.Circuit.WitgenEval
 public import SP1Clean.Math.Word
-import SP1ToMathlib.General
+import SP1ToMathlib.BitVec
 public import SP1Clean.Circuits.Channels.ByteTable
 import SP1Clean.Math.ShiftBounds
 public import SP1Clean.Circuits.Gadgets.U16MSB
@@ -360,7 +360,7 @@ theorem place_asserts (b : Word (ZMod p)) (c0 : ZMod p) (f : Vector (ZMod p) 2)
       · simp only [populateA, sllwMsb, shiftU16, hf0, hf1z, hbs]
         norm_num
 
-omit [Fact (Nat.Prime p)] in
+omit [Fact (2 ^ 17 < p)] [Fact (Nat.Prime p)] in
 /-- Each `limb_result` ℕ entry is `< 2^16` (the split parts recombine within a u16). -/
 theorem limbResultNat_lt (b : Word (ZMod p)) (c0 : ZMod p) (hb : Word.isU64 b)
     (i : ℕ) (hi : i < 4) : (limbResultNat b c0)[i] < 2 ^ 16 := by

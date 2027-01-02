@@ -37,7 +37,7 @@ provable_struct_eval_lemmas State
 @[expose] def State.encode {p : ℕ} (clock head allocated : ℕ) : State (ZMod p) :=
   ⟨(clock / 2 ^ 24 : ℕ), (clock % 2 ^ 24 : ℕ), Address.ofNat head, Address.ofNat allocated⟩
 
-@[expose] def stateChannel {p : ℕ} [Fact p.Prime] : Channel (ZMod p) State where
+@[expose] def stateChannel {p : ℕ} : Channel (ZMod p) State where
   name := "sp1.native.hint_queue_state"
   Guarantees _ _ := True
 

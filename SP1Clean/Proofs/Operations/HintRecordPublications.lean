@@ -24,7 +24,7 @@ open WriteAllocation
 theorem node_row (env : Environment SP1Field) :
     let r := valueFromOffset (ProvablePair Step field) 0 env
     stepComponent.operations.interactionValuesWith nodeChannel.toRaw env =
-      [nodeChannel.emittedValue (r.2 * r.1.readers) r.1.node.node] := by
+      [nodeChannel.pushedIfValue (r.2 * r.1.readers) r.1.node.node] := by
   let I := ProvablePair Step field
   let input := varFromOffset I (F := SP1Field) 0
   rw [Operations.interactionValuesWith, Component.interactionsWith_eq]
@@ -40,13 +40,13 @@ theorem node_row (env : Environment SP1Field) :
   rw [← cells]
   have msg (r : Var I SP1Field) : eval env r.1.node.node = (eval env r).1.node.node := by simp only [I,circuit_norm]
   have count (r : Var I SP1Field) : env r.1.readers = (eval env r).1.readers := by simp only [I,circuit_norm]
-  simp only [List.map_cons,List.map_nil,Channel.eval_emitted,Channel.emittedValue,Guarded.eval_activity,msg,count]
+  simp only [List.map_cons,List.map_nil,Channel.eval_emitted,Channel.pushedIfValue,Guarded.eval_activity,msg,count]
 
 /-- Signed immutable word publication, including the disabled padding rows. -/
 theorem word_row (env : Environment SP1Field) :
     let r := valueFromOffset (ProvablePair Words.Row field) 0 env
     Words.wordComponent.operations.interactionValuesWith wordChannel.toRaw env =
-      [wordChannel.emittedValue (r.2 * r.1.wordReads) r.1.word] := by
+      [wordChannel.pushedIfValue (r.2 * r.1.wordReads) r.1.word] := by
   let I := ProvablePair Words.Row field
   let input := varFromOffset I (F := SP1Field) 0
   rw [Operations.interactionValuesWith, Component.interactionsWith_eq]
@@ -64,7 +64,7 @@ theorem word_row (env : Environment SP1Field) :
     rcases r with ⟨⟨⟨_,_,_⟩,_,_,_,⟨_,_⟩,_,_⟩,_⟩
     simp [I,Words.Row.word,Words.Payload.last,Words.Payload.more,Word.ofBytes,circuit_norm]
   have count (r : Var I SP1Field) : env r.1.wordReads = (eval env r).1.wordReads := by simp only [I,circuit_norm]
-  simp only [List.map_cons,List.map_nil,Channel.eval_emitted,Channel.emittedValue,Guarded.eval_activity,msg,count]
+  simp only [List.map_cons,List.map_nil,Channel.eval_emitted,Channel.pushedIfValue,Guarded.eval_activity,msg,count]
 
 private theorem boolean_check (env : Environment SP1Field) (x : Expression SP1Field) (h : env (x * (x - 1)) = 0) : IsBool (env x) := by
   apply IsBool.iff_mul_sub_one.mpr

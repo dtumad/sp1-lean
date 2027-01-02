@@ -53,17 +53,6 @@ lemma reassemble (u low : ZMod p) :
   have h256 : (256 : ZMod p)⁻¹ * 256 = 1 := inv_mul_cancel₀ val_256_ne_zero
   rw [mul_assoc, h256, mul_one]; ring
 
-private lemma byteComposeVal {x lo hi : ZMod p} (hlo : lo.val < 256) (hhi : hi.val < 256)
-    (h : x = lo + hi * 256) : x.val = lo.val + hi.val * 256 := by
-  subst x
-  have hhi256 : (hi * 256 : ZMod p).val = hi.val * 256 := by
-    rw [ZMod.val_mul, val_256_zmod_p, Nat.mod_eq_of_lt]
-    have := Fact.out (p := 2 ^ 17 < p)
-    omega
-  rw [ZMod.val_add_of_lt, hhi256]
-  have := Fact.out (p := 2 ^ 17 < p)
-  omega
-
 /-- A successful byte decomposition proves that every input limb is genuinely 16-bit. This is the
 semantic range fact that composing arithmetic gadgets should consume instead of assuming it. -/
 theorem isU64_of_decomp {u16_values : Word (ZMod p)}
@@ -71,7 +60,7 @@ theorem isU64_of_decomp {u16_values : Word (ZMod p)}
     Word.isU64 u16_values := by
   intro i
   have hi := h i
-  rw [byteComposeVal hi.1 hi.2.1 hi.2.2]
+  rw [hi.2.2, val_lo_add_hi hi.1 hi.2.1]
   omega
 
 end SP1Clean.U16toU8OperationSafe

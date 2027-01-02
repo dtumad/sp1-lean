@@ -144,7 +144,7 @@ theorem added_program_weight (name : String) (image : ProgramImage)
       ((Preprocessed.component image).operations.interactionValuesWith Channels.programChannel.toRaw env).map
         (fun i => WeightedCounter.occurrence name .push i.signedMult) := by
   rw [added name image fresh,Preprocessed.program_emission]
-  simp only [List.map_singleton,Interaction.signedMult,Channel.emittedValue,Component.rowInput]
+  simp only [List.map_singleton,Interaction.signedMult,Channel.pushedIfValue,Component.rowInput]
   rfl
 
 end SP1Clean.FixedProgramProvider.EventCount

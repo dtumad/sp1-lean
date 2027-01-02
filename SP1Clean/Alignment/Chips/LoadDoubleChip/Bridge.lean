@@ -39,7 +39,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
 /-- The little-endian concatenation of the eight bytes of a four-limb word equals the word's `toNat`. -/
-private lemma byteConcat8_toNat_eq_Word_toNat [NeZero p]
+private lemma byteConcat8_toNat_eq_Word_toNat
     (a b c d : ZMod p) (ha : a.val < 65536) (hb : b.val < 65536)
     (hc : c.val < 65536) (hd : d.val < 65536) :
     (BitVec.ofNat 8 (d.val >>> 8) ++ BitVec.ofNat 8 d.val ++
@@ -299,7 +299,7 @@ open SP1Clean.Soundness SP1Clean.Semantics SP1Clean.Trace SP1Clean.Advance
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-omit [Fact (2 ^ 17 < p)] in
+omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
 /-- **The LoadDouble `rdWrite ≡ extend_value` identity** (LD, signed). For a full 64-bit read the
 sign-extension is the identity, so the written word `memory_access.prev_value` equals `extend_value false`
 of the little-endian 8-byte read. Reuses the same-file `LoadSail.byteConcat8_toNat_eq_Word_toNat`. -/

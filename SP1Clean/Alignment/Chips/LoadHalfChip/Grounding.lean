@@ -533,35 +533,15 @@ private theorem loadHalfChip_loadMemoryGroundingData_of_eq
       rw [← addressFacts.2.2]
       simp only [ZMod.val_zero, zero_add]
       omega
-    have highBound :
-        (AddressOperation.effectiveAddress addressInput).toNat + 2 ≤ 2 ^ 48 := by
-      have high :
-          (AddressOperation.effectiveAddress addressInput).toNat < 2 ^ 48 := by
-        simpa only [addressInput] using addressFacts.1
-      have divides : 2 ∣ (AddressOperation.effectiveAddress addressInput).toNat :=
-        Nat.dvd_of_mod_eq_zero alignment
-      obtain ⟨k, hk⟩ := divides
-      omega
+    have highBound := aligned_access_fits alignment addressFacts.1 (by decide)
     obtain ⟨i₀, i₁, i₀Eq, i₁Eq, selectedBound, byte₀Eq, byte₁Eq⟩ :=
       loadHalf_selectedBytes input cols proverData spec priorBound
-    have stateByte₀Raw := ramPriorByte_of_loadShape
-      loadHalfChip_loadMemoryInteractionShape
-      (DecodedInstructionRow.mk loadHalfChipDescriptor physical) proverData
-      rfl real isRam pulls i₀
-    have stateByte₁Raw := ramPriorByte_of_loadShape
-      loadHalfChip_loadMemoryInteractionShape
-      (DecodedInstructionRow.mk loadHalfChipDescriptor physical) proverData
-      rfl real isRam pulls i₁
-    have stateByte₀ :
-        state.mem.get? ((ramCellOfAccess access).baseAddr.toNat + i₀.val) =
-          some (Word.toBytes (Word.toBitVec64 access.priorValue))[i₀] := by
+    have read : ramWord64? state (ramCellOfAccess access).baseAddr =
+        some (Word.toBitVec64 access.priorValue) := by
+      have raw := ramPriorContent_of_loadShape loadHalfChip_loadMemoryInteractionShape
+        (DecodedInstructionRow.mk loadHalfChipDescriptor physical) proverData rfl real isRam pulls
       simpa only [loadHalfChip_loadMemoryInteractionShape,
-        loadHalfChip_ramAccessOf_decoded, access, env] using stateByte₀Raw
-    have stateByte₁ :
-        state.mem.get? ((ramCellOfAccess access).baseAddr.toNat + i₁.val) =
-          some (Word.toBytes (Word.toBitVec64 access.priorValue))[i₁] := by
-      simpa only [loadHalfChip_loadMemoryInteractionShape,
-        loadHalfChip_ramAccessOf_decoded, access, env] using stateByte₁Raw
+        loadHalfChip_ramAccessOf_decoded, access, env] using raw
     have accessAddress :
         access.address =
           AddressOperation.alignedValue addressInput cols.address_operation := by
@@ -576,42 +556,12 @@ private theorem loadHalfChip_loadMemoryGroundingData_of_eq
       dsimp only [access]
       rw [circuitRamAccessOf_eq_typed]
       rfl
-    have memoryByte₀Get :
-        state.mem.get? (AddressOperation.effectiveAddress addressInput).toNat =
-          some (BitVec.ofNat 8 input.selected_half.val) := by
-      calc
-        state.mem.get? (AddressOperation.effectiveAddress addressInput).toNat =
-            state.mem.get? ((ramCellOfAccess access).baseAddr.toNat + i₀.val) := by
-              rw [effectiveAddress, i₀Eq]
-        _ = some (Word.toBytes (Word.toBitVec64 access.priorValue))[i₀] := stateByte₀
-        _ = some (BitVec.ofNat 8 input.selected_half.val) := by
-          rw [priorValueEq, byte₀Eq]
-    have memoryByte₁Get :
-        state.mem.get? ((AddressOperation.effectiveAddress addressInput).toNat + 1) =
-          some (BitVec.ofNat 8 (input.selected_half.val >>> 8)) := by
-      calc
-        state.mem.get? ((AddressOperation.effectiveAddress addressInput).toNat + 1) =
-            state.mem.get? ((ramCellOfAccess access).baseAddr.toNat + i₁.val) := by
-              apply congrArg state.mem.get?
-              rw [effectiveAddress, i₁Eq]
-              simp only [addressInput]
-              omega
-        _ = some (Word.toBytes (Word.toBitVec64 access.priorValue))[i₁] := stateByte₁
-        _ = some (BitVec.ofNat 8 (input.selected_half.val >>> 8)) := by
-          rw [priorValueEq, byte₁Eq]
-    have memoryByte₀ :
-        state.mem[(AddressOperation.effectiveAddress addressInput).toNat]? =
-          some (BitVec.ofNat 8 input.selected_half.val) := memoryByte₀Get
-    have memoryByte₁ :
-        state.mem[(AddressOperation.effectiveAddress addressInput).toNat + 1]? =
-          some (BitVec.ofNat 8 (input.selected_half.val >>> 8)) := memoryByte₁Get
-    have ready : LoadHalfChip.AdvanceReady input cols program state := by
-      refine ⟨guardInput, pcBound, oneHot, selectedBound, alignment, highBound,
-        addressFacts.2.1, ?_, ?_⟩
-      · simpa only [addressInput, AddressOperation.effectiveAddress,
-          LoadHalfChip.Inputs.op_b_val, LoadHalfChip.Inputs.op_c_imm] using memoryByte₀
-      · simpa only [addressInput, AddressOperation.effectiveAddress,
-          LoadHalfChip.Inputs.op_b_val, LoadHalfChip.Inputs.op_c_imm] using memoryByte₁
+    rw [priorValueEq] at read
+    have ready : LoadHalfChip.AdvanceReady input cols program state :=
+      ⟨guardInput, pcBound, oneHot, selectedBound, alignment,
+        highBound, addressFacts.2.1,
+        ramByteAtOffset read effectiveAddress i₀ 0 i₀Eq byte₀Eq,
+        ramByteAtOffset read effectiveAddress i₁ 1 i₁Eq byte₁Eq⟩
     exact loadHalfAdvanceReady_of_decoded proverData physical program state
       (by simpa only [input, cols, env] using ready)
 

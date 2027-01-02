@@ -17,7 +17,6 @@ open Sail LeanRV64D LeanRV64D.Functions
 open Air.Flat Circuit
 open SP1Clean.Semantics
 open SP1Clean.Soundness.TimedGrounding
-open SP1Clean.Semantics
 open SP1Clean.Channels (StateMsg MemoryMsg memoryChannel byteChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
@@ -303,6 +302,33 @@ theorem loadDoubleChip_typedMemoryInteractions_eq (decoded : DecodedInstructionR
 
 end
 
+omit [Fact (2 ^ 17 < p)] in
+-- Keep the eight byte projections independent of the definition of a decoded row.
+private theorem loadDoubleReady_of_read (input : LoadDoubleChip.Inputs (ZMod p))
+    (cols : LoadDoubleChip.Columns (ZMod p)) (program : GuestProgram) (state : SailState)
+    (address : ℕ)
+    (addressEq : address =
+      (Word.toBitVec64 input.op_b_val + Word.toBitVec64 input.op_c_imm).toNat)
+    (guard : input.adapter.op_a ≠ 0) (pc : input.state.pc[0].val < 2 ^ 16)
+    (bound : Word.isU64 input.memory_access.prev_value)
+    (aligned : address % 8 = 0) (hi : address + 8 ≤ 2 ^ 48) (lo : 2 ^ 16 ≤ address)
+    (read : ∀ i : Fin 8, state.mem[address + i.val]? =
+      some (Word.toBytes (Word.toBitVec64 input.memory_access.prev_value))[i]) :
+    LoadDoubleChip.AdvanceReady input cols program state := by
+  obtain ⟨b0, b1, b2, b3⟩ := Word.lt_cases_of_isU64 bound
+  have atByte (i : Fin 8) {b : BitVec 8}
+      (h : (Word.toBytes (Word.toBitVec64 input.memory_access.prev_value))[i] = b) :
+      state.mem[address + i.val]? = some b :=
+    (read i).trans (congrArg some h)
+  simp only [LoadDoubleChip.Inputs.op_b_val, LoadDoubleChip.Inputs.op_c_imm] at addressEq
+  unfold LoadDoubleChip.AdvanceReady
+  rw [← addressEq]
+  exact ⟨guard, pc, b0, b1, b2, b3, aligned, hi, lo,
+    atByte 0 (wordBytes_zero _ bound), atByte 1 (wordBytes_one _ bound),
+    atByte 2 (wordBytes_two _ bound), atByte 3 (wordBytes_three _ bound),
+    atByte 4 (wordBytes_four _ bound), atByte 5 (wordBytes_five _ bound),
+    atByte 6 (wordBytes_six _ bound), atByte 7 (wordBytes_seven _ bound)⟩
+
 variable [Fact (2 ^ 25 < p)]
 
 private theorem loadDoubleChip_loadMemoryGroundingData_of_eq
@@ -400,22 +426,11 @@ private theorem loadDoubleChip_loadMemoryGroundingData_of_eq
     have alignment : (AddressOperation.effectiveAddress addressInput).toNat % 8 = 0 := by
       rw [← addressFacts.2.2]
       simp only [ZMod.val_zero, zero_add]
-    have highBound :
-        (AddressOperation.effectiveAddress addressInput).toNat + 8 ≤ 2 ^ 48 := by
-      have high :
-          (AddressOperation.effectiveAddress addressInput).toNat < 2 ^ 48 := by
-        simpa only [addressInput] using addressFacts.1
-      have divides : 8 ∣ (AddressOperation.effectiveAddress addressInput).toNat :=
-        Nat.dvd_of_mod_eq_zero alignment
-      obtain ⟨k, hk⟩ := divides
-      omega
-    have limbBounds := Word.lt_cases_of_isU64 priorBound
-    have stateBytes (i : Fin 8) :
-        state.mem.get? ((ramCellOfAccess access).baseAddr.toNat + i.val) =
-          some (Word.toBytes (Word.toBitVec64 access.priorValue))[i] := by
-      have raw := ramPriorByte_of_loadShape loadDoubleChip_loadMemoryInteractionShape
-        (DecodedInstructionRow.mk loadDoubleChipDescriptor physical) proverData
-        rfl real isRam pulls i
+    have highBound := aligned_access_fits alignment addressFacts.1 (by decide)
+    have read : ramWord64? state (ramCellOfAccess access).baseAddr =
+        some (Word.toBitVec64 access.priorValue) := by
+      have raw := ramPriorContent_of_loadShape loadDoubleChip_loadMemoryInteractionShape
+        (DecodedInstructionRow.mk loadDoubleChipDescriptor physical) proverData rfl real isRam pulls
       simpa only [loadDoubleChip_loadMemoryInteractionShape,
         loadDoubleChip_ramAccessOf_decoded, access, env] using raw
     have accessAddress :
@@ -432,104 +447,17 @@ private theorem loadDoubleChip_loadMemoryGroundingData_of_eq
       dsimp only [access]
       rw [circuitRamAccessOf_eq_typed]
       rfl
-    have memoryAt (i : Fin 8) (k : ℕ) (indexEq : i.val = k)
-        (byteEq : (Word.toBytes (Word.toBitVec64 input.memory_access.prev_value))[i] =
-          BitVec.ofNat 8
-            (if k = 0 then input.memory_access.prev_value[0].val
-             else if k = 1 then input.memory_access.prev_value[0].val >>> 8
-             else if k = 2 then input.memory_access.prev_value[1].val
-             else if k = 3 then input.memory_access.prev_value[1].val >>> 8
-             else if k = 4 then input.memory_access.prev_value[2].val
-             else if k = 5 then input.memory_access.prev_value[2].val >>> 8
-             else if k = 6 then input.memory_access.prev_value[3].val
-             else input.memory_access.prev_value[3].val >>> 8)) :
-        state.mem.get? ((AddressOperation.effectiveAddress addressInput).toNat + k) =
-          some (BitVec.ofNat 8
-            (if k = 0 then input.memory_access.prev_value[0].val
-             else if k = 1 then input.memory_access.prev_value[0].val >>> 8
-             else if k = 2 then input.memory_access.prev_value[1].val
-             else if k = 3 then input.memory_access.prev_value[1].val >>> 8
-             else if k = 4 then input.memory_access.prev_value[2].val
-             else if k = 5 then input.memory_access.prev_value[2].val >>> 8
-             else if k = 6 then input.memory_access.prev_value[3].val
-             else input.memory_access.prev_value[3].val >>> 8)) := by
-      calc
-        state.mem.get? ((AddressOperation.effectiveAddress addressInput).toNat + k) =
-            state.mem.get? ((ramCellOfAccess access).baseAddr.toNat + i.val) := by
-              apply congrArg state.mem.get?
-              rw [effectiveAddress, indexEq]
-              simp only [addressInput, addressOffset, ZMod.val_zero]
-              omega
-        _ = some (Word.toBytes (Word.toBitVec64 access.priorValue))[i] := stateBytes i
-        _ = _ := by rw [priorValueEq, byteEq]
-    have memoryByte₀Get := memoryAt ⟨0, by omega⟩ 0 rfl
-      (by simpa using wordBytes_zero input.memory_access.prev_value priorBound)
-    have memoryByte₁Get := memoryAt ⟨1, by omega⟩ 1 rfl
-      (by simpa using wordBytes_one input.memory_access.prev_value priorBound)
-    have memoryByte₂Get := memoryAt ⟨2, by omega⟩ 2 rfl
-      (by simpa using wordBytes_two input.memory_access.prev_value priorBound)
-    have memoryByte₃Get := memoryAt ⟨3, by omega⟩ 3 rfl
-      (by simpa using wordBytes_three input.memory_access.prev_value priorBound)
-    have memoryByte₄Get := memoryAt ⟨4, by omega⟩ 4 rfl
-      (by simpa using wordBytes_four input.memory_access.prev_value priorBound)
-    have memoryByte₅Get := memoryAt ⟨5, by omega⟩ 5 rfl
-      (by simpa using wordBytes_five input.memory_access.prev_value priorBound)
-    have memoryByte₆Get := memoryAt ⟨6, by omega⟩ 6 rfl
-      (by simpa using wordBytes_six input.memory_access.prev_value priorBound)
-    have memoryByte₇Get := memoryAt ⟨7, by omega⟩ 7 rfl
-      (by simpa using wordBytes_seven input.memory_access.prev_value priorBound)
-    have memoryByte₀ :
-        state.mem[(AddressOperation.effectiveAddress addressInput).toNat]? =
-          some (BitVec.ofNat 8 input.memory_access.prev_value[0].val) := by
-      simpa using memoryByte₀Get
-    have memoryByte₁ :
-        state.mem[(AddressOperation.effectiveAddress addressInput).toNat + 1]? =
-          some (BitVec.ofNat 8 (input.memory_access.prev_value[0].val >>> 8)) := by
-      simpa using memoryByte₁Get
-    have memoryByte₂ :
-        state.mem[(AddressOperation.effectiveAddress addressInput).toNat + 2]? =
-          some (BitVec.ofNat 8 input.memory_access.prev_value[1].val) := by
-      simpa using memoryByte₂Get
-    have memoryByte₃ :
-        state.mem[(AddressOperation.effectiveAddress addressInput).toNat + 3]? =
-          some (BitVec.ofNat 8 (input.memory_access.prev_value[1].val >>> 8)) := by
-      simpa using memoryByte₃Get
-    have memoryByte₄ :
-        state.mem[(AddressOperation.effectiveAddress addressInput).toNat + 4]? =
-          some (BitVec.ofNat 8 input.memory_access.prev_value[2].val) := by
-      simpa using memoryByte₄Get
-    have memoryByte₅ :
-        state.mem[(AddressOperation.effectiveAddress addressInput).toNat + 5]? =
-          some (BitVec.ofNat 8 (input.memory_access.prev_value[2].val >>> 8)) := by
-      simpa using memoryByte₅Get
-    have memoryByte₆ :
-        state.mem[(AddressOperation.effectiveAddress addressInput).toNat + 6]? =
-          some (BitVec.ofNat 8 input.memory_access.prev_value[3].val) := by
-      simpa using memoryByte₆Get
-    have memoryByte₇ :
-        state.mem[(AddressOperation.effectiveAddress addressInput).toNat + 7]? =
-          some (BitVec.ofNat 8 (input.memory_access.prev_value[3].val >>> 8)) := by
-      simpa using memoryByte₇Get
+    -- Reduce just the offset. Normalizing the equality of addresses unfolds the decoded row.
+    have offsetZero : addressOffset addressInput = 0 := by
+      simp only [addressOffset, addressInput, ZMod.val_zero, Nat.mul_zero, Nat.add_zero]
+    rw [offsetZero, Nat.add_zero] at effectiveAddress
     have ready : LoadDoubleChip.AdvanceReady input cols program state := by
-      refine ⟨guardInput, pcBound, limbBounds.1, limbBounds.2.1, limbBounds.2.2.1,
-        limbBounds.2.2.2, alignment, highBound, addressFacts.2.1,
-        ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-      · simpa only [addressInput, AddressOperation.effectiveAddress,
-          LoadDoubleChip.Inputs.op_b_val, LoadDoubleChip.Inputs.op_c_imm] using memoryByte₀
-      · simpa only [addressInput, AddressOperation.effectiveAddress,
-          LoadDoubleChip.Inputs.op_b_val, LoadDoubleChip.Inputs.op_c_imm] using memoryByte₁
-      · simpa only [addressInput, AddressOperation.effectiveAddress,
-          LoadDoubleChip.Inputs.op_b_val, LoadDoubleChip.Inputs.op_c_imm] using memoryByte₂
-      · simpa only [addressInput, AddressOperation.effectiveAddress,
-          LoadDoubleChip.Inputs.op_b_val, LoadDoubleChip.Inputs.op_c_imm] using memoryByte₃
-      · simpa only [addressInput, AddressOperation.effectiveAddress,
-          LoadDoubleChip.Inputs.op_b_val, LoadDoubleChip.Inputs.op_c_imm] using memoryByte₄
-      · simpa only [addressInput, AddressOperation.effectiveAddress,
-          LoadDoubleChip.Inputs.op_b_val, LoadDoubleChip.Inputs.op_c_imm] using memoryByte₅
-      · simpa only [addressInput, AddressOperation.effectiveAddress,
-          LoadDoubleChip.Inputs.op_b_val, LoadDoubleChip.Inputs.op_c_imm] using memoryByte₆
-      · simpa only [addressInput, AddressOperation.effectiveAddress,
-          LoadDoubleChip.Inputs.op_b_val, LoadDoubleChip.Inputs.op_c_imm] using memoryByte₇
+      refine loadDoubleReady_of_read input cols program state
+        (AddressOperation.effectiveAddress addressInput).toNat rfl guardInput pcBound
+        priorBound alignment highBound addressFacts.2.1 ?_
+      intro i
+      rw [effectiveAddress, ← priorValueEq]
+      exact byte_of_ramWord64?_eq_some read i
     exact loadDoubleAdvanceReady_of_decoded proverData physical program state
       (by simpa only [input, cols, env] using ready)
 

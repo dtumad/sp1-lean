@@ -16,7 +16,7 @@ namespace SP1Clean.HostExitBoundary
 
 open Circuit
 
-def channel {p : ℕ} [Fact p.Prime] : Channel (ZMod p) Word where
+def channel {p : ℕ} : Channel (ZMod p) Word where
   name := "SP1HostExit"
   Guarantees _ _ := True
 

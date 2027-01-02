@@ -54,9 +54,7 @@ Shared by `main` and the trace layer. -/
 asserts, the two difference-limb byte checks, the record pull and the refreshed push). -/
 @[expose] def main (r : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let ts := r.access.access_timestamp
-  -- Inline shallow boolean gate (`assertZero`, visible to `ConstraintsHold.Shallow`) — it discharges
-  -- every gated pull's off-gate `Requirements` without keeping `byteChannel` in
-  -- `channelsWithRequirements`.
+  -- The shallow gate proves `is_real` is binary for every pull.
   assertZero (r.is_real * (r.is_real - 1))
   byteChannel.pullIf r.is_real
     (⟨6, r.clk_0_16, Expression.const ((16 : ℕ) : ZMod p), 0⟩ : ByteRow (Expression (ZMod p)))

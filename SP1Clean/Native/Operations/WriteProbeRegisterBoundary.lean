@@ -68,7 +68,7 @@ theorem incomingX12_at_cut (source : MemorySnapshot) (timeline : Timeline) (cut 
   rw [Address.toNat_ofNat _ representable] at covered
   refine ⟨?_, Word.toBitVec64_ofBitVec64 _⟩
   by_contra other
-  exact (Nat.not_lt_of_le covered) (timeline.start_lt_of_lt (Nat.pos_of_ne_zero other))
+  exact (Nat.not_lt_of_le covered) (timeline.strictMono_start (Nat.pos_of_ne_zero other))
 
 /-- An in-range CPU cut matching the terminal version is the final cut and observes the
 immutable target register. -/
@@ -80,6 +80,6 @@ theorem outgoingX12_at_cut (target : MemorySnapshot) (timeline : Timeline) {cut 
   rw [Address.toNat_ofNat _ representable] at covered
   refine ⟨?_, Word.toBitVec64_ofBitVec64 _⟩
   by_contra other
-  exact (Nat.not_lt_of_le covered) (timeline.start_lt_of_lt (lt_of_le_of_ne inside other))
+  exact (Nat.not_lt_of_le covered) (timeline.strictMono_start (lt_of_le_of_ne inside other))
 
 end SP1Clean.WriteProbe

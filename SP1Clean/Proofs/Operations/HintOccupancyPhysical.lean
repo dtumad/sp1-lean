@@ -21,7 +21,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)] (limits : ResourceLimits)
 
 /-- The complete row ledger in physical order. -/
 @[expose] def Step.values (r : Step (ZMod p) × ZMod p) : List (Interaction (ZMod p)) :=
-  [nodeTicket.pulledIfValue r.2 r.1.node,channel.pulledIfValue r.2 r.1.parent,channel.emittedValue (r.2*r.1.readers) r.1.child]
+  [nodeTicket.pulledIfValue r.2 r.1.node,channel.pulledIfValue r.2 r.1.parent,channel.pushedIfValue (r.2*r.1.readers) r.1.child]
 
 private theorem guarded_values (x : Var (ProvablePair Step field) (ZMod p)) (m : ℕ) (env : Environment (ZMod p)) :
     ((Guarded.main (stepCircuit limits) (stepSupported limits) x).operations m).interactionValues env = Step.values (eval env x) := by
@@ -31,7 +31,7 @@ private theorem guarded_values (x : Var (ProvablePair Step field) (ZMod p)) (m :
   simp only [List.map_cons,List.map_nil,AbstractInteraction.eval_guard]
   simp only [Channel.eval_pulled,Channel.eval_emitted]
   rcases x with ⟨⟨⟨_,_,_⟩,⟨_,_⟩,⟨_,_⟩,_⟩,_⟩
-  simp only [Step.values,Step.parent,Step.child,Channel.pulledIfValue,Channel.pulledValue,Channel.emittedValue,mul_one,circuit_norm]
+  simp only [Step.values,Step.parent,Step.child,Channel.pulledIfValue,Channel.pulledValue,Channel.pushedIfValue,mul_one,circuit_norm]
 
 /-- The row is read directly from the physical component's environment. -/
 theorem physical_values (env : Environment (ZMod p)) :

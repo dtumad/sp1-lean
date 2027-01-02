@@ -44,6 +44,13 @@ theorem bytesValue_toBytes (word : BitVec 64) : bytesValue (toBytes word) = word
   simpa only [toBytes, Fin.getElem_fin, Vector.getElem_ofFn, BitVec.getLsbD_extractLsb',
     small, decide_true, Bool.true_and, show 8 * i.val + n % 8 = n by dsimp [i]; omega] using h
 
+/-- Equality of all eight byte slices determines a 64-bit word. -/
+theorem eq_of_extract_bytes {x y : BitVec 64}
+    (same : ∀ i : Fin 8, x.extractLsb' (8 * i.val) 8 = y.extractLsb' (8 * i.val) 8) :
+    x = y := by
+  apply Function.LeftInverse.injective bytesValue_toBytes
+  exact congrArg Vector.ofFn (funext same)
+
 /-- A byte of a word is the corresponding little-endian slice. -/
 theorem getElem_toBytes (word : BitVec 64) (index : Fin 8) :
     (toBytes word)[index] = word.extractLsb' (8 * index.val) 8 := by
@@ -99,17 +106,36 @@ theorem toBitVec64_ofBytes (bytes : Vector (BitVec 8) 8) :
     List.getElem_cons_succ, Vector.getElem_map, pair_val, bytesValue, append_byte_toNat]
   omega
 
+omit [Fact (2 ^ 17 < p)] in
+/-- Converting bounded field elements to bytes and back preserves every entry. -/
+theorem encode_byteFields (bytes : Vector (ZMod p) 8)
+    (bounded : ∀ i : Fin 8, bytes[i].val < 256) :
+    (bytes.map fun byte => BitVec.ofNat 8 byte.val).map
+      (fun byte => (byte.toNat : ZMod p)) = bytes := by
+  ext index bound
+  simp only [Vector.getElem_map, BitVec.toNat_ofNat]
+  have small : bytes[index].val < 2 ^ 8 := bounded ⟨index, bound⟩
+  rw [Nat.mod_eq_of_lt small, ZMod.natCast_zmod_val]
+
+/-- Eight bounded field elements pack into four bounded limbs. -/
+theorem ofByteFields_isU64 (bytes : Vector (ZMod p) 8)
+    (bounded : ∀ i : Fin 8, bytes[i].val < 256) :
+    isU64 (ofBytes bytes) := by
+  simpa only [encode_byteFields bytes bounded] using
+    ofBytes_isU64 (p := p) (bytes.map fun byte => BitVec.ofNat 8 byte.val)
+
 /-- Canonical field-valued bytes have the same little-endian interpretation as Sail bytes. -/
 theorem toBitVec64_ofByteFields (bytes : Vector (ZMod p) 8)
     (bounded : ∀ index : Fin 8, bytes[index].val < 256) :
     toBitVec64 (ofBytes bytes) =
       bytesValue (bytes.map fun byte => BitVec.ofNat 8 byte.val) := by
-  have encode : (bytes.map fun byte => BitVec.ofNat 8 byte.val).map
-      (fun byte => (byte.toNat : ZMod p)) = bytes := by
-    ext index bound
-    simp only [Vector.getElem_map, BitVec.toNat_ofNat]
-    have small : bytes[index].val < 2 ^ 8 := bounded ⟨index, bound⟩
-    rw [Nat.mod_eq_of_lt small, ZMod.natCast_zmod_val]
-  rw [← toBitVec64_ofBytes (p := p), encode]
+  rw [← toBitVec64_ofBytes (p := p), encode_byteFields bytes bounded]
+
+/-- Extracting a byte from packed field elements reads the original position. -/
+theorem extract_ofByteFields (bytes : Vector (ZMod p) 8)
+    (bounded : ∀ i : Fin 8, bytes[i].val < 256) (i : Fin 8) :
+    (toBitVec64 (ofBytes bytes)).extractLsb' (8 * i.val) 8 = BitVec.ofNat 8 bytes[i].val := by
+  rw [toBitVec64_ofByteFields bytes bounded, bytesValue_extract _ i]
+  simp only [Fin.getElem_fin, Vector.getElem_map]
 
 end SP1Clean.Word

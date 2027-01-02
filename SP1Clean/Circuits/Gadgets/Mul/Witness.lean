@@ -42,9 +42,8 @@ def schoolCarry (b0 b1 b2 b3 c0 c1 c2 c3 bsgn csgn k : ℕ) : ℕ :=
 /-- The witness assignment (trace generation), mirroring SP1's `MulOperation::populate`
 (`operations/mul.rs:66-162`): the 16 schoolbook product bytes + 16 column carries (with the
 sign/zero-extended byte streams), the `U16toU8` low-byte decompositions of `b`/`c`, the three MSB
-witnesses, and the two sign-extend selectors. The columns depend on the operands and the signed-variant
-flags (`is_mulh`/`is_mulhsu`) only — `is_mul`/`is_mulhu`/`is_mulw` affect result *placement*, not the
-product columns. The composing chip calls this to fill `cols`; conformance anchors it to SP1's `populate`. -/
+witnesses, and the two sign-extend selectors. The product and carry bytes depend on the operands and the
+signed-variant flags (`is_mulh`/`is_mulhsu`). Only `is_mulw` enables the separate product MSB. The composing chip calls this to fill `cols`; conformance anchors it to SP1's `populate`. -/
 def populate (b c : Word (ZMod p)) (is_mulh is_mulhsu is_mulw : ZMod p) :
     Circuits.Types.MulOperation (ZMod p) :=
   let bsgn := (is_mulh.val + is_mulhsu.val) * (b[3].val / 32768 % 2)
@@ -392,6 +391,51 @@ private lemma toElements_cell_cSignExtend {F : Type} (s : Circuits.Types.MulOper
                 ((Vector.getElem_append_right ?_ ?_).trans
                   (Vector.getElem_append_left ?_)))))))) <;> decide
 
+/-- A relation on corresponding columns holds at every flattened cell. This gives
+the witness evaluator and the two-context congruence proof the same layout argument,
+without unfolding concrete byte streams at the sixteen product and carry indices. -/
+private lemma toElements_rel {A B : Type} (s : Circuits.Types.MulOperation A)
+    (t : Circuits.Types.MulOperation B) (R : A → B → Prop)
+    (carry : ∀ (k : ℕ) (_ : k < 16), R s.carry[k] t.carry[k])
+    (product : ∀ (k : ℕ) (_ : k < 16), R s.product[k] t.product[k])
+    (bLow : ∀ (k : ℕ) (_ : k < 4), R s.b_lower_byte.low_bytes[k] t.b_lower_byte.low_bytes[k])
+    (cLow : ∀ (k : ℕ) (_ : k < 4), R s.c_lower_byte.low_bytes[k] t.c_lower_byte.low_bytes[k])
+    (bMsb : R s.b_msb t.b_msb) (cMsb : R s.c_msb t.c_msb)
+    (pMsb : R s.product_msb.msb t.product_msb.msb)
+    (bSign : R s.b_sign_extend t.b_sign_extend) (cSign : R s.c_sign_extend t.c_sign_extend)
+    (i : ℕ) (hi : i < size Circuits.Types.MulOperation) :
+    R (toElements s)[i] (toElements t)[i] := by
+  have hi45 : i < 45 := hi
+  rcases Nat.lt_or_ge i 16 with h16 | h16
+  · rw [toElements_cell_carry s i h16, toElements_cell_carry t i h16]
+    exact carry i h16
+  rcases Nat.lt_or_ge i 32 with h32 | h32
+  · obtain ⟨k, rfl⟩ : ∃ k, i = 16 + k := ⟨i - 16, by omega⟩
+    have hk : k < 16 := by omega
+    rw [toElements_cell_product s k hk, toElements_cell_product t k hk]
+    exact product k hk
+  rcases Nat.lt_or_ge i 36 with h36 | h36
+  · obtain ⟨k, rfl⟩ : ∃ k, i = 32 + k := ⟨i - 32, by omega⟩
+    have hk : k < 4 := by omega
+    rw [toElements_cell_bLower s k hk, toElements_cell_bLower t k hk]
+    exact bLow k hk
+  rcases Nat.lt_or_ge i 40 with h40 | h40
+  · obtain ⟨k, rfl⟩ : ∃ k, i = 36 + k := ⟨i - 36, by omega⟩
+    have hk : k < 4 := by omega
+    rw [toElements_cell_cLower s k hk, toElements_cell_cLower t k hk]
+    exact cLow k hk
+  interval_cases i
+  · rw [toElements_cell_bMsb, toElements_cell_bMsb]
+    exact bMsb
+  · rw [toElements_cell_cMsb, toElements_cell_cMsb]
+    exact cMsb
+  · rw [toElements_cell_productMsb, toElements_cell_productMsb]
+    exact pMsb
+  · rw [toElements_cell_bSignExtend, toElements_cell_bSignExtend]
+    exact bSign
+  · rw [toElements_cell_cSignExtend, toElements_cell_cSignExtend]
+    exact cSign
+
 end Navigators
 
 section CongrLemmas
@@ -604,6 +648,27 @@ private lemma lowByteFW_eval (env : ProverEnvironment (ZMod p))
     Witgen.FExprOver.eval { env := env } ((e.val % 256).toField) = ((v.val % 256 : ℕ) : ZMod p) := by
   simp only [circuit_norm, he]
 
+/-- Product bytes two and three form the limb whose sign bit MULW needs.
+Establish its range before evaluating the high-bit expression. -/
+private lemma productMsb_eval (ctx : Clean.Ctx (ZMod p)) {x y : Clean.FExpr (ZMod p)}
+    {a b : ℕ} (hx : x.eval ctx = (a : ZMod p)) (hy : y.eval ctx = (b : ZMod p))
+    (ha : a < 256) (hb : b < 256) :
+    (U16MSBOperation.populate_msbF (x + y * (256 : Clean.FExpr (ZMod p)))).eval ctx =
+      U16MSBOperation.populate_msb ((a : ZMod p) + (b : ZMod p) * 256) := by
+  have hp : 2 ^ 24 < p := Fact.out
+  have lo : (a : ZMod p).val < 256 := by
+    rw [ZMod.val_natCast_of_lt (show a < p by omega)]
+    exact ha
+  have hi : (b : ZMod p).val < 256 := by
+    rw [ZMod.val_natCast_of_lt (show b < p by omega)]
+    exact hb
+  have eval : (x + y * (256 : Clean.FExpr (ZMod p))).eval ctx =
+      (a : ZMod p) + (b : ZMod p) * 256 := by
+    simp only [circuit_norm, hx, hy]
+  rw [U16MSBOperation.populate_msbF_eval ctx _ (by
+    rw [eval, byte_compose_val lo hi rfl]
+    omega), eval]
+
 /-- Whole-struct evaluation: the witness IR evaluates to `populate` (with the evaluated words and
 flags abstracted). The `isU64` bounds keep the u64-sorted byte streams from wrapping; the flag
 binarities plus the one-hot sum bound keep the sign selectors binary (SP1's `is_mulh`/`is_mulhsu`
@@ -652,20 +717,10 @@ theorem populateFEW_eval (env : ProverEnvironment (ZMod p))
     (vh.val * (vc[3].val / 32768 % 2)) hC hcU hcsgn hcsgnb
   have hbb := extStream_le hb0 hb1 hb2 hb3 hbsgnb
   have hcb := extStream_le hc0 hc1 hc2 hc3 hcsgnb
-  -- the schoolbook cells
-  have hcar : ∀ (k : ℕ), k < 16 →
-      Witgen.FExprOver.eval { env := env } (carryF (streamFW b (bsgnFW is_mulh is_mulhsu b[3])) (streamFW c (csgnFW is_mulh c[3])) k)
-        = ((schoolCarry vb[0].val vb[1].val vb[2].val vb[3].val vc[0].val vc[1].val vc[2].val vc[3].val ((vh.val + vhsu.val) * (vb[3].val / 32768 % 2)) (vh.val * (vc[3].val / 32768 % 2)) k : ℕ) : ZMod p) :=
-    fun k hk => carryF_eval { env := env } _ _ _ _ hbS hcS hbb hcb k hk
-  have hprod : ∀ (k : ℕ), k < 16 →
-      Witgen.FExprOver.eval { env := env } (productF (streamFW b (bsgnFW is_mulh is_mulhsu b[3])) (streamFW c (csgnFW is_mulh c[3])) k)
-        = ((schoolProduct vb[0].val vb[1].val vb[2].val vb[3].val vc[0].val vc[1].val vc[2].val vc[3].val ((vh.val + vhsu.val) * (vb[3].val / 32768 % 2)) (vh.val * (vc[3].val / 32768 % 2)) k : ℕ) : ZMod p) :=
-    fun k hk => productF_eval { env := env } _ _ _ _ hbS hcS hbb hcb k hk
-  -- the three MSB / sign-extend cells
-  have hexprB3 : Witgen.FExprOver.eval { env := env } b[3] = vb[3] := by
-    simp only [circuit_norm, hB 3 (by omega)]
-  have hexprC3 : Witgen.FExprOver.eval { env := env } c[3] = vc[3] := by
-    simp only [circuit_norm, hC 3 (by omega)]
+  have hcar := carryF_eval { env := env } _ _ _ _ hbS hcS hbb hcb
+  have hprod := productF_eval { env := env } _ _ _ _ hbS hcS hbb hcb
+  have hexprB3 := hB 3 (by decide)
+  have hexprC3 := hC 3 (by decide)
   have hbmsb : Witgen.FExprOver.eval { env := env } (U16MSBOperation.populate_msbF b[3])
       = U16MSBOperation.populate_msb vb[3] := by
     rw [U16MSBOperation.populate_msbF_eval { env := env } _ (by rw [hexprB3]; exact hb3),
@@ -683,201 +738,34 @@ theorem populateFEW_eval (env : ProverEnvironment (ZMod p))
       (is_mulh * U16MSBOperation.populate_msbF c[3])
       = vh * U16MSBOperation.populate_msb vc[3] := by
     simp only [circuit_norm, hh, hcmsb]
-  -- the gated product-MSB cell
-  have hsp2b : schoolProduct vb[0].val vb[1].val vb[2].val vb[3].val vc[0].val vc[1].val vc[2].val vc[3].val ((vh.val + vhsu.val) * (vb[3].val / 32768 % 2)) (vh.val * (vc[3].val / 32768 % 2)) 2 ≤ 255 := Nat.le_of_lt_succ (Nat.mod_lt _ (by omega))
-  have hsp3b : schoolProduct vb[0].val vb[1].val vb[2].val vb[3].val vc[0].val vc[1].val vc[2].val vc[3].val ((vh.val + vhsu.val) * (vb[3].val / 32768 % 2)) (vh.val * (vc[3].val / 32768 % 2)) 3 ≤ 255 := Nat.le_of_lt_succ (Nat.mod_lt _ (by omega))
-  have hp23 : Witgen.FExprOver.eval { env := env }
-      (productF (streamFW b (bsgnFW is_mulh is_mulhsu b[3])) (streamFW c (csgnFW is_mulh c[3])) 2 + productF (streamFW b (bsgnFW is_mulh is_mulhsu b[3])) (streamFW c (csgnFW is_mulh c[3])) 3 * (256 : Clean.FExpr (ZMod p)))
-      = ((schoolProduct vb[0].val vb[1].val vb[2].val vb[3].val vc[0].val vc[1].val vc[2].val vc[3].val ((vh.val + vhsu.val) * (vb[3].val / 32768 % 2)) (vh.val * (vc[3].val / 32768 % 2)) 2 + schoolProduct vb[0].val vb[1].val vb[2].val vb[3].val vc[0].val vc[1].val vc[2].val vc[3].val ((vh.val + vhsu.val) * (vb[3].val / 32768 % 2)) (vh.val * (vc[3].val / 32768 % 2)) 3 * 256 : ℕ) : ZMod p) := by
-    simp only [circuit_norm, hprod 2 (by omega), hprod 3 (by omega)]
-    push_cast
-    ring
-  have hvalb : (((schoolProduct vb[0].val vb[1].val vb[2].val vb[3].val vc[0].val vc[1].val vc[2].val vc[3].val ((vh.val + vhsu.val) * (vb[3].val / 32768 % 2)) (vh.val * (vc[3].val / 32768 % 2)) 2 + schoolProduct vb[0].val vb[1].val vb[2].val vb[3].val vc[0].val vc[1].val vc[2].val vc[3].val ((vh.val + vhsu.val) * (vb[3].val / 32768 % 2)) (vh.val * (vc[3].val / 32768 % 2)) 3 * 256 : ℕ) : ZMod p)).val < 2 ^ 16 := by
-    rw [ZMod.val_natCast_of_lt (by have hp : 2 ^ 24 < p := Fact.out; omega)]
-    omega
-  have hpm : Witgen.FExprOver.eval { env := env }
-      (U16MSBOperation.populate_msbF
-        (productF (streamFW b (bsgnFW is_mulh is_mulhsu b[3])) (streamFW c (csgnFW is_mulh c[3])) 2 + productF (streamFW b (bsgnFW is_mulh is_mulhsu b[3])) (streamFW c (csgnFW is_mulh c[3])) 3 * (256 : Clean.FExpr (ZMod p))))
-      = U16MSBOperation.populate_msb
-          (((schoolProduct vb[0].val vb[1].val vb[2].val vb[3].val vc[0].val vc[1].val vc[2].val vc[3].val ((vh.val + vhsu.val) * (vb[3].val / 32768 % 2)) (vh.val * (vc[3].val / 32768 % 2)) 2 + schoolProduct vb[0].val vb[1].val vb[2].val vb[3].val vc[0].val vc[1].val vc[2].val vc[3].val ((vh.val + vhsu.val) * (vb[3].val / 32768 % 2)) (vh.val * (vc[3].val / 32768 % 2)) 3 * 256 : ℕ) : ZMod p)) := by
-    rw [U16MSBOperation.populate_msbF_eval { env := env } _ (by rw [hp23]; exact hvalb), hp23]
-  -- cell-by-cell assembly
   refine (ProvableType.ext_iff _ _).mpr fun i hi => ?_
-  have hi45 : i < 45 := by
-    have hsz : size Circuits.Types.MulOperation = 45 := rfl
-    omega
-  rw [show (Witgen.eval { env := env } (populateFEW b c is_mulh is_mulhsu is_mulw) :
-          Circuits.Types.MulOperation (ZMod p))
-        = fromElements ((toElements (populateFEW b c is_mulh is_mulhsu is_mulw)).map
-            (Witgen.FExprOver.eval { env := env })) from rfl,
-    ProvableType.toElements_fromElements, Vector.getElem_map]
-  interval_cases i
-  · rw [toElements_cell_carry (populateFEW b c is_mulh is_mulhsu is_mulw) 0 (by omega),
-      toElements_cell_carry (populate vb vc vh vhsu vw) 0 (by omega)]
+  rw [← Witgen.getElem_eval_toElements]
+  refine toElements_rel (populateFEW b c is_mulh is_mulhsu is_mulw) (populate vb vc vh vhsu vw)
+    (fun e v => Witgen.FExprOver.eval { env := env } e = v)
+    ?_ ?_ ?_ ?_ hbmsb hcmsb ?_ hbse hcse i hi
+  · intro k hk
     simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hcar 0 (by omega)
-  · rw [toElements_cell_carry (populateFEW b c is_mulh is_mulhsu is_mulw) 1 (by omega),
-      toElements_cell_carry (populate vb vc vh vhsu vw) 1 (by omega)]
+    exact hcar k hk
+  · intro k hk
     simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hcar 1 (by omega)
-  · rw [toElements_cell_carry (populateFEW b c is_mulh is_mulhsu is_mulw) 2 (by omega),
-      toElements_cell_carry (populate vb vc vh vhsu vw) 2 (by omega)]
-    simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hcar 2 (by omega)
-  · rw [toElements_cell_carry (populateFEW b c is_mulh is_mulhsu is_mulw) 3 (by omega),
-      toElements_cell_carry (populate vb vc vh vhsu vw) 3 (by omega)]
-    simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hcar 3 (by omega)
-  · rw [toElements_cell_carry (populateFEW b c is_mulh is_mulhsu is_mulw) 4 (by omega),
-      toElements_cell_carry (populate vb vc vh vhsu vw) 4 (by omega)]
-    simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hcar 4 (by omega)
-  · rw [toElements_cell_carry (populateFEW b c is_mulh is_mulhsu is_mulw) 5 (by omega),
-      toElements_cell_carry (populate vb vc vh vhsu vw) 5 (by omega)]
-    simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hcar 5 (by omega)
-  · rw [toElements_cell_carry (populateFEW b c is_mulh is_mulhsu is_mulw) 6 (by omega),
-      toElements_cell_carry (populate vb vc vh vhsu vw) 6 (by omega)]
-    simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hcar 6 (by omega)
-  · rw [toElements_cell_carry (populateFEW b c is_mulh is_mulhsu is_mulw) 7 (by omega),
-      toElements_cell_carry (populate vb vc vh vhsu vw) 7 (by omega)]
-    simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hcar 7 (by omega)
-  · rw [toElements_cell_carry (populateFEW b c is_mulh is_mulhsu is_mulw) 8 (by omega),
-      toElements_cell_carry (populate vb vc vh vhsu vw) 8 (by omega)]
-    simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hcar 8 (by omega)
-  · rw [toElements_cell_carry (populateFEW b c is_mulh is_mulhsu is_mulw) 9 (by omega),
-      toElements_cell_carry (populate vb vc vh vhsu vw) 9 (by omega)]
-    simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hcar 9 (by omega)
-  · rw [toElements_cell_carry (populateFEW b c is_mulh is_mulhsu is_mulw) 10 (by omega),
-      toElements_cell_carry (populate vb vc vh vhsu vw) 10 (by omega)]
-    simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hcar 10 (by omega)
-  · rw [toElements_cell_carry (populateFEW b c is_mulh is_mulhsu is_mulw) 11 (by omega),
-      toElements_cell_carry (populate vb vc vh vhsu vw) 11 (by omega)]
-    simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hcar 11 (by omega)
-  · rw [toElements_cell_carry (populateFEW b c is_mulh is_mulhsu is_mulw) 12 (by omega),
-      toElements_cell_carry (populate vb vc vh vhsu vw) 12 (by omega)]
-    simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hcar 12 (by omega)
-  · rw [toElements_cell_carry (populateFEW b c is_mulh is_mulhsu is_mulw) 13 (by omega),
-      toElements_cell_carry (populate vb vc vh vhsu vw) 13 (by omega)]
-    simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hcar 13 (by omega)
-  · rw [toElements_cell_carry (populateFEW b c is_mulh is_mulhsu is_mulw) 14 (by omega),
-      toElements_cell_carry (populate vb vc vh vhsu vw) 14 (by omega)]
-    simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hcar 14 (by omega)
-  · rw [toElements_cell_carry (populateFEW b c is_mulh is_mulhsu is_mulw) 15 (by omega),
-      toElements_cell_carry (populate vb vc vh vhsu vw) 15 (by omega)]
-    simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hcar 15 (by omega)
-  · rw [toElements_cell_product (populateFEW b c is_mulh is_mulhsu is_mulw) 0 (by omega),
-      toElements_cell_product (populate vb vc vh vhsu vw) 0 (by omega)]
-    simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hprod 0 (by omega)
-  · rw [toElements_cell_product (populateFEW b c is_mulh is_mulhsu is_mulw) 1 (by omega),
-      toElements_cell_product (populate vb vc vh vhsu vw) 1 (by omega)]
-    simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hprod 1 (by omega)
-  · rw [toElements_cell_product (populateFEW b c is_mulh is_mulhsu is_mulw) 2 (by omega),
-      toElements_cell_product (populate vb vc vh vhsu vw) 2 (by omega)]
-    simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hprod 2 (by omega)
-  · rw [toElements_cell_product (populateFEW b c is_mulh is_mulhsu is_mulw) 3 (by omega),
-      toElements_cell_product (populate vb vc vh vhsu vw) 3 (by omega)]
-    simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hprod 3 (by omega)
-  · rw [toElements_cell_product (populateFEW b c is_mulh is_mulhsu is_mulw) 4 (by omega),
-      toElements_cell_product (populate vb vc vh vhsu vw) 4 (by omega)]
-    simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hprod 4 (by omega)
-  · rw [toElements_cell_product (populateFEW b c is_mulh is_mulhsu is_mulw) 5 (by omega),
-      toElements_cell_product (populate vb vc vh vhsu vw) 5 (by omega)]
-    simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hprod 5 (by omega)
-  · rw [toElements_cell_product (populateFEW b c is_mulh is_mulhsu is_mulw) 6 (by omega),
-      toElements_cell_product (populate vb vc vh vhsu vw) 6 (by omega)]
-    simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hprod 6 (by omega)
-  · rw [toElements_cell_product (populateFEW b c is_mulh is_mulhsu is_mulw) 7 (by omega),
-      toElements_cell_product (populate vb vc vh vhsu vw) 7 (by omega)]
-    simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hprod 7 (by omega)
-  · rw [toElements_cell_product (populateFEW b c is_mulh is_mulhsu is_mulw) 8 (by omega),
-      toElements_cell_product (populate vb vc vh vhsu vw) 8 (by omega)]
-    simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hprod 8 (by omega)
-  · rw [toElements_cell_product (populateFEW b c is_mulh is_mulhsu is_mulw) 9 (by omega),
-      toElements_cell_product (populate vb vc vh vhsu vw) 9 (by omega)]
-    simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hprod 9 (by omega)
-  · rw [toElements_cell_product (populateFEW b c is_mulh is_mulhsu is_mulw) 10 (by omega),
-      toElements_cell_product (populate vb vc vh vhsu vw) 10 (by omega)]
-    simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hprod 10 (by omega)
-  · rw [toElements_cell_product (populateFEW b c is_mulh is_mulhsu is_mulw) 11 (by omega),
-      toElements_cell_product (populate vb vc vh vhsu vw) 11 (by omega)]
-    simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hprod 11 (by omega)
-  · rw [toElements_cell_product (populateFEW b c is_mulh is_mulhsu is_mulw) 12 (by omega),
-      toElements_cell_product (populate vb vc vh vhsu vw) 12 (by omega)]
-    simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hprod 12 (by omega)
-  · rw [toElements_cell_product (populateFEW b c is_mulh is_mulhsu is_mulw) 13 (by omega),
-      toElements_cell_product (populate vb vc vh vhsu vw) 13 (by omega)]
-    simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hprod 13 (by omega)
-  · rw [toElements_cell_product (populateFEW b c is_mulh is_mulhsu is_mulw) 14 (by omega),
-      toElements_cell_product (populate vb vc vh vhsu vw) 14 (by omega)]
-    simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hprod 14 (by omega)
-  · rw [toElements_cell_product (populateFEW b c is_mulh is_mulhsu is_mulw) 15 (by omega),
-      toElements_cell_product (populate vb vc vh vhsu vw) 15 (by omega)]
-    simp only [populateFEW, populate, Vector.getElem_ofFn]
-    exact hprod 15 (by omega)
-  · exact ((congrArg _ (toElements_cell_bLower _ 0 (by omega))).trans
-      (lowByteFW_eval env b[0] vb[0] (hB 0 (by omega)) hb0)).trans
-      (toElements_cell_bLower _ 0 (by omega)).symm
-  · exact ((congrArg _ (toElements_cell_bLower _ 1 (by omega))).trans
-      (lowByteFW_eval env b[1] vb[1] (hB 1 (by omega)) hb1)).trans
-      (toElements_cell_bLower _ 1 (by omega)).symm
-  · exact ((congrArg _ (toElements_cell_bLower _ 2 (by omega))).trans
-      (lowByteFW_eval env b[2] vb[2] (hB 2 (by omega)) hb2)).trans
-      (toElements_cell_bLower _ 2 (by omega)).symm
-  · exact ((congrArg _ (toElements_cell_bLower _ 3 (by omega))).trans
-      (lowByteFW_eval env b[3] vb[3] (hB 3 (by omega)) hb3)).trans
-      (toElements_cell_bLower _ 3 (by omega)).symm
-  · exact ((congrArg _ (toElements_cell_cLower _ 0 (by omega))).trans
-      (lowByteFW_eval env c[0] vc[0] (hC 0 (by omega)) hc0)).trans
-      (toElements_cell_cLower _ 0 (by omega)).symm
-  · exact ((congrArg _ (toElements_cell_cLower _ 1 (by omega))).trans
-      (lowByteFW_eval env c[1] vc[1] (hC 1 (by omega)) hc1)).trans
-      (toElements_cell_cLower _ 1 (by omega)).symm
-  · exact ((congrArg _ (toElements_cell_cLower _ 2 (by omega))).trans
-      (lowByteFW_eval env c[2] vc[2] (hC 2 (by omega)) hc2)).trans
-      (toElements_cell_cLower _ 2 (by omega)).symm
-  · exact ((congrArg _ (toElements_cell_cLower _ 3 (by omega))).trans
-      (lowByteFW_eval env c[3] vc[3] (hC 3 (by omega)) hc3)).trans
-      (toElements_cell_cLower _ 3 (by omega)).symm
-  · exact ((congrArg _ (toElements_cell_bMsb _)).trans hbmsb).trans
-      (toElements_cell_bMsb _).symm
-  · exact ((congrArg _ (toElements_cell_cMsb _)).trans hcmsb).trans
-      (toElements_cell_cMsb _).symm
-  · refine ((congrArg _ (toElements_cell_productMsb _)).trans ?_).trans
-      (toElements_cell_productMsb _).symm
-    by_cases hvw : vw = 1
+    exact hprod k hk
+  · intro k hk
+    interval_cases k
+    exacts [lowByteFW_eval env _ _ (hB 0 (by decide)) hb0,
+      lowByteFW_eval env _ _ (hB 1 (by decide)) hb1,
+      lowByteFW_eval env _ _ (hB 2 (by decide)) hb2,
+      lowByteFW_eval env _ _ (hB 3 (by decide)) hb3]
+  · intro k hk
+    interval_cases k
+    exacts [lowByteFW_eval env _ _ (hC 0 (by decide)) hc0,
+      lowByteFW_eval env _ _ (hC 1 (by decide)) hc1,
+      lowByteFW_eval env _ _ (hC 2 (by decide)) hc2,
+      lowByteFW_eval env _ _ (hC 3 (by decide)) hc3]
+  · by_cases hvw : vw = 1
     · simp [populateFEW, populate, circuit_norm, Vector.getElem_ofFn, hw, hvw]
-      exact hpm.trans (congrArg U16MSBOperation.populate_msb (by push_cast; ring))
+      exact productMsb_eval { env := env } (hprod 2 (by decide)) (hprod 3 (by decide))
+        (MulCarryChain.product_lt _ _) (MulCarryChain.product_lt _ _)
     · simp [populateFEW, populate, circuit_norm, hw, hvw]
-  · exact ((congrArg _ (toElements_cell_bSignExtend _)).trans hbse).trans
-      (toElements_cell_bSignExtend _).symm
-  · exact ((congrArg _ (toElements_cell_cSignExtend _)).trans hcse).trans
-      (toElements_cell_cSignExtend _).symm
 
 omit [Fact (2 ^ 24 < p)] in
 /-- Operand equality in two witness contexts transports multiplication payloads, including
@@ -923,59 +811,25 @@ theorem populateFEW_congr (ctx ctx' : Clean.Ctx (ZMod p))
   have hcar := carryF_congr ctx ctx' _ _ hbS hcS
   have hprod := productF_congr ctx ctx' _ _ hbS hcS
   refine (ProvableType.ext_iff _ _).mpr fun i hi => ?_
-  have hi45 : i < 45 := hi
-  rw [← Witgen.toElements_eval, ← Witgen.toElements_eval]
-  simp only [Vector.getElem_map]
-  rcases Nat.lt_or_ge i 16 with h16 | h16
-  · rw [toElements_cell_carry _ i h16, toElements_cell_carry _ i h16]
+  rw [← Witgen.getElem_eval_toElements, ← Witgen.getElem_eval_toElements]
+  refine toElements_rel (populateFEW b c is_mulh is_mulhsu is_mulw)
+    (populateFEW b' c' is_mulh' is_mulhsu' is_mulw')
+    (fun e e' => e.eval ctx = e'.eval ctx') ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ i hi
+  · intro k hk
     simp only [populateFEW, Vector.getElem_ofFn]
-    exact hcar i
-  rcases Nat.lt_or_ge i 32 with h32 | h32
-  · have hl := toElements_cell_product (populateFEW b c is_mulh is_mulhsu is_mulw)
-      (i - 16) (by omega)
-    have hr := toElements_cell_product (populateFEW b' c' is_mulh' is_mulhsu' is_mulw')
-      (i - 16) (by omega)
-    have hn : 16 + (i - 16) = i := by omega
-    simp only [hn] at hl hr
-    rw [hl, hr]
+    exact hcar k
+  · intro k hk
     simp only [populateFEW, Vector.getElem_ofFn]
-    exact hprod (i - 16)
-  rcases Nat.lt_or_ge i 36 with h36 | h36
-  · have hl := toElements_cell_bLower (populateFEW b c is_mulh is_mulhsu is_mulw)
-      (i - 32) (by omega)
-    have hr := toElements_cell_bLower (populateFEW b' c' is_mulh' is_mulhsu' is_mulw')
-      (i - 32) (by omega)
-    have hn : 32 + (i - 32) = i := by omega
-    simp only [hn] at hl hr
-    rw [hl, hr]
-    interval_cases i <;>
-      simp only [populateFEW, Nat.reduceSub, circuit_norm, -Witgen.u64Wrap, hB]
-  rcases Nat.lt_or_ge i 40 with h40 | h40
-  · have hl := toElements_cell_cLower (populateFEW b c is_mulh is_mulhsu is_mulw)
-      (i - 36) (by omega)
-    have hr := toElements_cell_cLower (populateFEW b' c' is_mulh' is_mulhsu' is_mulw')
-      (i - 36) (by omega)
-    have hn : 36 + (i - 36) = i := by omega
-    simp only [hn] at hl hr
-    rw [hl, hr]
-    interval_cases i <;>
-      simp only [populateFEW, Nat.reduceSub, circuit_norm, -Witgen.u64Wrap, hC]
-  interval_cases i
-  · rw [toElements_cell_bMsb, toElements_cell_bMsb]
-    simp only [populateFEW, U16MSBOperation.populate_msbF, circuit_norm,
-      -Witgen.u64Wrap, hB]
-  · rw [toElements_cell_cMsb, toElements_cell_cMsb]
-    simp only [populateFEW, U16MSBOperation.populate_msbF, circuit_norm,
-      -Witgen.u64Wrap, hC]
-  · rw [toElements_cell_productMsb, toElements_cell_productMsb]
-    simp only [populateFEW, U16MSBOperation.populate_msbF, circuit_norm,
-      -Witgen.u64Wrap, hW, hprod]
-  · rw [toElements_cell_bSignExtend, toElements_cell_bSignExtend]
-    simp only [populateFEW, U16MSBOperation.populate_msbF, circuit_norm,
-      -Witgen.u64Wrap, hH, hHSU, hB]
-  · rw [toElements_cell_cSignExtend, toElements_cell_cSignExtend]
-    simp only [populateFEW, U16MSBOperation.populate_msbF, circuit_norm,
-      -Witgen.u64Wrap, hH, hC]
+    exact hprod k
+  · intro k hk
+    interval_cases k <;> simp only [populateFEW, circuit_norm, -Witgen.u64Wrap, hB]
+  · intro k hk
+    interval_cases k <;> simp only [populateFEW, circuit_norm, -Witgen.u64Wrap, hC]
+  · simp only [populateFEW, U16MSBOperation.populate_msbF, circuit_norm, -Witgen.u64Wrap, hB]
+  · simp only [populateFEW, U16MSBOperation.populate_msbF, circuit_norm, -Witgen.u64Wrap, hC]
+  · simp only [populateFEW, U16MSBOperation.populate_msbF, circuit_norm, -Witgen.u64Wrap, hW, hprod]
+  · simp only [populateFEW, U16MSBOperation.populate_msbF, circuit_norm, -Witgen.u64Wrap, hH, hHSU, hB]
+  · simp only [populateFEW, U16MSBOperation.populate_msbF, circuit_norm, -Witgen.u64Wrap, hH, hC]
 
 end StructFW
 
@@ -1102,28 +956,8 @@ omit [Fact (2 ^ 24 < p)] in
 navigator family above). -/
 lemma zc_cell (i : ℕ) (hi : i < size Circuits.Types.MulOperation) :
     (toElements (zeroCols : Circuits.Types.MulOperation (ZMod p)))[i] = 0 := by
-  have hi' : i < 45 := hi
-  rcases Nat.lt_or_ge i 16 with h16 | h16
-  · rw [toElements_cell_carry (zeroCols : Circuits.Types.MulOperation (ZMod p)) i h16]
-    simp [zeroCols]
-  rcases Nat.lt_or_ge i 32 with h32 | h32
-  · obtain ⟨j, rfl⟩ : ∃ j, i = 16 + j := ⟨i - 16, by omega⟩
-    rw [toElements_cell_product (zeroCols : Circuits.Types.MulOperation (ZMod p)) j (by omega)]
-    simp [zeroCols]
-  rcases Nat.lt_or_ge i 36 with h36 | h36
-  · obtain ⟨j, rfl⟩ : ∃ j, i = 32 + j := ⟨i - 32, by omega⟩
-    rw [toElements_cell_bLower (zeroCols : Circuits.Types.MulOperation (ZMod p)) j (by omega)]
-    simp [zeroCols]
-  rcases Nat.lt_or_ge i 40 with h40 | h40
-  · obtain ⟨j, rfl⟩ : ∃ j, i = 36 + j := ⟨i - 36, by omega⟩
-    rw [toElements_cell_cLower (zeroCols : Circuits.Types.MulOperation (ZMod p)) j (by omega)]
-    simp [zeroCols]
-  interval_cases i
-  · rw [toElements_cell_bMsb]; rfl
-  · rw [toElements_cell_cMsb]; rfl
-  · rw [toElements_cell_productMsb]; rfl
-  · rw [toElements_cell_bSignExtend]; rfl
-  · rw [toElements_cell_cSignExtend]; rfl
+  refine toElements_rel (zeroCols (p := p)) (zeroCols (p := p)) (fun x _ => x = 0)
+    ?_ ?_ ?_ ?_ rfl rfl rfl rfl rfl i hi <;> simp [zeroCols]
 
 omit [Fact (2 ^ 24 < p)] in
 /-- The flattened zero struct, as a `fromElements` of zeros (the shape `Witgen.eval_gateFE`'s

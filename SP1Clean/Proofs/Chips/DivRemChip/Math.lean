@@ -21,7 +21,7 @@ public section
 
 namespace SP1Clean.DivRemChip
 
-variable {p : ℕ} [NeZero p]
+variable {p : ℕ}
 
 /-- A 64-bit word's little-endian value is `< 2^64`. -/
 lemma toNat_lt_2_64 {w : Word (ZMod p)} (hw : w.isU64) : w.toNat < 2 ^ 64 := by

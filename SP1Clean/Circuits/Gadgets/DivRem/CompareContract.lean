@@ -148,7 +148,7 @@ negation identities, the `LtOperationUnsigned` range fact, and the seven `U16MSB
 bits via each op's `result_semantic`), so chip-level assembly is pure plumbing. Per the
 semantic-not-structural principle, no constraint equation is restated here — the sub-operations'
 own `Spec`s are the semantic currency. -/
-def CompareSpec {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)] (cols : Inputs (ZMod p)) : Prop :=
+def CompareSpec {p : ℕ} [Fact p.Prime] (cols : Inputs (ZMod p)) : Prop :=
   let bpv := cols.op_b_prev_value
   let cpv := cols.op_c_prev_value
   let irnw := cols.is_real_not_word

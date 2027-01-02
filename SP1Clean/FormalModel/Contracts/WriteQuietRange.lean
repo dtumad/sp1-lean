@@ -36,7 +36,7 @@ provable_struct_eval_lemmas Inputs
   ⟨r.firstKey, r.lastKey, 0, #v[65535,65535,65535], r.source.value⟩
 
 /-- The inclusive keys name a nonempty guest interval inside the fixed source and the open rank gap. -/
-structure Spec {p : ℕ} [NeZero p] (r : Inputs (ZMod p)) : Prop where
+structure Spec {p : ℕ} (r : Inputs (ZMod p)) : Prop where
   firstBound : Address.Bounded r.firstKey
   lastBound : Address.Bounded r.lastKey
   guest : 2^16 ≤ Address.toNat r.firstKey

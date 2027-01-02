@@ -90,9 +90,7 @@ validity is a bus-balance fact at the capstone, not a per-row constraint). `Prov
 the channel guarantee `MemoryMsg.isU64 ∧ MemoryMsg.ClkBound`: a pull's *completeness* must exhibit the
 pulled record's guarantee — in a real trace the finalize value is the chain's last written word, already
 `U64`, at that chain's last access clock, already `< 2^24`; it also supplies the explicit boolean
-selector. The off-gate obligations (a pull at
-a multiplicity other than `-1`/`0` would act as a send) are vacuous under the boolean gate
-(`off_gate_vacuous`). -/
+selector. -/
 @[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
   name := "sp1.native.memory_finalize"
   main

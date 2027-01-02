@@ -1,10 +1,9 @@
 module
 
 import SP1Clean.Math.WordEquality
-public import SP1Clean.Proofs.Chips.DivRemChip.Populate.Bounds
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Glue
 import SP1Clean.Proofs.Chips.DivRemChip.Soundness
-import SP1Clean.Proofs.Chips.DivRemChip.Populate.Shapes
+public import SP1Clean.Proofs.Chips.DivRemChip.Populate.Shapes
 
 /-! # `DivRemChip` populate value bundles — the overflow block and the remainder-sign conditions
 
@@ -200,7 +199,7 @@ private lemma populate_msb_32768 : U16MSBOperation.populate_msb (32768 : ZMod p)
   rw [val_32768_zmod_p]
   norm_num
 
-omit [Fact p.Prime] in
+omit [Fact (2 ^ 24 < p)] [Fact p.Prime] in
 /-- The low-32 truncation of an `isU64` word is negative iff limb 1's high bit is set. -/
 lemma toBitVec64_setWidth32_msb_iff {w : Word (ZMod p)} (hw : w.isU64) :
     ((Word.toBitVec64 w).setWidth 32).msb = true ↔ 32768 ≤ (w[1]).val := by
@@ -389,45 +388,16 @@ abbrev FlagClasses (f : Vector (ZMod p) 8) : Prop :=
     ∨ (f[4] + f[5] = 1 ∧ f[0] = 0 ∧ f[2] = 0 ∧ f[6] = 0 ∧ f[7] = 0)
     ∨ f[0] + f[2] + f[4] + f[5] = 0
 
+omit [Fact (2 ^ 24 < p)] in
 /-- One-hot flags fall into the three sign classes. -/
 lemma flagClassTrichotomy {f : Vector (ZMod p) 8}
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1) (hf2 : f[2] = 0 ∨ f[2] = 1)
-    (hf3 : f[3] = 0 ∨ f[3] = 1) (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1) :
+    (one : OneHot f) :
     FlagClasses f := by
-  have hp : 2 ^ 24 < p := Fact.out
-  have key : ∀ x : ZMod p, x = 0 ∨ x = 1 → ∃ v : ℕ, v ≤ 1 ∧ x = (v : ZMod p) := by
-    rintro x (rfl | rfl)
-    · exact ⟨0, by norm_num, by norm_num⟩
-    · exact ⟨1, le_refl 1, by norm_num⟩
-  obtain ⟨v0, hv0le, hv0⟩ := key _ hf0
-  obtain ⟨v1, hv1le, hv1⟩ := key _ hf1
-  obtain ⟨v2, hv2le, hv2⟩ := key _ hf2
-  obtain ⟨v3, hv3le, hv3⟩ := key _ hf3
-  obtain ⟨v4, hv4le, hv4⟩ := key _ hf4
-  obtain ⟨v5, hv5le, hv5⟩ := key _ hf5
-  obtain ⟨v6, hv6le, hv6⟩ := key _ hf6
-  obtain ⟨v7, hv7le, hv7⟩ := key _ hf7
-  have hcast : ((v0 + v1 + v2 + v3 + v4 + v5 + v6 + v7 : ℕ) : ZMod p) = 1 := by
-    push_cast
-    rw [← hv0, ← hv1, ← hv2, ← hv3, ← hv4, ← hv5, ← hv6, ← hv7]
-    exact hsum
-  have hval : v0 + v1 + v2 + v3 + v4 + v5 + v6 + v7 = 1 := by
-    have h := congrArg ZMod.val hcast
-    rwa [ZMod.val_natCast_of_lt (by omega), ZMod.val_one] at h
-  rcases show (v0 + v2 = 1 ∧ v4 = 0 ∧ v5 = 0 ∧ v6 = 0 ∧ v7 = 0)
-      ∨ (v4 + v5 = 1 ∧ v0 = 0 ∧ v2 = 0 ∧ v6 = 0 ∧ v7 = 0)
-      ∨ (v0 = 0 ∧ v2 = 0 ∧ v4 = 0 ∧ v5 = 0) by omega with h | h | h
-  · exact Or.inl ⟨by rw [hv0, hv2, ← Nat.cast_add, h.1, Nat.cast_one],
-      by rw [hv4, h.2.1, Nat.cast_zero], by rw [hv5, h.2.2.1, Nat.cast_zero],
-      by rw [hv6, h.2.2.2.1, Nat.cast_zero], by rw [hv7, h.2.2.2.2, Nat.cast_zero]⟩
-  · exact Or.inr (Or.inl ⟨by rw [hv4, hv5, ← Nat.cast_add, h.1, Nat.cast_one],
-      by rw [hv0, h.2.1, Nat.cast_zero], by rw [hv2, h.2.2.1, Nat.cast_zero],
-      by rw [hv6, h.2.2.2.1, Nat.cast_zero], by rw [hv7, h.2.2.2.2, Nat.cast_zero]⟩)
-  · refine Or.inr (Or.inr ?_)
-    rw [hv0, hv2, hv4, hv5, h.1, h.2.1, h.2.2.1, h.2.2.2]
-    norm_num
+  rcases one.arithmetic with h | h | ⟨-, h0, h2, h4, h5⟩ | ⟨h0, h2, h4, h5, -, -⟩
+  · exact .inl h
+  · exact .inr (.inl h)
+  · exact .inr (.inr (by simp [h0, h2, h4, h5]))
+  · exact .inr (.inr (by simp [h0, h2, h4, h5]))
 
 omit [Fact (2 ^ 24 < p)] in
 /-- The signed-class flag sum is boolean in every class. -/
@@ -438,27 +408,20 @@ lemma sig_bool_of_class {f : Vector (ZMod p) 8} (hclass : FlagClasses f) :
   · right; rw [h0, h2, zero_add, zero_add]; exact hcl
   · left; exact hcl
 
+omit [Fact (2 ^ 24 < p)] in
 /-- If the gated populated remainder-negation cell is one, the unsigned-word flags are absent.
 This is the exact flag fact needed to identify `remainder_comp` with `remainder` in the Add
 subcircuit completeness case. -/
 lemma flags67_eq_zero_of_remNeg_mul_eq_one (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
     (ir : ZMod p)
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1)
-    (hf2 : f[2] = 0 ∨ f[2] = 1) (hf3 : f[3] = 0 ∨ f[3] = 1)
-    (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1)
+    (one : OneHot f)
     (hneg : populateRemNeg B C f * ir = 1) : f[6] + f[7] = 0 := by
-  have hneg' := hneg
-  rw [populateRemNeg_def] at hneg'
-  rcases flags_cases hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum with h | h | h | h | h | h | h | h
-  all_goals obtain ⟨g0, -, g2, -, g4, g5, g6, g7⟩ := h
-  all_goals first
-    | (rw [g6, g7]; norm_num; done)
-    | (rw [g0, g2, g4, g5] at hneg'
-       simp only [add_zero, zero_mul] at hneg'
-       exact absurd hneg' zero_ne_one)
+  rcases flagClassTrichotomy one with ⟨-, -, -, h6, h7⟩ | ⟨-, -, -, h6, h7⟩ | hu
+  · simp [h6, h7]
+  · simp [h6, h7]
+  · simp [populateRemNeg_def, hu] at hneg
 
+omit [Fact (2 ^ 24 < p)] in
 /-- `rem_neg = 0` on the unsigned classes. -/
 private lemma populateRemNeg_zero_of_unsigned (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
     (h : f[0] + f[2] + f[4] + f[5] = 0) : populateRemNeg B C f = 0 := by
@@ -479,6 +442,7 @@ lemma populateCNeg_zero_of_unsigned (C : Word (ZMod p)) {f : Vector (ZMod p) 8}
   unfold populateCNeg
   rw [h, zero_mul]
 
+omit [Fact (2 ^ 24 < p)] in
 /-- On the signed 64-bit class the sign cells read limb 3 of the remainder / of the dividend. -/
 private lemma signCells_s64 (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
     (hcl : f[0] + f[2] = 1) (h4 : f[4] = 0) (h5 : f[5] = 0) (h6 : f[6] = 0) (h7 : f[7] = 0) :
@@ -494,6 +458,7 @@ private lemma signCells_s64 (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
   · unfold populateBNeg bMsbCell
     rw [hsig, one_mul, ite_eq_right hWne]
 
+omit [Fact (2 ^ 24 < p)] in
 /-- As `signCells_s64`, on the signed word class: the sign cells read limb 1. -/
 private lemma signCells_sW (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
     (hcl : f[4] + f[5] = 1) (h0 : f[0] = 0) (h2 : f[2] = 0) (h6 : f[6] = 0) (h7 : f[7] = 0) :

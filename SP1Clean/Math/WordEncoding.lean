@@ -77,8 +77,6 @@ lemma val_ofNat_lt (n i : ℕ) (hi : i < 4) : ((ofNat (p := p) n)[i]'hi).val < 2
   rw [val_ofNat n i hi]
   exact Nat.mod_lt _ (by decide)
 
-variable [NeZero p]
-
 lemma isU64_ofNat (n : ℕ) : isU64 (ofNat (p := p) n) :=
   isU64_of_cases (val_ofNat_lt n 0 (by decide)) (val_ofNat_lt n 1 (by decide))
     (val_ofNat_lt n 2 (by decide)) (val_ofNat_lt n 3 (by decide))

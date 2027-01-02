@@ -222,37 +222,6 @@ list beside `circuit` makes Clean's exposure interface the single structural sou
       ⟨input.state.clk_high, input.state.clkLow + 3,
        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩ ]
 
-omit [Fact (2 ^ 17 < p)] in
-/-- The exact RAM-access pull occupies its declared slot in StoreByte's exposed Memory list. -/
-theorem ramPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    memoryChannel.pulledIf input.is_real
-      ⟨input.memory_access.access_timestamp.prev_high,
-       input.memory_access.access_timestamp.prev_low,
-       var { index := offset } - (4 : Expression (ZMod p)) * input.offset_bit[2] -
-         (2 : Expression (ZMod p)) * input.offset_bit[1] - input.offset_bit[0],
-       var { index := offset + 1 }, var { index := offset + 2 },
-       input.memory_access.prev_value⟩ ∈
-      exposedMemoryInteractions input offset := by
-  simp [exposedMemoryInteractions]
-
-omit [Fact (2 ^ 17 < p)] in
-/-- The exact source-A (rs2) pull occupies its declared slot in StoreByte's exposed Memory list. -/
-theorem opAPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    memoryChannel.pulledIf input.is_real
-      ⟨input.state.clk_high, input.adapter.op_a_memory.access_timestamp.prev_low,
-       input.adapter.op_a, 0, 0, input.adapter.op_a_memory.prev_value⟩ ∈
-      exposedMemoryInteractions input offset := by
-  simp [exposedMemoryInteractions]
-
-omit [Fact (2 ^ 17 < p)] in
-/-- The exact source-B (rs1) pull occupies its declared slot in StoreByte's exposed Memory list. -/
-theorem opBPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    memoryChannel.pulledIf input.is_real
-      ⟨input.state.clk_high, input.adapter.op_b_memory.access_timestamp.prev_low,
-       input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩ ∈
-      exposedMemoryInteractions input offset := by
-  simp [exposedMemoryInteractions]
-
 /-- Clean's channel-requirement law for `main`, hoisted out of the `circuit` bundle.
 
 The `circuit` bundle used to carry a 2M ceiling (measured floor `(1500000, 1750000]`, ~1.14x

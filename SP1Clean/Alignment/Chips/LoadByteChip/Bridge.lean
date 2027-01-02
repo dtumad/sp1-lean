@@ -25,13 +25,12 @@ namespace SP1Clean.LoadByteSail
 open Sail Sail.ArchSem LeanRV64D LeanRV64D.Functions
 open SP1Clean.SailMem
 
-variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
+variable {p : ℕ}
 
 /-! ## 8-bit extension lemmas (single byte; the sign fills within limb 0) -/
 
-omit [Fact (2 ^ 17 < p)] in
 /-- Zero-extension (LBU) of an 8-bit value is the word `#v[b, 0, 0, 0]`. -/
-private lemma zeroExtend64_ofNat8 [NeZero p] (b : ZMod p) (hb : b.val < 256) :
+private lemma zeroExtend64_ofNat8 (b : ZMod p) (hb : b.val < 256) :
     Sail.BitVec.zeroExtend (BitVec.ofNat 8 b.val) 64 =
       Word.toBitVec64 #v[b, (0 : ZMod p), (0 : ZMod p), (0 : ZMod p)] := by
   apply BitVec.toNat_inj.mp
@@ -42,9 +41,8 @@ private lemma zeroExtend64_ofNat8 [NeZero p] (b : ZMod p) (hb : b.val < 256) :
     List.getElem_cons_succ, ZMod.val_zero]
   omega
 
-omit [Fact (2 ^ 17 < p)] in
 /-- Sign-extension (LB), low half: when `b < 2^7` the sign bit is `0`, giving `#v[b, 0, 0, 0]`. -/
-private lemma signExtend64_ofNat8_of_lt_128 [NeZero p] (b : ZMod p) (hb : b.val < 256)
+private lemma signExtend64_ofNat8_of_lt_128 (b : ZMod p) (hb : b.val < 256)
     (hmsb : b.val < 128) :
     BitVec.signExtend 64 (BitVec.ofNat 8 b.val) =
       Word.toBitVec64 #v[b, (0 : ZMod p), (0 : ZMod p), (0 : ZMod p)] := by
@@ -65,7 +63,7 @@ private lemma signExtend64_ofNat8_of_lt_128 [NeZero p] (b : ZMod p) (hb : b.val 
 
 /-- Sign-extension (LB), high half: when `b ≥ 2^7` the sign bit is `1`, giving
 `#v[b + 65280, 65535, 65535, 65535]` (the low limb carries the `0xFF00` fill). -/
-private lemma signExtend64_ofNat8_of_ge_128 [NeZero p] (b : ZMod p) (hb : b.val < 256)
+private lemma signExtend64_ofNat8_of_ge_128 [Fact (2 ^ 17 < p)] (b : ZMod p) (hb : b.val < 256)
     (hmsb : 128 ≤ b.val) :
     BitVec.signExtend 64 (BitVec.ofNat 8 b.val) =
       Word.toBitVec64 #v[b + 65280, (65535 : ZMod p), (65535 : ZMod p), (65535 : ZMod p)] := by
@@ -84,13 +82,16 @@ private lemma signExtend64_ofNat8_of_ge_128 [NeZero p] (b : ZMod p) (hb : b.val 
   have hp : 131072 < p := Fact.out (p := 2 ^ 17 < p)
   have h65535 : (65535 : ZMod p).val = 65535 := val_65535_zmod_p
   have hsum : (b + 65280 : ZMod p).val = b.val + 65280 := by
-    rw [show (65280 : ZMod p) = ((65280 : ℕ) : ZMod p) from by norm_cast,
-      ZMod.val_add, ZMod.val_natCast, Nat.mod_eq_of_lt (show (65280 : ℕ) < p by omega),
-      Nat.mod_eq_of_lt (by omega)]
+    have h : (65280 : ZMod p).val = 65280 := by
+      rw [show (65280 : ZMod p) = ((65280 : ℕ) : ZMod p) from by norm_cast,
+        ZMod.val_natCast_of_lt (by omega)]
+    rw [ZMod.val_add_of_lt (by omega), h]
   rw [hsum, h65535]
   omega
 
 /-! ## The Sail bridge -/
+
+variable [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the width-1 Sail `LOAD`. -/
 @[expose] noncomputable def spec_lb (imm : BitVec 12) (rs1 rd : BitVec 5) (is_unsigned : Bool) :

@@ -87,7 +87,8 @@ theorem ownAsserts_map_eval (env : Environment (ZMod p)) (colsV : Var DivRemChip
     (vCarry : Eval.eval env colsV.carry = cols.carry) :
     (DivRemChip.ownAsserts colsV).map (Expression.eval env)
       = DivRemChip.ownAsserts cols := by
-  simp only [DivRemChip.ownAsserts, List.map_cons, List.map_nil, eval_sub, Expression.eval,
+  simp only [DivRemChip.ownAsserts, DivRemChip.operandAsserts, DivRemChip.divisionAsserts,
+    DivRemChip.checkAsserts, List.map_append, List.map_cons, List.map_nil, eval_sub, Expression.eval,
     pDiv, pDivu, pRem, pRemu, pDivw, pRemw, pDivuw, pRemuw, pIr, pIrnw, pOv, pBn, pBnno, pBnnno,
     pRn, pCn, pAce, pAre, pRcm, pBm, pRm, pCm, pQm, pOvb, pOvc, pIsc0, pLtb, pOpa0,
     ProvableType.Clean.getElem_eval_fields,
@@ -170,7 +171,7 @@ theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions CoreSpec
     simpa only [RangeSpec, byteChannel, range, ProvableType.Clean.getElem_eval_fields,
       h_input, Nat.cast_ofNat, Nat.forall_lt_succ_left', Nat.not_lt_zero, forall_false,
       implies_true, and_true, and_assoc, imp_and] using hByte
-  · -- the requirements tail: subcircuits owe nothing; the pulls' off-gate cases are vacuous
+  · -- The byte pulls require binary selectors.
     and_intros <;>
       first
         | exact Or.inl rfl

@@ -3,6 +3,7 @@ module
 public import Mathlib.Data.ZMod.Basic
 public import Mathlib.Tactic.Ring
 public import Mathlib.Tactic.Linarith
+import Mathlib.Algebra.BigOperators.Ring.Finset
 
 /-! # Binary-field gates and BitVec comparisons
 
@@ -22,6 +23,29 @@ variable {p : ℕ}
 lemma bool_val_le [Fact p.Prime] {x : ZMod p} (h : x = 0 ∨ x = 1) : x.val ≤ 1 := by
   rcases h with h | h <;> simp [h, ZMod.val_one]
 
+/-- A family of binary flags smaller than the modulus has the same total weight
+in the field and in the naturals. -/
+lemma val_sum_of_bool {ι : Type} [Fintype ι] [Fact p.Prime] (flag : ι → ZMod p)
+    (small : Fintype.card ι < p) (binary : ∀ i, flag i = 0 ∨ flag i = 1) :
+    (∑ i, flag i).val = ∑ i, (flag i).val := by
+  have bound : ∑ i, (flag i).val < p := by
+    refine lt_of_le_of_lt ?_ small
+    simpa using Finset.sum_le_sum (s := Finset.univ) (fun i _ => bool_val_le (binary i))
+  simpa only [Nat.cast_sum, ZMod.natCast_zmod_val] using ZMod.val_natCast_of_lt bound
+
+/-- A canonical weight of one selects exactly one flag, even without a bound on
+the number of flags. -/
+lemma oneHot_of_sum_val_eq_one {ι : Type} [Fintype ι] [Fact p.Prime] (flag : ι → ZMod p)
+    (hsum : ∑ i, (flag i).val = 1) :
+    ∃ i, flag i = 1 ∧ ∀ j, j ≠ i → flag j = 0 := by
+  obtain ⟨i, hi, nz⟩ := Finset.exists_ne_zero_of_sum_ne_zero (hsum.trans_ne one_ne_zero)
+  have unique := Finset.sum_le_one_iff.mp hsum.le
+  refine ⟨i, (ZMod.val_eq_one (Fact.out : p.Prime).one_lt _).mp (unique i i hi hi nz nz).2, ?_⟩
+  intro j hji
+  rw [← ZMod.val_eq_zero]
+  by_contra nz'
+  exact hji (unique j i (Finset.mem_univ _) hi nz' nz).1
+
 /-- A canonical residue bounded by one represents a bit. -/
 lemma bool_of_val_le_one [NeZero p] {x : ZMod p} (h : x.val ≤ 1) : x = 0 ∨ x = 1 := by
   rw [← ZMod.natCast_zmod_val x]
@@ -40,25 +64,6 @@ lemma bool_add_four_of_val_le_one [NeZero p] {a b c d : ZMod p}
   have := ZMod.val_add_le a b
   have := ZMod.val_add_le (a + b) c
   omega
-
-/-- A gated byte pull/push leaves an off-gate `Requirements` conjunct on a reader/operation/chip
-soundness goal under Clean `main` (post-`cedc171b`): `¬-x = -1 → ¬x = 0 → channel.Guarantees …`,
-where `x` is the `is_real` gate. It is **vacuous** under the binary gate `x = 0 ∨ x = 1` — the two
-hypotheses are jointly contradictory (`x = 1` forces `-x = -1`; `x = 0` is excluded) — so any `P`
-follows. Lets each such conjunct close as `fun h1 h0 => off_gate_vacuous hbin h1 h0`. -/
-lemma off_gate_vacuous {x : ZMod p} (h : x = 0 ∨ x = 1) {P : Prop}
-    (h1 : ¬-x = -1) (h0 : ¬x = 0) : P := by
-  rcases h with h | h
-  · exact absurd h h0
-  · exact absurd (by rw [h]) h1
-
-/-- The negated-multiplicity form of `off_gate_vacuous`. Clean's `ChannelInteraction.Requirements`
-states **both** hypotheses about the interaction's own multiplicity, so a *pull* — multiplicity
-`-x` — hands over `¬-x = -1` and `¬-x = 0`, not the mixed pair above. Same vacuity, one less
-rewrite at each of the two dozen call sites on a wide row. -/
-lemma off_gate_vacuous_neg {x : ZMod p} (h : x = 0 ∨ x = 1) {P : Prop}
-    (h1 : ¬-x = -1) (h0 : ¬-x = 0) : P :=
-  off_gate_vacuous h h1 fun hz => h0 (by rw [hz, neg_zero])
 
 /-- Distinct field elements have distinct `val`s. -/
 lemma val_ne [NeZero p] {x y : ZMod p} (h : x ≠ y) : x.val ≠ y.val := fun hv =>

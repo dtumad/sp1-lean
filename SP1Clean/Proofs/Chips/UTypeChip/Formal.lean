@@ -25,6 +25,7 @@ open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 attribute [local instance] SP1Clean.neZero_of_limb_bound
 
+omit [Fact (2 ^ 17 < p)] in
 /-- `Word.toBitVec64 #v[0,0,0,0] = 0`. -/
 lemma toBitVec64_zero_word : Word.toBitVec64 (#v[(0 : ZMod p), 0, 0, 0] : Word (ZMod p)) = 0 := by
   simp [Word.toBitVec64, Word.toNat_def]
@@ -259,15 +260,6 @@ beside `circuit` makes Clean's exposure interface the single structural source c
     memoryChannel.pushedIf input.is_real
       ⟨input.state.clk_high, input.state.clkLow + 4,
        input.adapter.op_a, 0, 0, Vector.mapRange 4 fun i => var { index := offset + 3 + i }⟩ ]
-
-omit [Fact (2 ^ 17 < p)] in
-/-- The exact rd read-prior pull occupies its declared slot in UType's exposed Memory list. -/
-theorem opAPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    memoryChannel.pulledIf input.is_real
-      ⟨input.state.clk_high, input.adapter.op_a_memory.access_timestamp.prev_low,
-       input.adapter.op_a, 0, 0, input.adapter.op_a_memory.prev_value⟩ ∈
-      exposedMemoryInteractions input offset := by
-  simp [exposedMemoryInteractions]
 
 /-- Exact Program fetch emitted by the J-type adapter. -/
 @[expose] def exposedProgramInteractions (input : Var Inputs (ZMod p)) :

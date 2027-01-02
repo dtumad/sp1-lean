@@ -1,10 +1,9 @@
 module
 
 public import SP1Clean.Proofs.Chips.DivRemChip.Defs
-public import SP1Clean.Proofs.Chips.DivRemChip.Completeness.SubSpecs
+public import Clean.Circuit.Extensions
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Abs
-import SP1Clean.Proofs.Chips.DivRemChip.Populate.Bounds
-import SP1Clean.Proofs.Chips.DivRemChip.Populate.Shapes
+public import SP1Clean.Proofs.Chips.DivRemChip.Populate.Shapes
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Signs
 
 /-! # `DivRemChip` — honest comparison-view completeness
@@ -149,6 +148,9 @@ private theorem inputs_eq_of_views {F : Type} {x y : DivRemCompare.Inputs F}
   simp only [wordView, operationView, msbView, scalarView] at hw ho hm hs ⊢
   aesop
 
+section
+omit [Fact (2 ^ 24 < p)]
+
 private theorem evaluatedWordView_eq (env : ProverEnvironment (ZMod p))
     (input : Var SP1Clean.DivRemChip.Inputs (ZMod p)) (off : ℕ)
     (ir : ZMod p) (B C : Word (ZMod p)) (f : Vector (ZMod p) 8)
@@ -237,31 +239,25 @@ private theorem evaluatedOperationView_eq (env : ProverEnvironment (ZMod p))
       + 4 + 4 + 4 + 4 + 4 + 4 + 3 + 2 + 4) = (ltNotEqInvWitness ir B C f)[0])
     (hBIT : env.get (off + 1 + 4 + 4 + 4 + 4 + 45 + 45 + 7 + 8 + 8 + 11 + 11 + 11
       + 4 + 4 + 4 + 4 + 4 + 4 + 3 + 2 + 4 + 1) = (ltBitWitness ir B C f)[0])
-    (hOVB : ∀ i : Fin 11, env.get (off + 1 + 4 + 4 + 4 + 4 + 45 + 45 + 7 + 8 + 8 + ↑i) =
-      (SubSpecs.eqWordWitnessElements (ovbWitness ir B f)).get i)
-    (hOVC : ∀ i : Fin 11,
-      env.get (off + 1 + 4 + 4 + 4 + 4 + 45 + 45 + 7 + 8 + 8 + 11 + ↑i) =
-        (SubSpecs.eqWordWitnessElements (ovcWitness ir C f)).get i)
-    (hISC0 : ∀ i : Fin 11,
-      env.get (off + 1 + 4 + 4 + 4 + 4 + 45 + 45 + 7 + 8 + 8 + 11 + 11 + ↑i) =
-        (SubSpecs.isZeroWitnessElements (isC0Witness C f)).get i) :
+    (hOVB : valueFromOffset Circuits.Types.IsEqualWordOperation
+      (off + 1 + 4 + 4 + 4 + 4 + 45 + 45 + 7 + 8 + 8) env.toEnvironment = ovbWitness ir B f)
+    (hOVC : valueFromOffset Circuits.Types.IsEqualWordOperation
+      (off + 1 + 4 + 4 + 4 + 4 + 45 + 45 + 7 + 8 + 8 + 11) env.toEnvironment = ovcWitness ir C f)
+    (hISC0 : valueFromOffset Circuits.Types.IsZeroWordOperation
+      (off + 1 + 4 + 4 + 4 + 4 + 45 + 45 + 7 + 8 + 8 + 11 + 11) env.toEnvironment = isC0Witness C f) :
     operationView (Eval.eval env (DivRemCompare.Inputs.ofCols (populatedRowAt input off))) =
       operationView (honestInputs ir B C f) := by
-  have hEvalOVB := SubSpecs.eval_eqWordFieldsBlock_eq env.toEnvironment
-    (off + 1 + 4 + 4 + 4 + 4 + 45 + 45 + 7 + 8 + 8) (ovbWitness ir B f) hOVB
-  have hEvalOVC := SubSpecs.eval_eqWordFieldsBlock_eq env.toEnvironment
-    (off + 1 + 4 + 4 + 4 + 4 + 45 + 45 + 7 + 8 + 8 + 11) (ovcWitness ir C f) hOVC
-  have hEvalISC0 := SubSpecs.eval_isZeroFieldsBlock_eq env.toEnvironment
-    (off + 1 + 4 + 4 + 4 + 4 + 45 + 45 + 7 + 8 + 8 + 11 + 11)
-    (isC0Witness C f) hISC0
   rw [CircuitType.eval_expression_prover_to_verifier, operationView_eval]
   apply operationView_ext
   · simp +instances only [operationView, DivRemCompare.Inputs.ofCols, populatedRowAt, honestInputs]
-    exact hEvalISC0
+    rw [← hISC0]
+    exact eval_varFromOffset_valueFromOffset _ _ _
   · simp +instances only [operationView, DivRemCompare.Inputs.ofCols, populatedRowAt, honestInputs]
-    exact hEvalOVB
+    rw [← hOVB]
+    exact eval_varFromOffset_valueFromOffset _ _ _
   · simp +instances only [operationView, DivRemCompare.Inputs.ofCols, populatedRowAt, honestInputs]
-    exact hEvalOVC
+    rw [← hOVC]
+    exact eval_varFromOffset_valueFromOffset _ _ _
   · simp +instances only [operationView, DivRemCompare.Inputs.ofCols, populatedRowAt,
       honestInputs, circuit_norm, hWCNEGvec]
   · simp +instances only [operationView, DivRemCompare.Inputs.ofCols, populatedRowAt,
@@ -269,6 +265,9 @@ private theorem evaluatedOperationView_eq (env : ProverEnvironment (ZMod p))
   · simp +instances only [operationView, DivRemCompare.Inputs.ofCols, populatedRowAt,
       honestInputs, circuit_norm, hLTCLvec, hLTFvec, hNEI, hBIT]
 
+end
+
+omit [Fact (2 ^ 24 < p)] in
 /-- The compact comparison view evaluated from the chip's witnessed row is exactly the honest
 populate view. The parent chip supplies only the already-projected witness pins; keeping all
 `Eval.eval`/`fromElements` normalization in this declaration gives the kernel a fresh, small proof
@@ -331,14 +330,12 @@ theorem evaluatedInputs_eq (env : ProverEnvironment (ZMod p))
       + 4 + 4 + 4 + 4 + 4 + 4 + 1) = populateRemNeg B C f * ir)
     (hMISC2 : env.get (off + 1 + 4 + 4 + 4 + 4 + 45 + 45 + 7 + 8 + 8 + 11 + 11 + 11
       + 4 + 4 + 4 + 4 + 4 + 4 + 2) = ltGate ir C f)
-    (hOVB : ∀ i : Fin 11, env.get (off + 1 + 4 + 4 + 4 + 4 + 45 + 45 + 7 + 8 + 8 + ↑i) =
-      (SubSpecs.eqWordWitnessElements (ovbWitness ir B f)).get i)
-    (hOVC : ∀ i : Fin 11,
-      env.get (off + 1 + 4 + 4 + 4 + 4 + 45 + 45 + 7 + 8 + 8 + 11 + ↑i) =
-        (SubSpecs.eqWordWitnessElements (ovcWitness ir C f)).get i)
-    (hISC0 : ∀ i : Fin 11,
-      env.get (off + 1 + 4 + 4 + 4 + 4 + 45 + 45 + 7 + 8 + 8 + 11 + 11 + ↑i) =
-        (SubSpecs.isZeroWitnessElements (isC0Witness C f)).get i) :
+    (hOVB : valueFromOffset Circuits.Types.IsEqualWordOperation
+      (off + 1 + 4 + 4 + 4 + 4 + 45 + 45 + 7 + 8 + 8) env.toEnvironment = ovbWitness ir B f)
+    (hOVC : valueFromOffset Circuits.Types.IsEqualWordOperation
+      (off + 1 + 4 + 4 + 4 + 4 + 45 + 45 + 7 + 8 + 8 + 11) env.toEnvironment = ovcWitness ir C f)
+    (hISC0 : valueFromOffset Circuits.Types.IsZeroWordOperation
+      (off + 1 + 4 + 4 + 4 + 4 + 45 + 45 + 7 + 8 + 8 + 11 + 11) env.toEnvironment = isC0Witness C f) :
     Eval.eval env (DivRemCompare.Inputs.ofCols (populatedRowAt input off)) =
       honestInputs ir B C f := by
   apply inputs_eq_of_views
@@ -357,30 +354,12 @@ facts. -/
 theorem honestAssumptions (ir : ZMod p) (B C : Word (ZMod p)) (f : Vector (ZMod p) 8)
     (hbU : Word.isU64 B) (hcU : Word.isU64 C)
     (hbin : ir = 0 ∨ ir = 1)
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1)
-    (hf2 : f[2] = 0 ∨ f[2] = 1) (hf3 : f[3] = 0 ∨ f[3] = 1)
-    (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1) :
+    (one : OneHot f) :
     DivRemCompare.Assumptions (honestInputs ir B C f) := by
-  have hsums := flagSums_bool hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum
-  have he2sum := hsums.1
-  have hsig := hsums.2.1
-  have hirnwbin : ir * (1 - (f[4] + f[5] + f[6] + f[7])) = 0 ∨
-      ir * (1 - (f[4] + f[5] + f[6] + f[7])) = 1 := by
-    rcases hbin with hir | hir <;> rcases he2sum with h2 | h2 <;> simp [hir, h2]
-  have hgcneg : populateCNeg C f * ir = 0 ∨ populateCNeg C f * ir = 1 := by
-    rcases hbin with h0 | h1
-    · left
-      rw [h0, mul_zero]
-    · rw [h1, mul_one]
-      exact populateCNeg_bool hcU hsig
-  have hgrneg : populateRemNeg B C f * ir = 0 ∨ populateRemNeg B C f * ir = 1 := by
-    rcases hbin with h0 | h1
-    · left
-      rw [h0, mul_zero]
-    · rw [h1, mul_one]
-      exact populateRemNeg_bool B C hsig
+  have he2sum := one.word
+  have hsig := one.signed
+  have hgcneg := IsBool.and_is_bool (populateCNeg_bool hcU hsig) hbin
+  have hgrneg := IsBool.and_is_bool (populateRemNeg_bool B C hsig) hbin
   obtain ⟨hbU0, hbU1, hbU2, hbU3⟩ := Word.lt_cases_of_isU64 hbU
   obtain ⟨hcU0, hcU1, hcU2, hcU3⟩ := Word.lt_cases_of_isU64 hcU
   obtain ⟨hRb0, hRb1, hRb2, hRb3⟩ :=
@@ -389,7 +368,7 @@ theorem honestAssumptions (ir : ZMod p) (B C : Word (ZMod p)) (f : Vector (ZMod 
     Word.lt_cases_of_isU64 (populateQuotient_isU64 B C f)
   unfold DivRemCompare.Assumptions
   dsimp only [honestInputs]
-  refine ⟨hbin, hirnwbin, he2sum, hgcneg, hgrneg, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨hbin, by simpa [IsBool] using one.realNotWord hbin, he2sum, hgcneg, hgrneg, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp only [DivRemCompare.RemainderCheckGateSpec, ltGate]
     exact mul_comm _ _
   · intro _
@@ -409,18 +388,12 @@ being duplicated into the already-large chip completeness proof term. -/
 theorem honestSpec (ir : ZMod p) (B C : Word (ZMod p)) (f : Vector (ZMod p) 8)
     (hbU : Word.isU64 B) (hcU : Word.isU64 C)
     (hbin : ir = 0 ∨ ir = 1)
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1)
-    (hf2 : f[2] = 0 ∨ f[2] = 1) (hf3 : f[3] = 0 ∨ f[3] = 1)
-    (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1)
+    (one : OneHot f)
     (hpad : ir = 0 →
       B = #v[0, 0, 0, 0] ∧ C = #v[1, 0, 0, 0] ∧ f = #v[0, 1, 0, 0, 0, 0, 0, 0]) :
     DivRemCompare.CompareSpec (honestInputs ir B C f) := by
-  have hsums := flagSums_bool hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum
-  have he2sum := hsums.1
-  have hsig := hsums.2.1
-  clear hsums
+  have he2sum := one.word
+  have hsig := one.signed
   have hirnw_cases : ir * (1 - (f[4] + f[5] + f[6] + f[7])) = 1 →
       ir = 1 ∧ f[4] + f[5] + f[6] + f[7] = 0 := by
     intro hx
@@ -431,18 +404,8 @@ theorem honestSpec (ir : ZMod p) (B C : Word (ZMod p)) (f : Vector (ZMod p) 8)
       · exact ⟨h1, h2⟩
       · rw [h1, h2] at hx
         exact absurd hx (by simp)
-  have hgcneg : populateCNeg C f * ir = 0 ∨ populateCNeg C f * ir = 1 := by
-    rcases hbin with h0 | h1
-    · left
-      rw [h0, mul_zero]
-    · rw [h1, mul_one]
-      exact populateCNeg_bool hcU hsig
-  have hgrneg : populateRemNeg B C f * ir = 0 ∨ populateRemNeg B C f * ir = 1 := by
-    rcases hbin with h0 | h1
-    · left
-      rw [h0, mul_zero]
-    · rw [h1, mul_one]
-      exact populateRemNeg_bool B C hsig
+  have hgcneg := IsBool.and_is_bool (populateCNeg_bool hcU hsig) hbin
+  have hgrneg := IsBool.and_is_bool (populateRemNeg_bool B C hsig) hbin
   have hltgbool : ltGate ir C f = 0 ∨ ltGate ir C f = 1 := ltGate_bool C f hbin
   obtain ⟨hbU0, hbU1, hbU2, hbU3⟩ := Word.lt_cases_of_isU64 hbU
   obtain ⟨hcU0, hcU1, hcU2, hcU3⟩ := Word.lt_cases_of_isU64 hcU
@@ -536,7 +499,7 @@ theorem honestSpec (ir : ZMod p) (B C : Word (ZMod p)) (f : Vector (ZMod p) 8)
       exact fun hx => absurd hx zero_ne_one
     · rw [hg1]
       have h67 := flags67_eq_zero_of_remNeg_mul_eq_one B C ir
-        hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum hg1
+        one hg1
       have hRCR : populateRemComp B C f = populateRemainder B C f := by
         unfold populateRemComp remCompBits populateRemainder
         rw [ite_eq_right (fun hx => absurd (h67.symm.trans hx) zero_ne_one)]

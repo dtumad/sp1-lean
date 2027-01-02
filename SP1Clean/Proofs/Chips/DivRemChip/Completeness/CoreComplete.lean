@@ -3,7 +3,7 @@ module
 import SP1Clean.Circuits.Gadgets.DivRem.Selection
 import SP1Clean.Proofs.Chips.DivRemChip.Extract
 public import SP1Clean.Proofs.Chips.DivRemChip.Defs
-public import SP1Clean.Proofs.Chips.DivRemChip.Completeness.SubSpecs
+public import Clean.Circuit.Extensions
 import SP1Clean.Proofs.Chips.DivRemChip.Completeness.OwnComplete
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Bounds
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Glue
@@ -29,24 +29,14 @@ open Circuit
 
 variable {p : ℕ} [Fact p.Prime]
 
-/-- Cell readback for the opaque evaluated Mul block.  The small `Eq.trans` is intentional: it
-crosses the component-wise evaluator spelling to Clean's generic `varFromOffset` theorem without
-asking unification to unfold the generated struct. -/
-theorem evaluatedMulBlock_cell (env : Environment (ZMod p)) (off i : ℕ)
-    (hi : i < size Circuits.Types.MulOperation) :
-    (ProvableType.toElements (evaluatedMulBlock env off))[i] = env.get (off + i) := by
+/-- Clean evaluates the full typed multiplication witness at once. Fold this equality
+before substituting the two concrete programs into the 246-column row. -/
+theorem evaluatedMulBlock_eq {env : ProverEnvironment (ZMod p)} {off : ℕ}
+    {program : Witgen.M (ZMod p) (Circuits.Types.MulOperation (FExpr (ZMod p)))}
+    (stored : env.ExtendsVector ((Witgen.M.toIRLiteral program).eval env) off) :
+    evaluatedMulBlock env.toEnvironment off = Witgen.M.eval env program := by
   rw [evaluatedMulBlock]
-  refine Eq.trans ?_ (getElem_toElements_eval_varFromOffset env off i hi)
-  simp [circuit_norm]
-
-/-- Flat populate pins identify the opaque evaluated Mul block. -/
-theorem evaluatedMulBlock_eq_of_pins (env : Environment (ZMod p)) (off : ℕ)
-    (wit : Circuits.Types.MulOperation (ZMod p))
-    (hpop : ∀ i : Fin 45, env.get (off + ↑i) = (SubSpecs.mulWitnessElements wit).get i) :
-    evaluatedMulBlock env off = wit := by
-  apply SubSpecs.mul_cols_eq_of_pins env off _ wit
-  · exact evaluatedMulBlock_cell env off
-  · exact hpop
+  exact (ProverEnvironment.extendsVector_toIRLiteral env program off).mp stored
 
 variable [Fact (2 ^ 24 < p)]
 
@@ -71,20 +61,15 @@ exactly on real 64-bit variants and zero otherwise; the flag hypotheses are the 
 prover contract. -/
 theorem mulUpperProductSpec (ir : ZMod p) (B C : Word (ZMod p)) {a : Word (ZMod p)} (f : Vector (ZMod p) 8)
     (hcU : C.isU64) (hbin : ir = 0 ∨ ir = 1)
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1)
-    (hf2 : f[2] = 0 ∨ f[2] = 1) (hf3 : f[3] = 0 ∨ f[3] = 1)
-    (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1) :
+    (one : OneHot f) :
     MulOperation.ProductSpec
       ⟨populateQuotComp B C f, cComp C f, populateMulUpper ir B C f,
         ir * (1 - (f[4] + f[5] + f[6] + f[7])), 0,
         f[0] + f[2], f[1] + f[3], 0, 0, a⟩ := by
-  have hsums := flagSums_bool hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum
-  have he2sum := hsums.1
-  have hg64 := hsums.2.2.1
-  have hd_r := hsums.2.2.2.1
-  have hdu_r := hsums.2.2.2.2
+  have he2sum := one.word
+  have hg64 := one.full
+  have hd_r := one.signed64
+  have hdu_r := one.unsigned64
   have hsumArg : (0 : ZMod p) + (f[0] + f[2]) + (f[1] + f[3]) + 0 + 0 = 0
       ∨ (0 : ZMod p) + (f[0] + f[2]) + (f[1] + f[3]) + 0 + 0 = 1 := by
     rcases hg64 with h0 | h1
@@ -94,7 +79,7 @@ theorem mulUpperProductSpec (ir : ZMod p) (B C : Word (ZMod p)) {a : Word (ZMod 
       linear_combination h1
   by_cases hcond : ir = 1 ∧ f[0] + f[1] + f[2] + f[3] = 1
   · have he2zero : f[4] + f[5] + f[6] + f[7] = 0 := by
-      linear_combination hsum - hcond.2
+      linear_combination one.field_sum - hcond.2
     have hgate : ir * (1 - (f[4] + f[5] + f[6] + f[7])) = 1 := by
       rw [hcond.1, he2zero]
       ring_nf
@@ -107,7 +92,7 @@ theorem mulUpperProductSpec (ir : ZMod p) (B C : Word (ZMod p)) {a : Word (ZMod 
       rcases hbin with h0 | h1
       · rw [h0, zero_mul]
       · rcases he2sum with he20 | he21
-        · exact absurd ⟨h1, by linear_combination hsum - he20⟩ hcond
+        · exact absurd ⟨h1, by linear_combination one.field_sum - he20⟩ hcond
         · rw [h1, he21]
           ring_nf
     rw [populateMulUpper, ite_eq_right hcond]
@@ -141,11 +126,7 @@ theorem lowerGlue (ir : ZMod p) (B C : Word (ZMod p)) (f : Vector (ZMod p) 8)
 /-- The four high product limbs are glued whenever the row selects a 64-bit variant. -/
 theorem upperGlue (ir : ZMod p) (B C : Word (ZMod p)) (f : Vector (ZMod p) 8)
     (hcU : C.isU64) (hbin : ir = 0 ∨ ir = 1)
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1)
-    (hf2 : f[2] = 0 ∨ f[2] = 1) (hf3 : f[3] = 0 ∨ f[3] = 1)
-    (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1)
+    (one : OneHot f)
     (hpad : ir = 0 → B = #v[0, 0, 0, 0] ∧ C = #v[1, 0, 0, 0] ∧
       f = #v[0, 1, 0, 0, 0, 0, 0, 0])
     (hg64 : f[0] + f[1] + f[2] + f[3] = 1) :
@@ -159,7 +140,7 @@ theorem upperGlue (ir : ZMod p) (B C : Word (ZMod p)) (f : Vector (ZMod p) 8)
         + (populateMulUpper ir B C f).product[15] * 256 := by
   have hzero := populateCtq_padding_of_template hpad
   have hone := populateMulUpper_product_pair B C f ir hcU
-    hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum
+    one
   rcases hbin with h0 | h1
   · rw [hzero h0 4 (by norm_num), hzero h0 5 (by norm_num), hzero h0 6 (by norm_num),
       hzero h0 7 (by norm_num), populateMulUpper,
@@ -176,21 +157,15 @@ theorem evaluatedProductSpec (env : ProverEnvironment (ZMod p)) (input : Var Inp
     (hQC : (Vector.mapRange 4 fun i => env.get (off + 1 + i)) = populateQuotComp B C f)
     (hC : (Vector.mapRange 4 fun i => env.get (off + 1 + 4 + 4 + 4 + i)) = cComp C f)
     (hCtq : (Vector.mapRange 8 fun i => env.get (off + 1 + 4 + 4 + 4 + 4 + 45 + 45 + 7 + i)) = populateCtq B C f)
-    (hMulLo : ∀ i : Fin 45, env.get (off + 1 + 4 + 4 + 4 + 4 + ↑i) =
-      (SubSpecs.mulWitnessElements (populateMulLower ir B C f)).get i)
-    (hMulUp : ∀ i : Fin 45, env.get (off + 1 + 4 + 4 + 4 + 4 + 45 + ↑i) =
-      (SubSpecs.mulWitnessElements (populateMulUpper ir B C f)).get i)
+    (hMulLo : evaluatedMulBlock env.toEnvironment (off + 1 + 4 + 4 + 4 + 4) = populateMulLower ir B C f)
+    (hMulUp : evaluatedMulBlock env.toEnvironment (off + 1 + 4 + 4 + 4 + 4 + 45) = populateMulUpper ir B C f)
     (hIR : Expression.eval env.toEnvironment input.is_real = ir)
     (hIRNW : env.get (off + 1 + 4 + 4 + 4 + 4 + 45 + 45 + 4) =
       ir * (1 - (f[4] + f[5] + f[6] + f[7])))
     (hF0 : Expression.eval env.toEnvironment input.selectors[0] = f[0]) (hF1 : env.get off = f[1])
     (hF2 : Expression.eval env.toEnvironment input.selectors[1] = f[2]) (hF3 : Expression.eval env.toEnvironment input.selectors[2] = f[3])
     (hcU : C.isU64) (hbin : ir = 0 ∨ ir = 1)
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1)
-    (hf2 : f[2] = 0 ∨ f[2] = 1) (hf3 : f[3] = 0 ∨ f[3] = 1)
-    (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1)
+    (one : OneHot f)
     (hpad : ir = 0 → B = #v[0, 0, 0, 0] ∧ C = #v[1, 0, 0, 0] ∧
       f = #v[0, 1, 0, 0, 0, 0, 0, 0]) :
     DivRemCore.ProductSpec (Eval.eval env (populatedRowAt input off)) := by
@@ -207,14 +182,10 @@ theorem evaluatedProductSpec (env : ProverEnvironment (ZMod p)) (input : Var Inp
     simpa +instances only [circuit_norm] using hCtq
   have eLo : (Eval.eval env (populatedRowAt input off)).c_times_quotient_lower =
       populateMulLower ir B C f :=
-    (eval_populatedRowAt_mulLower env input off).trans
-      (evaluatedMulBlock_eq_of_pins env.toEnvironment
-        (off + 1 + 4 + 4 + 4 + 4) (populateMulLower ir B C f) hMulLo)
+    (eval_populatedRowAt_mulLower env input off).trans hMulLo
   have eUp : (Eval.eval env (populatedRowAt input off)).c_times_quotient_upper =
       populateMulUpper ir B C f :=
-    (eval_populatedRowAt_mulUpper env input off).trans
-      (evaluatedMulBlock_eq_of_pins env.toEnvironment
-        (off + 1 + 4 + 4 + 4 + 4 + 45) (populateMulUpper ir B C f) hMulUp)
+    (eval_populatedRowAt_mulUpper env input off).trans hMulUp
   have eIR : (Eval.eval env (populatedRowAt input off)).is_real = ir :=
     (eval_populatedRowAt_isReal env input off).trans hIR
   have eIRNW : (Eval.eval env (populatedRowAt input off)).is_real_not_word =
@@ -235,8 +206,7 @@ theorem evaluatedProductSpec (env : ProverEnvironment (ZMod p)) (input : Var Inp
   unfold DivRemCore.ProductSpec
   rw [eQC, eC, eLo, eUp, eIR, eIRNW, eF0, eF1, eF2, eF3, eCtq']
   refine ⟨⟨mulLowerProductSpec ir B C f hcU hbin, ?_⟩,
-    ⟨mulUpperProductSpec ir B C f hcU hbin hf0 hf1 hf2 hf3
-      hf4 hf5 hf6 hf7 hsum, ?_⟩⟩
+    ⟨mulUpperProductSpec ir B C f hcU hbin one, ?_⟩⟩
   · intro _
     have hglue := lowerGlue ir B C f hcU hbin hpad
     rw [← hctq] at hglue
@@ -245,12 +215,11 @@ theorem evaluatedProductSpec (env : ProverEnvironment (ZMod p)) (input : Var Inp
       ite_false, Nat.reduceLT, dite_eq_left, h0, h1, h2, h3]
   · intro hs
     have h64 : f[0] + f[1] + f[2] + f[3] = 1 := by linear_combination hs
-    have hglue := upperGlue ir B C f hcU hbin hf0 hf1 hf2 hf3
-      hf4 hf5 hf6 hf7 hsum hpad h64
+    have hglue := upperGlue ir B C f hcU hbin one hpad h64
     rw [← hctq] at hglue
     obtain ⟨h0, h1, h2, h3⟩ := hglue
     have hhigh : f[0] + f[2] = 1 ∨ f[1] + f[3] = 1 := by
-      have hd := (flagSums_bool hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum).2.2.2.1
+      have hd := one.signed64
       rcases hd with h | h
       · right; linear_combination h64 - h
       · exact Or.inl h
@@ -335,108 +304,14 @@ theorem evaluatedOwnAssertsHold (env : ProverEnvironment (ZMod p))
         evalIsZeroWord_result, evalLtUnsigned_bit, evalAdd_value, evalRType_opA0,
         evalRType_opBPrev, evalRType_opCPrev]
 
-/-- Honest populate pins imply the folded own-assert contract directly.  Keeping the raw
-`∀ e ∈ ownAsserts ...` proposition internal is essential: substituting the 246-column
-`populatedRowAt` expression into that proposition in the parent completeness proof crosses Lean's
-kernel-size cliff.  (Its former 64M heartbeat ceiling was ~1600× over; floor ≤ 40000.) -/
-theorem evaluatedOwnAssertsComplete (env : ProverEnvironment (ZMod p))
-    (colsV : Var DivRemChip.Columns (ZMod p))
-    (ir : ZMod p) (B C : Word (ZMod p)) (f : Vector (ZMod p) 8)
-    (hbU : B.isU64) (hcU : C.isU64) (hbin : ir = 0 ∨ ir = 1)
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1)
-    (hf2 : f[2] = 0 ∨ f[2] = 1) (hf3 : f[3] = 0 ∨ f[3] = 1)
-    (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1)
-    (hsr : f[0] + f[2] + f[4] + f[5] = 1 → ir = 1)
-    (eF0 : Expression.eval env.toEnvironment colsV.is_div = f[0])
-    (eF1 : Expression.eval env.toEnvironment colsV.is_divu = f[1])
-    (eF2 : Expression.eval env.toEnvironment colsV.is_rem = f[2])
-    (eF3 : Expression.eval env.toEnvironment colsV.is_remu = f[3])
-    (eF4 : Expression.eval env.toEnvironment colsV.is_divw = f[4])
-    (eF5 : Expression.eval env.toEnvironment colsV.is_remw = f[5])
-    (eF6 : Expression.eval env.toEnvironment colsV.is_divuw = f[6])
-    (eF7 : Expression.eval env.toEnvironment colsV.is_remuw = f[7])
-    (eIR : Expression.eval env.toEnvironment colsV.is_real = ir)
-    (eIRNW : Expression.eval env.toEnvironment colsV.is_real_not_word =
-      ir * (1 - (f[4] + f[5] + f[6] + f[7])))
-    (eOV : Expression.eval env.toEnvironment colsV.is_overflow =
-      populateIsOverflow ir B C f)
-    (eBN : Expression.eval env.toEnvironment colsV.b_neg = populateBNeg B f)
-    (eBNNO : Expression.eval env.toEnvironment colsV.b_neg_not_overflow =
-      populateBNeg B f * (1 - populateIsOverflow ir B C f))
-    (eBNNNO : Expression.eval env.toEnvironment colsV.b_not_neg_not_overflow =
-      (1 - populateBNeg B f) * (1 - populateIsOverflow ir B C f))
-    (eRN : Expression.eval env.toEnvironment colsV.rem_neg = populateRemNeg B C f)
-    (eCN : Expression.eval env.toEnvironment colsV.c_neg = populateCNeg C f)
-    (eACE : Expression.eval env.toEnvironment colsV.abs_c_alu_event =
-      populateCNeg C f * ir)
-    (eARE : Expression.eval env.toEnvironment colsV.abs_rem_alu_event =
-      populateRemNeg B C f * ir)
-    (eRCM : Expression.eval env.toEnvironment colsV.remainder_check_multiplicity =
-      ltGate ir C f)
-    (eBM : Expression.eval env.toEnvironment colsV.b_msb.msb = bMsbCell B f)
-    (eCM : Expression.eval env.toEnvironment colsV.c_msb.msb = cMsbCell C f)
-    (eRM : Expression.eval env.toEnvironment colsV.rem_msb.msb = remMsbCell B C f)
-    (eQM : Expression.eval env.toEnvironment colsV.quot_msb.msb = quotMsbCell B C f)
-    (eBvec : Eval.eval env.toEnvironment colsV.b = bComp B f)
-    (eCvec : Eval.eval env.toEnvironment colsV.c = cComp C f)
-    (eQvec : Eval.eval env.toEnvironment colsV.quotient =
-      populateQuotient B C f)
-    (eQCvec : Eval.eval env.toEnvironment colsV.quotient_comp =
-      populateQuotComp B C f)
-    (eRvec : Eval.eval env.toEnvironment colsV.remainder =
-      populateRemainder B C f)
-    (eRCvec : Eval.eval env.toEnvironment colsV.remainder_comp =
-      populateRemComp B C f)
-    (eAvec : Eval.eval env.toEnvironment colsV.a = populateA B C f)
-    (eABSCvec : Eval.eval env.toEnvironment colsV.abs_c = populateAbsC C f)
-    (eABSRvec : Eval.eval env.toEnvironment colsV.abs_remainder =
-      populateAbsRem B C f)
-    (eMAXvec : Eval.eval env.toEnvironment colsV.max_abs_c_or_1 =
-      populateMaxAbsCOr1 C f)
-    (eCTQvec : Eval.eval env.toEnvironment colsV.c_times_quotient =
-      populateCtq B C f)
-    (eCARRYvec : Eval.eval env.toEnvironment colsV.carry =
-      populateCarry B C f)
-    (eCNEGVvec : Eval.eval env.toEnvironment colsV.c_neg_operation.value =
-      wCnegWitness ir C f)
-    (eRNEGVvec : Eval.eval env.toEnvironment colsV.rem_neg_operation.value =
-      wRnegWitness ir B C f)
-    (eBPVvec : Eval.eval env.toEnvironment
-      colsV.adapter.op_b_memory.prev_value = B)
-    (eCPVvec : Eval.eval env.toEnvironment
-      colsV.adapter.op_c_memory.prev_value = C)
-    (eOVBR : Expression.eval env.toEnvironment colsV.is_overflow_b.is_diff_zero.result =
-      (ovbWitness ir B f).is_diff_zero.result)
-    (eOVCR : Expression.eval env.toEnvironment colsV.is_overflow_c.is_diff_zero.result =
-      (ovcWitness ir C f).is_diff_zero.result)
-    (eISC0 : Expression.eval env.toEnvironment colsV.is_c_0.result =
-      (isC0Witness C f).result)
-    (eLTBIT : Expression.eval env.toEnvironment
-      colsV.remainder_lt_operation.u16_compare_operation.bit = (ltBitWitness ir B C f)[0])
-    (eOPA0 : Expression.eval env.toEnvironment colsV.adapter.op_a_0 = 0) :
-    DivRemCore.OwnAssertsHold (Eval.eval env colsV) := by
-  apply evaluatedOwnAssertsHold env colsV
-  exact ownAsserts_complete env.toEnvironment colsV ir B C f hbU hcU hbin
-    hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum hsr eF0 eF1 eF2 eF3 eF4 eF5 eF6 eF7
-    eIR eIRNW eOV eBN eBNNO eBNNNO eRN eCN eACE eARE eRCM eBM eCM eRM eQM
-    eBvec eCvec eQvec eQCvec eRvec eRCvec eAvec eABSCvec eABSRvec eMAXvec
-    eCTQvec eCARRYvec eCNEGVvec eRNEGVvec eBPVvec eCPVvec eOVBR eOVCR eISC0
-    eLTBIT eOPA0
-
-/-- Flat witness-layout form of `evaluatedOwnAssertsComplete`.  Its hypotheses mention only input
-expressions and local-witness offsets, so the parent chip proof never has to elaborate a projection
-through the complete `populatedRowAt` term.  (Its former 64M heartbeat ceiling was ~1600× over.) -/
+/-- Evaluating the populated row satisfies all three arithmetic gate families.
+Prove the raw assertion list at the abstract column type before folding it through
+the row evaluator. This keeps the 246-column expression out of the caller. -/
 theorem evaluatedPopulatedOwnAssertsComplete
     (env : ProverEnvironment (ZMod p)) (input : Var Inputs (ZMod p)) (off : ℕ)
     (ir : ZMod p) (B C : Word (ZMod p)) (f : Vector (ZMod p) 8)
     (hbU : B.isU64) (hcU : C.isU64) (hbin : ir = 0 ∨ ir = 1)
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1)
-    (hf2 : f[2] = 0 ∨ f[2] = 1) (hf3 : f[3] = 0 ∨ f[3] = 1)
-    (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1)
+    (one : OneHot f)
     (hsr : f[0] + f[2] + f[4] + f[5] = 1 → ir = 1)
     (hF0 : Expression.eval env.toEnvironment input.selectors[0] = f[0]) (hF1 : env.get off = f[1])
     (hF2 : Expression.eval env.toEnvironment input.selectors[1] = f[2]) (hF3 : Expression.eval env.toEnvironment input.selectors[2] = f[3])
@@ -500,21 +375,19 @@ theorem evaluatedPopulatedOwnAssertsComplete
       input.adapter.op_b_memory.prev_value = B)
     (hCPVvec : Eval.eval env.toEnvironment
       input.adapter.op_c_memory.prev_value = C)
-    (hOVB : ∀ i : Fin 11,
-      env.get (off + 1 + 4 + 4 + 4 + 4 + 45 + 45 + 7 + 8 + 8 + ↑i) =
-        (SubSpecs.eqWordWitnessElements (ovbWitness ir B f)).get i)
-    (hOVC : ∀ i : Fin 11,
-      env.get (off + 1 + 4 + 4 + 4 + 4 + 45 + 45 + 7 + 8 + 8 + 11 + ↑i) =
-        (SubSpecs.eqWordWitnessElements (ovcWitness ir C f)).get i)
-    (hISC0 : ∀ i : Fin 11,
-      env.get (off + 1 + 4 + 4 + 4 + 4 + 45 + 45 + 7 + 8 + 8 + 11 + 11 + ↑i) =
-        (SubSpecs.isZeroWitnessElements (p := p) (isC0Witness C f)).get i)
+    (hOVB : valueFromOffset Circuits.Types.IsEqualWordOperation
+      (off + 1 + 4 + 4 + 4 + 4 + 45 + 45 + 7 + 8 + 8) env.toEnvironment = ovbWitness ir B f)
+    (hOVC : valueFromOffset Circuits.Types.IsEqualWordOperation
+      (off + 1 + 4 + 4 + 4 + 4 + 45 + 45 + 7 + 8 + 8 + 11) env.toEnvironment = ovcWitness ir C f)
+    (hISC0 : valueFromOffset Circuits.Types.IsZeroWordOperation
+      (off + 1 + 4 + 4 + 4 + 4 + 45 + 45 + 7 + 8 + 8 + 11 + 11) env.toEnvironment = isC0Witness C f)
     (hLTBIT : env.get (off + 1 + 4 + 4 + 4 + 4 + 45 + 45 + 7 + 8 + 8 + 11 + 11 + 11
       + 4 + 4 + 4 + 4 + 4 + 4 + 3 + 2 + 4 + 1) = (ltBitWitness ir B C f)[0])
     (hOPA0 : Expression.eval env.toEnvironment input.adapter.op_a_0 = 0) :
     DivRemCore.OwnAssertsHold (Eval.eval env (populatedRowAt input off)) := by
-  apply evaluatedOwnAssertsComplete env (populatedRowAt input off) ir B C f hbU hcU hbin
-    hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum hsr
+  apply evaluatedOwnAssertsHold env (populatedRowAt input off)
+  apply ownAsserts_complete (ir := ir) (B := B) (C := C) (F := f)
+  apply PopulatedRow.mk hbU hcU hbin one hsr
   · rw [populatedRowAt_isDiv_eq]; simpa only [circuit_norm] using hF0
   · rw [populatedRowAt_isDivu_eq]; simpa only [circuit_norm] using hF1
   · rw [populatedRowAt_isRem_eq]; simpa only [circuit_norm] using hF2
@@ -554,40 +427,16 @@ theorem evaluatedPopulatedOwnAssertsComplete
   · rw [populatedRowAt_remNegValue_eq]; simpa only [circuit_norm] using hRNEGVvec
   · rw [populatedRowAt_adapter_eq]; simpa only [circuit_norm] using hBPVvec
   · rw [populatedRowAt_adapter_eq]; simpa only [circuit_norm] using hCPVvec
-  · rw [populatedRowAt_isOverflowB_eq]
-    have hS : (ProvableType.fromElements (M := Circuits.Types.IsEqualWordOperation)
-          (Vector.mapRange 11 fun j =>
-            env.get (off + 1 + 4 + 4 + 4 + 4 + 45 + 45 + 7 + 8 + 8 + j))) =
-        ovbWitness ir B f := by
-      refine (ProvableType.ext_iff _ _).mpr fun i hi => ?_
-      rw [ProvableType.toElements_fromElements]
-      exact (Vector.getElem_mapRange i hi).trans (hOVB ⟨i, hi⟩)
-    rw [← hS]
-    simp only [iseqword_result_proj, circuit_norm]
-  · rw [populatedRowAt_isOverflowC_eq]
-    have hS : (ProvableType.fromElements (M := Circuits.Types.IsEqualWordOperation)
-          (Vector.mapRange 11 fun j =>
-            env.get (off + 1 + 4 + 4 + 4 + 4 + 45 + 45 + 7 + 8 + 8 + 11 + j))) =
-        ovcWitness ir C f := by
-      refine (ProvableType.ext_iff _ _).mpr fun i hi => ?_
-      rw [ProvableType.toElements_fromElements]
-      exact (Vector.getElem_mapRange i hi).trans (hOVC ⟨i, hi⟩)
-    rw [← hS]
-    simp only [iseqword_result_proj, circuit_norm]
-  · rw [populatedRowAt_isC0_eq]
-    have hS : (ProvableType.fromElements (M := Circuits.Types.IsZeroWordOperation)
-          (Vector.map (fun x => Expression.eval env.toEnvironment x)
-            (Vector.mapRange 11 fun j => var { index :=
-              off + 1 + 4 + 4 + 4 + 4 + 45 + 45 + 7 + 8 + 8 + 11 + 11 + j }))) =
-        isC0Witness C f := by
-      exact SubSpecs.eval_isZeroBlock_eq env.toEnvironment
-        (off + 1 + 4 + 4 + 4 + 4 + 45 + 45 + 7 + 8 + 8 + 11 + 11)
-        (isC0Witness C f) hISC0
-    rw [← hS]
-    simp only [iszeroword_result_proj, circuit_norm]
+  · rw [populatedRowAt_isOverflowB_eq, ← hOVB]
+    simp only [valueFromOffset, iseqword_result_proj, circuit_norm]
+  · rw [populatedRowAt_isOverflowC_eq, ← hOVC]
+    simp only [valueFromOffset, iseqword_result_proj, circuit_norm]
+  · rw [populatedRowAt_isC0_eq, ← hISC0]
+    simp only [valueFromOffset, iszeroword_result_proj, circuit_norm]
   · rw [populatedRowAt_ltBit_eq]; simpa only [circuit_norm] using hLTBIT
   · rw [populatedRowAt_adapter_eq]; exact hOPA0
 
+omit [Fact (2 ^ 24 < p)] in
 /-- Honest flag pins imply the complete folded selection contract. -/
 theorem evaluatedSelectionEvidenceSpec
     (env : ProverEnvironment (ZMod p)) (input : Var Inputs (ZMod p)) (off : ℕ)
@@ -600,13 +449,7 @@ theorem evaluatedSelectionEvidenceSpec
     (hF4 : Expression.eval env.toEnvironment input.selectors[3] = f[4]) (hF5 : Expression.eval env.toEnvironment input.selectors[4] = f[5])
     (hF6 : Expression.eval env.toEnvironment input.selectors[5] = f[6]) (hF7 : Expression.eval env.toEnvironment input.selectors[6] = f[7])
     (hbin : ir = 0 ∨ ir = 1)
-    (hirnwbin : ir * (1 - (f[4] + f[5] + f[6] + f[7])) = 0 ∨
-      ir * (1 - (f[4] + f[5] + f[6] + f[7])) = 1)
-    (hf0 : f[0] = 0 ∨ f[0] = 1) (hf1 : f[1] = 0 ∨ f[1] = 1)
-    (hf2 : f[2] = 0 ∨ f[2] = 1) (hf3 : f[3] = 0 ∨ f[3] = 1)
-    (hf4 : f[4] = 0 ∨ f[4] = 1) (hf5 : f[5] = 0 ∨ f[5] = 1)
-    (hf6 : f[6] = 0 ∨ f[6] = 1) (hf7 : f[7] = 0 ∨ f[7] = 1)
-    (hsum : f[0] + f[1] + f[2] + f[3] + f[4] + f[5] + f[6] + f[7] = 1) :
+    (one : OneHot f) :
     DivRemCore.SelectionEvidenceSpec (Eval.eval env (populatedRowAt input off)) := by
   let cols := Eval.eval env (populatedRowAt input off)
   have eIR : cols.is_real = ir := (eval_populatedRowAt_isReal env input off).trans hIR
@@ -623,21 +466,18 @@ theorem evaluatedSelectionEvidenceSpec
   have hsumField : cols.is_divu + cols.is_remu + cols.is_div + cols.is_rem +
       cols.is_divw + cols.is_remw + cols.is_divuw + cols.is_remuw = 1 := by
     rw [eF0, eF1, eF2, eF3, eF4, eF5, eF6, eF7]
-    linear_combination hsum
-  have hsumFlags : f[1] + f[3] + f[0] + f[2] + f[4] + f[5] + f[6] + f[7] = 1 := by
-    linear_combination hsum
-  have hvals := flags_val_sum hf1 hf3 hf0 hf2 hf4 hf5 hf6 hf7 hsumFlags
+    linear_combination one.field_sum
   have hsumVal : cols.is_div.val + cols.is_divu.val + cols.is_rem.val + cols.is_remu.val +
       cols.is_divw.val + cols.is_remw.val + cols.is_divuw.val + cols.is_remuw.val = 1 := by
     rw [eF0, eF1, eF2, eF3, eF4, eF5, eF6, eF7]
-    omega
+    exact one
   change DivRemCore.SelectionEvidenceSpec cols
   simp only [DivRemCore.SelectionEvidenceSpec]
-  exact ⟨by simpa only [eIR] using hbin, by simpa only [eIRNW] using hirnwbin,
-    by simpa only [eF0] using hf0, by simpa only [eF1] using hf1,
-    by simpa only [eF2] using hf2, by simpa only [eF3] using hf3,
-    by simpa only [eF4] using hf4, by simpa only [eF5] using hf5,
-    by simpa only [eF6] using hf6, by simpa only [eF7] using hf7, hsumField,
+  exact ⟨by simpa only [eIR] using hbin, by simpa [eIRNW, IsBool] using one.realNotWord hbin,
+    by rw [eF0]; exact one.bit 0, by rw [eF1]; exact one.bit 1,
+    by rw [eF2]; exact one.bit 2, by rw [eF3]; exact one.bit 3,
+    by rw [eF4]; exact one.bit 4, by rw [eF5]; exact one.bit 5,
+    by rw [eF6]; exact one.bit 6, by rw [eF7]; exact one.bit 7, hsumField,
     fun _ => DivRemCore.selection_of_flags hsumVal⟩
 
 /-- Honest arithmetic witness vectors satisfy every range fact exposed by the folded core

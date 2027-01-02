@@ -15,7 +15,6 @@ comparison/product subcircuit evidence belongs with the circuit implementation.
 
 namespace SP1Clean.DivRemContract
 
-
 /-- The eight instructions implemented by SP1's single `DivRemChip`. -/
 inductive Case where
   | div
@@ -132,19 +131,19 @@ def SelectionSpec {p : ℕ} (isReal : ZMod p) (cols : DivRemChip.Columns (ZMod p
   isReal = 1 → ∃ case, Selected cols case
 
 /-- The isolated semantic obligation for one instruction case. -/
-def CaseSpec {p : ℕ} [NeZero p] (case : Case) (isReal : ZMod p)
+def CaseSpec {p : ℕ} (case : Case) (isReal : ZMod p)
     (rs1 rs2 result : Word (ZMod p)) (cols : DivRemChip.Columns (ZMod p)) : Prop :=
   isReal = 1 → case.flag cols = 1 →
     Word.toBitVec64 result = case.result (Word.toBitVec64 rs1) (Word.toBitVec64 rs2)
 
 /-- All eight isolated case obligations, without choosing how they are proved. -/
-def CasesSpec {p : ℕ} [NeZero p] (isReal : ZMod p) (rs1 rs2 result : Word (ZMod p))
+def CasesSpec {p : ℕ} (isReal : ZMod p) (rs1 rs2 result : Word (ZMod p))
     (cols : DivRemChip.Columns (ZMod p)) : Prop :=
   ∀ case, CaseSpec case isReal rs1 rs2 result cols
 
 /-- Stable arithmetic/selection contract exported by the chip layer. Reader and bus behavior remain
 separate chip-level obligations because they describe row plumbing, not division arithmetic. -/
-structure RowSpec {p : ℕ} [NeZero p] (isReal : ZMod p) (rs1 rs2 result : Word (ZMod p))
+structure RowSpec {p : ℕ} (isReal : ZMod p) (rs1 rs2 result : Word (ZMod p))
     (cols : DivRemChip.Columns (ZMod p)) : Prop where
   isReal_binary : isReal = 0 ∨ isReal = 1
   selection : SelectionSpec isReal cols

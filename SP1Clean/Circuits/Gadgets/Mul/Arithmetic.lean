@@ -27,7 +27,7 @@ namespace SP1Clean.MulOperation
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 -- Keep the convolution opaque with `obtain`, then clear spent column equations before `omega`.
-/-- **Low-half schoolbook reassembly** (the MUL keystone). Given the first eight columns of the
+/-- **Low-half schoolbook reassembly**. Given the first eight columns of the
 schoolbook product/carry chain over the eight operand bytes `b0..b7`, `c0..c7` (each column equation
 `p_k + k_k·256 = ∑_{i+j=k} b_i·c_j + (incoming carry)`), the eight low product bytes reassemble — mod
 `2^64` — to the full integer product. The high columns (`k ≥ 8`) and the outgoing carry `k₇` only
@@ -596,8 +596,8 @@ lemma colEq (cols : Circuits.Types.MulOperation (ZMod p)) (bb cc : Fin 16 → ZM
 
 /-- Apply `full_product` to the sixteen schoolbook column equations recovered from the raw
 chain (via `colEq`): the witnessed `product` reassembles — mod `2^128` — to the integer
-product of the two 16-byte sign/zero-extended operands. The high-half/`MULW` semantic conjuncts
-read their result slices off this. -/
+product of the two 16-byte sign/zero-extended operands. All five instructions
+read their result slices from this identity. -/
 lemma product_reassembly (cols : Circuits.Types.MulOperation (ZMod p)) (bb cc : Fin 16 → ZMod p)
     (hbb : ∀ i : Fin 16, (bb i).val < 256) (hcc : ∀ i : Fin 16, (cc i).val < 256)
     (h_chain : ∀ k : ℕ, k < 16 →
@@ -727,14 +727,16 @@ lemma extendedBytes_toNat (w : Word (ZMod p)) (lower : Circuits.Types.U16toU8Ope
   rw [e8, e9, e10, e11, e12, e13, e14, e15]
   omega
 
-omit [Fact (2 ^ 24 < p)] in
+section
+
+omit [Fact p.Prime] [Fact (2 ^ 24 < p)]
+
 /-- `BitVec.ofNat 128 (w.toNat)` is the 128-bit zero-extension `setWidth 128` of the word. -/
 lemma ofNat128_eq_setWidth (w : Word (ZMod p)) (hw : w.isU64) :
     BitVec.ofNat 128 (Word.toNat w) = (Word.toBitVec64 w).setWidth 128 := by
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_ofNat, BitVec.toNat_setWidth, Word.toBitVec64_toNat hw]
 
-omit [Fact (2 ^ 24 < p)] in
 /-- A 128-bit value is its own `BitVec.ofNat` round-trip. -/
 lemma ofNat128_signExtend (w : Word (ZMod p)) :
     BitVec.ofNat 128 ((Word.toBitVec64 w).signExtend 128).toNat
@@ -747,7 +749,6 @@ lemma ofNat128_signExtend (w : Word (ZMod p)) :
 lemma signExtend128_toNat (w : Word (ZMod p)) (hw : w.isU64) :
     ((Word.toBitVec64 w).signExtend 128).toNat
       = Word.toNat w + (if w[3].val ≥ 32768 then 2 ^ 128 - 2 ^ 64 else 0) := by
-  have : NeZero p := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   obtain ⟨h0, h1, h2, h3⟩ := Word.lt_cases_of_isU64 hw
   have hmsb_iff : (Word.toBitVec64 w).msb = true ↔ w[3].val ≥ 32768 := by
     rw [BitVec.msb_eq_decide, decide_eq_true_eq, Word.toBitVec64_toNat hw, Word.toNat_def]; omega
@@ -756,6 +757,8 @@ lemma signExtend128_toNat (w : Word (ZMod p)) (hw : w.isU64) :
   by_cases hm : (Word.toBitVec64 w).msb = true
   · rw [ite_eq_left hm, ite_eq_left (hmsb_iff.mp hm)]
   · rw [ite_eq_right hm, ite_eq_right (fun hc => hm (hmsb_iff.mpr hc))]
+
+end
 
 -- Ladder-measured 2026-07-28 (same control run as `full_product`, with that lemma pinned high so
 -- its failures could not mask this one): 200000 ok / 40000 ok / 20000 FAIL (`whnf` at this
@@ -822,11 +825,24 @@ lemma high_half_eq (cols : Circuits.Types.MulOperation (ZMod p)) (bb cc : Fin 16
   rw [Nat.mod_eq_of_lt hBlt, Nat.mod_eq_of_lt hClt]
   omega
 
-/-- Forward (soundness) core: the raw schoolbook form implies the per-variant semantic result.
-**All five conjuncts are proved here** — `MUL` (low-64, unsigned) via the native `low_half`
-reassembly, and the four high-half / `MULW` variants off further slices of the full 128-bit
-`product_reassembly`. The `U16toU8`/`U16MSB` sub-op `Spec`s are threaded in (they are discharged by
-the composed subcircuits in `soundness`). -/
+/-- The eight upper bytes of a signed operand account for exactly the
+difference between the 64-bit value and its 128-bit sign extension. -/
+private lemma signed_fill (w : Word (ZMod p)) (hw : w.isU64) {s : ZMod p}
+    (hs : s = if w[3].val ≥ 32768 then 1 else 0) :
+    w.toNat + (s * 255).val * (256^8 + 256^9 + 256^10 + 256^11 + 256^12 + 256^13 + 256^14 + 256^15)
+      = ((Word.toBitVec64 w).signExtend 128).toNat := by
+  rw [signExtend128_toNat w hw, hs]
+  congr 1
+  split_ifs
+  · rw [one_mul, show (255 : ZMod p) = ((255 : ℕ) : ZMod p) by norm_cast,
+      ZMod.val_natCast_of_lt (show (255 : ℕ) < p by have := Fact.out (p := 2 ^ 24 < p); omega)]
+    norm_num
+  · simp
+
+/-- Read all five RV64 results from the same schoolbook product. MUL and MULW
+share the unsigned low four limbs. For the high half, only the choice of sign
+or zero extension varies. The composed subcircuits supply the operand bytes
+and the high bits of the operands and word result. -/
 theorem mulSemantics_of_raw {input : Inputs (ZMod p)} {cols : Circuits.Types.MulOperation (ZMod p)}
     (hbU : Word.isU64 input.b) (hcU : Word.isU64 input.c)
     (hmul_b : input.is_mul = 0 ∨ input.is_mul = 1) (hmh_b : input.is_mulh = 0 ∨ input.is_mulh = 1)
@@ -842,7 +858,7 @@ theorem mulSemantics_of_raw {input : Inputs (ZMod p)} {cols : Circuits.Types.Mul
     (hb_msb : cols.b_msb = if input.b[3].val ≥ 32768 then 1 else 0)
     (hc_msb : cols.c_msb = if input.c[3].val ≥ 32768 then 1 else 0)
     (h_raw : RawSpec input cols) : SemanticSpec input cols := by
-  obtain ⟨h_chain, h_pbyte, h_carry, h_bse, h_cse, h_bmsb, h_cmsb, h_bse01, h_cse01⟩ := h_raw
+  obtain ⟨h_chain, h_pbyte, h_carry, h_bse, h_cse, _, _, h_bse01, h_cse01⟩ := h_raw
   set bb := extendedBytes input.b cols.b_lower_byte cols.b_sign_extend with hbb_def
   set cc := extendedBytes input.c cols.c_lower_byte cols.c_sign_extend with hcc_def
   have hbb_lt : ∀ i : Fin 16, (bb i).val < 256 :=
@@ -854,9 +870,8 @@ theorem mulSemantics_of_raw {input : Inputs (ZMod p)} {cols : Circuits.Types.Mul
   -- A byte pair packs to a 16-bit value; the witnessed `msb` is a bit, so `msb * 65535` is 16-bit.
   have hbp : ∀ a b : ZMod p, a.val < 256 → b.val < 256 → (a + b * 256).val < 2 ^ 16 := by
     intro a b ha hb; rw [byte_compose_val ha hb rfl]; omega
-  have hmsb01 : cols.product_msb.msb = 0 ∨ cols.product_msb.msb = 1 := hmsb_bool
   have hmsbp : (cols.product_msb.msb * 65535).val < 2 ^ 16 := by
-    rcases hmsb01 with h | h
+    rcases hmsb_bool with h | h
     · rw [h, zero_mul, ZMod.val_zero]; norm_num
     · rw [h, one_mul, show (65535 : ZMod p) = ((65535 : ℕ) : ZMod p) by norm_cast,
         ZMod.val_natCast_of_lt (by have := Fact.out (p := 2 ^ 24 < p); omega)]; norm_num
@@ -868,11 +883,59 @@ theorem mulSemantics_of_raw {input : Inputs (ZMod p)} {cols : Circuits.Types.Mul
       first
         | exact hbp _ _ (h_pbyte _ (by norm_num)) (h_pbyte _ (by norm_num))
         | exact hmsbp
+  have hB := extendedBytes_toNat input.b cols.b_lower_byte cols.b_sign_extend hb_low
+  have hC := extendedBytes_toNat input.c cols.c_lower_byte cols.c_sign_extend hc_low
+  rw [← hbb_def] at hB
+  rw [← hcc_def] at hC
+  have hBlt : Word.toNat input.b < 2 ^ 128 := by
+    have h := (Word.toBitVec64 input.b).isLt
+    rw [Word.toBitVec64_toNat hbU] at h
+    omega
+  have hClt : Word.toNat input.c < 2 ^ 128 := by
+    have h := (Word.toBitVec64 input.c).isLt
+    rw [Word.toBitVec64_toNat hcU] at h
+    omega
+  -- The high eight product bytes vanish modulo 2^64.
+  have low (hmh0 : input.is_mulh = 0) (hmhsu0 : input.is_mulhsu = 0) :
+      (productVal cols 0 + productVal cols 1 * 256).val
+        + (productVal cols 2 + productVal cols 3 * 256).val * 2^16
+        + (productVal cols 4 + productVal cols 5 * 256).val * 2^32
+        + (productVal cols 6 + productVal cols 7 * 256).val * 2^48
+      = Word.toNat input.b * Word.toNat input.c % 2^64 := by
+    have hreasm := product_reassembly cols bb cc hbb_lt hcc_lt h_chain h_pbyte h_carry
+    rw [hB, hC] at hreasm
+    simp only [h_bse, h_cse, hmh0, hmhsu0, add_zero, zero_mul, ZMod.val_zero] at hreasm
+    have hd : (2 : ℕ) ^ 64 ∣ 2 ^ 128 := by decide
+    rw [← Nat.mod_mod_of_dvd _ hd, ← hreasm, Nat.mod_mod_of_dvd _ hd]
+    have q0 := h_pbyte 0 (by decide)
+    have q1 := h_pbyte 1 (by decide)
+    have q2 := h_pbyte 2 (by decide)
+    have q3 := h_pbyte 3 (by decide)
+    have q4 := h_pbyte 4 (by decide)
+    have q5 := h_pbyte 5 (by decide)
+    have q6 := h_pbyte 6 (by decide)
+    have q7 := h_pbyte 7 (by decide)
+    rw [byte_compose_val q0 q1 rfl, byte_compose_val q2 q3 rfl,
+      byte_compose_val q4 q5 rfl, byte_compose_val q6 q7 rfl]
+    omega
+  have high (hmw0 : input.is_mulw = 0)
+      (hh : input.is_mulh = 1 ∨ input.is_mulhu = 1 ∨ input.is_mulhsu = 1)
+      (x y : ℕ) (hx : x < 2 ^ 128) (hy : y < 2 ^ 128)
+      (hbx : Word.toNat input.b + (cols.b_sign_extend * 255).val *
+        (256^8 + 256^9 + 256^10 + 256^11 + 256^12 + 256^13 + 256^14 + 256^15) = x)
+      (hcy : Word.toNat input.c + (cols.c_sign_extend * 255).val *
+        (256^8 + 256^9 + 256^10 + 256^11 + 256^12 + 256^13 + 256^14 + 256^15) = y) :
+      Word.toBitVec64 (resultWord input cols) =
+        ((BitVec.ofNat 128 x * BitVec.ofNat 128 y) >>> 64).setWidth 64 := by
+    unfold resultWord
+    rw [ite_eq_right (by rw [hmw0]; exact zero_ne_one), ite_eq_left hh]
+    exact high_half_eq cols bb cc x y hbb_lt hcc_lt h_chain h_pbyte h_carry hx hy
+      (hB.trans hbx) (hC.trans hcy)
+  have active := sum_eq_one hmul_b hmh_b hmhu_b hmhsu_b hmw_b hsum
   refine ⟨hisU64, ?_, ?_, ?_, ?_, ?_⟩
   · -- MUL: low 64 bits of the unsigned product
     intro hmul
-    have hsum1 : input.is_mul + input.is_mulh + input.is_mulhu + input.is_mulhsu + input.is_mulw = 1 :=
-      sum_eq_one hmul_b hmh_b hmhu_b hmhsu_b hmw_b hsum (Or.inl hmul)
+    have hsum1 := active (Or.inl hmul)
     obtain ⟨hmh0, hmhu0, hmhsu0, hmw0⟩ := rest_zero hmh_b hmhu_b hmhsu_b hmw_b hmul hsum1
     have hrw : resultWord input cols
         = #v[productVal cols 0 + productVal cols 1 * 256, productVal cols 2 + productVal cols 3 * 256,
@@ -880,202 +943,47 @@ theorem mulSemantics_of_raw {input : Inputs (ZMod p)} {cols : Circuits.Types.Mul
       unfold resultWord
       rw [ite_eq_right (by rw [hmw0]; exact zero_ne_one), ite_eq_right (by rw [hmh0, hmhu0, hmhsu0]; simp)]
     have hUresult := hrw ▸ hisU64
-    -- The eight low column equations, fed to `low_half`.
-    have e0 : (productVal cols 0).val + (carryVal cols 0).val * 256
-        = (byteAt bb 0).val * (byteAt cc 0).val := by
-      have h := colEq cols bb cc hbb_lt hcc_lt h_chain h_pbyte h_carry 0 (by norm_num)
-      rw [colSum_val bb cc hbb_lt hcc_lt 0] at h
-      simp at h; omega
-    have e1 : (productVal cols 1).val + (carryVal cols 1).val * 256
-        = (byteAt bb 0).val * (byteAt cc 1).val + (byteAt bb 1).val * (byteAt cc 0).val
-          + (carryVal cols 0).val := by
-      have h := colEq cols bb cc hbb_lt hcc_lt h_chain h_pbyte h_carry 1 (by norm_num)
-      rw [colSum_val bb cc hbb_lt hcc_lt 1] at h
-      simp [Finset.sum_range_succ] at h; omega
-    have e2 : (productVal cols 2).val + (carryVal cols 2).val * 256
-        = (byteAt bb 0).val * (byteAt cc 2).val + (byteAt bb 1).val * (byteAt cc 1).val
-          + (byteAt bb 2).val * (byteAt cc 0).val + (carryVal cols 1).val := by
-      have h := colEq cols bb cc hbb_lt hcc_lt h_chain h_pbyte h_carry 2 (by norm_num)
-      rw [colSum_val bb cc hbb_lt hcc_lt 2] at h
-      simp [Finset.sum_range_succ] at h; omega
-    have e3 : (productVal cols 3).val + (carryVal cols 3).val * 256
-        = (byteAt bb 0).val * (byteAt cc 3).val + (byteAt bb 1).val * (byteAt cc 2).val
-          + (byteAt bb 2).val * (byteAt cc 1).val + (byteAt bb 3).val * (byteAt cc 0).val
-          + (carryVal cols 2).val := by
-      have h := colEq cols bb cc hbb_lt hcc_lt h_chain h_pbyte h_carry 3 (by norm_num)
-      rw [colSum_val bb cc hbb_lt hcc_lt 3] at h
-      simp [Finset.sum_range_succ] at h; omega
-    have e4 : (productVal cols 4).val + (carryVal cols 4).val * 256
-        = (byteAt bb 0).val * (byteAt cc 4).val + (byteAt bb 1).val * (byteAt cc 3).val
-          + (byteAt bb 2).val * (byteAt cc 2).val + (byteAt bb 3).val * (byteAt cc 1).val
-          + (byteAt bb 4).val * (byteAt cc 0).val + (carryVal cols 3).val := by
-      have h := colEq cols bb cc hbb_lt hcc_lt h_chain h_pbyte h_carry 4 (by norm_num)
-      rw [colSum_val bb cc hbb_lt hcc_lt 4] at h
-      simp [Finset.sum_range_succ] at h; omega
-    have e5 : (productVal cols 5).val + (carryVal cols 5).val * 256
-        = (byteAt bb 0).val * (byteAt cc 5).val + (byteAt bb 1).val * (byteAt cc 4).val
-          + (byteAt bb 2).val * (byteAt cc 3).val + (byteAt bb 3).val * (byteAt cc 2).val
-          + (byteAt bb 4).val * (byteAt cc 1).val + (byteAt bb 5).val * (byteAt cc 0).val
-          + (carryVal cols 4).val := by
-      have h := colEq cols bb cc hbb_lt hcc_lt h_chain h_pbyte h_carry 5 (by norm_num)
-      rw [colSum_val bb cc hbb_lt hcc_lt 5] at h
-      simp [Finset.sum_range_succ] at h; omega
-    have e6 : (productVal cols 6).val + (carryVal cols 6).val * 256
-        = (byteAt bb 0).val * (byteAt cc 6).val + (byteAt bb 1).val * (byteAt cc 5).val
-          + (byteAt bb 2).val * (byteAt cc 4).val + (byteAt bb 3).val * (byteAt cc 3).val
-          + (byteAt bb 4).val * (byteAt cc 2).val + (byteAt bb 5).val * (byteAt cc 1).val
-          + (byteAt bb 6).val * (byteAt cc 0).val + (carryVal cols 5).val := by
-      have h := colEq cols bb cc hbb_lt hcc_lt h_chain h_pbyte h_carry 6 (by norm_num)
-      rw [colSum_val bb cc hbb_lt hcc_lt 6] at h
-      simp [Finset.sum_range_succ] at h; omega
-    have e7 : (productVal cols 7).val + (carryVal cols 7).val * 256
-        = (byteAt bb 0).val * (byteAt cc 7).val + (byteAt bb 1).val * (byteAt cc 6).val
-          + (byteAt bb 2).val * (byteAt cc 5).val + (byteAt bb 3).val * (byteAt cc 4).val
-          + (byteAt bb 4).val * (byteAt cc 3).val + (byteAt bb 5).val * (byteAt cc 2).val
-          + (byteAt bb 6).val * (byteAt cc 1).val + (byteAt bb 7).val * (byteAt cc 0).val
-          + (carryVal cols 6).val := by
-      have h := colEq cols bb cc hbb_lt hcc_lt h_chain h_pbyte h_carry 7 (by norm_num)
-      rw [colSum_val bb cc hbb_lt hcc_lt 7] at h
-      simp [Finset.sum_range_succ] at h; omega
-    -- Reassemble `result.toNat`, the operand byte sums, and finish through `low_half`.
-    have hresult_toNat : Word.toNat
-        #v[productVal cols 0 + productVal cols 1 * 256, productVal cols 2 + productVal cols 3 * 256,
-           productVal cols 4 + productVal cols 5 * 256, productVal cols 6 + productVal cols 7 * 256]
-        = (productVal cols 0).val + (productVal cols 1).val * 256 + (productVal cols 2).val * 256 ^ 2
-          + (productVal cols 3).val * 256 ^ 3 + (productVal cols 4).val * 256 ^ 4
-          + (productVal cols 5).val * 256 ^ 5 + (productVal cols 6).val * 256 ^ 6
-          + (productVal cols 7).val * 256 ^ 7 := by
-      rw [Word.toNat_def]
-      simp only [Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_succ,
-        List.getElem_cons_zero]
-      rw [byte_compose_val (h_pbyte 0 (by norm_num)) (h_pbyte 1 (by norm_num)) rfl,
-          byte_compose_val (h_pbyte 2 (by norm_num)) (h_pbyte 3 (by norm_num)) rfl,
-          byte_compose_val (h_pbyte 4 (by norm_num)) (h_pbyte 5 (by norm_num)) rfl,
-          byte_compose_val (h_pbyte 6 (by norm_num)) (h_pbyte 7 (by norm_num)) rfl]
-      ring
-    have hlt64 : (productVal cols 0).val + (productVal cols 1).val * 256
-        + (productVal cols 2).val * 256 ^ 2 + (productVal cols 3).val * 256 ^ 3
-        + (productVal cols 4).val * 256 ^ 4 + (productVal cols 5).val * 256 ^ 5
-        + (productVal cols 6).val * 256 ^ 6 + (productVal cols 7).val * 256 ^ 7 < 2 ^ 64 := by
-      have b0 := h_pbyte 0 (by norm_num); have b1 := h_pbyte 1 (by norm_num)
-      have b2 := h_pbyte 2 (by norm_num); have b3 := h_pbyte 3 (by norm_num)
-      have b4 := h_pbyte 4 (by norm_num); have b5 := h_pbyte 5 (by norm_num)
-      have b6 := h_pbyte 6 (by norm_num); have b7 := h_pbyte 7 (by norm_num)
-      omega
-    have hbToNat : Word.toNat input.b
-        = (byteAt bb 0).val + (byteAt bb 1).val * 256 + (byteAt bb 2).val * 256 ^ 2
-          + (byteAt bb 3).val * 256 ^ 3 + (byteAt bb 4).val * 256 ^ 4 + (byteAt bb 5).val * 256 ^ 5
-          + (byteAt bb 6).val * 256 ^ 6 + (byteAt bb 7).val * 256 ^ 7 := by
-      rw [hbb_def]; exact lower_toNat input.b cols.b_lower_byte cols.b_sign_extend hb_low
-    have hcToNat : Word.toNat input.c
-        = (byteAt cc 0).val + (byteAt cc 1).val * 256 + (byteAt cc 2).val * 256 ^ 2
-          + (byteAt cc 3).val * 256 ^ 3 + (byteAt cc 4).val * 256 ^ 4 + (byteAt cc 5).val * 256 ^ 5
-          + (byteAt cc 6).val * 256 ^ 6 + (byteAt cc 7).val * 256 ^ 7 := by
-      rw [hcc_def]; exact lower_toNat input.c cols.c_lower_byte cols.c_sign_extend hc_low
     rw [hrw, ← BitVec.toNat_inj, Word.toBitVec64_toNat hUresult, BitVec.toNat_mul,
-        Word.toBitVec64_toNat hbU, Word.toBitVec64_toNat hcU, hresult_toNat,
-        ← Nat.mod_eq_of_lt hlt64,
-        low_half (byteAt bb 0).val (byteAt bb 1).val (byteAt bb 2).val (byteAt bb 3).val
-          (byteAt bb 4).val (byteAt bb 5).val (byteAt bb 6).val (byteAt bb 7).val
-          (byteAt cc 0).val (byteAt cc 1).val (byteAt cc 2).val (byteAt cc 3).val
-          (byteAt cc 4).val (byteAt cc 5).val (byteAt cc 6).val (byteAt cc 7).val
-          (productVal cols 0).val (productVal cols 1).val (productVal cols 2).val (productVal cols 3).val
-          (productVal cols 4).val (productVal cols 5).val (productVal cols 6).val (productVal cols 7).val
-          (carryVal cols 0).val (carryVal cols 1).val (carryVal cols 2).val (carryVal cols 3).val
-          (carryVal cols 4).val (carryVal cols 5).val (carryVal cols 6).val (carryVal cols 7).val
-          e0 e1 e2 e3 e4 e5 e6 e7,
-        ← hbToNat, ← hcToNat]
+      Word.toBitVec64_toNat hbU, Word.toBitVec64_toNat hcU, Word.toNat_def]
+    simp only [Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_succ,
+      List.getElem_cons_zero]
+    exact low hmh0 hmhsu0
   · intro hmulhu
-    have hsum1 : input.is_mul + input.is_mulh + input.is_mulhu + input.is_mulhsu + input.is_mulw = 1 :=
-      sum_eq_one hmul_b hmh_b hmhu_b hmhsu_b hmw_b hsum (Or.inr (Or.inr (Or.inl hmulhu)))
-    have hsum' : input.is_mulhu + input.is_mul + input.is_mulh + input.is_mulhsu + input.is_mulw = 1 := by linear_combination hsum1
-    obtain ⟨hmul0, hmh0, hmhsu0, hmw0⟩ := rest_zero hmul_b hmh_b hmhsu_b hmw_b hmulhu hsum'
+    have hsum1 := active (Or.inr (Or.inr (Or.inl hmulhu)))
+    obtain ⟨_, hmh0, hmhsu0, hmw0⟩ := rest_zero hmul_b hmh_b hmhsu_b hmw_b hmulhu
+      (by linear_combination hsum1)
     have hbse0 : cols.b_sign_extend = 0 := by rw [h_bse, hmh0, hmhsu0]; ring
     have hcse0 : cols.c_sign_extend = 0 := by rw [h_cse, hmh0]; ring
-    have hrw : resultWord input cols = #v[productVal cols 8 + productVal cols 9 * 256, productVal cols 10 + productVal cols 11 * 256, productVal cols 12 + productVal cols 13 * 256, productVal cols 14 + productVal cols 15 * 256] := by
-      unfold resultWord
-      rw [ite_eq_right (by rw [hmw0]; exact zero_ne_one), ite_eq_left (Or.inr (Or.inl hmulhu))]
-    have hSbb : (byteAt bb 0).val + (byteAt bb 1).val*256^1 + (byteAt bb 2).val*256^2 + (byteAt bb 3).val*256^3 + (byteAt bb 4).val*256^4 + (byteAt bb 5).val*256^5 + (byteAt bb 6).val*256^6 + (byteAt bb 7).val*256^7 + (byteAt bb 8).val*256^8 + (byteAt bb 9).val*256^9 + (byteAt bb 10).val*256^10 + (byteAt bb 11).val*256^11 + (byteAt bb 12).val*256^12 + (byteAt bb 13).val*256^13 + (byteAt bb 14).val*256^14 + (byteAt bb 15).val*256^15 = Word.toNat input.b := by
-      rw [hbb_def, extendedBytes_toNat input.b cols.b_lower_byte cols.b_sign_extend hb_low, hbse0]; simp
-    have hScc : (byteAt cc 0).val + (byteAt cc 1).val*256^1 + (byteAt cc 2).val*256^2 + (byteAt cc 3).val*256^3 + (byteAt cc 4).val*256^4 + (byteAt cc 5).val*256^5 + (byteAt cc 6).val*256^6 + (byteAt cc 7).val*256^7 + (byteAt cc 8).val*256^8 + (byteAt cc 9).val*256^9 + (byteAt cc 10).val*256^10 + (byteAt cc 11).val*256^11 + (byteAt cc 12).val*256^12 + (byteAt cc 13).val*256^13 + (byteAt cc 14).val*256^14 + (byteAt cc 15).val*256^15 = Word.toNat input.c := by
-      rw [hcc_def, extendedBytes_toNat input.c cols.c_lower_byte cols.c_sign_extend hc_low, hcse0]; simp
-    have hBlt : Word.toNat input.b < 2 ^ 128 := by
-      obtain ⟨a,b,c,d⟩ := Word.lt_cases_of_isU64 hbU; rw [Word.toNat_def]; omega
-    have hClt : Word.toNat input.c < 2 ^ 128 := by
-      obtain ⟨a,b,c,d⟩ := Word.lt_cases_of_isU64 hcU; rw [Word.toNat_def]; omega
-    rw [hrw, ← ofNat128_eq_setWidth input.b hbU, ← ofNat128_eq_setWidth input.c hcU]
-    exact high_half_eq cols bb cc (Word.toNat input.b) (Word.toNat input.c)
-      hbb_lt hcc_lt h_chain h_pbyte h_carry hBlt hClt hSbb hScc
+    rw [← ofNat128_eq_setWidth input.b hbU, ← ofNat128_eq_setWidth input.c hcU]
+    exact high hmw0 (Or.inr (Or.inl hmulhu)) _ _ hBlt hClt (by simp [hbse0]) (by simp [hcse0])
   · intro hmulh
-    have hsum1 : input.is_mul + input.is_mulh + input.is_mulhu + input.is_mulhsu + input.is_mulw = 1 :=
-      sum_eq_one hmul_b hmh_b hmhu_b hmhsu_b hmw_b hsum (Or.inr (Or.inl hmulh))
-    have hsum' : input.is_mulh + input.is_mul + input.is_mulhu + input.is_mulhsu + input.is_mulw = 1 := by linear_combination hsum1
-    obtain ⟨hmul0, hmhu0, hmhsu0, hmw0⟩ := rest_zero hmul_b hmhu_b hmhsu_b hmw_b hmulh hsum'
+    have hsum1 := active (Or.inr (Or.inl hmulh))
+    obtain ⟨_, _, hmhsu0, hmw0⟩ := rest_zero hmul_b hmhu_b hmhsu_b hmw_b hmulh
+      (by linear_combination hsum1)
     have hbse_eq : cols.b_sign_extend = cols.b_msb := by rw [h_bse, hmulh, hmhsu0]; simp
     have hcse_eq : cols.c_sign_extend = cols.c_msb := by rw [h_cse, hmulh]; simp
-    have hrw : resultWord input cols = #v[productVal cols 8 + productVal cols 9 * 256, productVal cols 10 + productVal cols 11 * 256, productVal cols 12 + productVal cols 13 * 256, productVal cols 14 + productVal cols 15 * 256] := by
-      unfold resultWord
-      rw [ite_eq_right (by rw [hmw0]; exact zero_ne_one), ite_eq_left (Or.inl hmulh)]
-    have hSbb : (byteAt bb 0).val + (byteAt bb 1).val*256^1 + (byteAt bb 2).val*256^2 + (byteAt bb 3).val*256^3 + (byteAt bb 4).val*256^4 + (byteAt bb 5).val*256^5 + (byteAt bb 6).val*256^6 + (byteAt bb 7).val*256^7 + (byteAt bb 8).val*256^8 + (byteAt bb 9).val*256^9 + (byteAt bb 10).val*256^10 + (byteAt bb 11).val*256^11 + (byteAt bb 12).val*256^12 + (byteAt bb 13).val*256^13 + (byteAt bb 14).val*256^14 + (byteAt bb 15).val*256^15 = ((Word.toBitVec64 input.b).signExtend 128).toNat := by
-      rw [hbb_def, extendedBytes_toNat input.b cols.b_lower_byte cols.b_sign_extend hb_low, signExtend128_toNat input.b hbU]
-      congr 1
-      rw [hbse_eq, hb_msb]
-      split_ifs with hge
-      · rw [one_mul, show (255 : ZMod p) = ((255 : ℕ) : ZMod p) by norm_cast,
-            ZMod.val_natCast_of_lt (show (255:ℕ) < p by have := Fact.out (p := 2 ^ 24 < p); omega)]
-        norm_num
-      · simp
-    have hScc : (byteAt cc 0).val + (byteAt cc 1).val*256^1 + (byteAt cc 2).val*256^2 + (byteAt cc 3).val*256^3 + (byteAt cc 4).val*256^4 + (byteAt cc 5).val*256^5 + (byteAt cc 6).val*256^6 + (byteAt cc 7).val*256^7 + (byteAt cc 8).val*256^8 + (byteAt cc 9).val*256^9 + (byteAt cc 10).val*256^10 + (byteAt cc 11).val*256^11 + (byteAt cc 12).val*256^12 + (byteAt cc 13).val*256^13 + (byteAt cc 14).val*256^14 + (byteAt cc 15).val*256^15 = ((Word.toBitVec64 input.c).signExtend 128).toNat := by
-      rw [hcc_def, extendedBytes_toNat input.c cols.c_lower_byte cols.c_sign_extend hc_low, signExtend128_toNat input.c hcU]
-      congr 1
-      rw [hcse_eq, hc_msb]
-      split_ifs with hge
-      · rw [one_mul, show (255 : ZMod p) = ((255 : ℕ) : ZMod p) by norm_cast,
-            ZMod.val_natCast_of_lt (show (255:ℕ) < p by have := Fact.out (p := 2 ^ 24 < p); omega)]
-        norm_num
-      · simp
-    rw [hrw, ← ofNat128_signExtend input.b, ← ofNat128_signExtend input.c]
-    exact high_half_eq cols bb cc _ _ hbb_lt hcc_lt h_chain h_pbyte h_carry (BitVec.isLt _) (BitVec.isLt _) hSbb hScc
+    rw [← ofNat128_signExtend input.b, ← ofNat128_signExtend input.c]
+    exact high hmw0 (Or.inl hmulh) _ _ (BitVec.isLt _) (BitVec.isLt _)
+      (signed_fill input.b hbU (hbse_eq.trans hb_msb))
+      (signed_fill input.c hcU (hcse_eq.trans hc_msb))
   · intro hmulhsu
-    have hsum1 : input.is_mul + input.is_mulh + input.is_mulhu + input.is_mulhsu + input.is_mulw = 1 :=
-      sum_eq_one hmul_b hmh_b hmhu_b hmhsu_b hmw_b hsum (Or.inr (Or.inr (Or.inr (Or.inl hmulhsu))))
-    have hsum' : input.is_mulhsu + input.is_mul + input.is_mulh + input.is_mulhu + input.is_mulw = 1 := by linear_combination hsum1
-    obtain ⟨hmul0, hmh0, hmhu0, hmw0⟩ := rest_zero hmul_b hmh_b hmhu_b hmw_b hmulhsu hsum'
+    have hsum1 := active (Or.inr (Or.inr (Or.inr (Or.inl hmulhsu))))
+    obtain ⟨_, hmh0, _, hmw0⟩ := rest_zero hmul_b hmh_b hmhu_b hmw_b hmulhsu
+      (by linear_combination hsum1)
     have hbse_eq : cols.b_sign_extend = cols.b_msb := by rw [h_bse, hmh0, hmulhsu]; simp
     have hcse0 : cols.c_sign_extend = 0 := by rw [h_cse, hmh0]; ring
-    have hrw : resultWord input cols = #v[productVal cols 8 + productVal cols 9 * 256, productVal cols 10 + productVal cols 11 * 256, productVal cols 12 + productVal cols 13 * 256, productVal cols 14 + productVal cols 15 * 256] := by
-      unfold resultWord
-      rw [ite_eq_right (by rw [hmw0]; exact zero_ne_one), ite_eq_left (Or.inr (Or.inr hmulhsu))]
-    have hSbb : (byteAt bb 0).val + (byteAt bb 1).val*256^1 + (byteAt bb 2).val*256^2 + (byteAt bb 3).val*256^3 + (byteAt bb 4).val*256^4 + (byteAt bb 5).val*256^5 + (byteAt bb 6).val*256^6 + (byteAt bb 7).val*256^7 + (byteAt bb 8).val*256^8 + (byteAt bb 9).val*256^9 + (byteAt bb 10).val*256^10 + (byteAt bb 11).val*256^11 + (byteAt bb 12).val*256^12 + (byteAt bb 13).val*256^13 + (byteAt bb 14).val*256^14 + (byteAt bb 15).val*256^15 = ((Word.toBitVec64 input.b).signExtend 128).toNat := by
-      rw [hbb_def, extendedBytes_toNat input.b cols.b_lower_byte cols.b_sign_extend hb_low, signExtend128_toNat input.b hbU]
-      congr 1
-      rw [hbse_eq, hb_msb]
-      split_ifs with hge
-      · rw [one_mul, show (255 : ZMod p) = ((255 : ℕ) : ZMod p) by norm_cast,
-            ZMod.val_natCast_of_lt (show (255:ℕ) < p by have := Fact.out (p := 2 ^ 24 < p); omega)]
-        norm_num
-      · simp
-    have hScc : (byteAt cc 0).val + (byteAt cc 1).val*256^1 + (byteAt cc 2).val*256^2 + (byteAt cc 3).val*256^3 + (byteAt cc 4).val*256^4 + (byteAt cc 5).val*256^5 + (byteAt cc 6).val*256^6 + (byteAt cc 7).val*256^7 + (byteAt cc 8).val*256^8 + (byteAt cc 9).val*256^9 + (byteAt cc 10).val*256^10 + (byteAt cc 11).val*256^11 + (byteAt cc 12).val*256^12 + (byteAt cc 13).val*256^13 + (byteAt cc 14).val*256^14 + (byteAt cc 15).val*256^15 = Word.toNat input.c := by
-      rw [hcc_def, extendedBytes_toNat input.c cols.c_lower_byte cols.c_sign_extend hc_low, hcse0]; simp
-    have hClt : Word.toNat input.c < 2 ^ 128 := by
-      obtain ⟨a,b,c,d⟩ := Word.lt_cases_of_isU64 hcU; rw [Word.toNat_def]; omega
-    rw [hrw, ← ofNat128_signExtend input.b, ← ofNat128_eq_setWidth input.c hcU]
-    exact high_half_eq cols bb cc _ (Word.toNat input.c) hbb_lt hcc_lt h_chain h_pbyte h_carry (BitVec.isLt _) hClt hSbb hScc
+    rw [← ofNat128_signExtend input.b, ← ofNat128_eq_setWidth input.c hcU]
+    exact high hmw0 (Or.inr (Or.inr hmulhsu)) _ _ (BitVec.isLt _) hClt
+      (signed_fill input.b hbU (hbse_eq.trans hb_msb)) (by simp [hcse0])
   · intro hmulw
-    have hsum1 : input.is_mul + input.is_mulh + input.is_mulhu + input.is_mulhsu + input.is_mulw = 1 :=
-      sum_eq_one hmul_b hmh_b hmhu_b hmhsu_b hmw_b hsum (Or.inr (Or.inr (Or.inr (Or.inr hmulw))))
-    have hsum' : input.is_mulw + input.is_mul + input.is_mulh + input.is_mulhu + input.is_mulhsu = 1 := by linear_combination hsum1
-    obtain ⟨hmul0, hmh0, hmhu0, hmhsu0⟩ := rest_zero hmul_b hmh_b hmhu_b hmhsu_b hmulw hsum'
-    have hbse0 : cols.b_sign_extend = 0 := by rw [h_bse, hmh0, hmhsu0]; ring
-    have hcse0 : cols.c_sign_extend = 0 := by rw [h_cse, hmh0]; ring
-    have hrw : resultWord input cols = #v[productVal cols 0 + productVal cols 1 * 256, productVal cols 2 + productVal cols 3 * 256, cols.product_msb.msb * 65535, cols.product_msb.msb * 65535] := by
-      unfold resultWord; rw [ite_eq_left hmulw]
-    have hSbb : (byteAt bb 0).val + (byteAt bb 1).val*256^1 + (byteAt bb 2).val*256^2 + (byteAt bb 3).val*256^3 + (byteAt bb 4).val*256^4 + (byteAt bb 5).val*256^5 + (byteAt bb 6).val*256^6 + (byteAt bb 7).val*256^7 + (byteAt bb 8).val*256^8 + (byteAt bb 9).val*256^9 + (byteAt bb 10).val*256^10 + (byteAt bb 11).val*256^11 + (byteAt bb 12).val*256^12 + (byteAt bb 13).val*256^13 + (byteAt bb 14).val*256^14 + (byteAt bb 15).val*256^15 = Word.toNat input.b := by
-      rw [hbb_def, extendedBytes_toNat input.b cols.b_lower_byte cols.b_sign_extend hb_low, hbse0]; simp
-    have hScc : (byteAt cc 0).val + (byteAt cc 1).val*256^1 + (byteAt cc 2).val*256^2 + (byteAt cc 3).val*256^3 + (byteAt cc 4).val*256^4 + (byteAt cc 5).val*256^5 + (byteAt cc 6).val*256^6 + (byteAt cc 7).val*256^7 + (byteAt cc 8).val*256^8 + (byteAt cc 9).val*256^9 + (byteAt cc 10).val*256^10 + (byteAt cc 11).val*256^11 + (byteAt cc 12).val*256^12 + (byteAt cc 13).val*256^13 + (byteAt cc 14).val*256^14 + (byteAt cc 15).val*256^15 = Word.toNat input.c := by
-      rw [hcc_def, extendedBytes_toNat input.c cols.c_lower_byte cols.c_sign_extend hc_low, hcse0]; simp
-    have hreasm := product_reassembly cols bb cc hbb_lt hcc_lt h_chain h_pbyte h_carry
-    rw [hSbb, hScc] at hreasm
+    have hsum1 := active (Or.inr (Or.inr (Or.inr (Or.inr hmulw))))
+    obtain ⟨_, hmh0, _, hmhsu0⟩ := rest_zero hmul_b hmh_b hmhu_b hmhsu_b hmulw
+      (by linear_combination hsum1)
+    have hrw : resultWord input cols =
+        #v[productVal cols 0 + productVal cols 1 * 256, productVal cols 2 + productVal cols 3 * 256,
+          cols.product_msb.msb * 65535, cols.product_msb.msb * 65535] := by
+      unfold resultWord
+      rw [ite_eq_left hmulw]
     have pv2 : productVal cols 2 = cols.product[2] := by simp [productVal]
     have pv3 : productVal cols 3 = cols.product[3] := by simp [productVal]
     have hmsb' : cols.product_msb.msb = if (productVal cols 2 + productVal cols 3 * 256).val ≥ 32768 then 1 else 0 := by
@@ -1091,24 +999,9 @@ theorem mulSemantics_of_raw {input : Inputs (ZMod p)} {cols : Circuits.Types.Mul
     · simp only [Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero, List.getElem_cons_succ]
     · rw [BitVec.toNat_setWidth, BitVec.toNat_mul, Word.toBitVec64_toNat hbU, Word.toBitVec64_toNat hcU]
       simp only [Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero, List.getElem_cons_succ]
-      rw [byte_compose_val (h_pbyte 0 (by norm_num)) (h_pbyte 1 (by norm_num)) rfl,
-          byte_compose_val (h_pbyte 2 (by norm_num)) (h_pbyte 3 (by norm_num)) rfl]
-      have q0 := h_pbyte 0 (by norm_num)
-      have q1 := h_pbyte 1 (by norm_num)
-      have q2 := h_pbyte 2 (by norm_num)
-      have q3 := h_pbyte 3 (by norm_num)
-      have q4 := h_pbyte 4 (by norm_num)
-      have q5 := h_pbyte 5 (by norm_num)
-      have q6 := h_pbyte 6 (by norm_num)
-      have q7 := h_pbyte 7 (by norm_num)
-      have q8 := h_pbyte 8 (by norm_num)
-      have q9 := h_pbyte 9 (by norm_num)
-      have q10 := h_pbyte 10 (by norm_num)
-      have q11 := h_pbyte 11 (by norm_num)
-      have q12 := h_pbyte 12 (by norm_num)
-      have q13 := h_pbyte 13 (by norm_num)
-      have q14 := h_pbyte 14 (by norm_num)
-      have q15 := h_pbyte 15 (by norm_num)
+      have hlow := low hmh0 hmhsu0
+      have h01 := hbp _ _ (h_pbyte 0 (by decide)) (h_pbyte 1 (by decide))
+      have h23 := hbp _ _ (h_pbyte 2 (by decide)) (h_pbyte 3 (by decide))
       omega
 
 /-- Arithmetic evidence for the bundled multiplication assertion. Sign-extension definitions

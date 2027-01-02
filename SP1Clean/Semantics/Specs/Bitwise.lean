@@ -1,8 +1,7 @@
 module
 
 public import SP1Clean.Semantics.Specs.BitwiseBytes
-public import SP1Clean.Semantics.Specs.U16toU8Safe
-import Mathlib.Tactic.FinCases
+public import SP1Clean.Semantics.Specs.U16toU8Bytes
 
 /-! # Word-level bitwise contract
 
@@ -38,10 +37,7 @@ provable_struct_eval_lemmas Inputs
 byte expressions `main` feeds the composed `BitwiseOperation`. -/
 @[reducible] def decompBytes (w : Word (ZMod p)) (low : Circuits.Types.U16toU8Operation (ZMod p)) :
     Vector (ZMod p) 8 :=
-  #v[low.low_bytes[0], (w[0] - low.low_bytes[0]) * (256 : ZMod p)⁻¹,
-     low.low_bytes[1], (w[1] - low.low_bytes[1]) * (256 : ZMod p)⁻¹,
-     low.low_bytes[2], (w[2] - low.low_bytes[2]) * (256 : ZMod p)⁻¹,
-     low.low_bytes[3], (w[3] - low.low_bytes[3]) * (256 : ZMod p)⁻¹]
+  U16toU8OperationSafe.bytes (256 : ZMod p)⁻¹ w low.low_bytes
 
 /-- Reassemble the eight result bytes into a four-limb word. -/
 def resultWord (r : Vector (ZMod p) 8) : Word (ZMod p) :=
@@ -63,38 +59,40 @@ def Spec (input : Inputs (ZMod p)) : Prop :=
       input.cols.bitwise_operation, input.opcode, input.is_real⟩ :
       SP1Clean.BitwiseOperation.Inputs (ZMod p))
 
-/-- A limb's value splits as its low byte plus 256× its high byte, given both are bytes. -/
-lemma limb_split {w low : ZMod p} (hlo : low.val < 256)
-    (hhi : ((w - low) * (256 : ZMod p)⁻¹).val < 256) :
-    w.val = low.val + ((w - low) * (256 : ZMod p)⁻¹).val * 256 := by
-  conv_lhs => rw [U16toU8OperationSafe.reassemble w low]
-  exact val_lo_add_hi hlo hhi
+omit [Fact (2 ^ 17 < p)] in
+private theorem resultWord_eq_ofBytes (bytes : Vector (ZMod p) 8) :
+    resultWord bytes = Word.ofBytes bytes := by
+  simp only [resultWord, Word.ofBytes, mul_comm (256 : ZMod p)]
 
-/-- A limb of `w` splits as its two decomposed bytes (low + 256·high), given both are bytes. Keeps the
-split in `decompBytes`-indexed form so it unifies syntactically with `toBitVec64_asm8`. -/
-lemma decomp_limb_split {w : Word (ZMod p)} {low : Circuits.Types.U16toU8Operation (ZMod p)} (i : Fin 4)
-    (hlo : (decompBytes w low)[2 * (i : ℕ)].val < 256)
-    (hhi : (decompBytes w low)[2 * (i : ℕ) + 1].val < 256) :
-    w[(i : ℕ)].val
-      = (decompBytes w low)[2 * (i : ℕ)].val + (decompBytes w low)[2 * (i : ℕ) + 1].val * 256 := by
-  fin_cases i <;>
-    · simp only [decompBytes, Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
-        List.getElem_cons_succ] at hlo hhi ⊢
-      exact limb_split hlo hhi
+/-- Recombining the low bytes and the derived high bytes recovers the operand.
+The field identity holds even before the byte lookup supplies range bounds. -/
+private theorem ofBytes_decompBytes (w : Word (ZMod p))
+    (low : Circuits.Types.U16toU8Operation (ZMod p)) :
+    Word.ofBytes (decompBytes w low) = w :=
+  U16toU8OperationSafe.ofBytes_bytes w low.low_bytes
 
 /-- Active byte certificates bound both operands, without caller-supplied word bounds. -/
 theorem operands_isU64 {input : Inputs (ZMod p)} (hir : input.is_real = 1)
     (hs : Spec input) : Word.isU64 input.b ∧ Word.isU64 input.c := by
-  have hbytes := (hs hir).1
-  have bound (w : Word (ZMod p)) (low : Circuits.Types.U16toU8Operation (ZMod p))
-      (hw : ∀ j : Fin 8, (decompBytes w low)[(j : ℕ)].val < 256) : Word.isU64 w := by
-    intro i
-    have hlo : (decompBytes w low)[2 * (i : ℕ)].val < 256 := hw ⟨2 * (i : ℕ), by omega⟩
-    have hhi : (decompBytes w low)[2 * (i : ℕ) + 1].val < 256 := hw ⟨2 * (i : ℕ) + 1, by omega⟩
-    change w[(i : ℕ)].val < 2 ^ 16
-    rw [decomp_limb_split i hlo hhi]
-    omega
-  exact ⟨bound _ _ (fun j => (hbytes j).1), bound _ _ (fun j => (hbytes j).2)⟩
+  have bounded := (hs hir).1
+  rw [← ofBytes_decompBytes input.b input.cols.b_low_bytes,
+    ← ofBytes_decompBytes input.c input.cols.c_low_bytes]
+  exact ⟨Word.ofByteFields_isU64 _ (fun i => (bounded i).1),
+    Word.ofByteFields_isU64 _ (fun i => (bounded i).2)⟩
+
+omit [Fact (2 ^ 17 < p)] in
+private theorem resultBytes_lt {input : Inputs (ZMod p)}
+    (hir : input.is_real = 1) (hs : Spec input)
+    (hop : input.opcode = 0 ∨ input.opcode = 1 ∨ input.opcode = 2) (i : Fin 8) :
+    input.cols.bitwise_operation.result[i].val < 256 := by
+  obtain ⟨bounded, hand, hor, hxor⟩ := hs hir
+  rcases hop with h | h | h
+  · rw [show input.cols.bitwise_operation.result[i].val = _ from hand h i]
+    exact byteOp_lt256 0 _ _ (bounded i).1 (bounded i).2
+  · rw [show input.cols.bitwise_operation.result[i].val = _ from hor h i]
+    exact byteOp_lt256 1 _ _ (bounded i).1 (bounded i).2
+  · rw [show input.cols.bitwise_operation.result[i].val = _ from hxor h i]
+    exact byteOp_lt256 2 _ _ (bounded i).1 (bounded i).2
 
 /-- **Whole-word readout.** From the structural `Spec` on a real row, the reassembled result word is
 the AND/OR/XOR (as 64-bit values) of the two operands. The `BitwiseChip` soundness consumes this. -/
@@ -109,81 +107,30 @@ theorem result_semantic (input : Inputs (ZMod p))
     (input.opcode = 2 →
       Word.toBitVec64 (resultWord input.cols.bitwise_operation.result)
         = Word.toBitVec64 input.b ^^^ Word.toBitVec64 input.c) := by
-  set b := input.b with hb_def
-  set c := input.c with hc_def
-  set lb := input.cols.b_low_bytes with hlb_def
-  set lc := input.cols.c_low_bytes with hlc_def
-  set r := input.cols.bitwise_operation.result with hr_def
-  obtain ⟨hbnd, harms⟩ := hs hir
-  have bbB : ∀ i : Fin 8, (decompBytes b lb)[(i : ℕ)].val < 256 := fun i => (hbnd i).1
-  have bbC : ∀ i : Fin 8, (decompBytes c lc)[(i : ℕ)].val < 256 := fun i => (hbnd i).2
-  -- the two operand words, packaged as `BitVec.ofNat` of the base-256 assembly of their bytes
-  have hsplitB : Word.toBitVec64 b = BitVec.ofNat 64 (asm8
-      (decompBytes b lb)[0].val (decompBytes b lb)[1].val (decompBytes b lb)[2].val
-      (decompBytes b lb)[3].val (decompBytes b lb)[4].val (decompBytes b lb)[5].val
-      (decompBytes b lb)[6].val (decompBytes b lb)[7].val) :=
-    toBitVec64_asm8 b _ _ _ _ _ _ _ _
-      (decomp_limb_split 0 (bbB 0) (bbB 1)) (decomp_limb_split 1 (bbB 2) (bbB 3))
-      (decomp_limb_split 2 (bbB 4) (bbB 5)) (decomp_limb_split 3 (bbB 6) (bbB 7))
-  have hsplitC : Word.toBitVec64 c = BitVec.ofNat 64 (asm8
-      (decompBytes c lc)[0].val (decompBytes c lc)[1].val (decompBytes c lc)[2].val
-      (decompBytes c lc)[3].val (decompBytes c lc)[4].val (decompBytes c lc)[5].val
-      (decompBytes c lc)[6].val (decompBytes c lc)[7].val) :=
-    toBitVec64_asm8 c _ _ _ _ _ _ _ _
-      (decomp_limb_split 0 (bbC 0) (bbC 1)) (decomp_limb_split 1 (bbC 2) (bbC 3))
-      (decomp_limb_split 2 (bbC 4) (bbC 5)) (decomp_limb_split 3 (bbC 6) (bbC 7))
-  -- per-opcode resolver: from the arm's byte equalities, run the keystone reassembly
-  have core : ∀ (op : ℕ), op < 3 →
-      (∀ i : Fin 8, r[(i : ℕ)].val
-        = byteOp op (decompBytes b lb)[(i : ℕ)].val (decompBytes c lc)[(i : ℕ)].val) →
-      Word.toBitVec64 (resultWord r) = bitOp64 op (Word.toBitVec64 b) (Word.toBitVec64 c) := by
-    intro op hop hbyteop
-    have hr_lt : ∀ i : Fin 8, r[(i : ℕ)].val < 256 := fun i => by
-      rw [hbyteop i]; exact byteOp_lt256 _ _ _ (bbB i) (bbC i)
-    have hres : Word.toBitVec64 (resultWord r) = BitVec.ofNat 64 (asm8
-        r[0].val r[1].val r[2].val r[3].val r[4].val r[5].val r[6].val r[7].val) := by
-      refine toBitVec64_asm8 (resultWord r) _ _ _ _ _ _ _ _ ?_ ?_ ?_ ?_ <;>
-        simp only [resultWord, Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
-          List.getElem_cons_succ]
-      · exact val_lo_add_hi (hr_lt 0) (hr_lt 1)
-      · exact val_lo_add_hi (hr_lt 2) (hr_lt 3)
-      · exact val_lo_add_hi (hr_lt 4) (hr_lt 5)
-      · exact val_lo_add_hi (hr_lt 6) (hr_lt 7)
-    rw [hres, hsplitB, hsplitC]
-    exact reassemble_byteOp op hop _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-      (bbB 0) (bbB 1) (bbB 2) (bbB 3) (bbB 4) (bbB 5) (bbB 6)
-      (bbC 0) (bbC 1) (bbC 2) (bbC 3) (bbC 4) (bbC 5) (bbC 6)
-      (hbyteop 0) (hbyteop 1) (hbyteop 2) (hbyteop 3) (hbyteop 4) (hbyteop 5) (hbyteop 6) (hbyteop 7)
-  refine ⟨fun h0 => ?_, fun h1 => ?_, fun h2 => ?_⟩
-  · have := core 0 (by omega) (fun i => by rw [byteOp_zero]; exact (harms.1 h0) i)
-    rwa [bitOp64_zero] at this
-  · have := core 1 (by omega) (fun i => by rw [byteOp_one]; exact (harms.2.1 h1) i)
-    rwa [bitOp64_one] at this
-  · have := core 2 (by omega) (fun i => by rw [byteOp_two]; exact (harms.2.2 h2) i)
-    rwa [bitOp64_two] at this
+  obtain ⟨bounded, hand, hor, hxor⟩ := hs hir
+  have readB := Word.extract_ofByteFields (decompBytes input.b input.cols.b_low_bytes)
+    (fun i => (bounded i).1)
+  have readC := Word.extract_ofByteFields (decompBytes input.c input.cols.c_low_bytes)
+    (fun i => (bounded i).2)
+  rw [ofBytes_decompBytes] at readB readC
+  have readResult (op : input.opcode = 0 ∨ input.opcode = 1 ∨ input.opcode = 2) :=
+    Word.extract_ofByteFields input.cols.bitwise_operation.result (resultBytes_lt hir hs op)
+  rw [resultWord_eq_ofBytes]
+  refine ⟨fun h => Word.eq_of_extract_bytes fun i => ?_,
+    fun h => Word.eq_of_extract_bytes fun i => ?_, fun h => Word.eq_of_extract_bytes fun i => ?_⟩
+  · rw [readResult (.inl h) i, BitVec.extractLsb'_and, readB i, readC i, ← BitVec.ofNat_and]
+    exact congrArg (BitVec.ofNat 8) (hand h i)
+  · rw [readResult (.inr (.inl h)) i, BitVec.extractLsb'_or, readB i, readC i, ← BitVec.ofNat_or]
+    exact congrArg (BitVec.ofNat 8) (hor h i)
+  · rw [readResult (.inr (.inr h)) i, BitVec.extractLsb'_xor, readB i, readC i, ← BitVec.ofNat_xor]
+    exact congrArg (BitVec.ofNat 8) (hxor h i)
 
 /-- The active result is a bounded word for each supported bitwise opcode. -/
 theorem resultWord_isU64 {inp : BitwiseU16Operation.Inputs (ZMod p)}
     (hir : inp.is_real = 1) (hs : BitwiseU16Operation.Spec inp)
     (hop : inp.opcode = 0 ∨ inp.opcode = 1 ∨ inp.opcode = 2) :
     Word.isU64 (BitwiseU16Operation.resultWord inp.cols.bitwise_operation.result) := by
-  obtain ⟨hbnd, harm0, harm1, harm2⟩ := hs hir
-  have hr_lt : ∀ i : Fin 8, inp.cols.bitwise_operation.result[(i : ℕ)].val < 256 := fun i => by
-    rcases hop with h | h | h
-    · rw [show inp.cols.bitwise_operation.result[(i : ℕ)].val = _ from harm0 h i]
-      exact byteOp_lt256 0 _ _ (hbnd i).1 (hbnd i).2
-    · rw [show inp.cols.bitwise_operation.result[(i : ℕ)].val = _ from harm1 h i]
-      exact byteOp_lt256 1 _ _ (hbnd i).1 (hbnd i).2
-    · rw [show inp.cols.bitwise_operation.result[(i : ℕ)].val = _ from harm2 h i]
-      exact byteOp_lt256 2 _ _ (hbnd i).1 (hbnd i).2
-  have b : ∀ (i : ℕ) (hi : i < 8), inp.cols.bitwise_operation.result[i].val < 256 :=
-    fun i hi => hr_lt ⟨i, hi⟩
-  refine Word.isU64_of_cases ?_ ?_ ?_ ?_ <;>
-    simp only [BitwiseU16Operation.resultWord, Vector.getElem_mk, List.getElem_toArray,
-      List.getElem_cons_zero, List.getElem_cons_succ]
-  · have h0 := b 0 (by omega); have h1 := b 1 (by omega); rw [val_lo_add_hi h0 h1]; omega
-  · have h0 := b 2 (by omega); have h1 := b 3 (by omega); rw [val_lo_add_hi h0 h1]; omega
-  · have h0 := b 4 (by omega); have h1 := b 5 (by omega); rw [val_lo_add_hi h0 h1]; omega
-  · have h0 := b 6 (by omega); have h1 := b 7 (by omega); rw [val_lo_add_hi h0 h1]; omega
+  rw [resultWord_eq_ofBytes]
+  exact Word.ofByteFields_isU64 _ (resultBytes_lt hir hs hop)
 
 end SP1Clean.BitwiseU16Operation

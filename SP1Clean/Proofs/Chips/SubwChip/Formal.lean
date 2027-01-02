@@ -152,24 +152,6 @@ result `[v0, v1, msb·65535, msb·65535]` (witness cells `offset..offset+2`).  K
        #v[var { index := offset }, var { index := offset + 1 },
           var { index := offset + 2 } * 65535, var { index := offset + 2 } * 65535]⟩ ]
 
-omit [Fact (2 ^ 17 < p)] in
-/-- The exact source-B pull occupies its declared slot in Subw's exposed Memory list. -/
-theorem opBPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    memoryChannel.pulledIf input.is_real
-      ⟨input.state.clk_high, input.adapter.op_b_memory.access_timestamp.prev_low,
-       input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩ ∈
-      exposedMemoryInteractions input offset := by
-  simp [exposedMemoryInteractions]
-
-omit [Fact (2 ^ 17 < p)] in
-/-- The exact source-C pull occupies its declared slot in Subw's exposed Memory list. -/
-theorem opCPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    memoryChannel.pulledIf input.is_real
-      ⟨input.state.clk_high, input.adapter.op_c_memory.access_timestamp.prev_low,
-       input.adapter.op_c, 0, 0, input.adapter.op_c_memory.prev_value⟩ ∈
-      exposedMemoryInteractions input offset := by
-  simp [exposedMemoryInteractions]
-
 /-- The SUBW chip row as a `GeneralFormalCircuit`: semantic contract, composing the witnessed gadget +
 the two readers; output is the native `Columns` row. -/
 @[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=

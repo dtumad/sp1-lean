@@ -89,7 +89,7 @@ lemma euclid_identity_unsigned
   -- linear in limb `.val`s; telescope + rule out the top carry.
   omega
 
-omit [Fact p.Prime] in
+omit [Fact (2 ^ 17 < p)] [Fact p.Prime] in
 /-- **Product low/high reassembly.** The two `MulOperation` sub-circuits expose the low 64 bits
 (`is_mul`) and the high 64 bits (`is_mulhu`, unsigned) of the 128-bit product `quotient_comp · c` as
 their result words `rwlo`/`rwhi`. Concatenating them recovers the full product over `ℕ`:
@@ -168,7 +168,7 @@ The signed variants need the operands' `toInt` (truncated division): abs columns
 sign bits give the dividend-sign conditions, and the carry chain with `b_neg`/`rem_neg` sign fills gives
 the signed Euclidean identity fed to `Math.div_rem_of_identity`. -/
 
-omit [Fact p.Prime] in
+omit [Fact (2 ^ 17 < p)] [Fact p.Prime] in
 /-- **Absolute value, magnitude form.** The chip's `abs_c`/`abs_remainder` columns are the
 two's-complement absolute value of `c`/`remainder` — `abs = c` when `c` is non-negative (`msb = false`),
 `abs = -c` when negative. Either way the magnitude `abs.toNat` equals `c.toInt.natAbs` (no `i64::MIN`
@@ -203,7 +203,7 @@ lemma signed_prod_toInt (x y : BitVec 64) :
     constructor <;> nlinarith [hx1, hx2, hy1, hy2]
   apply Int.bmod_eq_of_le_mul_two <;> push_cast <;> omega
 
-omit [Fact p.Prime] in
+omit [Fact (2 ^ 17 < p)] [Fact p.Prime] in
 /-- **Signed 128-bit product, low/high `toNat` split.** The chip's `MUL`/`MULH` result words `rwlo`/
 `rwhi` are the low/high 64 bits of the signed product `P = quotient · c`; concatenating recovers
 `P.toNat = rwlo.toNat + rwhi.toNat · 2^64`. With `signed_prod_toInt` this gives the `toInt` product the
@@ -350,7 +350,7 @@ lemma euclid_identity_signed
     rcases hbnv01 with h | h <;> rcases hrnv01 with h2 | h2 <;> rcases hc7v01 with h3 | h3 <;>
       simp only [h, h2, h3] at hT ⊢ <;> norm_num at hT hbnd hQbound hbtn hrtn ⊢ <;> omega
 
-omit [Fact p.Prime] in
+omit [Fact (2 ^ 17 < p)] [Fact p.Prime] in
 /-- **Sign bit ↔ high limb.** A `Word`'s 64-bit `msb` is set iff its high 16-bit limb is `≥ 2^15`.
 The chip's `U16MSBOperation` on the high limb `w[3]` computes exactly this indicator, so this is the
 bridge from the gadget's `msb` column to `toBitVec64.msb` (= the dividend/remainder sign). -/
@@ -430,7 +430,7 @@ lemma sign_conditions {b remc c quotient : BitVec 64} {b_neg rem_neg : ZMod p}
       rw [this, mul_zero, neg_zero] at key
       omega
 
-omit [Fact p.Prime] in
+omit [Fact (2 ^ 17 < p)] [Fact p.Prime] in
 /-- **Signed remainder range from the abs columns.** `abs_toNat_eq_natAbs` on both abs columns turns
 the chip's unsigned comparison `abs_remainder.toNat < abs_c.toNat` (proved by `LtOperationUnsigned`)
 into the `toInt.natAbs` form `Math.div_rem_of_identity` needs. -/
@@ -447,14 +447,14 @@ lemma hlt_signed_of_abs {remc c absr absc : Word (ZMod p)}
 
 /-! ### Signed-64 overflow endpoints (`b = i64::MIN`, `c = -1`) -/
 
-omit [Fact p.Prime] in
+omit [Fact (2 ^ 17 < p)] [Fact p.Prime] in
 /-- A `u64` word whose value is `2^63` is `i64::MIN` as a `BitVec`. In the signed overflow branch the
 `is_overflow_b` `IsEqualWord` against `#v[0,0,0,32768]` pins the `b` column to this value. -/
 lemma intMin_of_toNat {b : Word (ZMod p)} (hbU : b.isU64) (h : b.toNat = 2 ^ 63) :
     b.toBitVec64 = BitVec.intMin 64 := by
   rw [← BitVec.toNat_inj, Word.toBitVec64_toNat hbU, h, BitVec.toNat_intMin]; norm_num
 
-omit [Fact p.Prime] in
+omit [Fact (2 ^ 17 < p)] [Fact p.Prime] in
 /-- A `u64` word whose value is `2^64 - 1` is `-1` as a `BitVec`. In the signed overflow branch the
 `is_overflow_c` `IsEqualWord` against `#v[65535,65535,65535,65535]` pins the `c` column to this value. -/
 lemma neg_one_of_toNat {c : Word (ZMod p)} (hcU : c.isU64) (h : c.toNat = 2 ^ 64 - 1) :
@@ -468,7 +468,7 @@ lemma neg_one_of_toNat {c : Word (ZMod p)} (hcU : c.isU64) (h : c.toNat = 2 ^ 64
 `m·65535` of bit 31). The lemmas below project the 64-bit carry-chain identity to the
 32-bit `extractLsb 31 0` form consumed by `Math.*w`, and the output column to `signExtend 64 (low-32)`. -/
 
-omit [Fact p.Prime] in
+omit [Fact (2 ^ 17 < p)] [Fact p.Prime] in
 /-- low-32 `toNat` of an `extractLsb` in terms of the bottom two limbs. -/
 lemma extractLsb_lo_toNat {w : Word (ZMod p)} (hw : w.isU64) :
     (BitVec.extractLsb 31 0 w.toBitVec64).toNat = w[0].val + w[1].val * 2 ^ 16 := by
@@ -477,6 +477,7 @@ lemma extractLsb_lo_toNat {w : Word (ZMod p)} (hw : w.isU64) :
       Word.toNat_def]
   omega
 
+omit [Fact (2 ^ 17 < p)] in
 /-- **Zero-high projection.** A word whose top two limbs are `0` (zero-extended low-32, the shape of
 `DIVUW`/`REMUW` operands & comp columns) has `(extractLsb 31 0 w).toNat = w.toNat`. -/
 lemma extractLsb_toNat_of_hi_zero {w : Word (ZMod p)} (hw : w.isU64)
@@ -487,7 +488,7 @@ lemma extractLsb_toNat_of_hi_zero {w : Word (ZMod p)} (hw : w.isU64)
   have hv3 : w[3].val = 0 := by rw [h3, ZMod.val_zero]
   rw [extractLsb_lo_toNat hw, Word.toNat_def, hv2, hv3]; ring
 
-omit [Fact p.Prime] in
+omit [Fact (2 ^ 17 < p)] [Fact p.Prime] in
 /-- the `extractLsb 31 0` msb is the high bit of limb 1 (bit 31 of the word). -/
 lemma extractLsb_msb {w : Word (ZMod p)} (hw : w.isU64) :
     (BitVec.extractLsb 31 0 w.toBitVec64).msb = decide (32768 ≤ w[1].val) := by
@@ -520,7 +521,7 @@ lemma toInt_eq_extractLsb_of_signfill {w : Word (ZMod p)} (hw : w.isU64)
   conv_lhs => rw [word_eq_signExtend_lo hw h2 h3]
   exact BitVec.toInt_signExtend_of_le (by norm_num)
 
-omit [Fact p.Prime] in
+omit [Fact (2 ^ 17 < p)] [Fact p.Prime] in
 /-- two words sharing their bottom two limbs have equal low-32 extracts (the comp↔output bridge, since
 `quotient_comp[0,1] = quotient[0,1]` via `E48`/`E49`). -/
 lemma extractLsb_lo_congr {w1 w2 : Word (ZMod p)} (hw1 : w1.isU64) (hw2 : w2.isU64)

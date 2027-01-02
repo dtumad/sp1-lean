@@ -46,7 +46,7 @@ abbrev RowInput := ProvablePair Inputs field
 
 @[expose] def bound (p : ℕ) (deferred : Bool) : ℕ := if deferred then min p (2 ^ 32) else 2 ^ 32
 
-@[expose] def stateChannel {p : ℕ} [Fact p.Prime] (deferred : Bool) : Channel (ZMod p) State where
+@[expose] def stateChannel {p : ℕ} (deferred : Bool) : Channel (ZMod p) State where
   name := if deferred then "sp1.native.deferred_state" else "sp1.native.commit_state"
   Guarantees _ _ := True
 
@@ -67,7 +67,7 @@ abbrev RowInput := ProvablePair Inputs field
     call.result = codeWord deferred ∧
     Word.isU64 call.arg2 ∧ Word.toNat call.arg2 < bound p deferred
 
-@[expose] def Spec {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)] (deferred : Bool) (slot : Fin 8)
+@[expose] def Spec {p : ℕ} [Fact p.Prime] (deferred : Bool) (slot : Fin 8)
     (input : Inputs (ZMod p)) : Prop :=
   CallSpec deferred slot input.call ∧ ClockOrder.Spec input.clock ∧
     U16toU8OperationSafe.DecompSpec input.call.arg2 input.bytes

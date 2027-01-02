@@ -3,6 +3,7 @@ Authors: Devon Tuma
 -/
 module
 
+public import Mathlib.Basic.Logic.Basic
 public import Mathlib.Data.Nat.Basic
 
 /-! # Field-size hypotheses for native SP1 circuits

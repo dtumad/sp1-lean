@@ -55,8 +55,8 @@ trusted rows, exactly as in the upstream AIR. -/
 @[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let cols := input.cols
   assertion RegisterAccessCols.circuit ⟨cols.op_a_memory, input.is_real, input.clk_low + 4⟩
-  -- A binary fetch selector discharges the off-gate requirement. On trusted rows
-  -- the Program guarantee supplies the decode bounds in `Spec`.
+  -- The Program pull requires a binary selector. On trusted rows its guarantee
+  -- supplies the decode bounds in `Spec`.
   assertZero (input.is_trusted * (input.is_trusted - 1))
   programChannel.pullIf input.is_trusted
     (⟨input.pc[0], input.pc[1], input.pc[2], input.opcode,
@@ -117,11 +117,8 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main AssumptionsD Sp
     programChannel] at h_holds h_assumptions ⊢
   obtain ⟨h_rac_a, h_trust, h_prog, z0, z1, z2, z3, h_mem_a⟩ := h_holds
   have htbin := bool_of_mul_pred h_trust
-  -- Spec: decode bounds (from program pull) + op_a `isU64` **and** its prior record's 24-bit clock bound
-  -- (from the memory pull — the whole-`Word` message and the message's `clk_low` *being* the block's
-  -- `prev_low` make the pull guarantee pair the Spec conjunct pair verbatim). Requirements: rac (Or.inr),
-  -- program off-gate (vacuous), mem pull off-gate (vacuous). This reader has **no** memory push (op_a's
-  -- write is factored into `Readers/RegisterWrite.circuit`), so it owes no `ClkBound` `Assumptions`.
+  -- The Program and Memory pulls require binary `is_trusted` and `is_real`, respectively.
+  -- `RegisterWrite` handles the destination push separately.
   refine ⟨⟨⟨z0, z1, z2, z3⟩, (fun ht => ?_),
       h_rac_a h_assumptions.1, fun ht => ?_,
       fun ht2 => h_mem_a (by rw [show input_is_real = 1 from ht2])⟩,

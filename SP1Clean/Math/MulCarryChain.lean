@@ -106,7 +106,7 @@ theorem gate_succ (cp : ℕ → ℕ) (i : ℕ) :
 
 /-- The carry cast into `ZMod p` round-trips through `.val` (no wrap), giving the `< 65536` range
 fact the carry lookups need. -/
-theorem carry_val [NeZero p] (cp : ℕ → ℕ) (hcp : ∀ i, cp i ≤ cpBound)
+theorem carry_val (cp : ℕ → ℕ) (hcp : ∀ i, cp i ≤ cpBound)
     (hp : 65536 < p) (i : ℕ) :
     (((carry cp i : ℕ) : ZMod p)).val = carry cp i := by
   have := carry_lt cp hcp i
@@ -114,7 +114,7 @@ theorem carry_val [NeZero p] (cp : ℕ → ℕ) (hcp : ∀ i, cp i ≤ cpBound)
 
 /-- The product byte cast into `ZMod p` round-trips through `.val`, giving the `< 256` range fact
 the product lookups need. -/
-theorem product_val [NeZero p] (cp : ℕ → ℕ) (hp : 256 < p) (i : ℕ) :
+theorem product_val (cp : ℕ → ℕ) (hp : 256 < p) (i : ℕ) :
     (((product cp i : ℕ) : ZMod p)).val = product cp i := by
   have := product_lt cp i
   exact ZMod.val_natCast_of_lt (by omega)

@@ -26,24 +26,16 @@ lemma flags_val_sum {f0 f1 f2 f3 f4 f5 f6 f7 : ZMod p}
     (b4 : f4 = 0 ∨ f4 = 1) (b5 : f5 = 0 ∨ f5 = 1) (b6 : f6 = 0 ∨ f6 = 1) (b7 : f7 = 0 ∨ f7 = 1)
     (hsum : f0 + f1 + f2 + f3 + f4 + f5 + f6 + f7 = 1) :
     f0.val + f1.val + f2.val + f3.val + f4.val + f5.val + f6.val + f7.val = 1 := by
-  have : Fact (1 < p) := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
-  have hp : 8 < p := lt_of_limb_bound (by decide)
-  have e0 : f0.val ≤ 1 := bool_val_le b0
-  have e1 : f1.val ≤ 1 := bool_val_le b1
-  have e2 : f2.val ≤ 1 := bool_val_le b2
-  have e3 : f3.val ≤ 1 := bool_val_le b3
-  have e4 : f4.val ≤ 1 := bool_val_le b4
-  have e5 : f5.val ≤ 1 := bool_val_le b5
-  have e6 : f6.val ≤ 1 := bool_val_le b6
-  have e7 : f7.val ≤ 1 := bool_val_le b7
-  have hlt : f0.val + f1.val + f2.val + f3.val + f4.val + f5.val + f6.val + f7.val < p := by omega
-  have key : ((f0.val + f1.val + f2.val + f3.val + f4.val + f5.val + f6.val + f7.val : ℕ) : ZMod p)
-      = 1 := by push_cast [ZMod.natCast_zmod_val]; linear_combination hsum
-  calc f0.val + f1.val + f2.val + f3.val + f4.val + f5.val + f6.val + f7.val
-      = (((f0.val + f1.val + f2.val + f3.val + f4.val + f5.val + f6.val + f7.val : ℕ) : ZMod p)).val :=
-        (ZMod.val_natCast_of_lt hlt).symm
-    _ = (1 : ZMod p).val := by rw [key]
-    _ = 1 := ZMod.val_one p
+  let flags := #v[f0, f1, f2, f3, f4, f5, f6, f7]
+  have binary (i : Fin 8) : flags[i] = 0 ∨ flags[i] = 1 := by
+    fin_cases i
+    exacts [b0, b1, b2, b3, b4, b5, b6, b7]
+  have small : Fintype.card (Fin 8) < p := by
+    rw [Fintype.card_fin]
+    exact lt_of_limb_bound (by decide)
+  have total := val_sum_of_bool (fun i : Fin 8 => flags[i]) small binary
+  simp only [Fin.sum_univ_castSucc, Fin.sum_univ_zero, zero_add] at total
+  exact total.symm.trans ((ZMod.val_eq_one (Fact.out : p.Prime).one_lt _).mpr hsum)
 
 end SP1Clean.DivRemChip
 
@@ -56,33 +48,11 @@ theorem selection_of_flags {cols : DivRemChip.Columns (ZMod p)}
     (hsum : cols.is_div.val + cols.is_divu.val + cols.is_rem.val + cols.is_remu.val
       + cols.is_divw.val + cols.is_remw.val + cols.is_divuw.val + cols.is_remuw.val = 1) :
     ∃ case, DivRemContract.Selected cols case := by
-  have hcase : cols.is_div.val = 1 ∨ cols.is_divu.val = 1 ∨ cols.is_rem.val = 1 ∨
-      cols.is_remu.val = 1 ∨ cols.is_divw.val = 1 ∨ cols.is_remw.val = 1 ∨
-      cols.is_divuw.val = 1 ∨ cols.is_remuw.val = 1 := by omega
-  rcases hcase with h | h | h | h | h | h | h | h
-  · refine ⟨.div, (ZMod.val_eq_one (Fact.out : p.Prime).one_lt _).mp h, fun other hne => ?_⟩
-    cases other <;> dsimp only [DivRemContract.Case.flag] <;>
-      first | exact absurd rfl hne | exact (ZMod.val_eq_zero _).mp (by omega)
-  · refine ⟨.divu, (ZMod.val_eq_one (Fact.out : p.Prime).one_lt _).mp h, fun other hne => ?_⟩
-    cases other <;> dsimp only [DivRemContract.Case.flag] <;>
-      first | exact absurd rfl hne | exact (ZMod.val_eq_zero _).mp (by omega)
-  · refine ⟨.rem, (ZMod.val_eq_one (Fact.out : p.Prime).one_lt _).mp h, fun other hne => ?_⟩
-    cases other <;> dsimp only [DivRemContract.Case.flag] <;>
-      first | exact absurd rfl hne | exact (ZMod.val_eq_zero _).mp (by omega)
-  · refine ⟨.remu, (ZMod.val_eq_one (Fact.out : p.Prime).one_lt _).mp h, fun other hne => ?_⟩
-    cases other <;> dsimp only [DivRemContract.Case.flag] <;>
-      first | exact absurd rfl hne | exact (ZMod.val_eq_zero _).mp (by omega)
-  · refine ⟨.divw, (ZMod.val_eq_one (Fact.out : p.Prime).one_lt _).mp h, fun other hne => ?_⟩
-    cases other <;> dsimp only [DivRemContract.Case.flag] <;>
-      first | exact absurd rfl hne | exact (ZMod.val_eq_zero _).mp (by omega)
-  · refine ⟨.remw, (ZMod.val_eq_one (Fact.out : p.Prime).one_lt _).mp h, fun other hne => ?_⟩
-    cases other <;> dsimp only [DivRemContract.Case.flag] <;>
-      first | exact absurd rfl hne | exact (ZMod.val_eq_zero _).mp (by omega)
-  · refine ⟨.divuw, (ZMod.val_eq_one (Fact.out : p.Prime).one_lt _).mp h, fun other hne => ?_⟩
-    cases other <;> dsimp only [DivRemContract.Case.flag] <;>
-      first | exact absurd rfl hne | exact (ZMod.val_eq_zero _).mp (by omega)
-  · refine ⟨.remuw, (ZMod.val_eq_one (Fact.out : p.Prime).one_lt _).mp h, fun other hne => ?_⟩
-    cases other <;> dsimp only [DivRemContract.Case.flag] <;>
-      first | exact absurd rfl hne | exact (ZMod.val_eq_zero _).mp (by omega)
+  let ops : Finset DivRemContract.Case :=
+    {.div, .divu, .rem, .remu, .divw, .remw, .divuw, .remuw}
+  let : Fintype DivRemContract.Case := ⟨ops, by intro c; cases c <;> simp [ops]⟩
+  refine oneHot_of_sum_val_eq_one (fun c : DivRemContract.Case => c.flag cols) ?_
+  change ∑ c ∈ ops, (c.flag cols).val = 1
+  simpa [ops, DivRemContract.Case.flag, ← Nat.add_assoc] using hsum
 
 end SP1Clean.DivRemCore

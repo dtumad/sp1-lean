@@ -304,20 +304,13 @@ private theorem loadX0HalfEvidence
     rw [← offsetEq]
     simp only [addressOffset, loadX0AddressInput, bit₀, ZMod.val_zero]
     omega
-  have offsetAlignment : addressOffset (loadX0AddressInput input) % 2 = 0 := by
-    rw [offsetEq, Nat.mod_mod_of_dvd _ (by norm_num : 2 ∣ 8)]
-    exact alignment
-  have offsetLt : addressOffset (loadX0AddressInput input) < 8 := by
+  have high := aligned_access_fits alignment rawLt (by decide)
+  have fits : addressOffset (loadX0AddressInput input) + 2 ≤ 8 := by
     rw [offsetEq]
-    exact Nat.mod_lt _ (by norm_num)
-  have high :
-      (AddressOperation.effectiveAddress (loadX0AddressInput input)).toNat + 2 ≤ 2 ^ 48 := by
-    obtain ⟨k, hk⟩ := Nat.dvd_of_mod_eq_zero alignment
-    omega
+    exact aligned_access_fits ((Nat.mod_mod_of_dvd _ (by decide : 2 ∣ 8)).trans alignment)
+      (Nat.mod_lt _ (by decide)) (by decide)
   obtain ⟨byte₀, memory₀⟩ := memoryAt 0 (by omega)
-  obtain ⟨byte₁, memory₁⟩ := memoryAt 1 (by
-    obtain ⟨k, hk⟩ := Nat.dvd_of_mod_eq_zero offsetAlignment
-    omega)
+  obtain ⟨byte₁, memory₁⟩ := memoryAt 1 (by omega)
   rw [Nat.add_zero] at memory₀
   exact ⟨opcodeEq, alignment, high, low, byte₀, byte₁, memory₀, memory₁⟩
 
@@ -361,25 +354,15 @@ private theorem loadX0WordEvidence
     rw [← offsetEq]
     simp only [addressOffset, loadX0AddressInput, bit₀, bit₁, ZMod.val_zero]
     omega
-  have offsetAlignment : addressOffset (loadX0AddressInput input) % 4 = 0 := by
-    rw [offsetEq, Nat.mod_mod_of_dvd _ (by norm_num : 4 ∣ 8)]
-    exact alignment
-  have high :
-      (AddressOperation.effectiveAddress (loadX0AddressInput input)).toNat + 4 ≤ 2 ^ 48 := by
-    obtain ⟨k, hk⟩ := Nat.dvd_of_mod_eq_zero alignment
-    omega
-  obtain ⟨byte₀, memory₀⟩ := memoryAt 0 (by
-    obtain ⟨k, hk⟩ := Nat.dvd_of_mod_eq_zero offsetAlignment
-    omega)
-  obtain ⟨byte₁, memory₁⟩ := memoryAt 1 (by
-    obtain ⟨k, hk⟩ := Nat.dvd_of_mod_eq_zero offsetAlignment
-    omega)
-  obtain ⟨byte₂, memory₂⟩ := memoryAt 2 (by
-    obtain ⟨k, hk⟩ := Nat.dvd_of_mod_eq_zero offsetAlignment
-    omega)
-  obtain ⟨byte₃, memory₃⟩ := memoryAt 3 (by
-    obtain ⟨k, hk⟩ := Nat.dvd_of_mod_eq_zero offsetAlignment
-    omega)
+  have high := aligned_access_fits alignment rawLt (by decide)
+  have fits : addressOffset (loadX0AddressInput input) + 4 ≤ 8 := by
+    rw [offsetEq]
+    exact aligned_access_fits ((Nat.mod_mod_of_dvd _ (by decide : 4 ∣ 8)).trans alignment)
+      (Nat.mod_lt _ (by decide)) (by decide)
+  obtain ⟨byte₀, memory₀⟩ := memoryAt 0 (by omega)
+  obtain ⟨byte₁, memory₁⟩ := memoryAt 1 (by omega)
+  obtain ⟨byte₂, memory₂⟩ := memoryAt 2 (by omega)
+  obtain ⟨byte₃, memory₃⟩ := memoryAt 3 (by omega)
   rw [Nat.add_zero] at memory₀
   exact ⟨opcodeEq, alignment, high, low, byte₀, byte₁, byte₂, byte₃,
     memory₀, memory₁, memory₂, memory₃⟩
@@ -435,10 +418,7 @@ private theorem loadX0DoubleEvidence
       (AddressOperation.effectiveAddress (loadX0AddressInput input)).toNat % 8 = 0 := by
     rw [← offsetEq]
     simp [addressOffset, loadX0AddressInput, bit₀, bit₁, bit₂]
-  have high :
-      (AddressOperation.effectiveAddress (loadX0AddressInput input)).toNat + 8 ≤ 2 ^ 48 := by
-    obtain ⟨k, hk⟩ := Nat.dvd_of_mod_eq_zero alignment
-    omega
+  have high := aligned_access_fits alignment rawLt (by decide)
   have offsetZero : addressOffset (loadX0AddressInput input) = 0 := by
     simp [addressOffset, loadX0AddressInput, bit₀, bit₁, bit₂]
   obtain ⟨byte₀, memory₀⟩ := memoryAt 0 (by omega)

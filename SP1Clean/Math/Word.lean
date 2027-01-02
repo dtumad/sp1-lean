@@ -2,6 +2,7 @@ module
 
 public import SP1Clean.Math.FieldBounds
 public import Clean.Circuit.Basic
+import Clean.Gadgets.Boolean
 public import Clean.Circuit.StructEvalSimprocs
 public import Clean.Utils.Field
 public import Mathlib.Tactic.LinearCombination
@@ -42,34 +43,34 @@ lemma eta {F : Type} (w : Word F) : (#v[w[0], w[1], w[2], w[3]] : Word F) = w :=
   rcases hcases with rfl | rfl | rfl | rfl <;> rfl
 
 /-- Each limb is a genuine 16-bit value. -/
-def isU64 [NeZero p] (w : Word (ZMod p)) : Prop :=
+def isU64 (w : Word (ZMod p)) : Prop :=
   ∀ i : Fin 4, w[i].val < 2 ^ 16
 
-lemma isU64_of_cases [NeZero p] {w : Word (ZMod p)}
+lemma isU64_of_cases {w : Word (ZMod p)}
     (h0 : w[0].val < 2 ^ 16) (h1 : w[1].val < 2 ^ 16)
     (h2 : w[2].val < 2 ^ 16) (h3 : w[3].val < 2 ^ 16) : w.isU64 := by
   intro i; fin_cases i <;> simpa [isU64]
 
-/-- The inactive word satisfies the same limb bounds over every nontrivial modulus. -/
-lemma isU64_zero [NeZero p] : isU64 (#v[0, 0, 0, 0] : Word (ZMod p)) :=
+/-- Every limb of the inactive word is zero. -/
+lemma isU64_zero : isU64 (#v[0, 0, 0, 0] : Word (ZMod p)) :=
   isU64_of_cases (by simp) (by simp) (by simp) (by simp)
 
-lemma lt_cases_of_isU64 [NeZero p] {w : Word (ZMod p)} (hw : w.isU64) :
+lemma lt_cases_of_isU64 {w : Word (ZMod p)} (hw : w.isU64) :
     w[0].val < 2 ^ 16 ∧ w[1].val < 2 ^ 16 ∧ w[2].val < 2 ^ 16 ∧ w[3].val < 2 ^ 16 :=
   ⟨hw 0, hw 1, hw 2, hw 3⟩
 
 /-- Little-endian reassembly to `ℕ`. -/
-def toNat [NeZero p] (w : Word (ZMod p)) : ℕ :=
+def toNat (w : Word (ZMod p)) : ℕ :=
   w[0].val + w[1].val * 2 ^ 16 + w[2].val * 2 ^ 32 + w[3].val * 2 ^ 48
 
-lemma toNat_def [NeZero p] (w : Word (ZMod p)) :
+lemma toNat_def (w : Word (ZMod p)) :
     w.toNat = w[0].val + w[1].val * 2 ^ 16 + w[2].val * 2 ^ 32 + w[3].val * 2 ^ 48 := rfl
 
 /-- The 64-bit value of the word. -/
-def toBitVec64 [NeZero p] (w : Word (ZMod p)) : BitVec 64 :=
+def toBitVec64 (w : Word (ZMod p)) : BitVec 64 :=
   BitVec.ofNat 64 (toNat w)
 
-lemma toBitVec64_toNat [NeZero p] {w : Word (ZMod p)} (hw : w.isU64) :
+lemma toBitVec64_toNat {w : Word (ZMod p)} (hw : w.isU64) :
     w.toBitVec64.toNat = w.toNat := by
   simp only [toBitVec64, BitVec.toNat_ofNat, toNat]
   have := lt_cases_of_isU64 hw
@@ -78,7 +79,7 @@ lemma toBitVec64_toNat [NeZero p] {w : Word (ZMod p)} (hw : w.isU64) :
 /-- Only the low limb contributes modulo a divisor of the limb radix. This
 holds even for unbounded limbs because the outer bit-vector reduction also
 preserves the low 16 bits. -/
-lemma toBitVec64_toNat_mod_low [NeZero p] (w : Word (ZMod p)) {m : ℕ} (hm : m ∣ 65536) :
+lemma toBitVec64_toNat_mod_low (w : Word (ZMod p)) {m : ℕ} (hm : m ∣ 65536) :
     w.toBitVec64.toNat % m = w[0].val % m := by
   have low : w.toBitVec64.toNat % 65536 = w[0].val % 65536 := by
     simp only [toBitVec64, BitVec.toNat_ofNat, toNat,
@@ -93,29 +94,29 @@ lemma toBitVec64_toNat_mod_low [NeZero p] (w : Word (ZMod p)) {m : ℕ} (hm : m 
     _ = _ := Nat.mod_mod_of_dvd _ hm
 
 /-- Instruction alignment is determined by the low limb. -/
-lemma toBitVec64_toNat_mod_four [NeZero p] (w : Word (ZMod p)) :
+lemma toBitVec64_toNat_mod_four (w : Word (ZMod p)) :
     w.toBitVec64.toNat % 4 = w[0].val % 4 :=
   toBitVec64_toNat_mod_low w (by norm_num)
 
 /-- Both directions of RV64 shifts read the low six bits of the shift amount. -/
-lemma toBitVec64_toNat_mod64 [NeZero p] (w : Word (ZMod p)) :
+lemma toBitVec64_toNat_mod64 (w : Word (ZMod p)) :
     w.toBitVec64.toNat % 64 = w[0].val % 64 :=
   toBitVec64_toNat_mod_low w (by norm_num)
 
 /-- The 128-bit zero-extension of a (64-bit) word's value. Used for the `MULH*`
 high-half product specs, where the schoolbook 16-byte product is the full 128-bit
 product of the (sign/zero-extended) operands. -/
-def toBitVec128 [NeZero p] (w : Word (ZMod p)) : BitVec 128 :=
+def toBitVec128 (w : Word (ZMod p)) : BitVec 128 :=
   BitVec.ofNat 128 (toNat w)
 
-lemma toBitVec128_toNat [NeZero p] {w : Word (ZMod p)} (hw : w.isU64) :
+lemma toBitVec128_toNat {w : Word (ZMod p)} (hw : w.isU64) :
     w.toBitVec128.toNat = w.toNat := by
   simp only [toBitVec128, BitVec.toNat_ofNat, toNat]
   have := lt_cases_of_isU64 hw
   rw [Nat.mod_eq_of_lt (by omega)]
 
 /-- The constant word `#v[4,0,0,0]` (the "+4" PC increment used by Jal/Jalr/Branch) is a valid u64. -/
-lemma isU64_four [NeZero p] [Fact (2 ^ 17 < p)] :
+lemma isU64_four [Fact (2 ^ 17 < p)] :
     isU64 (#v[(4 : ZMod p), 0, 0, 0] : Word (ZMod p)) := by
   have h4lt : (4 : ℕ) < p := lt_of_limb_bound (by decide)
   refine isU64_of_cases ?_ ?_ ?_ ?_ <;>
@@ -280,16 +281,10 @@ lemma limb_lift [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
   rw [h1, h3] at h
   exact h
 
-/-- `x * (x - 1) = 0 → x ∈ {0,1}` in a field, via `inv_mul_cancel₀` (avoids
-`mul_eq_zero`, which hits a `ZMod p` `Mul`-instance unification quirk). -/
+/-- Clean's boolean check in the disjunctive form used by the word specifications. -/
 lemma bool_of_mul_pred [Fact (Nat.Prime p)] {x : ZMod p}
-    (h : x * (x - 1) = 0) : x = 0 ∨ x = 1 := by
-  by_cases hx : x = 0
-  · exact Or.inl hx
-  · right
-    have hx1 : x⁻¹ * (x * (x - 1)) = x⁻¹ * 0 := by rw [h]
-    rw [mul_zero, ← mul_assoc, inv_mul_cancel₀ hx, one_mul] at hx1
-    linear_combination hx1
+    (h : x * (x - 1) = 0) : x = 0 ∨ x = 1 :=
+  IsBool.iff_mul_sub_one.mpr h
 
 /-- **Sign-extension reassembly** (the ADDW/SUBW keystone). The four-limb word
 `#v[v0, v1, m*65535, m*65535]` — where `v0, v1` are the low two 16-bit limbs of a 32-bit
@@ -301,7 +296,7 @@ Measured 2026-07-27: this lemma used to carry a scoped 2000000 heartbeat ceiling
 `Math/`. Control at 1 heartbeat gave a real `whnf` timeout here, so the ladder is genuine; it then
 ran 20k ok / 5k ok / 2k FAIL (`whnf` on the signature plus `isDefEq` in the `split_ifs` tail). True
 floor (2000, 5000], i.e. the plain default carries ≥40x headroom, so the ceiling was removed. -/
-lemma toBitVec64_signExtend_word [NeZero p] [Fact (2 ^ 17 < p)]
+lemma toBitVec64_signExtend_word [Fact (2 ^ 17 < p)]
     (R : Word (ZMod p)) (X : BitVec 32) (m : ZMod p)
     (hr0 : R[0].val < 2 ^ 16) (hr1 : R[1].val < 2 ^ 16)
     (hm : m = if R[1].val ≥ 32768 then 1 else 0)
