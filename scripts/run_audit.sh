@@ -29,35 +29,10 @@ case "${1-}" in
 esac
 
 if [ "$compiled" -eq 1 ] && [ "$run_main" -eq 1 ]; then
-echo "== A0 pins =="
+echo "== A0 dependency checkouts and recorded pins =="
 echo "sp1-lean:  $(git rev-parse HEAD)"
 echo "toolchain: $(cat lean-toolchain)"
-# The dependency graph is fully determined by lake-manifest.json (every pin is an immutable git
-# rev; scripts/check_pins.py gates that below). Record it, and — when the package checkout is
-# present — gate that what is on disk is what the manifest says.
-python3 - <<'EOF' || fail=1
-import json, subprocess, sys
-ok = True
-for p in json.load(open("lake-manifest.json"))["packages"]:
-    if p.get("inherited", False):
-        continue
-    name, rev = p["name"], p.get("rev", "<none>")
-    line = f"{name + ':':11}{rev}"
-    try:
-        head = subprocess.run(["git", "-C", f".lake/packages/{name}", "rev-parse", "HEAD"],
-                              capture_output=True, text=True, check=True).stdout.strip()
-        if head != rev:
-            line += f"  MISMATCH: .lake checkout at {head}"
-            ok = False
-    except Exception:
-        line += "  (not checked out)"
-    print(line)
-if not ok:
-    print("FAIL: a .lake package checkout disagrees with lake-manifest.json")
-    sys.exit(1)
-EOF
-echo
-echo "== A1 recorded-pin cross-checks (gate) =="
+# Check every resolved dependency, including the packages inherited through ArkLib.
 if scripts/check_pins.py; then
   :
 else

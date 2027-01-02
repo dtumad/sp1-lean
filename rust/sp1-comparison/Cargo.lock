@@ -215,7 +215,7 @@ dependencies = [
 [[package]]
 name = "clean_backend"
 version = "0.1.0"
-source = "git+https://github.com/dtumad/clean?rev=e9f4cc77da1cdddc920af2f5061ef8273f88c158#e9f4cc77da1cdddc920af2f5061ef8273f88c158"
+source = "git+https://github.com/dtumad/clean?rev=f52e37b7ac3bee58917e10e8c0140a195bf2db2e#f52e37b7ac3bee58917e10e8c0140a195bf2db2e"
 dependencies = [
  "p3-air 0.8.0",
  "p3-batch-stark",

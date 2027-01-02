@@ -9,7 +9,7 @@ from lean_flags import load_lakefile
 
 ROOT = Path(__file__).resolve().parents[1]
 TREES = ("SP1Clean", "SP1CleanTest", "SP1ToMathlib", "ToClean")
-MODEL = {"LeanRV64D", "Sail", "LeanRV64DRvfi"}
+MODEL = {"LeanRV64D", "Sail"}
 BACKENDS = ("Clean.Backends", "Clean.Circuit.WitnessExport", "ToClean.Backends")
 FOREIGN = re.compile(r"\b(?:include_str|include_bytes|IO\.FS\.read\w*|IO\.Process\.\w+)\b")
 

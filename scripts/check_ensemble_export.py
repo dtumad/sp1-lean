@@ -15,6 +15,7 @@ import sys
 import tempfile
 from time import monotonic
 
+from check_pins import checkout_errors
 from check_release_surface import CHIPS
 from lake_build import build_complete
 
@@ -267,14 +268,8 @@ def prepare(driver, env, no_build=False):
                       driver / "build.log", env)
     if not build_complete(build, no_build):
         raise RuntimeError(f"Incomplete dependency build; see {driver}/build.log")
-    manifest = json.loads((ROOT / "lake-manifest.json").read_text())
-    directory = ROOT / manifest["packagesDir"] / "Clean"
-    revision = subprocess.check_output(
-        ["git", "-C", str(directory), "rev-parse", "HEAD"], text=True).strip()
-    dirty = subprocess.check_output(
-        ["git", "-C", str(directory), "status", "--porcelain", "--untracked-files=no"], text=True)
-    if revision != identity["cleanRevision"] or dirty:
-        raise RuntimeError("Clean checkout differs from the pinned emitter/backend")
+    if errors := checkout_errors(ROOT):
+        raise RuntimeError("\n".join(errors))
     if identity != source_identity():
         raise RuntimeError("Source changed during exporter build")
     executable = driver / "ensembleExport"

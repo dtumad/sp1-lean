@@ -18,8 +18,7 @@ results and checked counterexamples.
   Released Core chain and SDK correspondence are tracked in #29.
 - [Export #28](https://github.com/dtumad/sp1-lean/issues/28) and
   [Rust comparison #29](https://github.com/dtumad/sp1-lean/issues/29) own integration.
-- [#6](https://github.com/dtumad/sp1-lean/issues/6) owns the generated Sail workaround;
-  [#41](https://github.com/dtumad/sp1-lean/issues/41) owns measured build hotspots.
+- [#41](https://github.com/dtumad/sp1-lean/issues/41) owns measured build hotspots.
 
 Keep progress in those issues and PRs. Documentation describes durable contracts, current
 limitations and temporary choices with exit conditions; it is not a development log.
@@ -83,7 +82,7 @@ Read the pinned Clean documentation before nontrivial proof work:
 ```sh
 python3 scripts/prepare_sail.py
 lake env git -C .lake/packages/VCVio submodule update --init --depth 1
-python3 scripts/run_bounded.py build SP1Core ToClean SP1ToMathlib SP1CoreTest SP1Clean BootTables BootR1CS CleanArkLib.CommittedCounter CleanArkLib.CommittedSlots CleanArkLib.CommittedMemory CleanArkLib.NeutralBalance SP1CleanTest sp1Checks bootFixtures
+python3 scripts/run_bounded.py build LeanRV64D SP1Core ToClean SP1ToMathlib SP1CoreTest SP1Clean BootTables BootR1CS CleanArkLib.CommittedCounter CleanArkLib.CommittedSlots CleanArkLib.CommittedMemory CleanArkLib.NeutralBalance SP1CleanTest sp1Checks bootFixtures
 python3 scripts/run_bounded.py run lake lint -- --no-build
 python3 scripts/run_bounded.py run scripts/run_audit.sh
 python3 scripts/run_bounded.py run python3 scripts/check_examples.py --no-build
@@ -132,8 +131,7 @@ must be reachable from a published branch/tag so a fresh clone works.
 LeanRV64D and the Sail runtime move as a compatible pair. Prepare the fingerprinted model under
 `.lake/generated/sail` with `scripts/prepare_sail.py`; its cache miss uses the pinned generator.
 Regenerate through scripts/sail-config/generate_lean_rv64d.sh; never hand-edit it or commit its
-output. The separate RvfiDii Lake library
-is a temporary elaboration workaround owned by #6. SP1 comparisons use the released Rust
+output. All generated modules share LeanRV64D’s default elaborator. SP1 comparisons use the released Rust
 revision in provenance; generated Lean-to-Rust artifacts belong under the ignored build tree.
 
 For pin/ToClean/export changes, run fresh ensemble AIR/witness regeneration and the

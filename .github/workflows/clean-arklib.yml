@@ -28,6 +28,8 @@ jobs:
           lint: false
           use-github-cache: false
           use-mathlib-cache: true
+      - name: Verify direct and inherited standalone checkouts
+        run: python3 scripts/check_pins.py --standalone
       - name: Exercise the pinned trust scanner on adversarial fixtures
         working-directory: backends/arklib
         run: lake env python3 ../../scripts/test_trust_integration.py --scope arklib

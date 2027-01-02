@@ -3,12 +3,51 @@
 import json
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import check_pins
+
+
+class CheckoutTests(unittest.TestCase):
+    def test_missing_dirty_and_moved_inherited_checkout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            directory = root / "deps/Inherited"
+            directory.mkdir(parents=True)
+            manifest = root / "lake-manifest.json"
+            pin = {"name": "Inherited", "rev": "0" * 40, "inherited": True}
+
+            def record():
+                manifest.write_text(json.dumps({"packagesDir": "deps", "packages": [pin]}))
+
+            def git(*args):
+                return subprocess.check_output(["git", "-c", "user.name=Test", "-c",
+                    "user.email=test@example.invalid", "-c", "commit.gpgsign=false", *args],
+                    text=True, cwd=directory).strip()
+
+            record()
+            self.assertIn("missing dependency checkout", check_pins.checkout_errors(root)[0])
+            git("init", "--quiet")
+            source = directory / "Test.lean"
+            source.write_text("module\n")
+            git("add", "Test.lean")
+            git("commit", "--quiet", "-m", "test: pin a dependency")
+            self.assertIn("expected", check_pins.checkout_errors(root)[0])
+            pin["rev"] = git("rev-parse", "HEAD")
+            record()
+            (directory / "build.log").write_text("cache")
+            self.assertEqual(check_pins.checkout_errors(root), [])
+            for file in ("Local.lean", "native.c", "header file.h"):
+                local = directory / file
+                local.write_text("")
+                self.assertEqual(check_pins.checkout_errors(root), [f"Inherited: untracked source {file}"])
+                local.unlink()
+            source.write_text("module\nimport Std\n")
+            self.assertEqual(check_pins.checkout_errors(root), ["Inherited: tracked dependency edits"])
 
 
 class PinTests(unittest.TestCase):
@@ -20,15 +59,18 @@ class PinTests(unittest.TestCase):
                      "backends/arklib/lakefile.toml", "backends/arklib/lake-manifest.json",
                      "backends/arklib/lean-toolchain",
                      "scripts/provenance.json", "scripts/sail-config/sp1_rv64d_cfg.json",
+                     "export/backend-gadgets/manifest.json", "tools/backend-gadgets/package.json",
+                     "tools/backend-gadgets/package-lock.json",
                      "rust/sp1-comparison/Cargo.toml", "rust/sp1-comparison/Cargo.lock"):
             path = self.root / name
             path.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(check_pins.ROOT / name, path)
         manifest = json.loads((self.root / "lake-manifest.json").read_text())
-        shared = next(p for p in manifest["packages"] if p["name"] == "CompPoly")
-        clean_manifest = self.root / ".lake/packages/Clean/lake-manifest.json"
-        clean_manifest.parent.mkdir(parents=True)
-        clean_manifest.write_text(json.dumps({"packages": [shared]}))
+        for owner, name in (("Clean", "CompPoly"), ("Arklib", "VCVio")):
+            shared = next(p for p in manifest["packages"] if p["name"] == name)
+            upstream = self.root / ".lake/packages" / owner / "lake-manifest.json"
+            upstream.parent.mkdir(parents=True)
+            upstream.write_text(json.dumps({"packages": [shared]}))
         self.model = self.root / check_pins.SAIL_MODEL_DIR
         (self.model / "LeanRV64D").mkdir(parents=True)
         (self.model / "LeanRV64D.lean").write_text("module\npublic import LeanRV64D.Defs\n")
@@ -105,6 +147,21 @@ class PinTests(unittest.TestCase):
         self.assertIn("standalone: CompPoly: shared dependency must match Clean's pin",
                       check_pins.check(self.root))
 
+    def test_matching_manifests_cannot_override_arklib(self):
+        for path in ("lake-manifest.json", "backends/arklib/lake-manifest.json"):
+            self.edit_json(path, lambda data: next(
+                p for p in data["packages"] if p["name"] == "VCVio").update(rev="0" * 40))
+        errors = check_pins.check(self.root)
+        for label in ("boot", "standalone"):
+            self.assertIn(f"{label}: VCVio: shared dependency must match Arklib's pin", errors)
+
+    def test_standalone_cannot_gain_sail_transitively(self):
+        boot = json.loads((self.root / "lake-manifest.json").read_text())
+        sail = next(p for p in boot["packages"] if p["name"] == "Sail")
+        self.edit_json("backends/arklib/lake-manifest.json", lambda data: data["packages"].append(
+            dict(sail, inherited=True)))
+        self.assertTrue(any("Sail runtime" in e for e in check_pins.check(self.root, source_only=True)))
+
     def test_standalone_must_use_boot_toolchain(self):
         (self.root / "backends/arklib/lean-toolchain").write_text("leanprover/lean4:v0.0.0\n")
         self.assertIn("boot and standalone ArkLib adapter toolchains differ",
@@ -112,6 +169,23 @@ class PinTests(unittest.TestCase):
 
     def test_no_documentation_required(self):
         self.assertEqual(check_pins.check(self.root), [])
+
+    def test_stale_backend_fixture_fails_before_build(self):
+        path = "export/backend-gadgets/manifest.json"
+        self.edit_json(path, lambda data: data.update(cleanRevision="0" * 40))
+        errors = check_pins.check(self.root, source_only=True)
+        self.assertTrue(any("backend fixture" in e for e in errors))
+
+    def test_backend_reader_pin_must_match_fixture(self):
+        self.edit_json("tools/backend-gadgets/package-lock.json",
+                       lambda data: data["packages"]["node_modules/snarkjs"].update(version="0.0.0"))
+        errors = check_pins.check(self.root, source_only=True)
+        self.assertTrue(any("snarkjs" in e for e in errors))
+
+    def test_backend_node_pin_must_match_lock(self):
+        self.edit_json("tools/backend-gadgets/package-lock.json",
+                       lambda data: data["packages"][""]["engines"].update(node="0.0.0"))
+        self.assertTrue(any("Node" in e for e in check_pins.check(self.root, source_only=True)))
 
     def test_wrong_resolved_commit(self):
         self.edit_json("lake-manifest.json", lambda data: next(
@@ -157,11 +231,53 @@ class PinTests(unittest.TestCase):
                 path.write_text(original.replace(marker, change, 1))
                 self.assertTrue(any("strict module mode" in e for e in check_pins.check(self.root)))
 
-    def test_widened_rvfi_workaround(self):
+    def test_model_uses_one_library_and_default_elaborator(self):
         path = self.root / "lakefile.toml"
-        path.write_text(path.read_text().replace(
-            'roots = ["LeanRV64D.RvfiDii"]', 'roots = ["LeanRV64D.RvfiDii", "LeanRV64D.Step"]'))
-        self.assertTrue(any("confined" in e for e in check_pins.check(self.root)))
+        original = path.read_text()
+        path.write_text(original + '\n[[lean_lib]]\nname = "Extra"\nsrcDir = ".lake/generated/sail"\n')
+        self.assertTrue(any("only LeanRV64D" in e for e in check_pins.check(self.root)))
+        path.write_text(original.replace(
+            'name = "LeanRV64D"', 'name = "LeanRV64D"\nleanOptions.backward.do.legacy = true'))
+        self.assertTrue(any("default elaborator" in e for e in check_pins.check(self.root)))
+
+    def test_sail_build_covers_the_entire_tree(self):
+        path = self.root / "lakefile.toml"
+        path.write_text(path.read_text().replace('globs = ["LeanRV64D", "LeanRV64D.+"]',
+                                                'globs = ["LeanRV64D"]'))
+        self.assertTrue(any("every generated module" in e for e in check_pins.check(self.root)))
+
+    def test_inherited_legacy_elaboration(self):
+        path = self.root / "lakefile.toml"
+        original = path.read_text()
+        for key, setting in (("[leanOptions]", "backward.do.legacy"),
+                             ('name = "LeanRV64D"', "leanOptions.weak.backward.do.legacy")):
+            with self.subTest(key=key):
+                path.write_text(original.replace(key, f"{key}\n{setting} = true"))
+                self.assertTrue(any("default elaborator" in e for e in check_pins.check(self.root)))
+
+    def test_sail_runtime_must_remain_a_direct_dependency(self):
+        path = self.root / "lakefile.toml"
+        source = path.read_text()
+        start = source.index('[[require]]\nname = "Sail"')
+        path.write_text(source[:start] + source[source.index('[[require]]', start + 1):])
+        self.edit_json("lake-manifest.json", lambda data: next(
+            p for p in data["packages"] if p["name"] == "Sail").update(inherited=True))
+        self.assertTrue(any("Sail: missing direct" in e for e in check_pins.check(self.root)))
+
+    def test_sail_generator_is_not_a_local_path(self):
+        self.edit_json("scripts/provenance.json", lambda data:
+                       data["sail"].update(compilerRepository="/tmp/compiler"))
+        self.assertTrue(any("published compiler" in e for e in check_pins.check(self.root)))
+
+    def test_standalone_checks_its_own_upstream_manifests_without_sail(self):
+        packages = "backends/arklib/.lake/packages"
+        shutil.move(self.root / ".lake/packages", self.root / packages)
+        shutil.rmtree(self.model)
+        self.assertEqual(check_pins.check(self.root, standalone_only=True), [])
+        self.edit_json(f"{packages}/Arklib/lake-manifest.json", lambda data:
+                       data["packages"][0].update(rev="0" * 40))
+        errors = check_pins.check(self.root, standalone_only=True)
+        self.assertTrue(any("must match Arklib" in e for e in errors))
 
     def test_rust_backend_pin_drift(self):
         path = self.root / "rust/sp1-comparison/Cargo.toml"

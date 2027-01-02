@@ -78,8 +78,7 @@ TOP="${TOP:-50}"
 pkg_flags="$(python3 "$ROOT/scripts/lean_flags.py" --shell)" || exit 1
 test_flags="$(python3 "$ROOT/scripts/lean_flags.py" --lib SP1CleanTest --shell)" || exit 1
 model_flags="$(python3 "$ROOT/scripts/lean_flags.py" --lib LeanRV64D --shell)" || exit 1
-rvfi_flags="$(python3 "$ROOT/scripts/lean_flags.py" --lib LeanRV64DRvfi --shell)" || exit 1
-PACKAGE_FLAGS=($pkg_flags); TEST_FLAGS=($test_flags); MODEL_FLAGS=($model_flags); RVFI_FLAGS=($rvfi_flags)
+PACKAGE_FLAGS=($pkg_flags); TEST_FLAGS=($test_flags); MODEL_FLAGS=($model_flags)
 
 mkdir -p "$OUTDIR"
 : > "$OUTDIR/summary.tsv"
@@ -157,8 +156,6 @@ while IFS= read -r f; do
   # A library's own options replace the package's (Lake: the library wins on a key).
   case "$f" in
     SP1CleanTest/*) flags=("${TEST_FLAGS[@]}") ;;
-    # Lake's last matching library owns a module: `LeanRV64DRvfi` owns this one (lakefile.toml).
-    .lake/generated/sail/LeanRV64D/RvfiDii.lean) flags=("${RVFI_FLAGS[@]}") ;;
     .lake/generated/sail/LeanRV64D/*|.lake/generated/sail/LeanRV64D.lean) flags=("${MODEL_FLAGS[@]}") ;;
     *) flags=("${PACKAGE_FLAGS[@]}") ;;
   esac

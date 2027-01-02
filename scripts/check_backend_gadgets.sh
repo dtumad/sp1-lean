@@ -12,57 +12,30 @@ for prerequisite in node python3 elan git; do
     exit 2
   fi
 done
-if [[ $(node --version) != v22.16.0 ]]; then
-  echo 'Expected Node v22.16.0; activate the pinned version before running.' >&2
-  exit 2
-fi
 cli=tools/backend-gadgets/node_modules/snarkjs/build/cli.cjs
 if [[ ! -f $cli ]]; then
   echo 'Missing pinned snarkjs. Run: npm ci --prefix tools/backend-gadgets' >&2
   exit 2
 fi
-node -e 'const p=require("./tools/backend-gadgets/node_modules/snarkjs/package.json"); if(p.version!=="0.7.6") throw Error("Expected snarkjs 0.7.6; run npm ci --prefix tools/backend-gadgets")'
+node <<'JS'
+const { engines, dependencies } = require("./tools/backend-gadgets/package.json")
+if (process.versions.node !== engines.node) throw Error("Expected Node " + engines.node)
+const installed = require("./tools/backend-gadgets/node_modules/snarkjs/package.json")
+if (installed.version !== dependencies.snarkjs)
+  throw Error("Expected snarkjs " + dependencies.snarkjs + ". Run npm ci --prefix tools/backend-gadgets.")
+JS
 toolchain=$(cat lean-toolchain)
 if ! elan run "$toolchain" lean --version >/dev/null 2>&1; then
   echo "Missing $toolchain. Install it explicitly with: elan toolchain install '$toolchain'" >&2
   exit 2
 fi
-python3 - <<'PY'
-import json
-from pathlib import Path
-import re
-import subprocess
-manifest=json.loads(Path('lake-manifest.json').read_text())
-artifacts=json.loads(Path('export/backend-gadgets/manifest.json').read_text())
-clean=next(package for package in manifest['packages'] if package['name']=='Clean')
-if artifacts['cleanRevision'] != clean['rev']:
-    raise SystemExit('Backend artifact provenance does not match the resolved Clean revision')
-package=json.loads(Path('tools/backend-gadgets/package.json').read_text())
-lock=json.loads(Path('tools/backend-gadgets/package-lock.json').read_text())
-if (package['dependencies']['snarkjs'] != '0.7.6' or
-    lock['packages']['node_modules/snarkjs']['version'] != '0.7.6' or artifacts['snarkjs'] != '0.7.6'):
-    raise SystemExit('Expected snarkjs 0.7.6 in package, lockfile, and artifact provenance')
-by_name={package['name']: package for package in manifest['packages']}
-for block in re.split(r'\[\[require\]\]', Path('lakefile.toml').read_text())[1:]:
-    body=re.split(r'\n\[\[', block)[0]
-    name=re.search(r'^name = "([^"]+)"', body, re.M)
-    revision=re.search(r'^rev = "([^"]+)"', body, re.M)
-    url=re.search(r'^git = "([^"]+)"', body, re.M)
-    if name and revision and url:
-        resolved=by_name.get(name[1], {})
-        if (revision[1] not in (resolved.get('inputRev'), resolved.get('rev')) or
-            url[1] != resolved.get('url')):
-            raise SystemExit(f"{name[1]}: lakefile and resolved manifest disagree; prepare dependencies explicitly")
-for package in manifest['packages']:
-    directory=Path(manifest['packagesDir']) / package['name']
-    if package['type'] != 'git' or not (directory / '.git').exists():
-        raise SystemExit(f"Missing pinned {package['name']}; prepare dependencies explicitly before running")
-    revision=subprocess.check_output(['git','-C',str(directory),'rev-parse','HEAD'],text=True).strip()
-    if revision != package['rev']:
-        raise SystemExit(f"{package['name']}: expected pinned revision {package['rev']}, found {revision}")
-    dirty=subprocess.check_output(['git','-C',str(directory),'status','--porcelain','--untracked-files=no'],text=True)
-    if dirty:
-        raise SystemExit(f"{package['name']}: dependency has tracked local edits")
+# These fixtures need the resolved Lean dependencies, but no generated RISC-V model.
+PYTHONPATH=scripts python3 - <<'PY'
+from check_pins import ROOT, check, checkout_errors
+
+errors = check(ROOT, source_only=True) or checkout_errors(ROOT)
+if errors:
+    raise SystemExit("\n".join(errors))
 PY
 LEAN_NUM_THREADS=${LEAN_NUM_THREADS:-2} elan run "$toolchain" lake --no-cache "$@" \
   build --wfail --iofail backendGadgets 2>&1 | python3 scripts/lake_build.py "$@"

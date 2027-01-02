@@ -3,7 +3,8 @@
 [sp1-comparison](sp1-comparison/README.md) tests Clean's generated Rust AIR and witnesses
 against the released SP1 revision in [provenance](../scripts/provenance.json).
 
-Run `python3 scripts/check_ensemble_export.py` from the repository root. It builds the export
+[Prepare the pinned dependencies](../docs/plonky3-demo.md#run-it) first. From the repository
+root, run `python3 scripts/check_ensemble_export.py`. It builds the export
 fixtures, generates twice, checks artifact identity and runs both locked Rust configurations.
 Generated Rust, references and logs stay under `.lake/ensemble-export/`.
 

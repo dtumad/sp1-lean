@@ -68,31 +68,29 @@ weak.linter.unusedDecidableInType = false      # 10 / 5: `[Decidable …]` hypot
 linter.mathlibStandardSet = true
 
 # Every dependency is an immutable published pin, so a clean clone builds this project. Toolchain is
-# Lean v4.36.0 (see `lean-toolchain`). Each pin below is at or compatible with it.
+# Lean v4.37.0 (see `lean-toolchain`). Each pin below is at or compatible with it.
 # ArkLib provides the interactive Sumcheck and measured game. ToArkLib adds the
 # fixed-program contract. Clean requires a port to the shared CompPoly and Lean
 # revision. Use upstream Clean again when those pins converge.
 [[require]]
 name = "Arklib"
 git = "https://github.com/Verified-zkEVM/ArkLib"
-rev = "5ef00c63169a9e5a51afcc72930b8eefc8a1a5cc"
+rev = "13a22165eb8e76a1b2e9e4b52ec814459071f1d8"
 
 [[require]]
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4"
-rev = "v4.36.0"
+rev = "v4.37.0"
 
 # Clean supplies the channel ledger, executable witnesses and O0 arithmetic proofs.
 # CleanArkLib connects the compiler’s checked plan to finite ArkLib assignments.
 [[require]]
 name = "Clean"
 git = "https://github.com/dtumad/clean"
-rev = "e9f4cc77da1cdddc920af2f5061ef8273f88c158"
+rev = "f52e37b7ac3bee58917e10e8c0140a195bf2db2e"
 
-# Module-mode Sail runtime: upstream tag `v6` (`c816ea7a`, which adds the sequential ArchSem
-# interpreter after `v5`) plus the module-system migration of rems-project/lean-sail#13. That
-# migration also carries the `open PreSail` and FinChoice compatibility fixes. Paired with the
-# generated model in provenance; return to an upstream revision after #13 merges.
+# The pinned runtime exposes module-mode Sail and the ArchSem interpreter laws.
+# See docs/agents/lean-sail-notes.md for the required range and loop behavior.
 [[require]]
 name = "Sail"
 git = "https://github.com/dtumad/lean-sail"
@@ -103,7 +101,7 @@ rev = "1f957ca1ccbbcf445c8761d87a665325ed96977f"
 [[require]]
 name = "PolyFun"
 git = "https://github.com/Verified-zkEVM/PolyFun"
-rev = "ecbda703308f84f08f5c3532abe8d136f025a652"
+rev = "82cc20d97ede5b8b38d4eaf36a9ce34614d511b1"
 
 # ---- Libraries ---------------------------------------------------------------------------------
 # Ownership (Lake `Package.findModule?` = `leanLibs.findSomeRev?`): a module belongs to the LAST
@@ -134,29 +132,11 @@ name = "ToClean"
 # windows outside native guest memory; see docs/agents/sail-model-provenance.md.
 [[lean_lib]]
 name = "LeanRV64D"
+# The generated root imports only the executable slice. Check every fingerprinted file.
+globs = ["LeanRV64D", "LeanRV64D.+"]
 srcDir = ".lake/generated/sail"
 leanOptions.autoImplicit = true
 leanOptions.relaxedAutoImplicit = true
-leanOptions.weak.linter.style.nameCheck = false
-moreLeancArgs = ["-fbracket-depth=500"]
-
-# One generated module, `LeanRV64D.RvfiDii`, built with the legacy `do` elaborator. Its
-# `print_rvfi_exec` (18 consecutive `(pure (print_bits …))` statements) hits the new elaborator's
-# exponential re-elaboration (lean4#13858, fix #15682 absent on v4.36.0). Measured 718 s and 15.4 GB on one
-# file, the head of a ≈ 60-minute critical path in every cold CI build; the legacy elaborator
-# takes 1.8 s and 1.4 GB (measured 2026-09-21, v4.33.1). The option cannot be library-wide — the
-# legacy elaborator rejects the `← doElem` forms other generated modules use — so this library,
-# declared after `LeanRV64D` and therefore the owner of exactly that module (Lake: the last
-# declared library matching a module owns it), carries it; every other setting mirrors the
-# model's. Same semantics by the option's contract; the library goes when the Sail backend emits
-# `let _ : Unit := e` for pure-unit calls or the Lean fix lands (issue #6).
-[[lean_lib]]
-name = "LeanRV64DRvfi"
-srcDir = ".lake/generated/sail"
-roots = ["LeanRV64D.RvfiDii"]
-leanOptions.autoImplicit = true
-leanOptions.relaxedAutoImplicit = true
-leanOptions.backward.do.legacy = true
 leanOptions.weak.linter.style.nameCheck = false
 moreLeancArgs = ["-fbracket-depth=500"]
 

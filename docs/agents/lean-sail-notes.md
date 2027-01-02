@@ -2,19 +2,25 @@
 
 The authoritative Lean graph is lakefile.toml, lake-manifest.json and lean-toolchain.
 External generator inputs are in [provenance.json](../../scripts/provenance.json).
-No path dependencies or moving branches; update one Lake requirement at a time.
-
-Keep every dependency shared with Clean at the revision in the pinned Clean manifest.
-CompPoly remains inherited from Clean; upgrade it through Clean rather than adding a root
-override. Independent PolyFun or Sail updates must preserve this shared dependency graph.
+Use immutable Git revisions or release tags. Update one Lake requirement at a time.
 
 The root and [standalone ArkLib package](../../backends/arklib/lakefile.toml)
-both import Clean, ArkLib and PolyFun directly. Update their requirements together.
-Run `python3 scripts/check_pins.py --source-only` to compare the toolchains, direct
-requirements and every shared repository and commit before fetching dependencies.
+directly require Clean, ArkLib and PolyFun on Lean 4.37. The root also pins
+Mathlib and the Sail runtime. The standalone package inherits Mathlib. Both
+packages inherit VCVio through ArkLib. Clean and ArkLib agree on CompPoly, so
+neither SP1 package needs an override. Clean pins CompPoly directly over
+CompElliptic's older transitive requirement. Keep this choice in Clean and
+update shared requirements together.
 
-A commit must be reachable from a published branch/tag: a warm local git object can hide a pin
-that a fresh Lake clone cannot fetch. Validate a changed pin in a clean checkout.
+Run `python3 scripts/check_pins.py --source-only` to compare the toolchains,
+requirements and resolved repositories and commits without fetching anything.
+After fetching, `python3 scripts/check_pins.py` also checks the shared graph
+against Clean's and ArkLib's own manifests and verifies the Git revision and
+tracked files of every resolved dependency. Use `--standalone` to check the
+separate adapter checkouts without preparing Sail.
+
+A commit must be reachable from a published branch or tag. A warm local Git object
+can hide a pin that a fresh Lake clone cannot fetch. Validate a changed pin in a clean checkout.
 
 The generated LeanRV64D model and Sail runtime are a compatible pair. Updating one can invalidate
 generated namespaces, memory result types and every symbolically reduced proof. Regenerate through
@@ -22,37 +28,36 @@ generated namespaces, memory result types and every symbolically reduced proof. 
 
 ## Shared proof interfaces
 
-This toolchain uses [upstream ArkLib](https://github.com/Verified-zkEVM/ArkLib/commit/5ef00c63169a9e5a51afcc72930b8eefc8a1a5cc)
-directly. The [access handler](../../backends/arklib/CleanArkLib/ToArkLib/ExtractorAccess.lean)
-and [uniformity contract](../../backends/arklib/CleanArkLib/ToArkLib/UniformKnowledgeSoundness.lean)
-come from the [ArkLib proposal](https://github.com/dtumad/ArkLib/commit/b155d90fd74a01fbaef02cdfb491cb35b3469a10).
-This Lean 4.36 adapter keeps only the plain game and the operations needed
-by the field reader. It constructs `MeasuredProgram` directly on the older
-PolyFun pin. FRI also uses the oracle game and local arithmetic on Lean 4.37.
-Delete the two extension files and switch the extraction client to upstream
-imports when ArkLib exposes the fixed-program contract. Keep the checked
-specialization to the upstream measured game.
+[PolyFun](https://github.com/Verified-zkEVM/PolyFun/commit/82cc20d97ede5b8b38d4eaf36a9ce34614d511b1)
+supplies the free programs, paths, `MeasuredProgram.ofFamily` and charge bounds.
+The [byte reader](../../ToClean/Gadgets/ByteChunkReads.lean) describes which cells
+a program can ask for. In the [extractor](../../backends/arklib/CleanArkLib/Extraction.lean),
+[VCVio](https://github.com/Verified-zkEVM/VCVio/commit/f245a817ec6f5b1ad38ac024786bdaedcb8cdfac)
+transports those path bounds to and from its worst-case cost predicate.
+[ArkLib](https://github.com/Verified-zkEVM/ArkLib/commit/13a22165eb8e76a1b2e9e4b52ec814459071f1d8)
+supplies the verifier, output decoder and measured knowledge game.
 
-The [byte reader](../../ToClean/Gadgets/ByteChunkReads.lean) uses the path
-API available on this pin. When the dependency graph includes the
-[PolyFun sensitivity lemmas](https://github.com/dtumad/PolyFun/tree/92b4181cd8316aa20f6a12ae337e479eff75d153/PolyFun/PFunctor/Free/Path),
-use `Path.mem_positions_of_output_ne` for one required address and
-`Path.sum_le_charge_of_sensitive` for a finite set. The queue-specific
-proofs still supply the changes of input that affect just one answer.
+The following gaps have separate exit conditions.
 
-[ReadCodes](../../ToClean/Gadgets/ReadCodes.lean) carries the
-[PolyFun reply-code lemmas](https://github.com/dtumad/PolyFun/commit/9c7b807821c21294b3bb74219363034d3e262a84)
-for this Lean 4.36 pin. The two-slot proof uses the binary bound on
-the sum of the path charges. The single-chunk proof uses the bound
-on the number of distinct outputs at a given budget. Remove the local
-module and import `PolyFun.PFunctor.Free.Path.Kraft` when available.
-
-The [Clean compatibility branch](https://github.com/dtumad/clean/commit/e9f4cc77da1cdddc920af2f5061ef8273f88c158)
-ports existing circuit operations, arithmetic and Halo2 proofs to Lean 4.36
-and the shared CompPoly revision. These changes affect upstream declarations.
-Return both packages and the Rust lock to upstream Clean once its toolchain
-and polynomial dependency agree with ArkLib. Regenerate the backend artifacts
-and rerun the checked comparisons as part of that change.
+* The [access handler](../../backends/arklib/CleanArkLib/ToArkLib/ExtractorAccess.lean)
+  and [uniformity contract](../../backends/arklib/CleanArkLib/ToArkLib/UniformKnowledgeSoundness.lean)
+  use the plain-input part of [ArkLib #1908](https://github.com/Verified-zkEVM/ArkLib/pull/1908).
+  They fix one program before it sees the statement, transcript, decoded
+  output or logs. Once available, import those upstream declarations and
+  remove both files. Recheck the specialization to ArkLib's measured game.
+* When [PolyFun #794](https://github.com/Verified-zkEVM/PolyFun/pull/794)
+  is in the common graph, use `Path.mem_positions_of_output_ne` for one
+  required address and `Path.sum_le_charge_of_sensitive` for a finite set.
+  The queue proofs still supply the changes that affect just one answer.
+* [ReadCodes](../../ToClean/Gadgets/ReadCodes.lean) carries the
+  [reply-code lemmas](https://github.com/dtumad/PolyFun/commit/9c7b807821c21294b3bb74219363034d3e262a84).
+  The two-slot proof uses the binary bound on the sum of path charges.
+  The single-chunk proof uses the bound on distinct outputs at a given
+  budget. Replace this file with `PolyFun.PFunctor.Free.Path.Kraft` when available.
+* The [Clean port](https://github.com/Verified-zkEVM/clean/pull/546) changes
+  upstream declarations for Lean 4.37 and the shared CompPoly revision.
+  Return both packages and the Rust lock to upstream Clean once the pins
+  agree. Regenerate the backend artifacts and rerun the comparisons.
 
 ## Clean update boundary
 
@@ -108,10 +113,9 @@ paired until the Lean version or the generated interface needs to change.
 
 | Choice | Reason | Exit |
 |---|---|---|
-| Module-mode Sail pair | Runtime #13 and generator #1742 supply module support; supplementary namespace openings follow the generated declarations | Consume compatible upstream revisions after those changes merge |
+| Module-mode Sail pair | The runtime, generated files and supplementary imports must use the module system together | Switch when upstream exposes the modules, range behavior, loop failures and interpreter laws required by the [generated model](sail-model-provenance.md) |
 | Chunked Sail variants | Lean 4.35 and 4.36 both reject a flat variant with 245 payload constructors | A pinned Lean/compiler pair that accepts the flat layout, with full model and pattern-match validation |
-| LeanRV64DRvfi library / legacy do | The discarded-action regression from Lean #15682 still exhausts its heartbeat budget on 4.36.0 | #6: pinned Lean/backend fix, regenerated/validated model and measured build |
-| Per-architecture CMake config override | The current pipeline uses sail-riscv #1861 to keep the LeanRV64D identity. Direct Sail invocation with the same flags and explicit config reproduces all four stock/SP1 and legacy/module controls. | Switch when the generation pipeline can obtain the model’s backend flags reproducibly and still pass the four controls. |
+| Per-architecture CMake config override | The generator uses the config override from the closed [sail-riscv #1861](https://github.com/riscv/sail-riscv/pull/1861) to keep the LeanRV64D identity. Direct Sail invocation with the same flags and explicit config reproduces all four stock/SP1 and legacy/module controls. | Switch when the generation pipeline can obtain the model’s backend flags reproducibly and still pass the four controls. |
 | Disabled Sdtrig retirement | Upstream checks an internal trigger-write marker even when the extension is absent; the model patch preserves arbitrary unrelated registers | Consume an upstream revision that makes disabled trigger retirement independent of trigger bookkeeping |
 | Current toolchain | The pinned Clean/PolyFun/Sail graph must be validated together | Deliberate coordinated compatibility review; never bare lake update |
 

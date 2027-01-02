@@ -20,7 +20,7 @@ The overlay also disables Sdtrig, which SP1 does not implement. Its new hardware
 checks can otherwise trap before an instruction executes for register states allowed by the
 existing SP1 contract. Disabling the extension preserves that domain without adding a
 caller-supplied trigger-inactivity premise.
-The model integration carries [sail-riscv #2097](https://github.com/riscv/sail-riscv/pull/2097), which removes the disabled branch's assertion about
+The model integration keeps the change from the closed [sail-riscv #2097](https://github.com/riscv/sail-riscv/pull/2097), which removes the disabled branch's assertion about
 `written_trigger_index`. That marker belongs to trigger bookkeeping; inspecting it when Sdtrig
 is absent would still reject otherwise admissible SP1 states. Enabled trigger behavior is
 unchanged. This source patch must be retired when upstream supplies the same disabled-extension
@@ -70,8 +70,9 @@ on a cache miss. Generated sources are portable; compiler caches are specific to
 | --generate | Generate a candidate and print its fingerprint for explicit review |
 
 The SP1 configuration is passed through `SAIL_FORMAL_CONFIG_RV64D`, preserving the generated
-package and namespace identity. The model integration carries sail-riscv #1861 for this CMake
-interface; consume an upstream revision when it merges. The generator checks the selected
+package and namespace identity. The model integration keeps the CMake interface from the closed
+[sail-riscv #1861](https://github.com/riscv/sail-riscv/pull/1861). A replacement
+must keep the stock configuration available as a control. The generator checks the selected
 configuration's hash before and after generation and clears the override for stock controls.
 
 ## Update the pair
@@ -103,14 +104,20 @@ requires prepared output; `--source-only` checks input pins without it in lightw
 jobs. Fingerprints authenticate the reviewed snapshot; fresh regeneration supplies independent
 evidence. Neither the preparation script nor a cache restore updates the expected fingerprint.
 
-The compiler carries the module-header adaptation from Sail #1742 on the active `sail2` branch.
-The runtime carries lean-sail #13, the inclusive finite-range correction (#18), and explicit
-loop-limit failures (#21), and ArchSem composition laws (#23). Exhausting a bounded loop produces a Sail assertion error; successful
-execution proofs must not assume a loop returns normally merely because its body does.
-Both integrations use published immutable revisions. Generated declarations
-now live directly in `LeanRV64D`; `LeanRV64D.Defs` remains a module filename, not a declaration
-namespace. The generator also adjusts supplementary files that opened the former namespace.
-Consume compatible upstream revisions when these adaptations merge.
+The compiler and runtime must both support public Lean modules. The pinned
+revisions keep the changes from the closed [Sail #1742](https://github.com/rems-project/sail/pull/1742),
+[lean-sail #13](https://github.com/rems-project/lean-sail/pull/13) and
+[lean-sail #23](https://github.com/rems-project/lean-sail/pull/23). Generated declarations
+live in `LeanRV64D`. `LeanRV64D.Defs` is a module filename. The supplementary
+files must open the same namespace. Runtime compatibility also requires
+inclusive finite ranges, explicit failure on loop exhaustion and the assertion
+spelling used by the generator. Successful runs must account for the loop bound.
+
+The [riscv-zkvm port](https://github.com/Verified-zkEVM/riscv-zkvm/blob/b878729f3e58629819283635240d021b5f6c21ac/sail-import/PROVENANCE.toml)
+uses the official v8 runtime and eight selected Sail modules. Its
+[configuration](https://github.com/Verified-zkEVM/riscv-zkvm/blob/b878729f3e58629819283635240d021b5f6c21ac/sail-import/rv64d_v256_e64.json)
+enables CLINT and the simple interrupt generator. A replacement here must
+generate all modules with the SP1 overlay and preserve the memory contract.
 
 Lean 4.35 and 4.36 reject a flat variant with more than 244 constructors carrying fields
 during layout computation, including noncomputable declarations. The generator splits large variants into
@@ -120,17 +127,19 @@ alternatives. This is a generator-owned representation workaround; remove it whe
 compiler supports the original flat variants. The generator's large-union regression covers the
 chunk boundary with generic constructor payloads and consumer-derived structural equality. Sail
 forbids recursive source types, so the chunks are emitted in dependency order without a mutual
-block. The fix is proposed in Sail #1823. Sail #1824 reruns recursion analysis after mutual-recursion
-specialization, removing stale termination measures only where recursion has disappeared;
-this keeps the current page-table model warning-free without changing its function bodies.
+block. The pinned generator keeps this split from the closed
+[Sail #1823](https://github.com/rems-project/sail/pull/1823) and reruns recursion
+analysis after specialization as in [#1824](https://github.com/rems-project/sail/pull/1824).
+The latter removes stale termination measures only where recursion has disappeared.
 Generated instruction matches and the complete model must also compile before a
 replacement is accepted.
 
-The `LeanRV64DRvfi` Lake library sets `backward.do.legacy` only for `LeanRV64D.RvfiDii`.
-On Lean 4.35, `print_rvfi_exec` triggers repeated elaboration of 18 consecutive discarded
-`pure (print_bits …)` actions. On 4.36 the default elaborator still exceeds the heartbeat
-budget on this file. To compare the elaborators, run the same copy of
-`RvfiDii.lean` through `scripts/run_bounded.py` in scratch mode with `--lib LeanRV64DRvfi`
-and `--lib LeanRV64D`, using a short timeout. The generated bytes stay identical.
-Retire this workaround (#6) after a compatible Lean or generator fix passes regeneration,
-the strict build, conformance, compiled trust checks and a cold elaboration comparison.
+The compiler also carries the upstream [keyword escaping change](https://github.com/rems-project/sail/commit/c44944f11b71e5c9bd4b30cdbf79ea32f6dcf456).
+For this SP1 configuration the sole source difference is the binder `prefix'`
+and its use in `LeanRV64D.Functions.generate_cbo_block_size`. Removing the backport
+requires a compiler that escapes Lean keywords in the complete model.
+
+All generated sources use the same LeanRV64D library and the default Lean 4.37
+elaborator. For a regression check on discarded actions, use the bounded scratch
+runner on the generated RvfiDii.lean after building its imports. See
+[issue #6](https://github.com/dtumad/sp1-lean/issues/6) for the earlier timeout.

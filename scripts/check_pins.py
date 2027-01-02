@@ -4,10 +4,12 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
+import subprocess
 import sys
-from lean_flags import load_lakefile
+from lean_flags import flags_for, load_lakefile
 
 ROOT = Path(__file__).resolve().parents[1]
 SAIL_MODEL_DIR = Path(".lake/generated/sail")
@@ -126,7 +128,43 @@ def git_source(package: dict) -> tuple:
     return package.get("url", "").removesuffix(".git"), package.get("subDir")
 
 
-def check(root: Path, *, source_only: bool = False) -> list[str]:
+def checkout_errors(root: Path, *, report: bool = False) -> list[str]:
+    """Check the direct and inherited Git worktrees used by a compiled package."""
+    manifest = json.loads((root / "lake-manifest.json").read_text())
+    errors = []
+    for pin in manifest["packages"]:
+        name, rev = pin["name"], pin["rev"]
+        directory = root / manifest["packagesDir"] / name
+        if report:
+            print(f"{name:20} {rev}")
+        # Git can silently find the enclosing project's HEAD when this directory is empty.
+        if not (directory / ".git").exists():
+            errors.append(f"{name}: missing dependency checkout")
+            continue
+        try:
+            head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=directory, text=True).strip()
+            if head != rev:
+                errors.append(f"{name}: expected {rev}, found {head}")
+            status = subprocess.check_output(
+                ["git", "status", "--porcelain", "--untracked-files=all", "-z"], cwd=directory
+            )
+            # A local Lean module or native source can make a fresh clone fail.
+            # Disposable logs and ignored Lake outputs should not invalidate a pin.
+            files = status.rstrip(b"\0").split(b"\0") if status else []
+            if any(not entry.startswith(b"?? ") for entry in files):
+                errors.append(f"{name}: tracked dependency edits")
+            for entry in files:
+                if entry.startswith(b"?? ") and entry.lower().endswith(
+                    (b".lean", b".c", b".h", b".cc", b".cpp", b".hpp", b".s", b".rs")
+                ):
+                    errors.append(f"{name}: untracked source {os.fsdecode(entry[3:])}")
+                    break
+        except (OSError, subprocess.CalledProcessError) as error:
+            errors.append(f"{name}: cannot inspect checkout ({error})")
+    return errors
+
+
+def check(root: Path, *, source_only: bool = False, standalone_only: bool = False) -> list[str]:
     errors = []
 
     def require(condition, message):
@@ -139,6 +177,10 @@ def check(root: Path, *, source_only: bool = False) -> list[str]:
     toolchain = (root / "lean-toolchain").read_text().strip()
     require(toolchain == (adapter / "lean-toolchain").read_text().strip(),
             "boot and standalone ArkLib adapter toolchains differ")
+    require("Sail" in {dep["name"] for dep in config["require"]},
+            "Sail: missing direct dependency of the boot package")
+    require(manifest.keys() - {"Sail"} == standalone.keys() and "Sail" in manifest,
+            "only the boot package may add the Sail runtime to the standalone graph")
     for name in sorted(manifest.keys() & standalone.keys()):
         boot, backend = manifest[name], standalone[name]
         require(git_source(boot) == git_source(backend),
@@ -146,22 +188,23 @@ def check(root: Path, *, source_only: bool = False) -> list[str]:
         require(boot.get("rev") == backend.get("rev"),
                 f"{name}: boot and standalone ArkLib adapter revisions differ")
 
-    # Clean owns the complete shared dependency graph. Compare its checked-out manifest
-    # rather than keeping a second list of transitive versions in this repository.
+    # Both upstream packages must agree with the resolved graph. Otherwise Lake can
+    # pick a third revision even when the two SP1 manifests agree with each other.
     if not source_only:
-        clean_manifest = root / ".lake/packages/Clean/lake-manifest.json"
-        try:
-            shared = json.loads(clean_manifest.read_text())["packages"]
-            for dependency in shared:
-                name = dependency["name"]
-                for label, graph in (("boot", manifest), ("standalone", standalone)):
-                    resolved = graph.get(name, {})
-                    require(dependency.get("type") == resolved.get("type") == "git" and
-                            dependency.get("rev") == resolved.get("rev") and
-                            git_source(dependency) == git_source(resolved),
-                            f"{label}: {name}: shared dependency must match Clean's pin")
-        except (OSError, ValueError, KeyError, TypeError) as error:
-            errors.append(f"cannot inspect Clean's dependency pins: {error}; prepare Lake dependencies")
+        installed = adapter if standalone_only else root
+        for owner in ("Clean", "Arklib"):
+            path = installed / ".lake/packages" / owner / "lake-manifest.json"
+            try:
+                for dependency in json.loads(path.read_text())["packages"]:
+                    name = dependency["name"]
+                    for label, graph in (("boot", manifest), ("standalone", standalone)):
+                        resolved = graph.get(name, {})
+                        require(dependency.get("type") == resolved.get("type") == "git" and
+                                dependency.get("rev") == resolved.get("rev") and
+                                git_source(dependency) == git_source(resolved),
+                                f"{label}: {name}: shared dependency must match {owner}'s pin")
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                errors.append(f"cannot inspect {owner}'s dependency pins: {error}")
 
     # The generated program and its runtime must come from the same Clean revision.
     cargo = (root / "rust/sp1-comparison/Cargo.toml").read_text()
@@ -180,6 +223,19 @@ def check(root: Path, *, source_only: bool = False) -> list[str]:
     require(len(sources) == 1 and sources[0] is not None and sources[0][1] == expected_source,
             "locked Clean Rust backend differs from the Lean emitter")
 
+    artifacts = json.loads((root / "export/backend-gadgets/manifest.json").read_text())
+    require(artifacts.get("cleanRevision") == clean_rev,
+            "backend fixture differs from the resolved Clean revision; regenerate with backendGadgets")
+    tools = root / "tools/backend-gadgets"
+    package = json.loads((tools / "package.json").read_text())
+    lock = json.loads((tools / "package-lock.json").read_text())
+    require(package["engines"]["node"] == lock["packages"][""]["engines"]["node"] == "22.16.0",
+            "expected Node 22.16.0 in the package and lockfile")
+    require(artifacts.get("snarkjs") == package["dependencies"]["snarkjs"] ==
+            lock["packages"][""]["dependencies"]["snarkjs"] ==
+            lock["packages"]["node_modules/snarkjs"]["version"] == "0.7.6",
+            "expected snarkjs 0.7.6 in the fixture, package and lockfile")
+
     require(bool(re.fullmatch(r"leanprover/lean4:v\d+\.\d+\.\d+(?:-rc\d+)?", toolchain)),
             "Lean toolchain must name an exact release")
     provenance = json.loads((root / "scripts/provenance.json").read_text())
@@ -196,9 +252,13 @@ def check(root: Path, *, source_only: bool = False) -> list[str]:
     require(historical["modelRevision"] == previous["modelRevision"] and
             historical["modelRepository"] == previous["modelRepository"],
             "stock compiler comparison requires the same model revision")
+    repository = re.compile(r"https://github\.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+")
     for label, control in (("current", sail), ("historicalStock", historical), ("previousModelStock", previous)):
-        require(bool(re.fullmatch(r"https://github.com/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", control["modelRepository"])),
+        require(bool(repository.fullmatch(control["modelRepository"])),
                 f"{label}: expected published model repository")
+        if label != "previousModelStock":  # The previous model uses the current compiler.
+            require(bool(repository.fullmatch(control["compilerRepository"])),
+                    f"{label}: expected published compiler repository")
     for label, control in (("historicalStock", historical), ("previousModelStock", previous), ("currentStock", stock)):
         require(bool(re.fullmatch(r"[0-9a-f]{64}", control["configSha256"])),
                 f"{label}: invalid configuration fingerprint")
@@ -207,7 +267,7 @@ def check(root: Path, *, source_only: bool = False) -> list[str]:
                 control["generatedFiles"] > 0, f"invalid {label} Sail fingerprint")
     require(bool(re.fullmatch(r"[0-9a-f]{64}", sail["generatedTreeSha256"])) and
             sail["generatedFiles"] > 0, "invalid generated Sail fingerprint")
-    if not source_only:
+    if not source_only and not standalone_only:
         try:
             validate_sail(root / SAIL_MODEL_DIR, sail)
         except (OSError, ValueError) as error:
@@ -216,21 +276,21 @@ def check(root: Path, *, source_only: bool = False) -> list[str]:
         (root / "scripts/sail-config/sp1_rv64d_cfg.json").read_bytes()).hexdigest()
     require(config_hash == sail["configSha256"], "Sail platform config differs from provenance")
     libraries = {library["name"]: library for library in config["lean_lib"]}
-    for name in ("LeanRV64D", "LeanRV64DRvfi"):
-        require(libraries[name].get("srcDir") == SAIL_MODEL_DIR.as_posix(),
-                f"{name}: generated sources must use the prepared module-mode tree")
+    model = [name for name, lib in libraries.items()
+             if lib.get("srcDir") == SAIL_MODEL_DIR.as_posix()]
+    require(model == ["LeanRV64D"], "only LeanRV64D may own the prepared Sail model")
     options = {name: library.get("leanOptions", {}) for name, library in libraries.items()}
     require(options.get("SP1CoreTest") == options.get("SP1CleanTest"),
             "test libraries must carry identical Lean options")
-    if "LeanRV64DRvfi" in libraries:
-        expected = dict(options["LeanRV64D"])
-        expected["backward"] = {"do": {"legacy": True}}
-        require(options["LeanRV64DRvfi"] == expected,
-                "RvfiDii options must differ only by backward.do.legacy")
-        require(libraries["LeanRV64DRvfi"].get("roots") == ["LeanRV64D.RvfiDii"],
-                "legacy do workaround must be confined to RvfiDii")
+    # The generated root leaves e.g. DeviceTree outside its import closure.
+    require(set(libraries.get("LeanRV64D", {}).get("globs", [])) == {"LeanRV64D", "LeanRV64D.+"},
+            "the Sail build must cover every generated module")
+    if "LeanRV64D" in libraries:
+        flags = flags_for(config, "LeanRV64D")
+        require(not any(re.match(r"-D(?:weak\.)?backward\.do\.legacy=", flag) for flag in flags),
+                "use the default elaborator for the generated model")
     for name, opts in options.items():
-        if name not in {"SP1CoreTest", "SP1CleanTest", "LeanRV64D", "LeanRV64DRvfi"}:
+        if name not in {"SP1CoreTest", "SP1CleanTest", "LeanRV64D"}:
             require("linter" not in opts and "linter" not in opts.get("weak", {}),
                     f"{name}: linters belong at package level")
     return errors
@@ -238,17 +298,22 @@ def check(root: Path, *, source_only: bool = False) -> list[str]:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source-only", action="store_true",
-                        help="check pinned inputs without requiring prepared generated output")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--source-only", action="store_true", help="check inputs without local checkouts")
+    mode.add_argument("--standalone", action="store_true", help="check the standalone ArkLib worktrees")
     args = parser.parse_args()
     try:
-        errors = check(ROOT, source_only=args.source_only)
+        errors = check(ROOT, source_only=args.source_only, standalone_only=args.standalone)
+        if not args.source_only:
+            package = ROOT / "backends/arklib" if args.standalone else ROOT
+            errors.extend(checkout_errors(package, report=True))
     except (OSError, ValueError, KeyError, TypeError) as error:
         errors = [f"invalid dependency/provenance data: {error}"]
     for error in errors:
         print(f"FAIL: {error}", file=sys.stderr)
     if not errors:
-        print("PASS: dependency pins, generated provenance and Lake configuration agree")
+        mode = "recorded inputs" if args.source_only else "standalone checkouts" if args.standalone else "checkouts and generated model"
+        print(f"PASS: Lake dependencies and provenance agree ({mode})")
     return bool(errors)
 
 

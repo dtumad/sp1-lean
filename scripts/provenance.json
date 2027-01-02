@@ -1,10 +1,10 @@
 {
   "sail": {
-    "compilerRevision": "4739807be5c269ff9b44af58325792396f0d516b",
+    "compilerRevision": "eb6567338358fe58dde9320af31a43a42d364d35",
     "modelRevision": "7fc11895b856f902f6ebdfa69b72decb6f5ebc4f",
     "ocamlVersion": "5.2.1",
     "configSha256": "f18b648c34b9e28876b3f4744a52c235cee7f239fd62102e461b4f997cd1c3d1",
-    "generatedTreeSha256": "85722d32f7d1061a8ec6e163a5512aaa6b344cee361ab5f52d29babef0709ac4",
+    "generatedTreeSha256": "262d69dc3fd7cfe6ab98b58e1f690441c73ca26d70b56f07b8959e21ac4c12f8",
     "generatedFiles": 175,
     "compilerRepository": "https://github.com/dtumad/sail",
     "moduleSystem": true,
@@ -18,13 +18,13 @@
       "modelRepository": "https://github.com/riscv/sail-riscv"
     },
     "currentStock": {
-      "generatedTreeSha256": "27103b005cf5ba0dbdc24eba2033f9073c4a6ea43933029ea02374bc89b660b9",
+      "generatedTreeSha256": "0413d765c9415aa93dfaecaba21b3eaaeb739fac47a924b3ba6ef3913a8586d1",
       "generatedFiles": 175,
       "configSha256": "a02cfbe01257cffa09f0e1cd74c7e60b35f0685cc6714f020900522c92bc0459"
     },
     "modelRepository": "https://github.com/dtumad/sail-riscv",
     "previousModelStock": {
-      "generatedTreeSha256": "10f7c0b27bb6bf6403075bbab7ecabdb67e987e492ea9cd25b8be427c2acc1b3",
+      "generatedTreeSha256": "d158e3775f7f69b7b244bd8b64a102882f3c4b654b5a4ef692d196a74d5366bc",
       "generatedFiles": 161,
       "configSha256": "a3b545eb174247f5552a27dbb60f32c4ee95af85bdc8ea92ce0661254fbff674",
       "modelRepository": "https://github.com/riscv/sail-riscv",

@@ -33,7 +33,8 @@ The inventory checks establish layout drift only. The instruction export suite a
 complete native opcode alphabet with every constructor and discriminant of the released Rust enum,
 including unsupported instructions. This replaces the legacy Rust-to-Lean opcode-table parser.
 Fresh Clean Rust is compiled against the backend
-pinned to the same revision as the Lean emitter and compared with SP1:
+pinned to the same revision as the Lean emitter and compared with SP1.
+[Prepare the pinned dependencies](../../docs/plonky3-demo.md#run-it) first, then run from the repository root.
 
 ```sh
 python3 scripts/check_ensemble_export.py

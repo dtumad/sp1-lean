@@ -291,10 +291,18 @@ private def cleanRevision : IO String := do
       return ← IO.ofExcept (package.getObjValAs? String "rev")
   throw (IO.userError "lake-manifest.json has no resolved Clean dependency")
 
+/-- Stamp the expected reader version from the lockfile used by `npm ci`. -/
+private def snarkjsVersion : IO String := do
+  let lock ← IO.ofExcept (Lean.Json.parse (← IO.FS.readFile "tools/backend-gadgets/package-lock.json"))
+  let packages ← IO.ofExcept (lock.getObjVal? "packages")
+  let reader ← IO.ofExcept (packages.getObjVal? "node_modules/snarkjs")
+  IO.ofExcept (reader.getObjValAs? String "version")
+
 public def main (args : List String) : IO UInt32 := do
   match args with
   | [output] =>
     let revision ← cleanRevision
+    let reader ← snarkjsVersion
     let directory := System.FilePath.mk output
     IO.FS.createDirAll directory
     let rejected ← BackendGadgets.rejectionTests
@@ -304,7 +312,7 @@ public def main (args : List String) : IO UInt32 := do
     BackendGadgets.writeJson (directory / "manifest.json") (Lean.Json.mkObj [
       ("field", Lean.toJson "BN254 scalar field"), ("prime", BackendGadgets.jsonNat BackendGadgets.prime),
       ("cleanRevision", Lean.toJson revision),
-      ("snarkjs", Lean.toJson "0.7.6"), ("numWords", Lean.toJson (4 : Nat)),
+      ("snarkjs", Lean.toJson reader), ("numWords", Lean.toJson (4 : Nat)),
       ("claim", Lean.toJson "standalone backend conformance; not a verified backend or ensemble export"),
       ("gadgets", Lean.toJson costs), ("rejected", rejected)])
     IO.println s!"Exported {costs.length} gadget constraint systems to {output}"
