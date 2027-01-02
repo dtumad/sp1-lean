@@ -45,8 +45,8 @@ def validate(jobs):
         if plan["full"] and actual.get("full-key") != str(plan["release"]).lower():
             raise ValueError("release key check mismatch")
         required = {step: plan[step] for step in ("fixtures", "examples", "gadgets")}
-        required.update(audit=plan["full"], driver=plan["full"] and not plan["release"],
-                        replay=plan["release"])
+        required.update(audit=plan["full"], proof=plan["full"],
+                        driver=plan["full"] and not plan["release"], replay=plan["release"])
         for step, selected in required.items():
             if actual.get(step) != ("success" if selected else "skipped"):
                 raise ValueError(f"unexpected or missing {step} outcome")

@@ -106,6 +106,22 @@ class Changes(unittest.TestCase):
         self.assertEqual(p, validation.scope("lean", "full", "stock", "export", "rust"))
         self.assertEqual(validation.native_suites(p), ["smoke", "stock"])
 
+    def test_standalone_globs_and_root_only_boot_client(self):
+        protocol = "backends/arklib/CleanArkLib/LogUp/Protocol.lean"
+        test = "backends/arklib/CleanArkLibTest/Protocols.lean"
+        boot = "backends/arklib/BootTables/BytePlan.lean"
+        root = "backends/arklib/BootR1CS.lean"
+        shared = "ToClean/Air/UnitBalance.lean"
+        files = {protocol, test, boot, root, shared}
+        self.assertEqual(validation.standalone_modules(files), {protocol, test})
+        self.assertIn("backends/arklib/CheckR1CS.lean", validation.ROOTS["ark"])
+        graphs = [{"ark": {protocol, shared}}, {"ark": {protocol, test}}]
+        for path in (protocol, test, shared):
+            self.assertEqual(validation.classify({path}, graphs), validation.scope("lean", "full", "ark"))
+        for path in (boot, root):
+            self.assertEqual(validation.classify({path}, graphs), validation.scope("lean", "full"))
+        self.assertTrue(validation.classify({boot}, [{"fixtures": {boot}}])["ark"])
+
     def test_guard_and_unknown_scopes(self):
         self.assertEqual(validation.classify({"docs/architecture.md"}, []), validation.scope())
         self.assertEqual(validation.classify({"SP1Clean/Proofs/One.lean"}, []),
@@ -114,8 +130,9 @@ class Changes(unittest.TestCase):
                      "new.file", ".github/workflows/lean_action_ci.yml"):
             self.assertEqual(validation.classify({path}, []), validation.exhaustive())
 
-    def test_inventory_maintenance_keeps_the_full_lean_audit(self):
-        for path in ("scripts/update_nolints.sh", "scripts/check_nolints.py",
+    def test_lean_only_changes_keep_the_full_audit(self):
+        for path in ("scripts/examples/BootRelease.lean",
+                     "scripts/update_nolints.sh", "scripts/check_nolints.py",
                      "scripts/tests/test_check_nolints.py", "scripts/tests/test_capstone_contract.py"):
             self.assertEqual(validation.classify({path}, []), validation.scope("lean", "full"))
 
@@ -178,6 +195,12 @@ class ReleaseKey(unittest.TestCase):
 
 @unittest.skipUnless(sys.platform in ("darwin", "linux"), "requires a supported group counter")
 class Guard(unittest.TestCase):
+    def test_worker_limit_never_overrides_a_smaller_request(self):
+        self.assertEqual(run_bounded.worker_count(2, "1"), 1)
+        self.assertEqual(run_bounded.worker_count(1, "8"), 1)
+        self.assertEqual(run_bounded.worker_count(2, None), 2)
+        self.assertEqual(run_bounded.worker_count(2, "default"), 2)
+
     def test_physical_footprint_limits(self):
         self.assertEqual(run_bounded.memory_limits("scratch", "darwin"), (4, 12))
         self.assertEqual(run_bounded.memory_limits("build", "darwin"), (4, 18))

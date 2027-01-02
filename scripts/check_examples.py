@@ -131,13 +131,7 @@ def execute(names, no_build=False):
         toolchain = (ROOT / "lean-toolchain").read_text().strip()
         run(["elan", "run", toolchain, "lean", "--version"])
         manifest = json.loads((ROOT / "lake-manifest.json").read_text())
-        for package in manifest["packages"]:
-            directory = ROOT / manifest["packagesDir"] / package["name"]
-            require((directory / ".git").exists(), f"prepare the pinned {package['name']} checkout")
-            require(git("-C", str(directory), "rev-parse", "HEAD") == package["rev"],
-                    f"{package['name']}: checkout differs from the resolved pin")
-            require(not git("-C", str(directory), "status", "--porcelain", "--untracked-files=no"),
-                    f"{package['name']}: tracked dependency edits")
+        require(not (errors := check_pins.checkout_errors(ROOT)), "\n".join(errors))
         revision = git("rev-parse", "HEAD")
         dirty = bool(git("status", "--porcelain", "--untracked-files=normal"))
         before = source_digest()

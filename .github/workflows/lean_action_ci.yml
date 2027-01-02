@@ -148,6 +148,7 @@ jobs:
       examples: ${{ steps.examples.outcome }}
       gadgets: ${{ steps.gadgets.outcome }}
       audit: ${{ steps.audit.outcome }}
+      proof: ${{ steps.proof.outcome }}
       driver: ${{ steps.driver.outcome }}
       replay: ${{ steps.replay.outcome }}
     steps:
@@ -235,7 +236,8 @@ jobs:
       - name: Check the Lean-only defaults before preparing the model
         if: env.CLEAN_BUILD == 'true'
         run: |
-          lake --no-cache build --wfail --iofail
+          set -o pipefail
+          lake --no-cache build --wfail --iofail 2>&1 | python3 scripts/lake_build.py
           lake test
           test -s .lake/build/lib/lean/SP1Lean.olean
           test -s .lake/build/lib/lean/SP1LeanTest.olean
@@ -249,14 +251,13 @@ jobs:
         run: |
           set -o pipefail
           targets="SP1Lean SP1LeanTest SP1Core ToClean SP1ToMathlib SP1CoreTest"
-          if [ "$FULL_BUILD" = "true" ]; then targets="$targets SP1Clean BootTables BootR1CS CleanArkLib.CommittedCounter CleanArkLib.CommittedSlots CleanArkLib.CommittedMemory CleanArkLib.NeutralBalance SP1CleanTest sp1Checks"; fi
+          if [ "$FULL_BUILD" = "true" ]; then targets="$targets LeanRV64D SP1Clean BootTables BootR1CS CleanArkLib.CommittedCounter CleanArkLib.CommittedSlots CleanArkLib.CommittedMemory CleanArkLib.NeutralBalance SP1CleanTest sp1Checks"; fi
           if [ "$DO_EXPORT" = "true" ]; then targets="$targets ensembleExport"; fi
           if [ "$DO_FIXTURES" = "true" ]; then targets="$targets bootFixtures"; fi
           if [ "$DO_GADGETS" = "true" ]; then targets="$targets backendGadgets"; fi
           # shellcheck disable=SC2086
-          timeout 5h lake --no-cache build --wfail --iofail $targets 2>&1 | tee .lake/ci/build.log
-          grep -q 'Build completed successfully' .lake/ci/build.log
-          if grep -Ei 'stack overflow|memory_exception|internal panic' .lake/ci/build.log; then exit 1; fi
+          timeout 5h lake --no-cache build --wfail --iofail $targets 2>&1 \
+            | tee .lake/ci/build.log | python3 scripts/lake_build.py
       - name: Authenticate the compiled ensemble exporter
         if: env.DO_EXPORT == 'true'
         run: python3 scripts/check_ensemble_export.py prepare --no-build --output .lake/ensemble-export/driver
@@ -322,6 +323,10 @@ jobs:
           for name in boot-branch-r1cs boot-join-r1cs boot-hint-r1cs; do
             diff -qr "export/$name" "$fixtures/$name"
           done
+      - name: Check the release theorem as a client of BootTables
+        id: proof
+        if: env.FULL_BUILD == 'true'
+        run: python3 scripts/run_bounded.py --lib BootTables --gib 10 scratch scripts/examples/BootRelease.lean
       - name: Typecheck the committed ELF driver
         id: driver
         if: env.FULL_BUILD == 'true' && env.RELEASE != 'true'

@@ -22,12 +22,13 @@ ROOTS = {
     "gadgets": ["scripts/backendGadgets.lean"],
     "fixtures": ["scripts/exportBootFixtures.lean"],
     "examples": [f"scripts/examples/{name}.lean" for name in ("Add", "Branch", "LoadByte")],
-    "ark": ["backends/arklib/BootR1CS.lean", "backends/arklib/BootTables.lean",
-            "backends/arklib/CleanArkLibTest.lean"],
+    "ark": ["backends/arklib/CleanArkLib.lean", "backends/arklib/CleanArkLibTest.lean",
+            "backends/arklib/CheckR1CS.lean"],
 }
 # The strict build, lint and contract audit always run for these. A new proof file
 # commonly includes its root import and a reviewed contract update in the same diff.
-AUDIT_INPUTS = {
+FULL_LEAN_ONLY = {
+    "scripts/examples/BootRelease.lean",
     "docs/snapshots/capstone-contract.json", "scripts/capstoneContract.lean",
     "scripts/check_capstone_contract.py", "scripts/nolints.json", "scripts/check_modules.py",
     "scripts/layering.txt", "scripts/layering_allowlist.txt",
@@ -96,6 +97,12 @@ def git(*args):
     return subprocess.check_output(["git", *args])
 
 
+def standalone_modules(files):
+    """Match the two library globs in the standalone Lake package."""
+    return {path for path in files if path.endswith(".lean") and
+            path.startswith(("backends/arklib/CleanArkLib/", "backends/arklib/CleanArkLibTest/"))}
+
+
 def dependencies(revision):
     """Read blobs without switching the shared checkout or running Lean."""
     files = {}
@@ -128,7 +135,8 @@ def dependencies(revision):
                             break
                     else:
                         if mod.split(".")[0] in {"SP1Clean", "SP1CleanTest", "ToClean",
-                                                 "SP1ToMathlib", "CleanArkLib", "CleanArkLibTest"}:
+                                                 "SP1ToMathlib", "CleanArkLib", "CleanArkLibTest",
+                                                 "BootTables", "BootR1CS"}:
                             missing.add(mod)
                 graphs[path] = deps
             return graphs[path]
@@ -137,6 +145,8 @@ def dependencies(revision):
         try:
             for lane, roots in ROOTS.items():
                 todo = list(roots)
+                if lane == "ark":
+                    todo.extend(standalone_modules(files))
                 seen = result[lane] = set()
                 while todo:
                     path = todo.pop()
@@ -166,7 +176,7 @@ def classify(paths, graphs):
         if path.endswith(".md") and (path.startswith("docs/") or "/" not in path):
             continue
         enabled.update(("lean", "full"))
-        if path in AUDIT_INPUTS:
+        if path in FULL_LEAN_ONLY:
             continue
         if path in {"scripts/sp1Checks.lean", "scripts/native_checks.json", "scripts/check_native.py"}:
             enabled.update(("boot", "boundary", "stock"))
@@ -178,8 +188,6 @@ def classify(paths, graphs):
             enabled.update(("fixtures", "gadgets", "ark", "export"))
         elif path in LIBRARY_INDICES or (path.endswith(".lean") and path.startswith(
                 ("SP1Clean/", "SP1CleanTest/", "ToClean/", "SP1ToMathlib/", "backends/arklib/"))):
-            if path.startswith("backends/arklib/"):
-                enabled.add("ark")
             for graph in graphs:
                 enabled.update(lane for lane, deps in graph.items() if path in deps)
         else:

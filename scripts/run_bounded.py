@@ -189,12 +189,19 @@ def memory_limits(mode: str, platform: str) -> tuple[int, int]:
     return ceiling, ceiling
 
 
+def worker_count(ceiling: int, requested: str | None) -> int:
+    """Preserve an explicit lower parallelism limit independently for each tool."""
+    if requested and requested.isdecimal() and (limit := int(requested)) > 0:
+        return min(limit, ceiling)
+    return ceiling
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--timeout", type=int, help="seconds, defaults to 600 scratch, 18000 build, 1800 run")
     parser.add_argument("--gib", type=float, help="set a group limit in GiB (max 12 scratch, 18 build/run)")
     parser.add_argument("--expect", default="", help="required terminal output from a custom command")
-    parser.add_argument("--lib", help="apply library options to a scratch file")
+    parser.add_argument("--lib", help="apply library options and reject warnings on a scratch file")
     parser.add_argument("mode", choices=["build", "scratch", "run"])
     parser.add_argument("args", nargs=argparse.REMAINDER)
     args = parser.parse_args()
@@ -221,8 +228,10 @@ def main():
                 if row["mode"] == "build":
                     peak = max(peak, row["peak_process_bytes"])
         # Reserve one GiB for Lake and the linker. Start conservatively on a cold tree.
-        jobs = 2 if peak and 2 * peak + GIB < gib * GIB else 1
-        env = dict(os.environ, LEAN_NUM_THREADS=str(jobs), CARGO_BUILD_JOBS=str(jobs))
+        ceiling = 2 if peak and 2 * peak + GIB < gib * GIB else 1
+        jobs = worker_count(ceiling, os.environ.get("LEAN_NUM_THREADS"))
+        cargo = worker_count(ceiling, os.environ.get("CARGO_BUILD_JOBS"))
+        env = dict(os.environ, LEAN_NUM_THREADS=str(jobs), CARGO_BUILD_JOBS=str(cargo))
         command, expect = args.args, args.expect
         if args.mode == "build":
             # VCVio invokes cc by name. Match CI without changing the user's toolchain.
@@ -233,9 +242,11 @@ def main():
             expect = ""  # build_complete checks the final line in either Lake mode.
         elif scratch:
             flags = flags_for(load_lakefile(str(ROOT / "lakefile.toml")), args.lib)
+            if args.lib:
+                flags.append("-DwarningAsError=true")
             obj = Path(tmp) / "probe.olean"
             command = ["lake", "env", "lean", *flags, "-o", str(obj), str(Path(args.args[0]).resolve())]
-        stats = dict(mode=args.mode, jobs=jobs, limit_bytes=int(gib * GIB),
+        stats = dict(mode=args.mode, jobs=jobs, cargo_jobs=cargo, limit_bytes=int(gib * GIB),
                      peak_bytes=0, peak_process_bytes=0, passed=False,
                      revision=subprocess.check_output(["git", "-C", ROOT, "rev-parse", "HEAD"],
                                                       text=True).strip())
