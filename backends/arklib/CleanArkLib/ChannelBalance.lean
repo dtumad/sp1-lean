@@ -49,7 +49,7 @@ theorem repeatedPolynomialBound {d degree : Nat} {p : MvPolynomial (Fin d) F}
   rw [SampleableType.prEvent_uniformSample] at count
   have amplified := Probability.prob_uniform_pi_mem_finset_eq roots rounds
   simp only [roots, Finset.mem_filter, Finset.mem_univ, true_and] at amplified
-  exact amplified.le.trans (pow_le_pow_left' count rounds)
+  exact amplified.le.trans (pow_le_pow_left count rounds)
 
 /-- A channel may read a prefix of a wider challenge shared by the registry. Injectivity
 keeps a nonzero polynomial nonzero. One failed channel suffices, with no union bound. -/

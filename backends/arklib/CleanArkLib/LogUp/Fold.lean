@@ -25,11 +25,9 @@ variable {F : Type} [FiniteField F] {n : ℕ}
 extension used by the claim at every field point. -/
 theorem Column.evalMle_eq (v : Column F n) (x : Fin n → F) :
     CompPoly.CMlPolynomialEval.evalMle v (Vector.ofFn x) = eval x (extension v) := by
-  rw [CompPoly.CMlPolynomialEval.eval_mle_eq_eval, extension, MLE',
-    ← CompPoly.CMlPolynomialEval.eval_eq_MvPolynomial_MLE]
-  congr 1
-  ext i hi
-  simp
+  rw [CompPoly.CMlPolynomialEval.eval_mle_eq_eval, extension,
+    ← CompPoly.CMlPolynomialEval.eval_ofFn_eq_MvPolynomial_MLE']
+  simp only [Fin.getElem_fin, Vector.ofFn_getElem]
 
 /-- Evaluate the summand at the final point directly from the authenticated
 columns and the prover's fixed helper. -/
@@ -61,7 +59,8 @@ def Claim.fold (q : Claim F (n + 1)) (r : F) : Claim F n :=
     auxiliary := CompPoly.CMlPolynomialEval.evalMleLayer q.auxiliary r
     batch := Fin.cons b tail.get }
 
-private theorem eval_fold_column (v : Column F (n + 1)) (r : F) (x : Fin n → F) :
+/-- Evaluating a folded column fixes the first coordinate of its extension. -/
+theorem Column.eval_fold (v : Column F (n + 1)) (r : F) (x : Fin n → F) :
     eval x (extension (CompPoly.CMlPolynomialEval.evalMleLayer v r)) =
       eval (Fin.cons r x) (extension v) := by
   rw [← Column.evalMle_eq, ← Column.evalMle_eq, CompPoly.CMlPolynomialEval.evalMle_succ]
@@ -76,7 +75,7 @@ private theorem eval_fold_column (v : Column F (n + 1)) (r : F) (x : Fin n → F
 
 private theorem extension_fold (v : Column F (n + 1)) (r : F) :
     extension (CompPoly.CMlPolynomialEval.evalMleLayer v r) =
-      bind₁ (Fin.cons (C r) X : Fin (n + 1) → MvPolynomial (Fin n) F) (extension v) := by
+      aeval (Fin.cons (C r) X : Fin (n + 1) → MvPolynomial (Fin n) F) (extension v) := by
   let i : Fin (n + 1 + 1) := ⟨1, by omega⟩
   have hsub : fixFirstVariablesSubst (ℓ := n + 1) i (fun _ => r) =
       (Fin.cons (C r) X : Fin (n + 1) → MvPolynomial (Fin n) F) := by
@@ -86,28 +85,27 @@ private theorem extension_fold (v : Column F (n + 1)) (r : F) :
     | succ j =>
       simp [fixFirstVariablesSubst, i]
       rfl
-  rw [← hsub, ← fixFirstVariablesOfMQP_eq_bind₁]
+  rw [← hsub, ← fixFirstVariablesOfMQP_eq_aeval]
   apply eq_of_degreeOf_le_one_of_eval_zeroOne_eq
   · exact MLE_degreeOf _
   · exact (mem_restrictDegree_iff_degreeOf_le _ _).mp
       (fixFirstVariablesOfMQP_degreeLE (n + 1) i (MLE_mem_restrictDegree _))
   · intro x
-    rw [eval_fold_column]
-    exact (eval_fixFirstVariablesOfMQP_one (ℓ := n + 1) (by omega) (extension v) r
-      (x : Fin n → F)).symm
+    rw [Column.eval_fold]
+    exact (eval_fixFirstVariablesOfMQP_cons r (extension v) x).symm
 
 /-- Fixing the first variable of the formal polynomial gives exactly the
 polynomial represented by the next dense layer. -/
 theorem Claim.summand_fold (q : Claim F (n + 1)) (r : F) :
     (q.fold r).summand =
-      bind₁ (Fin.cons (C r) X : Fin (n + 1) → MvPolynomial (Fin n) F) q.summand := by
+      aeval (Fin.cons (C r) X : Fin (n + 1) → MvPolynomial (Fin n) F) q.summand := by
   simp only [summand, fold, extension_fold, combine, map_add, map_mul, map_sub, map_pow,
-    bind₁_C_right, Fin.cons_zero]
+    aeval_C, algebraMap_eq, Fin.cons_zero]
   congr 2
   rw [eqPolynomial_expanded, eqPolynomial_expanded, Fin.prod_univ_succ]
   simp only [Function.comp_apply, Fin.cons_succ, Vector.get_eq_getElem, Vector.getElem_ofFn,
     map_prod, map_add, map_mul,
-    map_sub, map_one, bind₁_C_right, bind₁_X_right, Fin.cons_zero]
+    map_sub, map_one, aeval_C, algebraMap_eq, aeval_X, Fin.cons_zero]
   ring
 
 /-- The value of a folded claim at the remaining variables is the original
@@ -116,7 +114,7 @@ theorem Claim.eval_fold (q : Claim F (n + 1)) (r : F) (x : Fin n → F) :
     eval x (q.fold r).summand = eval (Fin.cons r x) q.summand := by
   rw [summand_fold]
   change eval₂Hom (RingHom.id F) x _ = _
-  rw [eval₂Hom_bind₁]
+  rw [map_aeval, algebraMap_eq, eval₂Hom_comp_C]
   refine congrArg (fun f => eval₂Hom (RingHom.id F) f q.summand) (funext fun j => ?_)
   cases j using Fin.cases with
   | zero => simp

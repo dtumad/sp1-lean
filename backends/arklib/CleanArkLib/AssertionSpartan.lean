@@ -28,8 +28,8 @@ local notation "sz" => CleanArkLib.size system.rows.length x w
 theorem spartan_language_iff (pub : Fin x → F)
     (admissible : ∀ value, assertionPrefix value inside = pub → c.Assumptions value) :
     (∃ value, assertionPrefix value inside = pub ∧ c.Spec value) ↔
-      ∃ padded, Spartan.r1csRelation F (Spartan.PublicParams.forSize sz)
-        (spartanStatement system.rows pub w) padded :=
+      ∃ padded, (spartanStatement system.rows pub w, padded) ∈
+        Spartan.r1csRelation F (Spartan.PublicParams.forSize sz) :=
   (system.language_iff pub inside admissible).trans
     (CleanArkLib.spartan_language_iff system.rows pub (system.inRange x))
 

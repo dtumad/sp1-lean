@@ -54,9 +54,9 @@ private def privateResidualCases : Bool :=
 example :
     (∃ rows, doubledRows? = some rows ∧ check (x := 1) (w := 1) rows (fun _ => 2) (fun _ => 4) = true) ↔
     ∃ rows, doubledRows? = some rows ∧ inRange (size rows.length 1 1).n rows = true ∧
-      Spartan.r1csRelation (ZMod 7) (Spartan.PublicParams.forSize (size rows.length 1 1))
-        (spartanStatement rows (fun _ : Fin 1 => 2) 1)
-        (Spartan.embedWitness (size rows.length 1 1) (fun _ : Fin 1 => (4 : ZMod 7))) := by
+      (spartanStatement rows (fun _ : Fin 1 => 2) 1,
+        Spartan.embedWitness (size rows.length 1 1) (fun _ : Fin 1 => (4 : ZMod 7))) ∈
+        Spartan.r1csRelation (ZMod 7) (Spartan.PublicParams.forSize (size rows.length 1 1)) := by
   apply exists_congr
   intro rows
   apply and_congr_right

@@ -28,7 +28,7 @@ def reads (key : Vector (Expression F) 2) : VerifierM F Unit := do
 
 /-- The physical ledger, with verifier occurrences first. -/
 def ledger (key : Vector F 2) (mult : F) : List (Interaction F) :=
-  [(channel F).pulledValue key, (channel F).pulledValue key, (channel F).emittedValue mult key]
+  [(channel F).pulledValue key, (channel F).pulledValue key, (channel F).pushedIfValue mult key]
 
 /-- Evaluation of the real verifier program and one counted table push
 gives exactly this ledger. -/
@@ -50,7 +50,7 @@ def input (key : Vector F 2) (mult : F) : Input 2 3 F :=
 theorem balanced_iff (key : Vector F 2) (mult : F) :
     Balanced (input key mult) ↔ LogUpBalanced (ledger key mult) := by
   let rows : Fin 3 → Interaction F :=
-    ![(channel F).pulledValue key, (channel F).pulledValue key, (channel F).emittedValue mult key]
+    ![(channel F).pulledValue key, (channel F).pulledValue key, (channel F).pushedIfValue mult key]
   have h := balanced_iff_logUp (input key mult) rows
     (by intro i; fin_cases i <;> rfl) (by intro i; fin_cases i <;> rfl)
   simpa [ledger, rows, List.ofFn_succ] using h

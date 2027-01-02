@@ -20,23 +20,12 @@ open MvPolynomial CompPoly
 
 variable {F : Type} [FiniteField F] {n : ℕ}
 
-private theorem index_cons (b : Fin 2) (x : Fin n → Fin 2) :
-    (finFunctionFinEquiv (Fin.cons b x : Fin (n + 1) → Fin 2)).val =
-      2 * (finFunctionFinEquiv x).val + b.val := by
-  simp only [finFunctionFinEquiv_apply, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ,
-    Fin.val_zero, pow_zero, mul_one, Fin.val_succ, pow_succ']
-  rw [add_comm, Finset.mul_sum]
-  exact congrArg (· + b.val) (Finset.sum_congr rfl fun i _ => mul_left_comm ..)
-
-private theorem eval_cube_cons (v : Column F (n + 1)) (b : Fin 2) (x : Fin n → Fin 2) :
-    eval (Fin.cons (b : F) (x : Fin n → F)) (extension v) =
-      v[2 * (finFunctionFinEquiv x).val + b.val]'(by omega) := by
-  have point : (Fin.cons (b : F) (x : Fin n → F) : Fin (n + 1) → F) =
-      ((Fin.cons b x : Fin (n + 1) → Fin 2) : Fin (n + 1) → F) := by
-    funext j
-    cases j using Fin.cases <;> simp
-  rw [point, extension, MLE', MLE_eval_zeroOne]
-  simp only [Function.comp_apply, Fin.getElem_fin, index_cons]
+private theorem eval_cube_cons (v : Column F (n + 1)) (r : F) (x : Fin n → Fin 2) :
+    eval (Fin.cons r (x : Fin n → F)) (extension v) =
+      (1 - r) * v[2 * (finFunctionFinEquiv x).val]'(by omega) +
+        r * v[2 * (finFunctionFinEquiv x).val + 1]'(by omega) := by
+  rw [← Column.eval_fold, extension, MLE', MLE_eval_zeroOne]
+  exact CMlPolynomialEval.evalMleLayer_get v r (finFunctionFinEquiv x)
 
 private theorem interpolate {p : Polynomial F} (h : p.natDegree ≤ 1) :
     Polynomial.C (p.eval 1 - p.eval 0) * Polynomial.X + Polynomial.C (p.eval 0) = p := by
@@ -53,7 +42,7 @@ theorem Column.line_toPoly (v : Column F (n + 1)) (x : Fin n → Fin 2) :
   refine Eq.trans ?_ (interpolate degree)
   have atZero := eval_cube_cons v 0 x
   have atOne := eval_cube_cons v 1 x
-  simp only [Fin.val_zero, Fin.val_one, Nat.cast_zero, Nat.cast_one, add_zero] at atZero atOne
+  simp only [sub_zero, sub_self, zero_mul, one_mul, add_zero, zero_add] at atZero atOne
   simp only [line, affine, segment, CPolynomial.toPoly_add, CPolynomial.toPoly_mul,
     CPolynomial.C_toPoly,
     CPolynomial.X_toPoly, eval_evalExcept, Fin.insertNth_zero', atOne, atZero]

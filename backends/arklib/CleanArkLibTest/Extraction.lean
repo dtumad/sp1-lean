@@ -24,7 +24,7 @@ public theorem singleton (x : BitVec 8) :
     let queue := pack (p := 257) 2 [[x]]
     let A := access unifSpec protocol (id (α := Input 2 (F 257)))
     let code := program 257 2
-    let y : Extractor.PlainInput unifSpec protocol Unit (fun _ => Input 2 (F 257)) :=
+    let y : Extractor.PlainInput unifSpec protocol Unit (Input 2 (F 257)) :=
       ⟨(), ⟨⟩, queue, [], []⟩
     A.run code y = some [[x]] ∧ Path.charge A.cost code (Path.ofHandler (A.answer y) code) () = 5 := by
   intro protocol queue A code y
@@ -43,13 +43,13 @@ example {ι X : Type} (ambient : OracleSpec ι) (protocol : ProtocolSpec)
     (oracle : StatefulOracle unifSpec (ambient + challengeSpec plainRoles protocol))
     (source : X → Input 2 (F 257)) (valid : X → Prop) (result : Tape → Prop)
     (sound : ∀ v, valid v → result (opened (source v))) :
-    V.nonAdaptiveKnowledgeSoundnessWithResources oracle
+    V.nonAdaptiveKnowledgeSoundnessWithResourcesWithOracle oracle
       {z | result z.2} {z | valid z.2} (decoder protocol X)
       (project ambient protocol (opened ∘ source)) 0
       ((access ambient protocol source).plainProgram (program 257 2))
       (fun _ _ _ => 5) :=
-  (knowledge ambient protocol V oracle source valid result sound).toMeasured
-    (by intros; rfl)
+  (Verifier.nonAdaptiveKnowledgeSoundnessWithUniformResources.measured_iff
+    (knowledge ambient protocol V oracle source valid result sound)).mpr (by intros; rfl)
 
 -- The adaptive reader cannot serve as a lossless projection on malformed
 -- data. A contradiction here would collapse the raw five-read lower bound.
@@ -164,7 +164,7 @@ private def branch (xs : Tape) : Prop := xs = [[0]] ∨ xs = [[1]]
 private theorem uniform {ι : Type} (ambient : OracleSpec ι) (protocol : ProtocolSpec)
     (V : Verifier ambient protocol Unit Unit)
     (oracle : StatefulOracle unifSpec (ambient + challengeSpec plainRoles protocol)) :
-    V.nonAdaptiveKnowledgeSoundnessWithUniformResources oracle
+    V.nonAdaptiveKnowledgeSoundnessWithUniformResourcesWithOracle oracle
       {z | branch z.2} {z | allowed z.2} (decoder protocol (Input 2 (F 257)))
       (project ambient protocol opened) 0
       (access ambient protocol (id (α := Input 2 (F 257))))
@@ -179,25 +179,19 @@ private theorem uniform {ι : Type} (ambient : OracleSpec ι) (protocol : Protoc
 -- on the output makes the ordinary resource bound vacuous.
 private def selected (protocol : ProtocolSpec) :
     Extractor.StraightLineProgram plainRoles protocol Unit Tape
-      (fun _ => Input 2 (F 257)) (Unit → ℕ) :=
-  fun _ _ =>
-    { View := Input 2 (F 257)
-      view := id
-      Op := Reader.Col × Fin 2
-      spec := fun _ _ => F 257
-      program := fun queue => pure (some (opened queue))
-      answer := Reader.cell
-      cost := fun _ _ => 1 }
+      (Input 2 (F 257)) (Unit → ℕ) :=
+  fun _ _ => MeasuredProgram.ofFamily (p := monomial (Reader.Col × Fin 2) (F 257))
+    (fun queue => pure (some (opened queue))) Reader.cell (fun _ _ => 1)
 
 example {ι : Type} (ambient : OracleSpec ι) (protocol : ProtocolSpec)
     (V : Verifier ambient protocol Unit Unit)
     (oracle : StatefulOracle unifSpec (ambient + challengeSpec plainRoles protocol))
     (tr : Transcript protocol) :
-    V.nonAdaptiveKnowledgeSoundnessWithResources oracle
+    V.nonAdaptiveKnowledgeSoundnessWithResourcesWithOracle oracle
       {z | branch z.2} {z | allowed z.2} (decoder protocol (Input 2 (F 257)))
       (project ambient protocol opened) 0 (selected protocol) (fun _ _ => 0) ∧
     ∀ (A : Extractor.Access (Extractor.PlainInput ambient protocol Unit
-          (fun _ => Input 2 (F 257))) Unit) (code : FreeM A.ops (Option Tape)),
+          (Input 2 (F 257))) Unit) (code : FreeM A.ops (Option Tape)),
       (project ambient protocol opened).UniformlyRealizedBy A code →
         ¬ A.CostAtMost code 0 := by
   exact ⟨⟨(uniform ambient protocol V oracle).1, fun _ _ _ _ _ => rfl, fun _ _ _ _ => le_rfl⟩,

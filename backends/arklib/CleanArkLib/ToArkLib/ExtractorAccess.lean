@@ -26,6 +26,9 @@ The choice of operations still matters. A field lookup and a request for the ent
 can each cost one in different interfaces. The budget counts declared operations only. It
 excludes the work of implementing the answers and all computation between operations.
 
+The pinned ArkLib has measured extractors but lacks a fixed-code interface. This
+is the plain extractor subset of ArkLib #1908. Remove it when the pin supplies it.
+
 Parts of this file were produced with Codex.
 -/
 
@@ -70,21 +73,12 @@ theorem runWithCost_eq (code : FreeM A.ops α) (x : Input) :
 /-- Every path through the fixed program fits `budget`, even if no input gives that sequence
 of answers. -/
 abbrev CostAtMost (code : FreeM A.ops α) (budget : Kind → ℕ) : Prop :=
-  WorstCaseCostBound (spec := A.ops.B) code ⟨A.cost⟩ budget
+  WorstCaseCostBound (spec := A.ops.B) code A.cost budget
 
 /-- Package the program and handler using PolyFun's unrestricted interface. Its input view
 determines only the answers. -/
-def measured (code : FreeM A.ops α) : MeasuredProgram Input α (Kind → ℕ) where
-  View := Input
-  view := id
-  Op := A.ops.A
-  spec _ := A.ops.B
-  program _ := code
-  answer := A.answer
-  cost := A.cost
-
-theorem measured_run (code : FreeM A.ops α) (x : Input) : (A.measured code).run x = A.run code x :=
-  rfl
+def measured (code : FreeM A.ops α) : MeasuredProgram Input α (Kind → ℕ) :=
+  MeasuredProgram.ofFamily (fun _ => code) A.answer A.cost
 
 variable {A} {code : FreeM A.ops α} {budget : Kind → ℕ}
 
@@ -99,7 +93,7 @@ theorem CostAtMost.runWithCost_le (h : A.CostAtMost code budget) (x : Input) :
 
 theorem CostAtMost.map (h : A.CostAtMost code budget) (f : α → β) :
     A.CostAtMost (f <$> code) budget :=
-  (worstCaseCostBound_map_iff (spec := A.ops.B) code f ⟨A.cost⟩ budget).mpr h
+  (worstCaseCostBound_map_iff (spec := A.ops.B) code f A.cost budget).mpr h
 
 variable (A)
 
@@ -149,7 +143,7 @@ theorem run_eq_of_agree (h : A.CostAtMost code budget) (x y : Input)
 /-- Every program that fits the zero budget gives the same result on every input. -/
 theorem run_eq_of_zero (h : A.CostAtMost code 0) (x y : Input) :
     A.run code x = A.run code y :=
-  A.run_eq_of_agree h x y fun op hop => A.zero_eq op (le_zero_iff.mp hop) x y
+  A.run_eq_of_agree h x y fun op hop => A.zero_eq op (nonpos_iff_eq_zero.mp hop) x y
 
 end Access
 end Interactive.Extractor

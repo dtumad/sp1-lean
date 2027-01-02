@@ -36,7 +36,7 @@ variable {w}
 /-- Even a witness chosen directly in the padded space gives a checked private suffix. -/
 theorem spartanStatement_iff (bound : inRange (sz).n rows = true)
     (padded : R1CS.Witness F (params).toSizeR1CS) :
-    Spartan.r1csRelation F params (spartanStatement rows pub w) padded ↔
+    (spartanStatement rows pub w, padded) ∈ Spartan.r1csRelation F params ↔
       check (w := w) rows pub (Spartan.pullbackWitness sz padded) = true := by
   rw [spartanStatement, Spartan.r1csRelation_encodeMatrices, Spartan.embedding_relation_iff]
   refine Iff.trans ?_ (check_iff (w := w) rows pub (Spartan.pullbackWitness sz padded)).symm
@@ -44,7 +44,7 @@ theorem spartanStatement_iff (bound : inRange (sz).n rows = true)
 
 /-- A checked private suffix extends to a padded witness with the same public statement. -/
 theorem spartanStatement_of_check (wit : Fin w → F) (ok : check rows pub wit = true) :
-    Spartan.r1csRelation F params (spartanStatement rows pub w) (Spartan.embedWitness sz wit) := by
+    (spartanStatement rows pub w, (Spartan.embedWitness sz wit)) ∈ Spartan.r1csRelation F params := by
   have bound := ((relation_iff rows pub wit).mp ((check_iff rows pub wit).mp ok)).1
   apply (spartanStatement_iff rows pub bound _).mpr
   exact (congrArg (check (w := w) rows pub) (Spartan.pullback_embedWitness sz wit)).trans ok
@@ -52,7 +52,7 @@ theorem spartanStatement_of_check (wit : Fin w → F) (ok : check rows pub wit =
 /-- Feasibility for the submitted public prefix is invariant under padding. -/
 theorem spartan_language_iff (bound : inRange (sz).n rows = true) :
     (∃ wit : Fin w → F, check rows pub wit = true) ↔
-      ∃ padded, Spartan.r1csRelation F params (spartanStatement rows pub w) padded := by
+      ∃ padded, (spartanStatement rows pub w, padded) ∈ Spartan.r1csRelation F params := by
   constructor
   · rintro ⟨wit, checked⟩
     exact ⟨_, spartanStatement_of_check rows pub wit checked⟩
@@ -98,8 +98,8 @@ non-adaptive soundness theorem applies to its padded encoding. -/
 theorem spartan_falseStatement (bound : inRange (sz).n rows = true)
     (impossible : ∀ wit : Fin w → F, check rows pub wit = false) :
     SpartanBound rows pub w := by
-  have bad : ¬ ∃ padded, Spartan.r1csRelation F params (spartanStatement rows pub w) padded := by
-    rw [← spartan_language_iff rows pub bound]
+  have bad : spartanStatement rows pub w ∉ (Spartan.r1csRelation F params).language := by
+    rw [Set.mem_language_iff, ← spartan_language_iff rows pub bound]
     simp [impossible]
   intro P prover
   have received := (OracleVerifier.nonAdaptiveSoundness_iff ..).mp

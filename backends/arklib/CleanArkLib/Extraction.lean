@@ -44,58 +44,31 @@ variable {X Y : Type} (f : X → Y)
 
 /-- The output witness is the entire assignment. The decoder passes it on unchanged. -/
 def decoder (X : Type) : Extractor.OutputDecoder (roles := plainRoles) (protocol := protocol)
-    (ProverOut := fun _ => X) (WitOut := fun _ => X) Unit X where
+    (ProverOut := fun _ => X) Unit X where
   claim _ _ := some ()
   witness obs _ _ := some obs.2.1
-  convert _ _ := id
 
 /-- The reference extractor returns the specified witness from the assignment. -/
-def project : Extractor.StraightLine ambient protocol Unit Y (fun _ => X) :=
+def project : Extractor.StraightLine ambient protocol Unit Y X :=
   fun _ _ x _ _ => pure (f x)
 
-private def projectOutput (obs : Outcome plainRoles protocol (fun _ => X) Unit) :=
-  obs.2.2.map fun _ => f obs.2.1
-
-private theorem run_project (V : Verifier ambient protocol Unit Unit) (stmt : Unit)
-    (prover : ProverStrategy (unifSpec + ambient) protocol (fun _ => X)) :
-    extractionGame V (decoder protocol X).reader (project ambient protocol f) stmt prover =
-      (fun obs => (obs, projectOutput protocol f obs)) <$> V.runWithCoins stmt prover := by
-  rw [← V.runWithLog_fst, Functor.map_map, map_eq_bind_pure_comp]
-  unfold extractionGame
-  rw [Verifier.liftWorld_self]
-  refine bind_congr fun y => ?_
-  rcases y with ⟨⟨tr, out, _ | t⟩, lp, lv⟩ <;>
-    simp [decoder, Extractor.OutputDecoder.reader, project, projectOutput]
-
-private theorem project_valid (valid : X → Prop) (result : Y → Prop)
-    (sound : ∀ v, valid v → result (f v)) (obs : Outcome plainRoles protocol (fun _ => X) Unit)
-    (ok : (decoder protocol X).judgement.valid {z | valid z.2} obs) :
-    ∃ y ∈ projectOutput protocol f obs, result y := by
-  obtain ⟨t, hv, w, hw, good⟩ := ok
-  change obs.2.2 = some t at hv
-  change some obs.2.1 = some w at hw
-  obtain rfl := Option.some.inj hw
-  exact ⟨f obs.2.1, by simp [projectOutput, hv], sound _ good⟩
-
--- A deterministic projection of every valid output witness preserves the observed
--- outcome and leaves the extraction failure event empty.
+-- On valid decoded assignments the only possible projection is a semantic witness.
 private theorem project_knowledge (V : Verifier ambient protocol Unit Unit)
     (oracle : StatefulOracle unifSpec (ambient + challengeSpec plainRoles protocol))
     (valid : X → Prop) (result : Y → Prop) (sound : ∀ v, valid v → result (f v)) :
-    V.nonAdaptiveKnowledgeSoundnessWith oracle {z | result z.2} {z | valid z.2}
+    V.nonAdaptiveKnowledgeSoundnessWithExtractorWithOracle oracle {z | result z.2} {z | valid z.2}
       (decoder protocol X) (project ambient protocol f) 0 := by
-  simp only [Verifier.nonAdaptiveKnowledgeSoundnessWith, nonAdaptiveStraightLine,
-    Verifier.nonAdaptiveModel, AdversaryModel.knowledgeSoundnessWith_ofFamily_iff]
+  rw [Verifier.nonAdaptiveKnowledgeSoundnessWithExtractor_iff]
   intro stmt prover
-  have marginal := nonAdaptiveStraightLine_marginal Y V oracle
-    (decoder protocol X).reader (project ambient protocol f) stmt prover
-  refine ⟨marginal, le_rfl, ?_⟩
   let : MeasurableSpace (Outcome plainRoles protocol (fun _ => X) Unit × Option Y) := ⊤
-  rw [← prEvent_eq_evalDist_of_discrete, run_project, StatefulOracle.experiment_map, prEvent_map]
-  refine (prEvent_eq_zero_of_forall_mem_support _ _ ?_).le
-  rintro obs _ ⟨ok, fail⟩
-  obtain ⟨y, hy, good⟩ := project_valid protocol f valid result sound obs ok
-  exact fail y hy good
+  refine (evalDist.apply_eq_zero_of_disjoint_support _ MeasurableSpace.measurableSet_top ?_).le
+  rintro ⟨obs, y⟩ hz ⟨⟨t, ht, w, hw, good⟩, fail⟩
+  obtain ⟨-, -, decoded⟩ := mem_support_extractionGame V (decoder protocol X).witness
+    (project ambient protocol f) stmt prover (OracleSpec.SubSpec.identity _)
+    (oracle.support_experiment_subset _ hz)
+  obtain ⟨_, _, hy⟩ := (decoded t ht).2 w hw
+  change y ∈ support (pure (some (f w)) : OracleComp (unifSpec + ambient) (Option Y)) at hy
+  exact fail (f w) (eq_of_mem_support_pure hy) (sound w good)
 
 end Project
 
@@ -109,7 +82,7 @@ abbrev Tape := List (List (BitVec 8))
 /-- Retrieve a field of the packed source queue in the output assignment. In a concrete
 installation, `source` names the projection of these three columns from the assignment. -/
 def access (source : X → Input q (F p)) :
-    Extractor.Access (Extractor.PlainInput ambient protocol Unit (fun _ => X)) Unit where
+    Extractor.Access (Extractor.PlainInput ambient protocol Unit X) Unit where
   ops := monomial (Col × Fin q) (F p)
   answer x := cell (source x.out)
   cost _ _ := 1
@@ -141,7 +114,7 @@ omit [Fact p.Prime] in
 /-- The fixed extractor incurs exactly the charge of the selected reader path,
 including on malformed inputs and paths that finish before the worst case. -/
 theorem runWithCost_reader (source : X → Input q (F p)) (r : Program p q)
-    (y : Extractor.PlainInput ambient protocol Unit (fun _ => X)) :
+    (y : Extractor.PlainInput ambient protocol Unit X) :
     (access ambient protocol source).runWithCost (some <$> r) y =
       (some (Reader.run (cell (source y.out)) r), fun _ => reads (cell (source y.out)) r) := by
   erw [Extractor.Access.runWithCost_eq, Extractor.Access.run_map]
@@ -161,8 +134,7 @@ theorem reader_budget (source : X → Input q (F p)) {r : Program p q} {b : ℕ}
     (bounded : r.IsChargeBound (fun _ => 1) b) :
     (access ambient protocol source).CostAtMost (some <$> r) (fun _ => b) := by
   apply Extractor.Access.CostAtMost.map
-  intro path
-  exact (zero_add _).symm.trans_le (Path.charge_le_of_isChargeBound (bounded.const Unit) path)
+  exact worstCaseCostBound_of_isChargeBound (bounded.const Unit)
 
 /-- A cheaper total projection. Its value on invalid queues can differ
 from the raw decoder. Only its behavior on valid outputs matters for knowledge. -/
@@ -204,7 +176,7 @@ theorem reader_budget_iff (tr : Transcript protocol)
     refine ⟨t, ?_, ?_⟩
     · intro x
       obtain ⟨v, rfl⟩ := onto x
-      let y : Extractor.PlainInput ambient protocol Unit (fun _ => X) := ⟨(), tr, v, [], []⟩
+      let y : Extractor.PlainInput ambient protocol Unit X := ⟨(), tr, v, [], []⟩
       have h := correct () tr v [] []
       change (pure (some (f (source v))) : OracleComp (unifSpec + ambient) (Option Tape)) =
         pure (A.run code y) at h
@@ -212,12 +184,8 @@ theorem reader_budget_iff (tr : Transcript protocol)
       rw [OracleComp.pure_inj] at h
       rw [A.run_map, ← h]
       rfl
-    · apply Path.isChargeBound_of_forall_charge_le t.programProgress_of_nonempty
-      intro path
-      have h := (budget.map get) path ()
-      erw [Path.charge_apply] at h
-      rw [zero_add]
-      exact h
+    · exact isChargeBound_pi_iff.mp
+        (WorstCaseCostBound.toIsChargeBound (budget.map get) t.programProgress_of_nonempty) ()
   · rintro ⟨t, correct, budget⟩
     refine ⟨some <$> t, ?_, reader_budget ambient protocol source budget⟩
     intro stmt hist out lp lv
@@ -260,7 +228,7 @@ theorem knowledge (V : Verifier ambient protocol Unit Unit)
     (oracle : StatefulOracle unifSpec (ambient + challengeSpec plainRoles protocol))
     (source : X → Input q (F p)) (valid : X → Prop) (result : Tape → Prop)
     (sound : ∀ v, valid v → result (opened (source v))) :
-    V.nonAdaptiveKnowledgeSoundnessWithUniformResources oracle
+    V.nonAdaptiveKnowledgeSoundnessWithUniformResourcesWithOracle oracle
       {z | result z.2} {z | valid z.2} (decoder protocol X)
       (project ambient protocol (opened ∘ source)) 0 (access ambient protocol source)
       (program p q) (fun _ => 3 * q - 1) :=
@@ -275,7 +243,7 @@ theorem checked_knowledge (V : Verifier ambient protocol Unit Unit)
     (source : X → Input q (F p)) (valid : X → Prop) (result : Tape → Prop)
     (hp : 2^8 < p) (canonical : ∀ v, valid v → (Gadgets.ByteChunks.circuit q hp).Spec (source v))
     (sound : ∀ v, valid v → result (opened (source v))) :
-    V.nonAdaptiveKnowledgeSoundnessWithUniformResources oracle
+    V.nonAdaptiveKnowledgeSoundnessWithUniformResourcesWithOracle oracle
       {z | result z.2} {z | valid z.2} (decoder protocol X)
       (project ambient protocol (checked ∘ source)) 0 (access ambient protocol source)
       (checkedProgram p q) (fun _ => checkedBudget q) := by
@@ -293,7 +261,7 @@ interface realizes the projection on both zero and one with a zero budget. -/
 theorem one_byte_requires_read {Kind : Type} (hp : 2 ^ 8 < p) (room : 2 ≤ q)
     (tr : Transcript protocol)
     (A : Extractor.Access (Extractor.PlainInput ambient protocol Unit
-      (fun _ => Input q (F p))) Kind)
+      (Input q (F p))) Kind)
     (code : FreeM A.ops (Option Tape))
     (h : (project ambient protocol opened).UniformlyRealizedBy A code) :
     ¬ A.CostAtMost code 0 := by

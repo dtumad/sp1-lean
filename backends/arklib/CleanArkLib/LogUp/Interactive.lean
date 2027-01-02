@@ -95,12 +95,13 @@ theorem Play.run_le (p : Play F n S) (q : Claim F n) (bad : ¬ q.Valid) :
     Pr{let out ← p.run q}[out.1] ≤ ((5 * n : ℕ) : ℝ≥0∞) / Fintype.card F := by
   have hs := (Sumcheck.oracleSummand F 5).checkedSumcheck_nonAdaptiveSoundness (grid F)
     (Sumcheck.Summand.FinalEval.oracleSummand 5) n
-  rw [OracleVerifier.nonAdaptiveSoundness_iff] at hs
+  rw [OracleVerifier.nonAdaptiveSoundness, OracleVerifier.nonAdaptiveSoundnessUsing,
+    OracleVerifier.nonAdaptiveSoundness_iff] at hs
   have b := hs p.Output ((0, ()), q.input) (mt q.mem_language_iff.mp bad) p.prover
   let : MeasurableSpace (Outcome oracleRoles (moves F n) p.Output
     (OracleVerifier.Output Unit OracleBundle.empty)) := ⊤
   rw [run, prEvent_map, prEvent_eq_evalDist_of_discrete, Nat.cast_mul, ENNReal.mul_div_right_comm]
-  simpa only [challenges, script, Option.isSome_iff_exists, Set.mem_univ, and_true,
+  simpa only [challenges, script, Choreo.challengeQueryImpl_eq_uniformDraw, Option.isSome_iff_exists, Set.mem_univ, and_true,
     ENNReal.coe_div (Nat.cast_ne_zero.mpr (Fintype.card_ne_zero (α := F))),
     ENNReal.coe_natCast, mul_comm] using b
 
