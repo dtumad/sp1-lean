@@ -34,14 +34,26 @@ The packed shard has 88 Global interactions. The split has 68 and 124. Their sig
 curve contributions can change places and still close the whole-chain sum, while the
 per-shard opening rejects that change. [Guest and fixture](../rust/sp1-comparison/tests/fixtures/public-output)
 
-Run `lake exe sp1Checks` for the routine Lean regression. It computes a complete 32-leaf,
+After the [full build](contributing.md#full-validation), run the two suites
+that cover this example.
+
+```sh
+python3 scripts/run_bounded.py run python3 scripts/check_native.py smoke stock
+```
+
+The smoke suite computes a complete 32-leaf,
 11-column BaseFold commitment and compares it with the released CPU prover. For the guest
 and an instruction mutation it compares the full fixed Program table, evaluates the stacked
 coefficients at four released domain positions, and checks their Merkle paths through the
 stock key. A data-only mutation changes the initial memory digest and preserves the fixed-table
 commitment. The feature-enabled test also checks the three addresses derived from the ELF
-trap symbol and the supervisor AIR rejection of that configuration. To compute all 8,388,608 leaves of the original guest key in Lean, run
-`lake exe sp1Checks --full-elf-key` from the repository root.
+trap symbol and the supervisor AIR rejection of that configuration. The release check
+recomputes all 8,388,608 leaves of the original guest key. It has a 90-minute budget.
+
+```sh
+python3 scripts/run_bounded.py --timeout 5400 run python3 scripts/check_native.py smoke stock --full-elf-key
+```
+
 [Stock setup fixture](../rust/sp1-comparison/tests/fixtures/public-output/key.json) · [Independent Rust setup](../rust/sp1-comparison/tests/support/preprocessing.rs)
 
 To rebuild the fixture's ELF with the

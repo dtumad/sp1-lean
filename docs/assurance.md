@@ -19,9 +19,8 @@ normalizes generated counter suffixes. No part of the policy updates automatical
 ```sh
 python3 scripts/prepare_sail.py
 python3 scripts/run_bounded.py build SP1Clean BootTables BootR1CS CleanArkLib.CommittedCounter CleanArkLib.CommittedSlots CleanArkLib.CommittedMemory CleanArkLib.NeutralBalance SP1CleanTest ToClean SP1ToMathlib
-python3 scripts/check_trust.py
-lake env python3 scripts/test_trust_integration.py
-scripts/run_audit.sh
+python3 scripts/run_bounded.py run scripts/run_audit.sh
+python3 scripts/run_bounded.py run lake env python3 scripts/test_trust_integration.py
 ```
 
 The scanner follows declaration types and bodies, including private declarations and mutual
@@ -44,6 +43,27 @@ fixture checker replays Lake diagnostics for that same module inventory
 with `--no-build --wfail --iofail`. Only the three standard logical axioms
 are permitted there. Native suites require a complete, ordered
 list of named results against a reviewed inventory, including the final zero-failure summary.
+
+## Following a proof
+
+After a [full build](contributing.md#full-validation), inspect which local declarations a
+theorem actually uses. The headline report starts with the four [README entry points](../README.md#which-theorem-should-i-read)
+and the underlying native trace and machine. The second command isolates the two-game
+equivalence and checks whether it uses the public ELF equivalence.
+
+```sh
+python3 scripts/run_bounded.py run python3 scripts/proof_closure.py --no-build --view headline \
+  --name SP1Clean.Export.NativeShard.SpatialReads.Payload.exact_execution
+python3 scripts/run_bounded.py run python3 scripts/proof_closure.py --no-build \
+  --root SP1Clean.Export.BootTables.Practical.Setup.same_tapes \
+  --name SP1Clean.Export.BootTables.Practical.Setup.reference_above_iff \
+  --name SP1Clean.Export.BootTables.Public.elf_executes_iff
+```
+
+The traversal follows proof terms as well as statement types and stops at upstream
+declarations. A module outside this closure can still support a different theorem, a
+counterexample or a tactic. See [the short proof](../scripts/examples/BootRelease.lean) for
+the extra reasoning that connects the two-game equivalence to a release witness.
 
 ## Semantic review
 

@@ -1,6 +1,7 @@
 # Contributing
 
-Install the Lean toolchain named in [lean-toolchain](../lean-toolchain) and Git.
+Install Git and use `elan` to select the Lean version in [lean-toolchain](../lean-toolchain).
+The Python wrappers support Linux and macOS. The examples use `elan run` to select that toolchain.
 `lake build` builds the Lean-only libraries and `lake test` runs the corresponding Lean checks.
 
 | Entry point | Inputs beyond Lean packages |
@@ -9,7 +10,8 @@ Install the Lean toolchain named in [lean-toolchain](../lean-toolchain) and Git.
 | `CleanArkLibTest.Counter` and `CleanArkLibTest.Memory` in `backends/arklib` | None |
 | `SP1Core`, `SP1Clean`, `BootTables`, `BootR1CS` | Fingerprinted generated LeanRV64D sources |
 | `bootFixtures` | Generated LeanRV64D sources and the VCVio native libraries |
-| `SP1CleanTest`, `sp1Checks` | The model and checked-in Rust comparison data |
+| Build `SP1CleanTest` and `sp1Checks` | The model and, for the executable, VCVio native libraries |
+| Run the `smoke` and `stock` suites | Checked-in Rust comparison data |
 | Rust, WASM and generator comparisons | The corresponding external toolchains |
 
 In [the standalone package](../backends/arklib/lakefile.toml), build `CleanArkLib`
@@ -38,7 +40,7 @@ to verify an existing tree offline, then rerun preparation if the check fails.
 python3 scripts/prepare_sail.py
 lake env git -C .lake/packages/VCVio submodule update --init --depth 1
 lake exe cache get
-python3 scripts/run_bounded.py build SP1Core ToClean SP1ToMathlib SP1CoreTest SP1Clean BootTables BootR1CS CleanArkLib.CommittedCounter CleanArkLib.CommittedSlots CleanArkLib.CommittedMemory CleanArkLib.NeutralBalance SP1CleanTest sp1Checks bootFixtures backendGadgets ensembleExport
+python3 scripts/run_bounded.py build LeanRV64D SP1Core ToClean SP1ToMathlib SP1CoreTest SP1Clean BootTables BootR1CS CleanArkLib.CommittedCounter CleanArkLib.CommittedSlots CleanArkLib.CommittedMemory CleanArkLib.NeutralBalance SP1CleanTest sp1Checks bootFixtures backendGadgets ensembleExport
 python3 scripts/run_bounded.py run lake lint -- --no-build
 python3 scripts/run_bounded.py run scripts/run_audit.sh
 python3 scripts/run_bounded.py run python3 scripts/check_examples.py --no-build
@@ -85,13 +87,13 @@ individual Lean targets. Set `--gib` before the mode to override the default up 
 before increasing a limit. The history records both the chosen limit and sampled peak.
 
 A cold build uses one Lake thread. A second is allowed when the largest process sampled in prior
-builds leaves room for two such workers plus 1 GiB. The package controls Lean child threads.
+builds leaves room for two such workers plus 1 GiB. Set `LEAN_NUM_THREADS=1` or
+`CARGO_BUILD_JOBS=1` to keep either tool at one worker. The package controls Lean child threads.
 Records go to `.lake/bounded/runs.jsonl`. The runner never targets an editor or another session.
 
 ```sh
 python3 scripts/run_bounded.py build ToClean.Air.EnsembleCheck
-python3 scripts/run_bounded.py --expect "Build completed successfully" run \
-  bash -ec 'cd backends/arklib && lake build --wfail --iofail CleanArkLibTest.Counter CleanArkLibTest.Memory'
+(cd backends/arklib && python3 ../../scripts/run_bounded.py build CleanArkLibTest.Counter CleanArkLibTest.Memory)
 python3 scripts/run_bounded.py --lib ToClean scratch .lake/dev/probe.lean
 python3 scripts/run_bounded.py build sp1Checks
 python3 scripts/run_bounded.py run python3 scripts/check_native.py smoke boot
@@ -99,7 +101,7 @@ python3 scripts/run_bounded.py run .lake/build/bin/sp1Checks --case BootExecutio
 ```
 
 Build imported modules before running a scratch file. A scratch run requires a fresh object
-file. Use `--expect` before `run` for a command that needs a completion marker. Build and
+file. With `--lib` it also rejects warnings. Use `--expect` before `run` for a command that needs a completion marker. Build and
 native validation already check their expected outputs. The [case inventory](../scripts/native_checks.json)
 is reviewed separately from the compiled driver. A run with no suite arguments executes all four
 regular suites. The full ELF key is an explicit extra check.
@@ -114,12 +116,21 @@ regular suites. The full ELF key is an explicit extra check.
 | Default manual run or ci-testing push | Guards, core build, core tests and core lint |
 
 `validate-pr` checks job conclusions against the [selected scope](../scripts/ci/validation.py).
+The standalone ArkLib job follows the two adapter libraries, their tests and
+the fixture checker on both revisions. It also runs on fixture and gadget changes.
+Pure SP1 boot proofs stay in the root build and audit.
+
 A missing or unexpectedly skipped job fails. The Rust matrix also needs a receipt for every
 configuration and group at this revision. `build-full` certifies only exhaustive runs. The
 weekly run discards project outputs. A release rehearsal also skips native object restores.
 The native timing report includes `StockPreprocessing.full_elf_key` only on a release run.
-Its time includes the entire driver invocation. The ordinary stock suite checks the compact
-example and authenticated openings from the [released guest](examples.md).
+Its time includes the entire driver invocation. The smoke suite checks the compact
+example, authenticated openings from the [released guest](examples.md) and five
+[commitment-chain comparisons](../SP1CleanTest/Integration/StockCommitmentChain.lean).
+The driver reads [released JSON](../rust/sp1-comparison/tests/fixtures) only when
+the selected case runs. After editing a data file, rerun the relevant suite with
+`python3 scripts/run_bounded.py run python3 scripts/check_native.py smoke stock`.
+Lake tracks Lean imports, so compiling the test modules alone cannot validate external data.
 
 The [committed replay](committed-boot.md#run-the-example) also runs only on a release
 dispatch. Its driver executes the weighted byte mutation and both full-disclosure paths.
@@ -156,7 +167,7 @@ measure the affected downstream consumer, not just the edited file.
 |---|---|
 | Documentation/tooling | `python3 scripts/check_current_docs.py`; `python3 -m unittest discover -s scripts/tests` |
 | Source organization | Root-index and layering guards; strict full build and lint |
-| Retiring code | `python3 scripts/proof_closure.py --no-build` follows the audited capstone proofs through test roots and lists production modules outside their closure (use `--view headline` for the soundness headlines); it is a report, not a gate |
+| Retiring code | `python3 scripts/proof_closure.py --no-build` follows the audited capstone proofs through test roots and lists production modules outside their closure (use `--view headline` for the [main results](assurance.md#following-a-proof)); it is a report, not a gate |
 | Public semantic targets | Compiled capstone contract review; explicit reviewed manifest update only for intended changes |
 | Pins, ToClean, witness/export APIs | Fresh witgen/ensemble generation, Rust differential and relevant backend checks |
 | Generated Sail | Regeneration identity, paired runtime compatibility, strict full build and trust scans |

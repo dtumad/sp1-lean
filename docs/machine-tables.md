@@ -14,7 +14,9 @@ in the standalone Lake package. It uses Lean dependencies only. It does not impo
 SP1, Sail, the Circom adapter or the Rust comparison suite.
 
 ```sh
-(cd backends/arklib && lake build --wfail --iofail CleanArkLibTest.Counter CleanArkLibTest.Memory)
+# On a cold checkout, fetch the Mathlib cache for the standalone package once.
+(cd backends/arklib && lake exe cache get)
+(cd backends/arklib && lake --no-cache build --wfail --iofail CleanArkLibTest.Counter CleanArkLibTest.Memory)
 ```
 
 On a shared machine, run the [bounded wrapper](contributing.md#choose-a-validation-run)
@@ -239,8 +241,9 @@ start marker needs its own position.
    applies after the loader and those public checks have succeeded. For a policy
    `layout`, `(extract layout).preserves` recovers the execution for the submitted
    suffix. `elf_executes_iff` gives both directions at the release
-   layout, including loader failure. `release_iff` proves that changing the
-   installation preserves acceptance of **every** field vector.
+   layout, including loader failure. `release_iff` proves that the packed and
+   public checks agree on **every** field vector under the preset, with
+   both checks using the same `releaseLayout`.
 
 ### Limits of the SP1 result
 
@@ -258,9 +261,10 @@ check of the byte ledger.
 
 The native proof covers 25 ordinary instruction families and eight inline calls.
 It includes the released 48-bit bound on enabled jump links. The Keccak proofs
-cover a separate accelerator. Integrating that accelerator into the boot assembly,
-checking SDK output policy and proving the released cryptographic verifier sound
-remain open. For constructed Core records, [fresh hint addresses](../SP1Clean/Export/ShardMemoryFreshness.lean)
+cover a separate accelerator. The [SDK policy check](../SP1Clean/Export/ElfMachineKey.lean)
+has a conditional soundness theorem. Proving that the constructor always meets
+that policy, integrating Keccak into boot and proving the released cryptographic
+verifier sound remain open. For constructed Core records, [fresh hint addresses](../SP1Clean/Export/ShardMemoryFreshness.lean)
 suffice to pair memory messages across arbitrary cuts. The
 [loaded-word counterexample](../SP1CleanTest/Alignment/Core/BootElf.lean) shows
 why unrestricted native execution does not imply even this part of Core acceptance.

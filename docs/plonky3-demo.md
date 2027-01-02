@@ -10,7 +10,8 @@ tries the same proof against an incorrect final PC.
 ## Run it
 
 From the repository root, use the [full validation prerequisites](contributing.md#full-validation),
-Rust 1.95 and a native build toolchain including Clang. On a fresh checkout
+Rust 1.95 and a native build toolchain including Clang. Linux runs use GNU
+`/usr/bin/time` for resource measurements. On a fresh checkout
 prepare the pinned Sail model and Lean dependencies first.
 
 ```sh

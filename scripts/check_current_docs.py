@@ -17,7 +17,10 @@ from urllib.parse import unquote
 ROOT = Path(__file__).resolve().parent.parent
 
 
-LEAN_ROOTS = ("SP1Clean", "SP1CleanTest", "ToClean", "SP1ToMathlib")
+LEAN_ROOTS = (
+    "SP1Clean", "SP1CleanTest", "ToClean", "SP1ToMathlib", "scripts",
+    "backends/arklib/BootTables", "backends/arklib/CleanArkLib", "backends/arklib/CleanArkLibTest",
+)
 LINK_RE = re.compile(r"(?<!!)\[[^\]]*\]\(([^)]+)\)")
 
 
@@ -27,6 +30,7 @@ def relative(path: Path) -> str:
 
 def maintained_markdown() -> list[Path]:
     paths = [ROOT / "AGENTS.md", ROOT / "CLAUDE.md", ROOT / "README.md", ROOT / "rust/README.md"]
+    paths.extend((ROOT / "rust/sp1-comparison/README.md", ROOT / "tools/backend-gadgets/README.md"))
     paths.extend((ROOT / "docs").rglob("*.md"))
     return sorted(
         path
@@ -59,7 +63,7 @@ markdown = maintained_markdown()
 
 for source in markdown:
     text = source.read_text()
-    for quoted in re.findall(r"`((?:SP1Clean|SP1CleanTest|ToClean|SP1ToMathlib|docs|scripts)/[A-Za-z0-9_/.-]+)`", text):
+    for quoted in re.findall(r"`((?:SP1Clean|SP1CleanTest|ToClean|SP1ToMathlib|backends/arklib|docs|scripts)/[A-Za-z0-9_/.-]+)`", text):
         if not (ROOT / quoted).exists():
             failures.append(f"{relative(source)} cites missing path `{quoted}`")
     for match in LINK_RE.finditer(text):
@@ -71,10 +75,10 @@ for source in markdown:
             )
 
 # Docstrings and comments are part of the maintained documentation surface too.
-source_paths: list[Path] = []
+# Restrict recursive discovery to source trees so Lake checkouts stay out of the audit.
+source_paths = [*ROOT.glob("*.lean"), *(ROOT / "backends/arklib").glob("*.lean")]
 for root_name in LEAN_ROOTS:
     source_paths.extend((ROOT / root_name).rglob("*.lean"))
-source_paths.extend((ROOT / "scripts").rglob("*.lean"))
 
 handwritten_lean = sorted(
     path

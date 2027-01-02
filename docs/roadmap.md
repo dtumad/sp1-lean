@@ -24,7 +24,7 @@ handwritten production and test trees. Keep imports narrow as the library evolve
 | [#16](https://github.com/dtumad/sp1-lean/issues/16) | Native-owned types, Semantics/Circuits/Machine/Export organization, model and inventory consolidation |
 | [#28](https://github.com/dtumad/sp1-lean/issues/28) | Clean built-in export, final facade and executable data-only compiler |
 | [#29](https://github.com/dtumad/sp1-lean/issues/29) | Released Core memory handoffs, SDK output, Rust comparison and costs |
-| [#6](https://github.com/dtumad/sp1-lean/issues/6) | Durable replacement of the generated RvfiDii elaboration workaround |
+| [#6](https://github.com/dtumad/sp1-lean/issues/6) | Reproducible Sail generation and retirement of the remaining compiler, runtime and model patches |
 | [#41](https://github.com/dtumad/sp1-lean/issues/41) | Measured residual build hotspots |
 | [#152](https://github.com/dtumad/sp1-lean/issues/152) | Clean API adoption and retirement of local extensions |
 

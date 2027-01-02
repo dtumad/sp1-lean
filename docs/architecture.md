@@ -6,7 +6,7 @@ and a chip should be understandable with its local correctness proofs.
 
 ## Choosing a Lean import
 
-Use the smallest module that exports the declarations you need. These four modules
+Use the smallest module that exports the declarations you need. The modules below
 re-export their public interfaces. The [import check](../scripts/check_lean_default.py)
 also follows imports used only by proofs and metaprograms.
 
@@ -16,8 +16,12 @@ also follows imports used only by proofs and metaprograms.
 | [`SP1Clean.Circuits`](../SP1Clean/Circuits.lean) | Instruction components and event encoders, such as `SP1Clean.AddChip.component` and `SP1Clean.AddChip.compiler` |
 | [`SP1Clean.Machine`](../SP1Clean/Machine.lean) | `SP1Clean.Soundness.Shard.CompilerTarget` and the installed table builder `SP1Clean.TraceGen.InstalledInstructionTables.table` |
 | [`SP1Clean.Export`](../SP1Clean/Export.lean) | `SP1Clean.Export.ElfBoot.compile?`, the [native realization](../SP1Clean/Export/NativeShardRealization.lean) and `SP1Clean.Export.lowerNativeAir` |
+| [`BootTables.Public`](../backends/arklib/BootTables/Public.lean) | `Public.elf_executes_iff` for the release layout, with exact channel balance |
+| [`BootTables`](../backends/arklib/BootTables.lean) | `Practical.Setup.same_tapes` for the two disclosure games and `executes_of_above` for execution |
 
-`SP1Clean.Circuits` is included in the default Lean build. The other three imports
+The last two rows use the namespace `SP1Clean.Export.BootTables`. The
+[example](../scripts/examples/BootRelease.lean) checks how the two results compose.
+`SP1Clean.Circuits` is included in the default Lean build. The other imports
 use the [generated RISC-V model](contributing.md#full-validation). For the standalone
 counter and memory examples, use the [ArkLib package](machine-tables.md).
 

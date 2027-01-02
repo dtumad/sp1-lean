@@ -1,10 +1,13 @@
 # One committed opening for an ELF
 
-A one-byte hint chooses whether this guest executes an ADDI. Both branches print
-42 and halt with exit code zero. The public statement cannot tell them apart.
-**If a prover opens an assignment for one branch, the execution claim must hold
-for the tape read from that very assignment.** An invalid assignment is also a
-failure, even when its tape happens to execute successfully.
+A one-byte hint chooses whether this guest executes an ADDI. Both branches
+publish the single byte `[42]` and halt with exit code zero. The public statement
+cannot tell them apart. The 17- and 18-event traces here check output bytes and
+declared commitment words separately. Commitment word zero is set to 42.
+For an SDK digest check, see the [separate Rust guest](examples.md#a-compiled-sp1-guest-with-public-output).
+**The bad event is acceptance of an invalid assignment or of an assignment
+whose decoded tape fails to execute this file.** The probability bound applies
+to this joint event. It allows a verifier to err on individual runs.
 
 This example follows the [bounded execution semantics](semantics.md) through
 Clean's constraints, ArkLib's table relation and two randomized checks. Start
@@ -22,11 +25,14 @@ one. A single accepting replay cannot establish the claim.
 [The language proof](../backends/arklib/BootTables/Language.lean) applies
 to any property of the opened assignment. For the tape property, follow
 `Practical.Setup.same_tapes` to `reference_above_iff` and
-`combined_above_iff`. `above_of_compiled` gives the forward direction
-from a successful compilation. `executes_of_above` gives the converse
-from success above the threshold to execution. The two directions refer
-to the same file, public observations and private tape. The capacity
-distinction [below](#what-the-verifier-knows) matters.
+`combined_above_iff`. These equivalences are about the existence of a satisfying
+assignment. To relate them to execution, follow the implications in order.
+
+1. A successful compilation gives a strategy above the threshold by `above_of_compiled`.
+2. Success above the threshold implies execution of the same ELF on that tape by `executes_of_above`.
+
+The second implication does not prove that all executions fit a small layout.
+See [what the verifier knows](#what-the-verifier-knows) for the capacity distinction.
 
 ## Check the reusable pieces first
 
@@ -34,6 +40,8 @@ From the repository root, this one target needs the pinned Lean dependencies.
 It imports no SP1 model, Sail code, Circom adapter or Rust exporter.
 
 ```sh
+# On a cold checkout, fetch the Mathlib cache for the standalone package once.
+(cd backends/arklib && lake exe cache get)
 (cd backends/arklib && lake --no-cache build --wfail --iofail CleanArkLibTest.Protocols)
 ```
 
@@ -56,14 +64,30 @@ It imports no SP1 model, Sail code, Circom adapter or Rust exporter.
 ## Run the example
 
 Use the pinned toolchain and [prepare the model and dependencies](contributing.md).
-From the repository root, run the following commands separately.
+From the repository root, check the [standalone proof](../scripts/examples/BootRelease.lean).
+Its only import is `BootTables`. It needs no test fixtures or Rust build.
 
 ```sh
-python3 scripts/run_bounded.py --gib 4 build BootTables SP1CleanTest.Alignment.Core.BootProtocol SP1CleanTest.Alignment.Core.ByteMutation
-python3 scripts/run_bounded.py --gib 3 --expect "PASS committed boot" run lake env lean --run scripts/examples/BootProtocol.lean
+python3 scripts/run_bounded.py build BootTables
+python3 scripts/run_bounded.py --lib BootTables --gib 10 scratch scripts/examples/BootRelease.lean
 ```
 
-The [driver](../scripts/examples/BootProtocol.lean) starts with a separate
+Starting with a scan whose acceptance probability exceeds the error threshold,
+follow `same_tapes` and `executes_of_above` to an execution. Then
+`Public.elf_executes_iff` gives a satisfying assignment for the **same tape**
+under the release layout. `Setup.preset` derives the required bound from the
+loader and setup checks.
+
+To exercise the [implementations](../scripts/examples/BootProtocol.lean), build
+the test inputs and run the longer replay. It uses fixed coins, so it cannot
+establish the probability hypothesis.
+
+```sh
+python3 scripts/run_bounded.py build SP1CleanTest.Alignment.Core.BootProtocol SP1CleanTest.Alignment.Core.ByteMutation
+python3 scripts/run_bounded.py --timeout 2400 --gib 10 --expect "PASS committed boot" run lake env lean --run scripts/examples/BootProtocol.lean
+```
+
+The first test uses a separate
 [eight-call guest](../SP1CleanTest/Alignment/Core/ByteMutation.lean). It changes
 one SP1Byte push for `(6, 0, 16, 0)` from 240 to 239. The ordered list of 3,255
 keys and all 1,676 zero-weight positions stay fixed. The exact residual is
@@ -98,7 +122,10 @@ There are two different capacity claims.
 * [`Public.elf_executes_iff`](../backends/arklib/BootTables/Public.lean) and
   [`Committed.complete`](../backends/arklib/BootTables/Committed.lean) give the
   full release preset an assignment for every executing tape. The public
-  per-family bounds are conservative and can be enormous.
+  per-family bounds are conservative. For instance, the snapshot budget
+  alone is `2^26`. The [checked impossibility example](../SP1CleanTest/Alignment/Core/BootProtocol.lean)
+  shows that no `Practical.Setup releaseLayout elf` can satisfy the scan's
+  degree bound of 25,003. A separate public layout is essential here.
 * The smaller [example policy](../SP1CleanTest/Alignment/Core/BootPublic.lean)
   has 4,896 row slots across 130 tables. The theorem `Setup.compiled` applies
   when `Packed.compile?` succeeds. These two executions take 17 and 18 events
@@ -112,12 +139,12 @@ The SP1 names below are in `SP1Clean.Export.BootTables` unless qualified.
 | Inspect | What the proof connects |
 |---|---|
 | [ExecutionPath](../SP1Clean/Semantics/Execution/ExecutionPath.lean) and [native shard realization](../SP1Clean/Export/NativeShardRealization.lean) | A PolyFun trace carries ordinary Sail steps and host transitions. Native Clean rows and balanced interactions recover that execution, including boundary conditions. |
-| [Installation.Plan](../backends/arklib/CleanArkLib/InstallationPlan.lean) and [ledger evaluation](../backends/arklib/CleanArkLib/InstallationLedger.lean) | Public channel names and widths determine capacities. Evaluate each occurrence at its physical position, including verifier traffic, duplicates, vacant rows and occupied zero weights. |
+| [Installation.Plan](../backends/arklib/CleanArkLib/InstallationPlan.lean) and [ledger evaluation](../backends/arklib/CleanArkLib/InstallationLedger.lean) | Public port counts, interactions per row and table capacities determine the physical plan. Evaluate each occurrence at its physical position, including verifier traffic, duplicates, vacant rows and occupied zero weights. |
 | [Installation.Plan.holds_iff](../backends/arklib/CleanArkLib/InstallationChannels.lean) and [Parameters.capacity_eq](../backends/arklib/BootTables/ChannelLayout.lean) | Coefficients may change with the opening. The physical channel plan stays fixed. Edited-memory demand replaces the corresponding verifier traffic exactly once. |
 | [GuardRead.satisfies_iff](../backends/arklib/BootTables/GuardRead.lean) and [Auxiliary.providers_iff](../backends/arklib/BootTables/ProviderChecks.lean) | Local tests and signed provider ledgers recover the original eight provider checks. Terminal tuples are determined from the opening. |
 | [Channels.valid_iff](../backends/arklib/BootTables/Channels.lean) | Local checks and all exact balances are equivalent to ArkLib table satisfaction on **every** assignment. The local code checks rows, lookups, field and occurrence bounds and wiring. It never calls native execution or the full acceptance predicate. |
 | [Committed.realizes](../backends/arklib/BootTables/Committed.lean) and [FieldReads.readSuffix_sound](../backends/arklib/BootTables/FieldReads.lean) | Valid data imply execution of this ELF on the decoded source suffix. |
-| [CommittedChannels](../backends/arklib/CleanArkLib/CommittedChannels.lean) and [CommittedCheck](../backends/arklib/CleanArkLib/CommittedCheck.lean) | One failing channel bounds acceptance of all channels. VCVio charges a replay adversary for adapting the opening to the scan challenges. |
+| [CommittedChannels](../backends/arklib/CleanArkLib/CommittedChannels.lean) and [CommittedCheck](../backends/arklib/CleanArkLib/CommittedCheck.lean) | One failing channel bounds acceptance of all channels. For an adaptive opening, VCVio bounds false acceptance by the fixed error plus the square root of a replay adversary's binding advantage. |
 | [BytePlan.valid_iff_system](../backends/arklib/BootTables/BytePlan.lean) | Selecting the byte ledger and leaving all other ledgers in the scan preserves the exact relation, including on rejected openings. |
 
 The reusable Clean interface is [`ChannelSource`](../ToClean/Air/ChannelSource.lean).
@@ -148,11 +175,11 @@ independently supplied copy still requires the original balance check.
 
 [The ledger adapter](../backends/arklib/CleanArkLib/LogUp/Ledger.lean)
 preserves each tuple and its signed weight in physical order. The byte
-completeness proof uses ArkLib’s [grouping theorem](https://github.com/Verified-zkEVM/ArkLib/blob/5ef00c63169a9e5a51afcc72930b8eefc8a1a5cc/ArkLib/Data/List/NetMult.lean)
+completeness proof uses ArkLib’s [grouping theorem](https://github.com/Verified-zkEVM/ArkLib/blob/13a22165eb8e76a1b2e9e4b52ec814459071f1d8/ArkLib/Data/List/NetMult.lean)
 to cancel equal keys. In particular, division by a fixed denominator
 is additive in the weight, including at a pole.
 
-There is also an exact [logarithmic-derivative identity](https://github.com/Verified-zkEVM/ArkLib/blob/5ef00c63169a9e5a51afcc72930b8eefc8a1a5cc/ArkLib/Data/Polynomial/LogDerivative.lean).
+There is also an exact [logarithmic-derivative identity](https://github.com/Verified-zkEVM/ArkLib/blob/13a22165eb8e76a1b2e9e4b52ec814459071f1d8/ArkLib/Data/Polynomial/LogDerivative.lean).
 Encode a width-four key as `v₀ + v₁ Y + v₂ Y² + v₃ Y³`. Sum
 `weight / (X − key(Y))` over all occurrences. With both variables formal,
 the sum vanishes exactly when the ledger balances. This works at any fixed
@@ -193,11 +220,12 @@ following order.
 1. Compress each tuple using five field challenges. Derive denominators
    `d` and signed weights `w` from the original byte ledger. Pad to 32,768
    positions with `d = 1` and `w = 0`.
-2. Receive a full helper column `u`. The honest value is `w / d²`. Test
-   that the sum of `d u` is zero and the pointwise residual
-   `d (d² u − w)` vanishes. At a pole both contributions vanish. This gives
+2. Receive a full helper column `u`. The honest value is `w / d²`. The target
+   identities require the sum of `d u` to be zero and each residual
+   `d (d² u − w)` to vanish. At a pole both contributions vanish, giving
    [perfect completeness even at poles](../backends/arklib/CleanArkLib/LogUp/Algebra.lean).
-3. After the helper is fixed, sample 16 batching fields. Use 15 Sumcheck
+3. After the helper is fixed, sample 16 batching fields. Test a random linear
+   combination of the identities using 15 Sumcheck
    rounds of individual degree at most five. Each six-coefficient message
    precedes its challenge. [The dense verifier](../backends/arklib/CleanArkLib/LogUp/Dense.lean)
    checks both endpoints and the final evaluation using the two original
@@ -364,9 +392,10 @@ queue field. All three programs make zero requests at capacity zero.
 
 For an ELF within the release preset,
 [`accepted_family`](../backends/arklib/BootTables/FieldReads.lean)
-bounds the number of distinct executing tapes by `p^b` if a reader recovers
-each satisfying assignment’s own tape using at most `b` field answers on
-that assignment. The
+bounds the number of distinct executing tapes by `p^b`. One fixed reader must recover
+the tape of **every satisfying `releaseLayout` assignment** using at most `b` field answers
+on each such assignment. Release completeness supplies an assignment for each executing
+tape. A reader that only works on a smaller installation can miss some of them. The
 [two-branch test](../backends/arklib/CleanArkLibTest/Extraction.lean)
 repeats the [FRI regression](https://github.com/dtumad/ArkLib/blob/d4a8f12e917c8095df869fe966baa638db8ec810/ArkLibTest/ProofSystem/Fri/UniformKnowledgeSoundness.lean#L72-L105)
 with a different source of free information. In FRI the statement and
@@ -425,7 +454,10 @@ belongs to the randomized checks above.
 
 The [fixed-program interface](../backends/arklib/CleanArkLib/ToArkLib/UniformKnowledgeSoundness.lean)
 fixes one program across statements, transcripts, outputs and query logs.
-Because this extractor ignores the logs, the same reader also realizes
+The [SP1 specialization](../backends/arklib/BootTables/Extraction.lean) fixes the
+public ELF claim and layout first. They determine the queue capacity, program
+and budget. One reader then works for every opening, transcript and query log
+of that installation. Because it ignores the logs, the same reader also realizes
 the upstream measured API at the stated cost. See
 [the dependency boundary](agents/lean-sail-notes.md) for the two extensions
 awaiting upstream support.

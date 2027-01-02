@@ -501,12 +501,12 @@ done
 )
 ~~~
 
-With the pinned Node checker installed, run:
+With the pinned Node checker installed, check the standalone adapter from the repository root.
 
 ```sh
-cd backends/arklib
-lake build --wfail --iofail CleanArkLib CleanArkLibTest
-python3 check_fixture.py
+(cd backends/arklib && lake exe cache get)
+(cd backends/arklib && python3 ../../scripts/run_bounded.py build CleanArkLib CleanArkLibTest)
+(cd backends/arklib && python3 check_fixture.py)
 ```
 
 The final-memory fixture reserves eight change slots, eight native register rows and
