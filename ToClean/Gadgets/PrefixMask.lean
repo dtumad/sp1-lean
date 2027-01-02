@@ -48,19 +48,23 @@ theorem of_constraints {n : ℕ} (mask : Fin n → F)
 /-- Natural length of the occupied prefix of a valid mask. -/
 def length {n : Nat} (mask : Vector F n) : Nat := mask.toList.countP (· == 1)
 
+/-- The list representation used in row recurrences. -/
+theorem prefix_eq {m : Nat} (mask : Vector F m) {k : Nat} (hk : k ≤ m)
+    (entries : ∀ i : Fin m, mask[i.val] = if i.val < k then 1 else 0) :
+    mask.toList = List.replicate k 1 ++ List.replicate (m - k) 0 := by
+  apply List.ext_getElem
+  · simp [hk]
+  · intro i left right
+    have inside : i < m := by simpa using left
+    have mi : mask[i] = if i < k then 1 else 0 := entries ⟨i, inside⟩
+    rw [Vector.getElem_toList, mi, List.getElem_append]
+    by_cases h : i < k <;> simp [h]
+
 /-- Count the occupied entries as a natural number, independently of the field characteristic. -/
 theorem count_eq {capacity k : Nat} (mask : Vector F capacity) (hk : k ≤ capacity)
     (entries : ∀ i : Fin capacity, mask[i] = if i.val < k then 1 else 0) :
     length mask = k := by
-  have pattern : mask.toList = List.replicate k 1 ++ List.replicate (capacity - k) 0 := by
-    apply List.ext_getElem
-    · simp [hk]
-    · intro i left right
-      have inside : i < capacity := by simpa using left
-      have mi : mask[i] = if i < k then 1 else 0 := entries ⟨i, inside⟩
-      rw [Vector.getElem_toList, mi, List.getElem_append]
-      by_cases h : i < k <;> simp [h]
-  simp [length, pattern, List.countP_replicate]
+  simp [length, prefix_eq mask hk entries, List.countP_replicate]
 
 /-- A private length bounded by the public number of slots. -/
 def circuit (n : Nat) : FormalAssertion F (fields n) where

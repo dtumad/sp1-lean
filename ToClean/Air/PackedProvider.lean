@@ -103,9 +103,9 @@ theorem canonical_spec (xs : List (Row F)) (flags : Vector F m) (bank : Bank Row
   constructor
   · rintro ⟨fit, tags, bound, mask, rows⟩
     refine ⟨⟨_, fit, tags, bound, mask⟩, ?_⟩
-    rw [TablePadding.prefix_eq _ fit tags, selected_prefix, rows]
+    rw [PrefixMask.prefix_eq _ fit tags, selected_prefix, rows]
   · rintro ⟨⟨k, fit, tags, bound, mask⟩, rows⟩
-    rw [TablePadding.prefix_eq _ fit tags, selected_prefix] at rows
+    rw [PrefixMask.prefix_eq _ fit tags, selected_prefix] at rows
     have len : k = xs.length := by simpa [fit] using congrArg List.length rows
     subst k
     exact ⟨fit, tags, bound, mask, rows⟩

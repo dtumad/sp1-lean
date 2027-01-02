@@ -112,16 +112,9 @@ private theorem positions_bind (t : FreeM (monomial I V) R)
     (k : R → FreeM (monomial I V) S) {xs ys : List I}
     (ht : ∀ p, Path.positions t p = xs) (hk : ∀ x p, Path.positions (k x) p = ys) :
     ∀ p : Path (t >>= k), Path.positions (t >>= k) p = xs ++ ys := by
-  have split (r : FreeM (monomial I V) R) (q : Path (r >>= k)) :
-      Path.positions (r >>= k) q =
-        Path.positions r (Path.splitBind r k q).1 ++ Path.positions _ (Path.splitBind r k q).2 := by
-    induction r using FreeM.rec with
-    | pure => rfl
-    | liftBind a _ ih =>
-      rcases q with ⟨v, q⟩
-      exact congrArg (List.cons a) (ih v q)
   intro p
-  rw [split, ht, hk]
+  change Path.positions (FreeM.bind t k) p = _
+  rw [← Path.joinBind_splitBind t k p, Path.positions_joinBind, ht, hk]
 
 /-- Read a vector of addresses in index order. -/
 def column {n : Nat} (idx : Fin n → I) : FreeM (monomial I V) (Vector V n) :=
@@ -310,14 +303,8 @@ theorem decode_cost (n b : Nat) :
 
 /-- A measured program for the whole queue. The input view only supplies the answers. -/
 def measured (p n : Nat) [Fact p.Prime] :
-    MeasuredProgram (Input n (F p)) (List (List (BitVec 8))) (Unit → Nat) where
-  View := Input n (F p)
-  view := id
-  Op := Col × Fin n
-  spec _ _ := F p
-  program _ := decode n
-  answer := cell
-  cost _ _ := 1
+    MeasuredProgram (Input n (F p)) (List (List (BitVec 8))) (Unit → Nat) :=
+  MeasuredProgram.ofFamily (fun _ => decode (p := p) n) cell (fun _ _ => 1)
 
 theorem measured_realizes (n : Nat) : (measured p n).Realizes opened :=
   fun x => (decode_eq x).symm

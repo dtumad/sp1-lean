@@ -224,6 +224,20 @@ theorem constraints (w : EnsembleWitness b) (checked : w.Constraints) : (same.tr
   change a.tables[i.val].operations.ConstraintsHold (Environment.fromArray (row.extract 0 _) (same.transport w).data)
   simpa only [clip, same.data, Operations.ConstraintsHold, entry.constraints, entry.lookups] using holds
 
+/-- A retained channel sees the same row values and the same public data, so its
+per-row guarantees transfer even when unrelated channels are decorated. -/
+theorem channelGuarantees (w : EnsembleWitness b) (ch : RawChannel F) (retained : keep ch)
+    (valid : ∀ t ∈ w.tables, t.ChannelGuarantees ch) :
+    ∀ t ∈ (same.transport w).tables, t.ChannelGuarantees ch := by
+  apply w.projectPrefix_channelGuarantees_of _ _ _ ch ?_ valid
+  intro i row size holds
+  have entry := same.slot i
+  have clip : row.extract 0 a.tables[i.val].width = row := by rw [entry.width, ← size, Array.extract_size]
+  change a.tables[i.val].operations.ChannelGuarantees ch (Environment.fromArray (row.extract 0 _) (same.transport w).data)
+  rw [clip, same.data]
+  apply Operations.channelGuarantees_of_interactionsWith_subset _ _ _ ?_ _ holds
+  rw [entry.interactions ch retained]
+
 /-- Equality preserves signed values, order, repeated keys and zero-weight occurrences. -/
 theorem ledger (w : EnsembleWitness b) (ch : RawChannel F) (retained : keep ch) :
     (same.transport w).interactionsWith ch = w.interactionsWith ch := by

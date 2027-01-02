@@ -30,15 +30,11 @@ theorem partition_ranked (edge : Row → Vertex × Vertex) (rank : Vertex → �
   | nil =>
     rw [startsEq] at balanced
     have size := congrArg Multiset.card balanced
-    simp only [Multiset.coe_nil, zero_add, Multiset.card_map, Multiset.card_add] at size
+    simp only [Multiset.coe_nil, Multiset.zero_add, Multiset.card_map, Multiset.card_add] at size
     have empty := Multiset.card_eq_zero.mp (by omega : ends.card = 0)
     subst ends
-    have zero : edges = 0 := by
-      by_contra nonempty
-      obtain ⟨r, mem⟩ := Multiset.exists_mem_of_ne_zero nonempty
-      apply nonempty
-      apply Multiset.RankedGrounding.eq_zero_of_endpointBalanced_self edges edge rank (initial := (edge r).1) grows
-      exact congrArg (Multiset.cons _) (by simpa using balanced)
+    have zero := Multiset.RankedGrounding.eq_zero_of_closed edges edge rank
+      (by simpa using balanced) grows
     exact ⟨[], .nil, rfl, zero.symm⟩
   | cons start rest =>
     rw [startsEq] at balanced
@@ -75,5 +71,35 @@ decreasing_by
   · classical
     have := Multiset.card_pos_iff_exists_mem.mpr ⟨r, mem⟩
     simp [startsEq, Multiset.card_erase_of_mem mem]; omega
+
+private theorem rel_of_walks (edge : Row → Vertex × Vertex) (P : Vertex → Vertex → Prop)
+    (refl : ∀ s, P s s) {starts : List Vertex} {paths : List (List Row × Vertex)}
+    (walks : List.Forall₂ (fun s path => IsWalk edge s path.2 path.1) starts paths)
+    (step : ∀ r ∈ paths.flatMap Prod.fst, ∀ s, P s (edge r).1 → P s (edge r).2) :
+    Multiset.Rel P (↑starts) (↑(paths.map Prod.snd)) := by
+  induction walks with
+  | nil => exact .zero
+  | @cons s path starts paths walk _ ih =>
+    refine Multiset.Rel.cons (walk.preserves (P s) (refl s) ?_) (ih ?_)
+    · intro row member
+      exact step row (List.mem_flatMap.mpr ⟨path, List.mem_cons_self, member⟩) s
+    · intro row member
+      rw [List.flatMap_cons] at step
+      exact step row (List.mem_append_right _ member)
+
+/-- Forgetting the paths in a ranked partition pairs openings with terminals.
+The relation can remember the initial vertex throughout each walk. -/
+theorem rel_of_ranked_balance (edge : Row → Vertex × Vertex) (rank : Vertex → ℕ)
+    (starts ends : Multiset Vertex) (edges : Multiset Row)
+    (balanced : starts + edges.map (fun r => (edge r).2) = ends + edges.map (fun r => (edge r).1))
+    (grows : ∀ r ∈ edges, rank (edge r).1 < rank (edge r).2)
+    (P : Vertex → Vertex → Prop) (refl : ∀ s, P s s)
+    (step : ∀ r ∈ edges, ∀ s, P s (edge r).1 → P s (edge r).2) :
+    Multiset.Rel P starts ends := by
+  obtain ⟨paths, walks, last, used⟩ := partition_ranked edge rank starts.toList ends edges
+    (by simpa only [Multiset.coe_toList] using balanced) grows
+  have related := rel_of_walks edge P refl walks (fun row member =>
+    step row (used ▸ Multiset.mem_coe.mpr member))
+  rwa [Multiset.coe_toList, last] at related
 
 end Multiset.Walk

@@ -59,7 +59,7 @@ theorem NodeRecord.encode_binds {store : Store} {pointer : ℕ} {node : Node}
   change node? store (Address.toNat (Address.ofNat (p := p) pointer)) = some node
   rwa [Address.toNat_ofNat _ bound]
 
-omit [Fact (2 ^ 17 < p)] in
+omit [Fact (2 ^ 17 < p)] [Fact p.Prime] in
 /-- An authenticated node observation returns that queue head's exact length word. -/
 theorem NodeRecord.Binds.hintLength {store : Store} {record : NodeRecord (ZMod p)}
     (binding : record.Binds store) :
@@ -68,14 +68,14 @@ theorem NodeRecord.Binds.hintLength {store : Store} {record : NodeRecord (ZMod p
   have nonzero := (node?_bound read).1
   rw [hintLength?, ite_eq_right (by omega), read, Option.map_some, length]
 
-omit [Fact (2 ^ 17 < p)] in
+omit [Fact (2 ^ 17 < p)] [Fact p.Prime] in
 /-- Source or earlier allocation metadata remains authenticated after later persistent prepends. -/
 theorem NodeRecord.Binds.extend {old new : Store} {record : NodeRecord (ZMod p)}
     (extension : Extends old new) (binding : record.Binds old) : record.Binds new := by
   obtain ⟨node, read, tail, length⟩ := binding
   exact ⟨node, extension _ _ read, tail, length⟩
 
-omit [Fact (2 ^ 17 < p)] in
+omit [Fact (2 ^ 17 < p)] [Fact p.Prime] in
 /-- Authentication restricts to an earlier store when the pointer was already allocated. -/
 theorem NodeRecord.Binds.restrict {old new : Store} {record : NodeRecord (ZMod p)}
     (binding : record.Binds new) (extension : Extends old new)

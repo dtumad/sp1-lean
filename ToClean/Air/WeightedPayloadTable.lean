@@ -32,7 +32,7 @@ theorem payloadPorts_checked (t : StaticTable F Row) (ch : Channel F Row)
     (valid : ∀ r, t.Spec r → ∀ data, ch.Guarantees r data) (bound : t.height < UInt64.size)
     (physical : Air.Flat.Table F) (same : physical.component = t.payloadComponent ch valid bound) (checked : physical.Constraints) :
     (∀ e ∈ payloadPorts Row physical, e.2 ≠ 0 → t.Spec e.1) ∧
-      physical.interactionsWith ch.toRaw = (payloadPorts Row physical).map (fun e => ch.emittedValue e.2 e.1) := by
+      physical.interactionsWith ch.toRaw = (payloadPorts Row physical).map (fun e => ch.pushedIfValue e.2 e.1) := by
   constructor
   · intro e mem
     obtain ⟨r, present, rfl⟩ := List.mem_map.mp mem
@@ -99,23 +99,12 @@ private theorem eligible_counts (t : StaticTable F Row) (xs : List (Row F × F))
       · exact Or.inr (same ▸ congrArg Entry.eligible (t.deposit_fixed x _ zero))
     · simpa [same] using ih (fun e he => covered e (List.mem_cons_of_mem _ he))
 
-private theorem balance_rows {n : Nat} (ch : Channel F Row) (payload : Fin n → Row F) (weights : Fin n → F) (key : Array F) :
-    balanceOf (List.ofFn fun i => ch.emittedValue (weights i) (payload i)) key =
-      ∑ i, if (toElements (payload i)).toArray = key then weights i else 0 := by
-  let emit := fun i : Fin n => ch.emittedValue (weights i) (payload i)
-  have physical : (List.finRange n).map emit = List.ofFn emit := by simp [List.finRange, Function.comp_def]
-  change balanceOf (List.ofFn emit) key = _
-  rw [← physical, ReaderCounts.balance_map]
-  simp only [List.finRange, List.map_ofFn, List.sum_ofFn, Function.comp_apply, emit,
-    Channel.emittedValue, Interaction.signedMult]
-  rfl
-
 private theorem balance_counts {Message : TypeMap} [ProvableType Message] (t : StaticTable F Row) (ch : Channel F Message)
     (emitFixed : Entry Row F → Message F) (emit : Row F → Message F) (agrees : ∀ r, emitFixed ⟨r,1⟩ = emit r) (xs : List (Row F × F))
     (covered : ∀ e ∈ xs, e.2 ≠ 0 → t.Spec e.1) (key : Array F) :
     (∑ i : Fin t.height, if (toElements (emitFixed (t.fixedEntry i.val))).toArray = key
       then (t.weightedCounts xs covered)[i] else 0) =
-      balanceOf (xs.map fun e => ch.emittedValue e.2 (emit e.1)) key := by
+      balanceOf (xs.map fun e => ch.pushedIfValue e.2 (emit e.1)) key := by
   induction xs with
   | nil => simp [weightedCounts, balanceOf]
   | cons x xs ih =>
@@ -136,7 +125,7 @@ private theorem balance_counts {Message : TypeMap} [ProvableType Message] (t : S
         · simp [dest] at same
           simp [dest, same]
     simp only [distribute, Finset.sum_add_distrib, Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte,
-      Channel.emittedValue, Interaction.signedMult]
+      Channel.pushedIfValue, Interaction.signedMult]
     rfl
 
 /-- Construct the original provider at its native height and recover exactly the
@@ -148,13 +137,13 @@ theorem weightedPayload_checked (t : StaticTable F Row) (ch : Channel F Row)
     let table := t.buildPayload ch valid bound (fun i => (t.weightedCounts xs covered)[i]) data
     table.Constraints ∧ table.Guarantees ∧ (table.interactionsWith ch.toRaw).length = t.height ∧
       ∀ key, balanceOf (table.interactionsWith ch.toRaw) key =
-        balanceOf (xs.map fun e => ch.emittedValue e.2 e.1) key := by
+        balanceOf (xs.map fun e => ch.pushedIfValue e.2 e.1) key := by
   intro table
   obtain ⟨checked,guarantees⟩ := t.buildPayload_valid ch valid bound _ data (t.eligible_counts xs covered)
   have emitted := t.buildPayload_interactions ch valid bound (fun i => (t.weightedCounts xs covered)[i]) data
   change table.Constraints ∧ table.Guarantees ∧ (table.interactionsWith ch.toRaw).length = t.height ∧ _
   refine ⟨checked,guarantees,emitted ▸ List.length_ofFn,fun key => ?_⟩
-  rw [emitted, balance_rows]
+  rw [emitted, ReaderCounts.balance_rows]
   exact t.balance_counts ch Entry.payload id (fun _ => rfl) xs covered key
 
 /-- Accumulate the counts of tagged, signed membership publications at the original indices. -/
@@ -174,12 +163,12 @@ theorem weightedMembership_checked (t : StaticTable F Row) (bound : t.height < U
     let physical := t.buildMembership bound (fun i => counts[i]) data
     physical.Constraints ∧ physical.Guarantees ∧ (physical.interactionsWith t.channel.toRaw).length = t.height ∧
       ∀ key, balanceOf (physical.interactionsWith t.channel.toRaw) key =
-        balanceOf (xs.map fun e => t.channel.emittedValue e.2 e.1) key := by
+        balanceOf (xs.map fun e => t.channel.pushedIfValue e.2 e.1) key := by
   intro counts physical
   obtain ⟨valid,guarantees⟩ := t.buildMembership_valid bound (fun i => counts[i]) data (t.eligible_counts _ _)
   have ledger := t.buildMembership_interactions bound (fun i => counts[i]) data
   refine ⟨valid,guarantees,ledger ▸ List.length_ofFn,fun key => ?_⟩
-  rw [ledger,balance_rows]
+  rw [ledger, ReaderCounts.balance_rows]
   change (∑ i : Fin t.height, if (toElements (id (t.fixedEntry i.val))).toArray = key
     then (t.weightedCounts _ _)[i] else 0) = _
   rw [t.balance_counts t.channel id (fun r => ⟨r,1⟩) (fun _ => rfl)]
@@ -190,7 +179,7 @@ theorem weightedMembership_checked (t : StaticTable F Row) (bound : t.height < U
   | cons x xs ih =>
     rw [List.map_cons,List.map_cons,balanceOf_cons,balanceOf_cons,ih (fun e he => funded e (List.mem_cons_of_mem _ he))]
     by_cases zero : x.2 = 0
-    · simp [zero,Channel.emittedValue,Interaction.signedMult]
+    · simp [zero,Channel.pushedIfValue,Interaction.signedMult]
     · obtain ⟨⟨r,on⟩,w⟩ := x
       have tag := (funded _ List.mem_cons_self zero).1
       change on = 1 at tag
@@ -221,7 +210,7 @@ def Funded (t : StaticTable F Row) {capacity : Nat} (ports : Ports Row capacity 
 
 /-- Two provider representations fund the same amount for every complete message. -/
 def Funds (ch : Channel F Row) {capacity : Nat} (ports : Ports Row capacity F) (physical : Air.Flat.Table F) : Prop :=
-  ∀ key, balanceOf ((ports.toList).map fun e => ch.emittedValue e.2 e.1) key =
+  ∀ key, balanceOf ((ports.toList).map fun e => ch.pushedIfValue e.2 e.1) key =
     balanceOf (physical.interactionsWith ch.toRaw) key
 
 /-- Honest extraction authenticates each publication and preserves the native balance for every key. -/
@@ -239,12 +228,12 @@ theorem packPorts_checked (t : StaticTable F Row) (ch : Channel F Row)
     · exact (paid (congrArg Prod.snd (List.eq_of_mem_replicate pad))).elim
   · intro key
     rw [packPorts_list capacity physical fits,List.map_append,balanceOf_append,ledger,List.map_replicate]
-    have zero (n : Nat) : balanceOf (List.replicate n (ch.emittedValue (0 : F) (0 : Row F))) key = 0 := by
+    have zero (n : Nat) : balanceOf (List.replicate n (ch.pushedIfValue (0 : F) (0 : Row F))) key = 0 := by
       induction n with
       | zero => rfl
       | succ n ih =>
         rw [List.replicate_succ,balanceOf_cons,ih]
-        split <;> simp [Channel.emittedValue,Interaction.signedMult]
+        split <;> simp [Channel.pushedIfValue,Interaction.signedMult]
     simp only [zero,add_zero]
 
 /-- A static payload table with the channel and fixed height needed to realize it in an AIR. -/

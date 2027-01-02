@@ -28,7 +28,7 @@ structure MemoryIntervalRow (F : Type) where
 deriving ProvableStruct, DecidableEq
 provable_struct_eval_lemmas MemoryIntervalRow
 
-variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
+variable {p : ℕ} [Fact (2 ^ 17 < p)]
 
 /-- Canonical four-limb encoding of both endpoints and one byte value. -/
 def MemoryInterval.encode (interval : MemoryInterval) : MemoryIntervalRow (ZMod p) where

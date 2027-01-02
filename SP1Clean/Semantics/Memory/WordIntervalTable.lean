@@ -29,7 +29,7 @@ deriving ProvableStruct, DecidableEq
 
 provable_struct_eval_lemmas WordIntervalRow
 
-variable {p : ℕ} [Fact p.Prime]
+variable {p : ℕ}
 
 /-- Encode cell indices as aligned byte addresses and retain the four value limbs. -/
 def MemoryInterval.encodeWords (r : MemoryInterval (BitVec 64)) : WordIntervalRow (ZMod p) where
@@ -42,13 +42,11 @@ def MemoryInterval.encodeWords (r : MemoryInterval (BitVec 64)) : WordIntervalRo
     StaticTable (ZMod p) WordIntervalRow :=
   StaticTable.ofRows name ((memory.wordPartition cells).rows.map MemoryInterval.encodeWords)
 
-omit [Fact p.Prime] in
 /-- Before padding, the fixed table contains exactly one entry per aligned-word run. -/
 theorem ByteMemory.wordTable_length (memory : ByteMemory) (cells : ℕ) (name : String) :
     (memory.wordTable (p := p) cells name).length = (memory.wordPartition cells).rows.length := by
   simp only [wordTable, StaticTable.ofRows, List.length_map]
 
-omit [Fact p.Prime] in
 /-- Exactly the computed interval rows can supply a membership request. -/
 theorem ByteMemory.wordTable_spec (memory : ByteMemory) (cells : ℕ) (name : String) (row : WordIntervalRow (ZMod p)) :
     (memory.wordTable cells name).Spec row ↔ ∃ r ∈ (memory.wordPartition cells).rows, r.encodeWords = row :=

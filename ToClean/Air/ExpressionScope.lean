@@ -1,5 +1,6 @@
 module
 
+import Mathlib.Data.Option.Basic
 public import Clean.Backends.Program
 public import ToClean.Air.TableBuild
 
@@ -21,7 +22,39 @@ open Clean
 
 namespace Backends
 
-variable {F : Type} [FiniteField F]
+variable {F : Type}
+
+/-- Both operands of an addition must fit the physical row. -/
+theorem expressionBadVariable_add (w : ℕ) (x y : Expression F) :
+    expressionBadVariable w (x + y) = none ↔
+      expressionBadVariable w x = none ∧ expressionBadVariable w y = none :=
+  Option.orElse_eq_none _ _
+
+/-- Both operands of a product must fit the physical row, including a disabled gate. -/
+theorem expressionBadVariable_mul (w : ℕ) (x y : Expression F) :
+    expressionBadVariable w (x * y) = none ↔
+      expressionBadVariable w x = none ∧ expressionBadVariable w y = none :=
+  Option.orElse_eq_none _ _
+
+variable [FiniteField F]
+
+/-- Clean represents subtraction using addition and multiplication by a constant. -/
+theorem expressionBadVariable_sub (w : ℕ) (x y : Expression F) :
+    expressionBadVariable w (x - y) = none ↔
+      expressionBadVariable w x = none ∧ expressionBadVariable w y = none := by
+  change expressionBadVariable w (x + (.const (-1) : Expression F) * y) = none ↔ _
+  rw [expressionBadVariable_add, expressionBadVariable_mul]
+  exact and_congr_right (fun _ => and_iff_right rfl)
+
+/-- A guarded list of constraints fits exactly when the selector and original list fit. -/
+theorem expressionsBadVariable_guard (w : ℕ) (active : Expression F) (xs : List (Expression F)) :
+    expressionsBadVariable w (active * (active - 1) :: xs.map (active * ·)) = none ↔
+      expressionBadVariable w active = none ∧ expressionsBadVariable w xs = none := by
+  simp only [expressionsBadVariable, List.findSome?_eq_none_iff, List.forall_mem_cons,
+    List.forall_mem_map, expressionBadVariable_mul, expressionBadVariable_sub]
+  exact ⟨fun h => ⟨h.1.1, fun x hx => (h.2 x hx).2⟩,
+    fun ⟨ha, hc⟩ => ⟨⟨ha, ha, rfl⟩, fun x hx => ⟨ha, hc x hx⟩⟩⟩
+
 
 /-- A successful upstream scope check restricts evaluation to cells below the checked width. -/
 theorem eval_eq_of_expressionBadVariable_eq_none {width : ℕ} {env env' : Environment F}
@@ -36,11 +69,8 @@ theorem eval_eq_of_expressionBadVariable_eq_none {width : ℕ} {env env' : Envir
     next => contradiction
   | const => rfl
   | add left right ihLeft ihRight | mul left right ihLeft ihRight =>
-    simp only [expressionBadVariable] at scope
-    have leftScope : expressionBadVariable width left = none := by
-      cases h : expressionBadVariable width left <;> simp_all
-    have rightScope : expressionBadVariable width right = none := by
-      simpa only [leftScope, Option.orElse_none] using scope
+    obtain ⟨leftScope, rightScope⟩ := (Option.orElse_eq_none
+      (expressionBadVariable width left) (expressionBadVariable width right)).mp scope
     simp only [Expression.eval, ihLeft leftScope, ihRight rightScope]
 
 /-- Prefix extraction preserves every cell the upstream scope check permits. -/

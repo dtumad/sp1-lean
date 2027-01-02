@@ -553,7 +553,7 @@ theorem dataOf_statementFor [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The committed clock of an in-range arbitrary-shard encoding decodes exactly.  The stronger field
 bound is necessary here because both field representatives are genuine 24-bit limbs. -/
-@[simp] theorem initClkNat_dataOfAt [Fact p.Prime] [Fact (2 ^ 24 < p)]
+@[simp] theorem initClkNat_dataOfAt [Fact (2 ^ 24 < p)]
     (program : GuestProgram) (initialClock : ℕ)
     (encodable : InitialClockEncodable initialClock) :
     initClkNat (dataOfAt (p := p) program initialClock) = initialClock := by

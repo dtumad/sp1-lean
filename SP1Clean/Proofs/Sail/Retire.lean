@@ -95,6 +95,9 @@ private structure Committed (r : Trace.RowView (ZMod p)) (source post : SailStat
     then some (Word.toBitVec64 r.rdWrite) else source.get_reg? i
   memory : post.mem = r.commit.memWrite.elim source.mem (fun store => store.writeTo source.mem)
 
+section
+omit [Fact (2 ^ 17 < p)]
+
 /-- Transport the committed values through the actual retirement frame. This is
 where a single write to memory becomes the covered and untouched byte guarantees. -/
 private theorem Committed.retire {prog : GuestProgram} {r : Trace.RowView (ZMod p)}
@@ -149,6 +152,8 @@ private theorem advance_committed {prog : GuestProgram} {r : Trace.RowView (ZMod
       (fun t config regs mem _ atPc => step t config regs (atPc.trans atSource.symm) mem)
   exact ⟨target, frame.step, updates.retire cfg kept frame⟩
 
+end
+
 private theorem commit_write {s t : SailState} {r : Trace.RowView (ZMod p)}
     (cfg : SailConfigured t) (regs : ∀ i, t.get_reg? i = s.get_reg? i)
     (pc : t.regs.get? Register.nextPC = some (sndPcOf (stateAccess r))) (mem : t.mem = s.mem)
@@ -178,6 +183,7 @@ private theorem commit_write {s t : SailState} {r : Trace.RowView (ZMod p)}
   · rw [noMem]
     exact mem
 
+omit [Fact (2 ^ 17 < p)] in
 private theorem commit_no_write {s t : SailState} {r : Trace.RowView (ZMod p)}
     (regs : ∀ i, t.get_reg? i = s.get_reg? i)
     (pc : t.regs.get? Register.nextPC = some (sndPcOf (stateAccess r)))

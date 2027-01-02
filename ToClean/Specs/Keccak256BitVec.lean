@@ -62,13 +62,8 @@ def toState (state : Lanes) : Vector ℕ 25 :=
   Vector.ofFn fun i => (state ⟨i.val / 5, by omega⟩ ⟨i.val % 5, by omega⟩).toNat
 
 lemma toNat_not (lane : BitVec 64) : (~~~lane).toNat = not64 lane.toNat := by
-  apply Nat.eq_of_testBit_eq
-  intro i
-  simp only [not64, BitVec.testBit_toNat, BitVec.getLsbD_not, Nat.testBit_xor]
-  rw [show (0xffffffffffffffff : ℕ) = 2 ^ 64 - 1 by norm_num, Nat.testBit_two_pow_sub_one]
-  by_cases hi : i < 64
-  · simp [hi]
-  · simp [hi, BitVec.getLsbD_of_ge lane i (by omega)]
+  rw [← BitVec.xor_allOnes, BitVec.toNat_xor, BitVec.toNat_allOnes]
+  rfl
 
 lemma toNat_rotateLeft (lane : BitVec 64) (offset : Fin 64) :
     (lane.rotateLeft offset).toNat = rotLeft64 lane.toNat offset := by
@@ -93,11 +88,7 @@ lemma toNat_rotateLeft (lane : BitVec 64) (offset : Fin 64) :
 
 lemma toNat_rotateLeft' (lane : BitVec 64) (offset : ℕ) :
     (lane.rotateLeft offset).toNat = rotLeft64 lane.toNat (Fin.ofNat 64 offset) := by
-  rw [← toNat_rotateLeft, Fin.val_ofNat]
-  congr 1
-  apply BitVec.eq_of_getLsbD_eq
-  intro i hi
-  simp only [BitVec.getLsbD_rotateLeft, Nat.mod_mod]
+  rw [← toNat_rotateLeft, Fin.val_ofNat, BitVec.rotateLeft_mod_eq_rotateLeft]
 
 lemma theta_toState (state : Lanes) :
     Specs.Keccak256.theta (toState state) = toState (theta state) := by

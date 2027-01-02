@@ -2,6 +2,7 @@ module
 
 public import ToClean.Circuit.SubcircuitProjection
 public import Clean.Gadgets.Boolean
+public import Clean.Circuit.Extensions
 
 /-! # Boolean activity for bundled circuits
 
@@ -467,6 +468,12 @@ theorem main_toFlat (provider : GeneralFormalCircuit F Input Output) (supported 
 theorem eval_activity (env : Environment F) (input : Var (ProvablePair Input field) F) :
     env input.2 = (Eval.eval env input).2 := by
   simp only [circuit_norm]
+
+/-- At a physical row offset, the guard reads the activity field of the decoded input. -/
+theorem eval_activity_at (env : Environment F) (offset : ℕ) :
+    env (varFromOffset (ProvablePair Input field) offset).2 =
+      (valueFromOffset (ProvablePair Input field) offset env).2 := by
+  rw [eval_activity, eval_varFromOffset_valueFromOffset]
 
 /-- Raw assertion validity already forces Boolean activity, without any channel assumptions. -/
 theorem activity_of_constraints

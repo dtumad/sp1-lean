@@ -41,7 +41,7 @@ theorem byPayload_eq_count [DecidableEq (Row F)] (ch : Channel F Row) (reads : L
 /-- Per-payload reader counts close the full raw push/pull ledger when source identities are unique and exhaustive. -/
 theorem unique_balanced [DecidableEq (Row F)] (ch : Channel F Row) (sources reads : List (Row F))
     (unique : sources.Nodup) (covered : ∀ r ∈ reads, r ∈ sources) :
-    LogUpBalanced (sources.map (fun r => ch.emittedValue (byPayload ch reads r : F) r) ++ reads.map ch.pulledValue) := by
+    LogUpBalanced (sources.map (fun r => ch.pushedIfValue (byPayload ch reads r : F) r) ++ reads.map ch.pulledValue) := by
   obtain ⟨slots,order,_⟩ := assign (eligible := fun _ : Fin sources.length => True) (payload := sources.get)
     (requests := reads) (fun r m => by obtain ⟨i,atRow⟩ := List.mem_iff_get.mp (covered r m); exact ⟨i,trivial,atRow⟩)
   have exactCount i : byPayload ch reads (sources.get i) = (counts slots)[i] := by
@@ -50,8 +50,8 @@ theorem unique_balanced [DecidableEq (Row F)] (ch : Channel F Row) (sources read
   have pulls := congrArg (List.map ch.pulledValue) order
   simp only [List.map_map, Function.comp_def] at pulls
   rw [pulls] at funds
-  have pubs : sources.map (fun r => ch.emittedValue (byPayload ch reads r : F) r) =
-      List.ofFn (fun i : Fin sources.length => ch.emittedValue ((counts slots)[i] : F) (sources.get i)) := by
+  have pubs : sources.map (fun r => ch.pushedIfValue (byPayload ch reads r : F) r) =
+      List.ofFn (fun i : Fin sources.length => ch.pushedIfValue ((counts slots)[i] : F) (sources.get i)) := by
     conv_lhs => arg 2; rw [← List.ofFn_get sources]
     simp only [List.map_ofFn,Function.comp_def,exactCount]
   rw [pubs]

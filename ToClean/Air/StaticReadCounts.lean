@@ -59,10 +59,8 @@ theorem countedPayload_checked (t : StaticTable F Row) (target : Channel F Row)
   let slots := t.requestSlots requests covered
   obtain ⟨order,eligible⟩ := requestSlots_valid t requests covered
   let counts := fun i : Fin t.height => ((ReaderCounts.counts slots)[i] : F)
-  have good := t.buildPayload_valid target valid bounded counts data (fun i => by
-    by_cases used : i ∈ slots
-    · exact Or.inr (eligible i used)
-    · exact Or.inl (by simp only [counts,ReaderCounts.counts_at,List.count_eq_zero.mpr used,Nat.cast_zero]))
+  have good := t.buildPayload_valid target valid bounded counts data
+    (ReaderCounts.zero_or_eligible slots eligible)
   have traffic := t.buildPayload_interactions target valid bounded counts data
   change (t.buildPayload target valid bounded counts data).Constraints ∧ _
   refine ⟨good.1,good.2,traffic ▸ List.length_ofFn,?_⟩

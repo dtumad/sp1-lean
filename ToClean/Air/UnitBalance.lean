@@ -1,6 +1,8 @@
 module
 
 public import Clean.Air.Balance
+import Mathlib.Data.List.Perm.Basic
+import SP1ToMathlib.ListFilterMap
 
 /-! # Exact message balance for unit transitions
 
@@ -89,12 +91,10 @@ theorem pairedLedger_perm {Row : Type*} (channel : Channel F Message)
       channel.pushedValue (edge row).2])).Perm
       ((rows.map (fun row => channel.pushedValue (edge row).2)) ++
        (rows.map (fun row => channel.pulledValue (edge row).1))) := by
-  induction rows with
-  | nil => exact .refl _
-  | cons row rest ih =>
-    simp only [List.flatMap_cons, List.map_cons, List.cons_append, List.nil_append]
-    exact ((ih.cons _).cons _).trans
-      ((List.Perm.swap _ _ _).trans (List.perm_middle.symm.cons _))
+  have split := List.map_append_flatMap_perm rows
+    (fun row => channel.pulledValue (edge row).1) (fun row => [channel.pushedValue (edge row).2])
+  rw [← List.map_eq_flatMap] at split
+  exact split.symm.trans List.perm_append_comm
 
 /-- Collecting unit pushes and pulls changes only the order of the real interaction list. -/
 theorem transitionLedger_perm {Row : Type*} (channel : Channel F Message)
@@ -197,17 +197,10 @@ theorem pushedIfValues_filter_nonzero {Row : Type*} (channel : Channel F Message
     ((rows.map fun row => channel.pushedIfValue (gate row) (message row)).filter
       fun interaction => decide (interaction.mult ≠ 0)) =
       (rows.filter fun row => decide (gate row = 1)).map (fun row => channel.pushedValue (message row)) := by
-  induction rows with
-  | nil => rfl
-  | cons row rest ih =>
-    have tail := ih (fun other member => binary other (List.mem_cons_of_mem _ member))
-    rcases binary row (List.mem_cons_self ..) with equal | equal <;>
-      simp only [List.map_cons, List.filter_cons, pushedIfValue, equal, ne_eq,
-        not_true_eq_false, decide_false, Bool.false_eq_true, ↓reduceIte,
-        zero_ne_one, one_ne_zero, not_false_eq_true, decide_true, List.map_cons,
-        pushedValue]
-    · exact tail
-    · exact congrArg (List.cons _) tail
+  rw [List.map_eq_flatMap, List.filter_flatMap, List.map_eq_flatMap, List.flatMap_filter]
+  apply List.flatMap_congr
+  intro row member
+  rcases binary row member with h | h <;> simp [h, pushedIfValue, pushedValue]
 
 /-- Removing zero contributions from Boolean-gated consumers selects their unit occurrences. -/
 theorem pulledIfValues_filter_nonzero {Row : Type*} (channel : Channel F Message)
@@ -216,17 +209,10 @@ theorem pulledIfValues_filter_nonzero {Row : Type*} (channel : Channel F Message
     ((rows.map fun row => channel.pulledIfValue (gate row) (message row)).filter
       fun interaction => decide (interaction.mult ≠ 0)) =
       (rows.filter fun row => decide (gate row = 1)).map (fun row => channel.pulledValue (message row)) := by
-  induction rows with
-  | nil => rfl
-  | cons row rest ih =>
-    have tail := ih (fun other member => binary other (List.mem_cons_of_mem _ member))
-    rcases binary row (List.mem_cons_self ..) with equal | equal <;>
-      simp only [List.map_cons, List.filter_cons, pulledIfValue, equal, ne_eq,
-        not_true_eq_false, decide_false, Bool.false_eq_true, ↓reduceIte,
-        zero_ne_one, one_ne_zero, not_false_eq_true, decide_true, List.map_cons,
-        pulledValue]
-    · exact tail
-    · exact congrArg (List.cons _) tail
+  rw [List.map_eq_flatMap, List.filter_flatMap, List.map_eq_flatMap, List.flatMap_filter]
+  apply List.flatMap_congr
+  intro row member
+  rcases binary row member with h | h <;> simp [h, pulledIfValue, pulledValue]
 
 /-- A binary-gated producer inventory and unit consumers agree on complete typed messages.
 Disabled physical rows may remain in the original ledger and its count bound. -/
@@ -279,15 +265,7 @@ theorem gatedTransitionLedger_length {Row : Type*} (channel : Channel F Message)
     (initial final : Message F) (rows : List Row) (gate : Row → F)
     (edge : Row → Message F × Message F) :
     (channel.gatedTransitionLedger initial final rows gate edge).length = 2 * (rows.length + 1) := by
-  have pairs : (rows.flatMap (fun row =>
-      [channel.pulledIfValue (gate row) (edge row).1,
-        channel.pushedIfValue (gate row) (edge row).2])).length = 2 * rows.length := by
-    induction rows with
-    | nil => simp
-    | cons row rest ih =>
-      simp only [List.flatMap_cons, List.length_append, List.length_cons, List.length_nil, ih]
-      omega
-  simp only [gatedTransitionLedger, List.length_append, List.length_cons, List.length_nil, pairs]
+  simp [gatedTransitionLedger, List.length_flatMap, List.map_const']
   omega
 
 /-- Active transition pairs are exactly the nonzero occurrences of their physical ledger. -/
@@ -299,15 +277,11 @@ theorem gatedPairs_filter_nonzero {Row : Type*} (channel : Channel F Message)
       fun interaction => decide (interaction.mult ≠ 0)) =
     (rows.filter fun row => decide (gate row = 1)).flatMap
       (fun row => [channel.pulledValue (edge row).1, channel.pushedValue (edge row).2]) := by
-  induction rows with
-  | nil => rfl
-  | cons row rest ih =>
-    have tail := ih (fun other member => binary other (List.mem_cons_of_mem _ member))
-    simp only [List.flatMap_cons, List.filter_append]
-    rw [tail]
-    rcases binary row (List.mem_cons_self ..) with disabled | active
-    · simp [pulledIfValue, pushedIfValue, disabled]
-    · simp [pulledIfValue, pushedIfValue, pulledValue, pushedValue, active]
+  rw [List.filter_flatMap, List.flatMap_filter]
+  apply List.flatMap_congr
+  intro row member
+  rcases binary row member with h | h <;>
+    simp [h, pulledIfValue, pushedIfValue, pulledValue, pushedValue]
 
 /-- Erasing zero contributions is an explicit semantic projection of the original ledger. -/
 theorem gatedTransitionLedger_filter_nonzero {Row : Type*} (channel : Channel F Message)

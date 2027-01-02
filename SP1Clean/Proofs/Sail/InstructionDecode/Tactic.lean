@@ -81,11 +81,16 @@ private theorem hint_guards {word : BitVec 32} (h : reservedHint word = false) :
     Sail.BitVec.extractLsb, BitVec.extractLsb, BitVec.extractLsb', Bool.or_eq_false_iff] at h ⊢
   tauto
 
+/-- Read the same field by the inclusive Sail endpoints or the parser's start and width. -/
+private theorem sailField (word : BitVec 32) (hi lo : ℕ) :
+    Sail.BitVec.extractLsb word hi lo = bits word lo (hi - lo + 1) := rfl
+
 /-- Rewrite known whole bit fields before converting remaining guards to natural arithmetic.
 That order keeps the generated encoding maps reducible at symbolic operand values. -/
 macro "sail_decode_guard" : tactic => `(tactic| (
-  simp_all only [SP1Clean.Semantics.InstructionDecode.bits, Sail.BitVec.extractLsb,
-    BitVec.extractLsb, BitVec.extractLsb']
+  -- A different opcode discards the whole arm, even when its other guards are symbolic.
+  try simp only [sailField, Nat.reduceSub, Nat.reduceAdd, *, BitVec.reduceBEq, Bool.and_false,
+    Bool.false_and, Bool.and_true, Bool.true_and]
   all_goals simp_all [bool_matches, width_matches, LeanRV64D.Functions.base_E_enabled,
     LeanRV64D.not, encdec_reg_backwards_matches, encdec_uop_backwards_matches,
     encdec_iop_backwards_matches, encdec_bop_backwards_matches, Bool.and_eq_true,

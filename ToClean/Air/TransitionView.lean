@@ -19,6 +19,13 @@ namespace Clean.Air.Flat
 variable {F : Type} [FiniteField F]
 variable {Message : TypeMap} [ProvableType Message]
 
+/-- Equality of the component lists pairs each view with its physical table. -/
+theorem Table.aligned_of_map_eq {View : Type*} (component : View → Component F)
+    (views : List View) (tables : List (Table F))
+    (aligned : views.map component = tables.map (·.component)) :
+    List.Forall₂ (fun view table => component view = table.component) views tables := by
+  rwa [← List.forall₂_eq_eq_eq, List.forall₂_map_left_iff, List.forall₂_map_right_iff] at aligned
+
 /-- A view of a component's actual gated pull/push pair on one channel. -/
 structure TransitionView (channel : Channel F Message) where
   /-- The component whose rows realize the transitions. -/
@@ -121,14 +128,6 @@ theorem readRows_view_mem (views : List (TransitionView channel)) (tables : List
   obtain ⟨⟨view, table⟩, paired, mapped⟩ := List.mem_flatMap.mp member
   obtain ⟨physical, _, rfl⟩ := List.mem_map.mp mapped
   exact (List.of_mem_zip paired).1
-
-/-- Component alignment, including list length, follows from Clean's witness component equation. -/
-theorem aligned_of_map_eq (views : List (TransitionView channel)) (tables : List (Table F))
-    (aligned : views.map (·.component) = tables.map (·.component)) :
-    List.Forall₂ (fun view table => view.component = table.component) views tables := by
-  have equal : List.Forall₂ (· = ·) (views.map (·.component)) (tables.map (·.component)) := by
-    simpa only [List.forall₂_eq_eq_eq] using aligned
-  simpa only [List.forall₂_map_left_iff, List.forall₂_map_right_iff] using equal
 
 /-- The decoded transitions retain every physical row's actual interactions. -/
 theorem readRows_interactions (views : List (TransitionView channel)) (tables : List (Table F))

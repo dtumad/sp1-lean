@@ -48,7 +48,7 @@ theorem buildMembership_valid (t : StaticTable F Row) (bounded : t.height < UInt
 /-- Every provider row publishes the entire tagged input and its signed count. -/
 theorem membership_emits (t : StaticTable F Row) (bounded : t.height < UInt64.size) (env : Environment F) :
     let c := t.component bounded
-    c.operations.interactionValuesWith t.channel.toRaw env = [t.channel.emittedValue (c.rowInput env).2 (c.rowInput env).1] := by
+    c.operations.interactionValuesWith t.channel.toRaw env = [t.channel.pushedIfValue (c.rowInput env).2 (c.rowInput env).1] := by
   let c := t.component bounded
   let I := ProvablePair (Entry Row) field
   let input := varFromOffset I (F := F) 0
@@ -62,17 +62,17 @@ theorem membership_emits (t : StaticTable F Row) (bounded : t.height < UInt64.si
   rw [transfer, List.map_singleton, Channel.eval_pushedIf]
   have value := eval_varFromOffset_valueFromOffset (F := F) (ProvablePair (Entry Row) field) 0 env
   simp only [CircuitType.eval_provablePair_dispatch] at value
-  exact congrArg (fun r : I F => [t.channel.emittedValue r.2 r.1]) value
+  exact congrArg (fun r : I F => [t.channel.pushedIfValue r.2 r.1]) value
 
 /-- Keep every verifier-fixed entry and every actual prover-owned count in physical order. -/
 theorem buildMembership_interactions (t : StaticTable F Row) (bounded : t.height < UInt64.size)
     (counts : Fin t.height → F) (data : ProverData F) :
     (t.buildMembership bounded counts data).interactionsWith t.channel.toRaw =
-      List.ofFn (fun i : Fin t.height => t.channel.emittedValue (counts i) (t.fixedEntry i.val)) := by
+      List.ofFn (fun i : Fin t.height => t.channel.pushedIfValue (counts i) (t.fixedEntry i.val)) := by
   unfold buildMembership
   refine (Air.Flat.Table.build_interactions _ _ _ _ _ _ _ t.channel.toRaw).trans ?_
   simp only [membership_emits,Component.rowInput_buildRow]
-  let emit (r : ProvablePair (Entry Row) field F) := t.channel.emittedValue r.2 r.1
+  let emit (r : ProvablePair (Entry Row) field F) := t.channel.pushedIfValue r.2 r.1
   change (t.payloadInputs counts).flatMap (fun r => [emit r]) = _
   rw [← List.map_eq_flatMap]
   unfold payloadInputs
@@ -89,13 +89,8 @@ theorem assignedMembership (t : StaticTable F Row) (bounded : t.height < UInt64.
     table.Constraints ∧ table.Guarantees ∧ table.length = t.height ∧
       LogUpBalanced (table.interactionsWith t.channel.toRaw ++ indices.map (fun i => t.channel.pulledValue (t.fixedEntry i.val))) := by
   intro counts table
-  have valid := t.buildMembership_valid bounded (fun i => (counts[i] : F)) data (by
-    intro i
-    by_cases present : i ∈ indices
-    · exact Or.inr (eligible i present)
-    · left
-      have zero := (ReaderCounts.counts_at indices i).trans (List.count_eq_zero.mpr present)
-      exact (congrArg (fun n : ℕ => (n : F)) zero).trans Nat.cast_zero)
+  have valid := t.buildMembership_valid bounded (fun i => (counts[i] : F)) data
+    (ReaderCounts.zero_or_eligible indices eligible)
   refine ⟨valid.1,valid.2,(List.length_map ..).trans (t.payloadInputs_length _),?_⟩
   rw [show table.interactionsWith t.channel.toRaw = _ from t.buildMembership_interactions bounded _ data]
   exact ReaderCounts.balanced t.channel (fun i : Fin t.height => t.fixedEntry i.val) indices

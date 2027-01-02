@@ -54,21 +54,11 @@ theorem nodup_filterMap_of_nodup_map {Row Key Code : Type*} (rows : List Row)
     (unique : (rows.map key).Nodup)
     (agrees : ∀ row ∈ rows, ∀ value, decode row = some value → key row = encode value) :
     (rows.filterMap decode).Nodup := by
-  induction rows with
-  | nil => simp
-  | cons row rest ih =>
-    have parts := List.nodup_cons.mp unique
-    have tail := ih parts.2 (fun row member => agrees row (List.mem_cons_of_mem _ member))
-    cases found : decode row with
-    | none => simpa only [List.filterMap_cons, found] using tail
-    | some value =>
-      simp only [List.filterMap_cons, found, List.nodup_cons]
-      refine ⟨?_, tail⟩
-      intro member
-      obtain ⟨other, otherMem, same⟩ := List.mem_filterMap.mp member
-      apply parts.1
-      refine List.mem_map.mpr ⟨other, otherMem, ?_⟩
-      exact (agrees other (List.mem_cons_of_mem _ otherMem) value same).trans
-        (agrees row (List.mem_cons_self ..) value found).symm
+  unfold Nodup at unique ⊢
+  rw [pairwise_map] at unique
+  refine pairwise_filterMap.mpr (unique.imp_of_mem ?_)
+  intro a b ha hb h v hv w hw eq
+  subst w
+  exact h ((agrees a ha v hv).trans (agrees b hb v hw).symm)
 
 end List

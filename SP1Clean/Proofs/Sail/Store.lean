@@ -16,9 +16,7 @@ public section
 
 namespace SP1Clean.Trace.MemWrite
 
-variable {p : ℕ} [Fact (2 ^ 17 < p)] (mw : MemWrite (ZMod p))
-
-attribute [local instance] SP1Clean.neZero_of_limb_bound
+variable {p : ℕ} (mw : MemWrite (ZMod p))
 
 /-- Install the contiguous bytes of this store in Sail memory. -/
 def writeTo (mem : Std.ExtHashMap ℕ (BitVec 8)) : Std.ExtHashMap ℕ (BitVec 8) :=

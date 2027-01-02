@@ -50,67 +50,75 @@ theorem counts_at {n : Nat} (requests : List (Fin n)) (i : Fin n) :
   simpa only [counts, zero, Nat.zero_add] using
     accumulate requests (Vector.replicate n 0)
 
+/-- Sum the natural multiplicities of the selected physical rows. Selection is
+per index and the original list can contain arbitrarily many repeated requests. -/
+theorem sum_counts {n : Nat} (requests : List (Fin n)) (hit : Fin n → Prop)
+    [DecidablePred hit] :
+    (∑ i, if hit i then (counts requests)[i] else 0) = requests.countP hit := by
+  simpa only [counts_at, Multiset.count_filter, ← Multiset.countP_eq_card_filter,
+    Multiset.coe_count, Multiset.coe_countP] using
+    Multiset.sum_count_eq_card (s := Finset.univ)
+      (m := (requests : Multiset (Fin n)).filter hit) (fun _ _ => Finset.mem_univ _)
+
 /-- The natural counts of all physical rows add to the length of the request sequence. -/
-theorem total {n : Nat} (requests : List (Fin n)) : (∑ i : Fin n, (counts requests)[i]) = requests.length := by
-  simp only [counts_at]
-  rw [← List.sum_toFinset_count_eq_length requests]
-  exact (Finset.sum_subset (Finset.subset_univ _) (fun i _ unused => List.count_eq_zero.mpr
-    (fun member => unused (List.mem_toFinset.mpr member)))).symm
+theorem total {n : Nat} (requests : List (Fin n)) :
+    (∑ i : Fin n, (counts requests)[i]) = requests.length := by
+  simpa using sum_counts requests (fun _ => True)
 
 variable {F : Type} [FiniteField F] {Row : TypeMap} [ProvableType Row]
 
-theorem balance_map {α : Type} (xs : List α) (f : α → Interaction F) (msg : Array F) :
-    balanceOf (xs.map f) msg = (xs.map fun x => if (f x).msg = msg then (f x).signedMult else 0).sum := by
-  induction xs with
-  | nil => simp [balanceOf]
-  | cons a xs ih => simp [balanceOf_cons, ih]
+/-- Only eligible provider rows can carry nonzero multiplicity. -/
+theorem zero_or_eligible {n : Nat} (requests : List (Fin n)) {eligible : Fin n → Prop}
+    (assigned : ∀ i ∈ requests, eligible i) (i : Fin n) :
+    ((counts requests)[i] : F) = 0 ∨ eligible i := by
+  by_cases used : i ∈ requests
+  · exact Or.inr (assigned i used)
+  · exact Or.inl (by rw [counts_at, List.count_eq_zero.mpr used, Nat.cast_zero])
 
-private theorem sum_counts {n : Nat} (requests : List (Fin n)) (hit : Fin n → Bool) :
-    (∑ i, if hit i then (requests.count i : F) else 0) = (requests.countP hit : F) := by
-  induction requests with
-  | nil => simp
-  | cons r rest ih =>
-    calc
-      _ = (∑ i, if hit i then (rest.count i : F) else 0) +
-          ∑ i, if i = r then (if hit r then (1 : F) else 0) else 0 := by
-        rw [← Finset.sum_add_distrib]
-        apply Finset.sum_congr rfl
-        intro i _
-        by_cases same : i = r
-        · subst i
-          cases hit r <;> simp
-        · cases hit i <;> simp [same, Ne.symm same]
-      _ = _ := by rw [ih]; cases accepted : hit r <;> simp [accepted]
+/-- The signed contribution of each occurrence is selected by its full message. -/
+theorem balance_map {α : Type} (xs : List α) (f : α → Interaction F) (msg : Array F) :
+    balanceOf (xs.map f) msg =
+      (xs.map fun x => if (f x).msg = msg then (f x).signedMult else 0).sum := by
+  rw [balanceOf, List.filter_map, List.map_map]
+  simpa only [Function.comp_def, List.map_const', List.sum_replicate, smul_zero, add_zero] using
+    (List.sum_map_ite (fun x => (f x).msg = msg) (fun x => (f x).signedMult)
+      (fun _ => 0) xs).symm
+
+/-- The complete physical push ledger sums the weights of all matching rows.
+Weights may be arbitrary field elements, including zero. -/
+theorem balance_rows {n : Nat} (ch : Channel F Row) (payload : Fin n → Row F)
+    (weights : Fin n → F) (key : Array F) :
+    balanceOf (List.ofFn fun i => ch.pushedIfValue (weights i) (payload i)) key =
+      ∑ i, if (toElements (payload i)).toArray = key then weights i else 0 := by
+  rw [List.ofFn_eq_map, balance_map]
+  exact (Fin.sum_univ_def fun i =>
+    if (toElements (payload i)).toArray = key then weights i else 0).symm
 
 /-- Grouping unit requests by physical index preserves the signed total of each message,
 including when different physical indices carry equal payloads. -/
 theorem balance_emitted {n : Nat} (target : Channel F Row) (payload : Fin n → Row F)
     (requests : List (Fin n)) (msg : Array F) :
-    balanceOf (List.ofFn fun i : Fin n => target.emittedValue ((counts requests)[i] : F) (payload i)) msg =
+    balanceOf (List.ofFn fun i : Fin n => target.pushedIfValue ((counts requests)[i] : F) (payload i)) msg =
       (requests.countP (fun i => (toElements (payload i)).toArray = msg) : F) := by
-  let emit := fun i : Fin n => target.emittedValue ((counts requests)[i] : F) (payload i)
-  have physical : (List.finRange n).map emit = List.ofFn emit := by simp [List.finRange, Function.comp_def]
-  change balanceOf (List.ofFn emit) msg = _
-  rw [← physical, balance_map]
-  simp only [List.finRange, List.map_ofFn, List.sum_ofFn, Function.comp_apply, emit,
-    Channel.emittedValue, Interaction.signedMult, counts_at]
-  simpa only [decide_eq_true_eq] using sum_counts (F := F) requests (fun i => (toElements (payload i)).toArray = msg)
+  rw [balance_rows]
+  simpa only [Nat.cast_sum, Nat.cast_ite, Nat.cast_zero] using
+    congrArg (fun k : Nat => (k : F))
+      (sum_counts requests (fun i => (toElements (payload i)).toArray = msg))
 
 /-- Unit pulls restore the chronological requests regardless of provider order. -/
 theorem balance_pulled {α : Type} (target : Channel F Row) (payload : α → Row F)
     (requests : List α) (msg : Array F) :
     balanceOf (requests.map fun i => target.pulledValue (payload i)) msg =
       -(requests.countP (fun i => (toElements (payload i)).toArray = msg) : F) := by
-  induction requests with
-  | nil => simp [balanceOf]
-  | cons i rest ih =>
-    rw [List.map_cons, balanceOf_cons, ih, List.countP_cons]
-    change (if (toElements (payload i)).toArray = msg then -(1 : F) else 0) + _ = _
-    by_cases hit : (toElements (payload i)).toArray = msg <;> simp [hit, add_comm]
+  rw [balanceOf, List.filter_map, List.map_map]
+  change ((requests.filter fun i => (toElements (payload i)).toArray = msg).map
+    fun _ => -(1 : F)).sum = _
+  rw [List.map_const', List.sum_replicate, nsmul_eq_mul, mul_neg, mul_one,
+    List.countP_eq_length_filter]
 
 /-- The allocated provider and all assigned unit pulls balance on their shared channel. -/
 theorem balanced {n : Nat} (target : Channel F Row) (payload : Fin n → Row F) (requests : List (Fin n)) :
-    LogUpBalanced ((List.ofFn fun i : Fin n => target.emittedValue ((counts requests)[i] : F) (payload i)) ++
+    LogUpBalanced ((List.ofFn fun i : Fin n => target.pushedIfValue ((counts requests)[i] : F) (payload i)) ++
       requests.map fun i => target.pulledValue (payload i)) := by
   intro msg
   rw [balanceOf_append, balance_emitted, balance_pulled, add_neg_cancel]

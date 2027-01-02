@@ -2,6 +2,7 @@ module
 
 public import Clean.Circuit.Basic
 public import Clean.Circuit.Explicit
+import ToClean.Circuit.WitgenEval
 
 /-! # Vector witness programs with a literal cell count
 
@@ -17,6 +18,35 @@ extension and repoint imports when upstream supplies the corresponding API.
 @[expose] public section
 
 open Clean
+
+namespace Clean.ProverEnvironment.ExtendsVector
+
+variable {F : Type} [FiniteField F] {n offset : ℕ}
+  {env : ProverEnvironment F} {values : Vector F n}
+
+/-- Recover the entire row slice from the pointwise semantics of a vector of field
+expressions. All indices are relative to the original witness operation. -/
+theorem ofFields {xs : Vector (FExpr F) n}
+    (stored : env.ExtendsVector ((WitgenIR.ofCompositeFExpr (value := fields n) xs).eval env) offset)
+    (correct : ∀ (i : ℕ) (_ : i < n), xs[i].eval { env } = values[i]) :
+    (Vector.mapRange n fun i => env.get (offset + i)) = values := by
+  apply Vector.ext
+  intro i hi
+  rw [Vector.getElem_mapRange, stored ⟨i, hi⟩, WitgenIR.getElem_eval_ofCompositeFExpr_fields, correct]
+
+/-- The corresponding readback for a program that shares intermediate results. -/
+theorem ofProgram {code : Witgen.M F (Vector (FExpr F) n)}
+    (stored : env.ExtendsVector ((Witgen.M.toIRLiteral (value := fields n) code).eval env) offset)
+    (correct : ∀ (i : ℕ) (_ : i < n), (Witgen.M.eval (value := fields n) env code)[i] = values[i]) :
+    (Vector.mapRange n fun i => env.get (offset + i)) = values := by
+  apply Vector.ext
+  intro i hi
+  rw [Vector.getElem_mapRange]
+  have cell := stored ⟨i, hi⟩
+  simp only [Witgen.M.eval_toIRLiteral, explicit_provable_type, correct] at cell
+  exact cell
+
+end Clean.ProverEnvironment.ExtendsVector
 
 namespace Clean.Circuit
 

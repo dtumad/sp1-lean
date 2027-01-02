@@ -22,7 +22,7 @@ theorem HostReadContext.readBytes?_eq_some_iff (context : HostReadContext)
     (address length : ℕ) (bytes : Bytes) :
     context.readBytes? address length = some bytes ↔
       bytes.length = length ∧ context.ObservesBytes address bytes := by
-  rw [readBytes?, List.mapM_option_eq_some_iff, List.forall₂_iff_get]
+  rw [readBytes?, List.mapM_eq_some_iff_forall₂, List.forall₂_iff_get]
   simp only [List.length_range, List.get_eq_getElem, List.getElem_range]
   constructor
   · rintro ⟨equal, reads⟩

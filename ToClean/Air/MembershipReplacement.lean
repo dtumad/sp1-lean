@@ -25,7 +25,7 @@ def fundedMembershipPorts (Row : TypeMap) [ProvableType Row] (physical : Air.Fla
 /-- Nonzero ports, including cancelling occurrences, have the exact native balance. -/
 theorem fundedMembershipPorts_balance (t : StaticTable F Row) (bound : t.height < UInt64.size)
     (physical : Air.Flat.Table F) (same : physical.component = t.component bound) (key : Array F) :
-    balanceOf ((fundedMembershipPorts Row physical).map fun e => t.channel.emittedValue e.2 e.1) key =
+    balanceOf ((fundedMembershipPorts Row physical).map fun e => t.channel.pushedIfValue e.2 e.1) key =
       balanceOf (physical.interactionsWith t.channel.toRaw) key := by
   rw [t.membershipPorts_ledger bound physical same]
   refine Eq.trans ?_ (balanceOf_filter_nonzero _ key)
@@ -52,7 +52,7 @@ even when several eligible rows contain the same payload. -/
 theorem realizeMembership_replacement (t : StaticTable F Row) (bound : t.height < UInt64.size)
     (physical : Air.Flat.Table F) (same : physical.component = t.component bound) (ports : List (MembershipPort Row F))
     (valid : ∀ e ∈ ports, e.2 ≠ 0 → e.1.eligible = 1 ∧ t.Spec e.1.payload)
-    (balanced : ∀ key, balanceOf (ports.map fun e => t.channel.emittedValue e.2 e.1) key =
+    (balanced : ∀ key, balanceOf (ports.map fun e => t.channel.pushedIfValue e.2 e.1) key =
       balanceOf (physical.interactionsWith t.channel.toRaw) key) (data : ProverData F) :
     physical.Replacement (t.realizeMembership bound ports valid data) := by
   let new := t.realizeMembership bound ports valid data

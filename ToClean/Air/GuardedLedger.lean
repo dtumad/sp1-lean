@@ -64,11 +64,11 @@ theorem guarded_pull_sum (ch : Channel F M) (rows : List I) (record : I → M F)
 /-- Applying the guard to an arbitrary counted sender retains its complete physical ledger and
 contributes exactly the original unpadded counted emissions to every signed sum. -/
 theorem guarded_emit_sum (ch : Channel F M) (rows : List I) (count : I → F) (record : I → M F) (msg : Array F) :
-    balanceOf ((guardedRows rows).map (fun r => ch.emittedValue (r.2*count r.1) (record r.1))) msg =
-      balanceOf (rows.map (fun r => ch.emittedValue (count r) (record r))) msg := by
-  have cut := guardedRows_balanceOf rows (fun r => [ch.emittedValue (r.2*count r.1) (record r.1)]) msg (by
+    balanceOf ((guardedRows rows).map (fun r => ch.pushedIfValue (r.2*count r.1) (record r.1))) msg =
+      balanceOf (rows.map (fun r => ch.pushedIfValue (count r) (record r))) msg := by
+  have cut := guardedRows_balanceOf rows (fun r => [ch.pushedIfValue (r.2*count r.1) (record r.1)]) msg (by
     rw [balanceOf_cons]
-    simp [Interaction.signedMult,Channel.emittedValue,balanceOf])
+    simp [Interaction.signedMult,Channel.pushedIfValue,balanceOf])
   simpa only [← List.map_eq_flatMap,one_mul] using cut
 
 end Clean.Air.Flat.WitnessGeneration

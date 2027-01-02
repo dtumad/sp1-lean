@@ -2,7 +2,7 @@ module
 
 public import Mathlib.Data.List.Sort
 public import Mathlib.Data.List.Perm.Basic
-import SP1ToMathlib.ListFilterMap
+import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 
 /-! # Recovering prefixes from strictly ordered keys
 
@@ -56,28 +56,14 @@ omit [LinearOrder γ] in
 theorem flatMap_filter_key_perm {κ : Type*} [DecidableEq κ] (keys : List κ) (items : List α)
     (key : α → κ) (unique : keys.Nodup) (covered : ∀ item ∈ items, key item ∈ keys) :
     (keys.flatMap (fun k => items.filter (fun item => decide (key item = k)))).Perm items := by
-  have singleton (item : α) (member : key item ∈ keys) :
-      keys.flatMap (fun k => if key item = k then [item] else []) = [item] := by
-    have selected : keys.flatMap (fun k => if key item = k then [item] else []) =
-        (keys.filter (fun k => decide (k = key item))).map (fun _ => item) := by
-      rw [map_eq_flatMap, flatMap_filter]
-      apply flatMap_congr
-      intro k _
-      simp only [decide_eq_true_eq, eq_comm (a := key item) (b := k)]
-    rw [selected, filter_eq, count_eq_one_of_mem unique member]
-    rfl
-  induction items with
-  | nil => simp
-  | cons item rest ih =>
-    have split : keys.flatMap (fun k => (item :: rest).filter (fun item => decide (key item = k))) =
-        keys.flatMap (fun k => (if key item = k then [item] else []) ++
-          rest.filter (fun item => decide (key item = k))) := by
-      congr 1
-      funext k
-      by_cases same : key item = k <;> simp [same]
-    rw [split]
-    exact (flatMap_append_perm keys _ _).symm.trans
-      ((Perm.of_eq (singleton item (covered item mem_cons_self))).append
-        (ih (fun other member => covered other (mem_cons_of_mem _ member))))
+  classical
+  apply perm_iff_count.mpr
+  intro item
+  rw [count_flatMap, ← sum_toFinset _ unique, Finset.sum_eq_single (key item)]
+  · exact count_filter (by simp)
+  · intro k _ different
+    exact count_eq_zero.mpr fun h => different (of_decide_eq_true (mem_filter.mp h).2).symm
+  · intro missing
+    exact count_eq_zero.mpr fun h => missing (mem_toFinset.mpr (covered item (mem_filter.mp h).1))
 
 end List

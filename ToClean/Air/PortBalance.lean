@@ -61,8 +61,8 @@ def circuit (a b : Nat) : FormalAssertion F (Input M a b) :=
 /-- The circuit checks exactly the original channel ledger with all physical occurrences. -/
 theorem circuit_iff {a b : Nat} (ch : Channel F M) (x : Input M a b F) :
     (circuit M a b).Spec x ↔ LogUpBalanced
-      (x.1.toList.map (fun e => ch.emittedValue e.2 e.1) ++ x.2.toList.map (fun e => ch.pulledIfValue e.2 e.1)) := by
-  let ledger := x.1.map (fun e => ch.emittedValue e.2 e.1) ++ x.2.map (fun e => ch.pulledIfValue e.2 e.1)
+      (x.1.toList.map (fun e => ch.pushedIfValue e.2 e.1) ++ x.2.toList.map (fun e => ch.pulledIfValue e.2 e.1)) := by
+  let ledger := x.1.map (fun e => ch.pushedIfValue e.2 e.1) ++ x.2.map (fun e => ch.pulledIfValue e.2 e.1)
   have same := LogUpCircuit.balanced_iff_logUp (encode M x) (fun i => ledger[i.val])
     (by intro i; by_cases h : i.val < a <;> simp only [ledger,encode,Fin.getElem_fin,Vector.getElem_append,h,↓reduceDIte,Vector.getElem_map] <;> rfl)
     (by intro i; by_cases h : i.val < a <;> simp only [ledger,encode,Fin.getElem_fin,Vector.getElem_append,h,↓reduceDIte,Vector.getElem_map] <;> rfl)

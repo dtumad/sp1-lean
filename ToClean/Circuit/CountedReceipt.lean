@@ -128,7 +128,7 @@ theorem interactions (selected : RawChannel F) (different : selected ≠ channel
 theorem row_receipt (silent : channel.toRaw ∉ provider.channels) (env : Environment F) :
     ((circuit provider channel trivial count projection).instantiate.operations 0).interactionValuesWith
       channel.toRaw env =
-        [channel.emittedValue (env (projection.gate (varFromOffset Input 0) (size Input)) * env.get provider.size)
+        [channel.pushedIfValue (env (projection.gate (varFromOffset Input 0) (size Input)) * env.get provider.size)
           (Eval.eval env (projection.message (varFromOffset Input 0) (size Input)))] := by
   have instantiated : ((circuit provider channel trivial count projection).instantiate.operations 0).interactions =
       (((circuit provider channel trivial count projection).main (varFromOffset Input 0)).operations

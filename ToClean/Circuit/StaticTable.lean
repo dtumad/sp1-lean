@@ -33,4 +33,11 @@ def ofRows (name : String) (rows : List (Row F)) : StaticTable F Row where
       obtain ⟨index, equal⟩ := List.mem_iff_get.mp member
       exact ⟨index, equal.symm⟩
 
+/-- Read a concrete row through a named table without unfolding the dependent index. -/
+theorem row_eq_ofRows {table : StaticTable F Row} {name : String} {rows : List (Row F)}
+    (eq : table = ofRows name rows) (i : Fin table.length) :
+    table.row i = rows[i.val]'(i.isLt.trans_eq (congrArg StaticTable.length eq)) := by
+  subst table
+  rfl
+
 end Clean.StaticTable

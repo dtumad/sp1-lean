@@ -341,6 +341,28 @@ theorem interactionsWith_setData (table : Table F) (data : ProverData F)
   apply congrArg List.flatten
   exact List.map_congr_left fun _ _ => table.component.interactionValuesWith_setData channel
 
+/-- Build rows at explicit generation data and record a consistent evaluation environment. -/
+def buildAt (c : Component F) (inputs : List (c.Input F))
+    (generationData data : ProverData F) (hint : ProverHint F)
+    (bounded : inputs.length ≤ UInt64.size)
+    (fixed : c.FixedRowsMatch (inputs.map (c.buildRow · generationData hint)))
+    (consistent : data.tables c.circuit.name (size c.Input) = (inputs.map toElements).toArray) :
+    Table F where
+  component := c
+  table := inputs.map (c.buildRow · generationData hint)
+  data
+  length_le := by simpa only [List.length_map] using bounded
+  uniform_width := by
+    intro row member
+    obtain ⟨input, _, rfl⟩ := List.mem_map.mp member
+    exact c.size_buildRow input generationData hint
+  fixed_rows_match := fixed
+  data_consistent := by
+    rw [consistent, List.map_map]
+    congr 1
+    exact List.map_congr_left fun input _ =>
+      (c.rowPrefix_buildRow input generationData hint).symm
+
 /-- Build physical rows with one hint shared by all inputs. -/
 def build (c : Component F) (inputs : List (c.Input F)) (data : ProverData F)
     (hint : ProverHint F) (bounded : inputs.length ≤ UInt64.size)
@@ -348,20 +370,8 @@ def build (c : Component F) (inputs : List (c.Input F)) (data : ProverData F)
       preserve_tactic_target
       trivial)
     (consistent : data.tables c.circuit.name (size c.Input) = (inputs.map toElements).toArray) :
-    Table F where
-  component := c
-  table := inputs.map (c.buildRow · data hint)
-  data := data
-  length_le := by simpa only [List.length_map] using bounded
-  uniform_width := by
-    intro row member
-    obtain ⟨input, _, rfl⟩ := List.mem_map.mp member
-    exact c.size_buildRow input data hint
-  fixed_rows_match := fixed
-  data_consistent := by
-    rw [consistent, List.map_map]
-    congr 1
-    exact List.map_congr_left fun input _ => (c.rowPrefix_buildRow input data hint).symm
+    Table F :=
+  buildAt c inputs data data hint bounded fixed consistent
 
 section ConstantHint
 variable (c : Component F) (inputs : List (c.Input F)) (data : ProverData F) (hint : ProverHint F)
@@ -415,14 +425,14 @@ theorem build_interactions (channel : RawChannel F) :
     (build c inputs data hint bounded fixed consistent).interactionsWith channel =
       inputs.flatMap fun input => c.operations.interactionValuesWith channel
         (Environment.fromArray (c.buildRow input data hint) data) := by
-  simp only [interactionsWith, build, environment, List.flatMap_map]
+  simp only [interactionsWith, environment, build_table, build_component, build_data, List.flatMap_map]
 
 /-- All interaction occurrences at the table's consistent evaluation data. -/
 theorem build_interactionValues :
     (build c inputs data hint bounded fixed consistent).interactions =
       inputs.flatMap fun input => c.operations.interactionValues
         (Environment.fromArray (c.buildRow input data hint) data) := by
-  simp only [interactions, build, environment, List.flatMap_map]
+  simp only [interactions, environment, build_table, build_component, build_data, List.flatMap_map]
 
 end ConstantHint
 

@@ -166,18 +166,14 @@ theorem last (path : ExecutionPath policy program source first target) (nonempty
     ∃ events before event, first = events ++ [event] ∧
       ExecutionPath policy program source events before ∧
       ExecutionStep policy program before event target := by
-  induction path with
-  | nil => exact (nonempty rfl).elim
-  | @cons source middle target event events step tail ih =>
-      cases events with
-      | nil =>
-          obtain rfl := nil_iff.mp tail
-          exact ⟨[], source, event, rfl, .nil source, step⟩
-      | cons head rest =>
-          obtain ⟨beforeEvents, before, lastEvent, same, leading, lastStep⟩ :=
-            ih (List.cons_ne_nil _ _)
-          exact ⟨event :: beforeEvents, before, lastEvent,
-            congrArg (event :: ·) same, .cons step leading, lastStep⟩
+  have eq := List.dropLast_append_getLast nonempty
+  rw [← eq] at path
+  obtain ⟨before, leading, lastStep⟩ := append_iff.mp path
+  refine ⟨_, before, _, eq.symm, leading, ?_⟩
+  cases lastStep with
+  | cons step tail =>
+    obtain rfl := nil_iff.mp tail
+    exact step
 
 /-- A running-to-halted path ends with an actual HALT; even exit zero cannot be forged by padding. -/
 theorem ends_in_halt (path : ExecutionPath policy program source first target)

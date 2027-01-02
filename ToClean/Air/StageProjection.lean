@@ -37,18 +37,6 @@ def registerChannels (base : Ensemble F Public) (added : List (RawChannel F))
     verifier_channels := fun _ used => List.mem_append_right _ (base.verifier_channels used)
     tables_channels := fun t mem _ used => List.mem_append_right _ (base.tables_channels t mem used) }
 
-/-- Append the physical suffix once all its channels and names have been checked. -/
-def appendTables (base : Ensemble F Public) (extra : List (Component F))
-    (unique : (extra.map (·.circuit.name)).Nodup)
-    (fresh : ∀ name ∈ extra.map (·.circuit.name), name ∉ base.tables.map (·.circuit.name))
-    (registered : ∀ t ∈ extra, t.circuit.channels ⊆ base.channels) : Ensemble F Public :=
-  { base with
-    tables := base.tables ++ extra
-    unique_names := by
-      rw [List.map_append, List.nodup_append]
-      exact ⟨base.unique_names, unique, fun _ ha b hb eq => fresh b hb (eq ▸ ha)⟩
-    tables_channels := fun t mem => (List.mem_append.mp mem).elim (base.tables_channels t) (registered t) }
-
 /-- Evidence required to erase a table suffix and restore the original publishers. -/
 structure StageProjection (base marked whole : Ensemble F Public)
     (keep : RawChannel F → Prop) (extra : List (Component F)) : Prop where

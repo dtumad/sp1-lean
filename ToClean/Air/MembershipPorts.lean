@@ -47,7 +47,7 @@ theorem membershipPorts_cells (t : StaticTable F Row) (bound : t.height < UInt64
 /-- The native tagged channel emits exactly these messages, at their original field weights. -/
 theorem membershipPorts_ledger (t : StaticTable F Row) (bound : t.height < UInt64.size) (physical : Air.Flat.Table F)
     (same : physical.component = t.component bound) :
-    physical.interactionsWith t.channel.toRaw = (membershipPorts Row physical).map fun e => t.channel.emittedValue e.2 e.1 := by
+    physical.interactionsWith t.channel.toRaw = (membershipPorts Row physical).map fun e => t.channel.pushedIfValue e.2 e.1 := by
   simp only [Air.Flat.Table.interactionsWith,same,t.membership_emits bound,membershipPorts,
     ← List.map_eq_flatMap,List.map_map,Function.comp_def]
   rfl
@@ -67,7 +67,7 @@ theorem membershipPorts_checked (t : StaticTable F Row) (bound : t.height < UInt
       (physical.circuitAssumptions_of_assumptions assumptions row member) (checked row member)).2 interaction emitted
   intro e mem paid
   have ledger := t.membershipPorts_ledger bound physical same
-  have inside := ledger ▸ List.mem_map_of_mem (f := fun x : MembershipPort Row F => t.channel.emittedValue x.2 x.1) mem
+  have inside := ledger ▸ List.mem_map_of_mem (f := fun x : MembershipPort Row F => t.channel.pushedIfValue x.2 x.1) mem
   have charged := (physical.channelRequirements_iff_forall t.channel.toRaw).mp req _ inside
   change e.2 ≠ 0 → (fromElements (M := Entry Row) (toElements e.1)).eligible = 1 ∧
     t.Spec (fromElements (M := Entry Row) (toElements e.1)).payload at charged
@@ -115,7 +115,7 @@ theorem packMembershipPorts_checked (t : StaticTable F Row) (bound : t.height < 
     (same : physical.component = t.component bound) (checked : physical.Constraints) {cap : Nat} (fits : physical.length ≤ cap) :
     let ps := packMembershipPorts Row cap physical
     (∀ e ∈ ps.toList, e.2 ≠ 0 → e.1.eligible = 1 ∧ t.Spec e.1.payload) ∧
-      ∀ key, balanceOf (ps.toList.map fun e => t.channel.emittedValue e.2 e.1) key = balanceOf (physical.interactionsWith t.channel.toRaw) key := by
+      ∀ key, balanceOf (ps.toList.map fun e => t.channel.pushedIfValue e.2 e.1) key = balanceOf (physical.interactionsWith t.channel.toRaw) key := by
   intro ps
   have packed := packMembershipPorts_list (Row := Row) cap physical fits
   constructor
@@ -126,12 +126,12 @@ theorem packMembershipPorts_checked (t : StaticTable F Row) (bound : t.height < 
     · exact (paid (congrArg Prod.snd (List.eq_of_mem_replicate extra))).elim
   · intro key
     rw [show ps.toList = _ from packed,List.map_append,balanceOf_append,t.membershipPorts_ledger bound physical same,List.map_replicate]
-    have zero (n : Nat) : balanceOf (List.replicate n (t.channel.emittedValue (0 : F) (0 : Entry Row F))) key = 0 := by
+    have zero (n : Nat) : balanceOf (List.replicate n (t.channel.pushedIfValue (0 : F) (0 : Entry Row F))) key = 0 := by
       induction n with
       | zero => rfl
       | succ n ih =>
         rw [List.replicate_succ,balanceOf_cons,ih]
-        split <;> simp [Channel.emittedValue,Interaction.signedMult]
+        split <;> simp [Channel.pushedIfValue,Interaction.signedMult]
     simp only [zero,add_zero]
 
 end Clean.StaticTable

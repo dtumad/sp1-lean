@@ -18,6 +18,18 @@ namespace Clean.Air.Flat.Ensemble
 
 variable {F : Type} [FiniteField F] {Public : TypeMap} [ProvableType Public]
 
+/-- Append the physical suffix once all its channels and names have been checked. -/
+def appendTables (base : Ensemble F Public) (extra : List (Component F))
+    (unique : (extra.map (·.circuit.name)).Nodup)
+    (fresh : ∀ name ∈ extra.map (·.circuit.name), name ∉ base.tables.map (·.circuit.name))
+    (registered : ∀ t ∈ extra, t.circuit.channels ⊆ base.channels) : Ensemble F Public :=
+  { base with
+    tables := base.tables ++ extra
+    unique_names := by
+      rw [List.map_append, List.nodup_append]
+      exact ⟨base.unique_names, unique, fun _ ha b hb eq => fresh b hb (eq ▸ ha)⟩
+    tables_channels := fun t mem => (List.mem_append.mp mem).elim (base.tables_channels t) (registered t) }
+
 /-- An installation leaves the physical prefix and the public verifier intact. -/
 structure AppendedTables (base whole : Ensemble F Public) (extra : List (Component F)) : Prop where
   tables : whole.tables = base.tables ++ extra

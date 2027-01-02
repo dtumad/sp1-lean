@@ -1,6 +1,7 @@
 module
 
 public import ToClean.Air.TransitionView
+import Mathlib.Data.List.Flatten
 
 /-! # Selecting complete message classes and physical rows
 

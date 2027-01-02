@@ -85,7 +85,7 @@ theorem buildPayload_valid (t : StaticTable F Row) (target : Channel F Row) (val
 theorem payload_emits (t : StaticTable F Row) (target : Channel F Row) (valid : ∀ row, t.Spec row → ∀ data, target.Guarantees row data) (bounded : t.height < UInt64.size) (env : Environment F) :
     let c := t.payloadComponent target valid bounded
     c.operations.interactionValuesWith target.toRaw env =
-      [target.emittedValue (c.rowInput env).2 (c.rowInput env).1.payload] := by
+      [target.pushedIfValue (c.rowInput env).2 (c.rowInput env).1.payload] := by
   let c := t.payloadComponent target valid bounded
   let I := ProvablePair (Entry Row) field
   let input := varFromOffset I (F := F) 0
@@ -104,20 +104,19 @@ theorem payload_emits (t : StaticTable F Row) (target : Channel F Row) (valid : 
   have last := congrArg Prod.snd value
   simp only [ProvableStruct.Clean.eval_eq_eval,Entry.eval_payload] at first
   change [target.pushedIfValue (eval env input.2) (eval env input.1.payload)] =
-    [target.emittedValue (valueFromOffset (ProvablePair (Entry Row) field) 0 env).2
+    [target.pushedIfValue (valueFromOffset (ProvablePair (Entry Row) field) 0 env).2
       (valueFromOffset (ProvablePair (Entry Row) field) 0 env).1.payload]
   rw [← first,← last]
-  rfl
 
 /-- Every row retains its one physical occurrence on the original payload channel. -/
 theorem buildPayload_interactions (t : StaticTable F Row) (target : Channel F Row) (valid : ∀ row, t.Spec row → ∀ data, target.Guarantees row data) (bounded : t.height < UInt64.size)
     (counts : Fin t.height → F) (data : ProverData F) :
     (t.buildPayload target valid bounded counts data).interactionsWith target.toRaw =
-      List.ofFn (fun i : Fin t.height => target.emittedValue (counts i) (t.fixedEntry i.val).payload) := by
+      List.ofFn (fun i : Fin t.height => target.pushedIfValue (counts i) (t.fixedEntry i.val).payload) := by
   unfold buildPayload
   refine (Air.Flat.Table.build_interactions _ _ _ _ _ _ _ target.toRaw).trans ?_
   simp only [payload_emits,Component.rowInput_buildRow]
-  let emit (r : ProvablePair (Entry Row) field F) := target.emittedValue r.2 r.1.payload
+  let emit (r : ProvablePair (Entry Row) field F) := target.pushedIfValue r.2 r.1.payload
   change (t.payloadInputs counts).flatMap (fun r => [emit r]) = _
   rw [← List.map_eq_flatMap]
   unfold payloadInputs

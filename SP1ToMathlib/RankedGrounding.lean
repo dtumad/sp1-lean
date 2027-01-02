@@ -1,7 +1,8 @@
 module
 
 public import SP1ToMathlib.MultisetWalk
-public import Mathlib.Algebra.BigOperators.Group.Multiset.Basic
+import Mathlib.Data.List.Chain
+import Mathlib.Algebra.Order.Group.Nat
 public import Mathlib.Algebra.Order.BigOperators.Group.Multiset
 
 /-! # Ranked balance gives an exhaustive trail
@@ -28,17 +29,8 @@ open Multiset.Walk
 
 universe u v
 
-variable {Edge : Type u} {Vertex : Type v} [DecidableEq Edge] [DecidableEq Vertex]
+variable {Edge : Type u} {Vertex : Type v}
 
-/-- Balance as equality of produced and consumed endpoint multisets.  For transitions
-`source → target`, the boundary contributes the initial source on the produced side and the final
-target on the consumed side. -/
-def EndpointBalanced (edges : Multiset Edge) (edge : Edge → Vertex × Vertex)
-    (initial final : Vertex) : Prop :=
-  initial ::ₘ edges.map (fun row => (edge row).2) =
-    final ::ₘ edges.map (fun row => (edge row).1)
-
-omit [DecidableEq Edge] [DecidableEq Vertex] in
 /-- For a list of transitions, endpoint balance relates the targets with the initial
 vertex to the sources with the final vertex. Both lists retain every occurrence. -/
 theorem endpointBalanced_coe_iff (rows : List Edge) (edge : Edge → Vertex × Vertex)
@@ -48,68 +40,6 @@ theorem endpointBalanced_coe_iff (rows : List Edge) (edge : Edge → Vertex × V
         (final :: rows.map (fun row => (edge row).1)) := by
   simp only [EndpointBalanced, Multiset.map_coe, Multiset.cons_coe, Multiset.coe_eq_coe]
 
-omit [DecidableEq Edge] in
-/-- Degree balance and endpoint-multiset balance are equivalent presentations.  This direction lets
-the existing Eulerian extraction theorem feed the ranked exhaustiveness argument without another
-trusted graph premise. -/
-theorem endpointBalanced_of_balanced (edges : Multiset Edge) (edge : Edge → Vertex × Vertex)
-    (initial final : Vertex) (balanced : Balanced edges edge initial final) :
-    EndpointBalanced edges edge initial final := by
-  apply Multiset.ext.mpr
-  intro vertex
-  simp only [Multiset.count_cons, Multiset.count_map]
-  have sourceFilter :
-      edges.filter (fun row => vertex = (edge row).1) =
-        edges.filter (fun row => (edge row).1 = vertex) := by
-    simp only [eq_comm]
-  have targetFilter :
-      edges.filter (fun row => vertex = (edge row).2) =
-        edges.filter (fun row => (edge row).2 = vertex) := by
-    simp only [eq_comm]
-  rw [sourceFilter, targetFilter]
-  have h := balanced vertex
-  simp only [outdeg, indeg] at h
-  by_cases hif : initial = final
-  · subst final
-    simp at h ⊢
-    omega
-  · by_cases hi : vertex = initial
-    · simp [hif, hi] at h ⊢
-      omega
-    · have hif' : final ≠ initial := Ne.symm hif
-      by_cases hf : vertex = final <;> simp [hi, hf, hif'] at h ⊢ <;> omega
-
-omit [DecidableEq Edge] in
-/-- Endpoint-multiset balance implies the degree presentation used internally by the Eulerian trail
-extractor.  Keeping this conversion here lets SP1's grounding layer expose only the direct typed-bus
-statement, rather than rebuilding a second degree-counting model at the machine boundary. -/
-theorem balanced_of_endpointBalanced (edges : Multiset Edge) (edge : Edge → Vertex × Vertex)
-    (initial final : Vertex) (balanced : EndpointBalanced edges edge initial final) :
-    Balanced edges edge initial final := by
-  intro vertex
-  have counts := congrArg (Multiset.count vertex) balanced
-  simp only [Multiset.count_cons, Multiset.count_map] at counts
-  have sourceFilter :
-      edges.filter (fun row => vertex = (edge row).1) =
-        edges.filter (fun row => (edge row).1 = vertex) := by
-    simp only [eq_comm]
-  have targetFilter :
-      edges.filter (fun row => vertex = (edge row).2) =
-        edges.filter (fun row => (edge row).2 = vertex) := by
-    simp only [eq_comm]
-  rw [sourceFilter, targetFilter] at counts
-  simp only [outdeg, indeg]
-  by_cases hif : initial = final
-  · subst final
-    simp at counts ⊢
-    omega
-  · by_cases hi : vertex = initial
-    · simp [hif, hi] at counts ⊢
-      omega
-    · have hif' : final ≠ initial := Ne.symm hif
-      by_cases hf : vertex = final <;> simp [hi, hf, hif'] at counts ⊢ <;> omega
-
-omit [DecidableEq Edge] [DecidableEq Vertex] in
 /-- Every walk has the expected telescoping endpoint-multiset balance. -/
 theorem endpointBalanced_of_isWalk (edge : Edge → Vertex × Vertex) :
     ∀ {initial final : Vertex} {path : List Edge}, IsWalk edge initial final path →
@@ -127,16 +57,13 @@ theorem endpointBalanced_of_isWalk (edge : Edge → Vertex × Vertex) :
       rw [← source, Multiset.cons_swap final (edge row).1]
       exact congrArg (Multiset.cons (edge row).1) ih
 
-omit [DecidableEq Vertex] in
-/-- A strictly ranked edge multiset has no nonempty balanced cycle. -/
-theorem eq_zero_of_endpointBalanced_self (edges : Multiset Edge)
-    (edge : Edge → Vertex × Vertex) (rank : Vertex → ℕ) {initial : Vertex}
-    (increases : ∀ row ∈ edges, rank (edge row).1 < rank (edge row).2)
-    (balanced : EndpointBalanced edges edge initial initial) :
+/-- A finite collection of strictly increasing edges cannot be closed. This statement
+also works for an empty vertex type, with no distinguished endpoint. -/
+theorem eq_zero_of_closed (edges : Multiset Edge)
+    (edge : Edge → Vertex × Vertex) (rank : Vertex → ℕ)
+    (endpointEq : edges.map (fun row => (edge row).2) = edges.map (fun row => (edge row).1))
+    (increases : ∀ row ∈ edges, rank (edge row).1 < rank (edge row).2) :
     edges = 0 := by
-  have endpointEq : edges.map (fun row => (edge row).2) =
-      edges.map (fun row => (edge row).1) :=
-    (Multiset.cons_inj_right initial).mp balanced
   by_contra nonempty
   obtain ⟨row, member⟩ := Multiset.exists_mem_of_ne_zero nonempty
   have sumLt :
@@ -150,7 +77,24 @@ theorem eq_zero_of_endpointBalanced_self (edges : Multiset Edge)
         (edges.map fun row => rank (edge row).1).sum := by
     have mapped := congrArg (fun rows : Multiset Vertex => (rows.map rank).sum) endpointEq
     simpa only [Multiset.map_map, Function.comp_apply] using mapped
-  omega
+  exact (ne_of_lt sumLt) sumEq.symm
+
+/-- List form with the two endpoint lists equal up to permutation. -/
+theorem nil_of_strict_balance (edge : Edge → Vertex × Vertex) (rank : Vertex → ℕ)
+    (rows : List Edge)
+    (closed : (rows.map (fun row => (edge row).2)).Perm (rows.map (fun row => (edge row).1)))
+    (strict : ∀ row ∈ rows, rank (edge row).1 < rank (edge row).2) : rows = [] := by
+  have empty := eq_zero_of_closed (↑rows) edge rank
+    (by simpa only [Multiset.map_coe, Multiset.coe_eq_coe] using closed) strict
+  simpa using empty
+
+/-- Cancelling a common boundary reduces a cycle to a closed multiset. -/
+theorem eq_zero_of_endpointBalanced_self (edges : Multiset Edge)
+    (edge : Edge → Vertex × Vertex) (rank : Vertex → ℕ) {initial : Vertex}
+    (increases : ∀ row ∈ edges, rank (edge row).1 < rank (edge row).2)
+    (balanced : EndpointBalanced edges edge initial initial) :
+    edges = 0 :=
+  eq_zero_of_closed edges edge rank ((Multiset.cons_inj_right initial).mp balanced) increases
 
 /-- A trail that uses every edge exactly once.  Equality as a multiset permits the path order to be
 derived rather than assumed while retaining duplicate row labels faithfully. -/
@@ -158,70 +102,81 @@ def ExhaustiveTrail (edges : Multiset Edge) (edge : Edge → Vertex × Vertex)
     (initial final : Vertex) : Prop :=
   ∃ path : List Edge, IsWalk edge initial final path ∧ (↑path : Multiset Edge) = edges
 
-/-- **Ranked balance ⇒ exhaustive trail.**  The older balance theorem yields a subtrail.  Subtracting
-it leaves a balanced cycle; strict rank increase forces that residue to be empty. -/
-theorem exists_exhaustiveTrail (edges : Multiset Edge) (edge : Edge → Vertex × Vertex)
-    (rank : Vertex → ℕ) (initial final : Vertex)
-    (balanced : Balanced edges edge initial final)
-    (increases : ∀ row ∈ edges, rank (edge row).1 < rank (edge row).2) :
-    ExhaustiveTrail edges edge initial final := by
-  obtain ⟨path, walk, subtrail⟩ := exists_trail edge edges initial final balanced
-  obtain ⟨residue, decomposition⟩ := Multiset.le_iff_exists_add.mp subtrail
-  have wholeEndpoints := endpointBalanced_of_balanced edges edge initial final balanced
-  have pathEndpoints := endpointBalanced_of_isWalk edge walk
-  have residueEndpoints : EndpointBalanced residue edge final final := by
-    rw [decomposition] at wholeEndpoints
-    simp only [EndpointBalanced, Multiset.map_add] at wholeEndpoints pathEndpoints ⊢
-    have whole' :
-        (initial ::ₘ (↑path : Multiset Edge).map (fun row => (edge row).2)) +
-            residue.map (fun row => (edge row).2) =
-          (final ::ₘ (↑path : Multiset Edge).map (fun row => (edge row).1)) +
-            residue.map (fun row => (edge row).1) := by
-      simpa only [Multiset.cons_add] using wholeEndpoints
-    rw [pathEndpoints] at whole'
-    exact congrArg (Multiset.cons final) (add_left_cancel whole')
-  have residueIncrease : ∀ row ∈ residue, rank (edge row).1 < rank (edge row).2 := by
-    intro row member
-    apply increases row
-    rw [decomposition]
-    exact Multiset.mem_add.mpr (Or.inr member)
-  have residueEmpty :=
-    eq_zero_of_endpointBalanced_self residue edge rank residueIncrease residueEndpoints
-  refine ⟨path, walk, ?_⟩
-  simpa only [residueEmpty, add_zero] using decomposition.symm
-
-/-- Direct endpoint-balance API for the grounding engine.  Degree balance remains an internal detail
-of the existing trail extractor; callers need only the message permutation produced by a channel. -/
+/-- Strict progress exhausts the multiset because the unused edges are balanced. -/
 theorem exists_exhaustiveTrail_of_endpointBalanced (edges : Multiset Edge)
     (edge : Edge → Vertex × Vertex) (rank : Vertex → ℕ) (initial final : Vertex)
     (balanced : EndpointBalanced edges edge initial final)
     (increases : ∀ row ∈ edges, rank (edge row).1 < rank (edge row).2) :
-    ExhaustiveTrail edges edge initial final :=
-  exists_exhaustiveTrail edges edge rank initial final
-    (balanced_of_endpointBalanced edges edge initial final balanced) increases
+    ExhaustiveTrail edges edge initial final := by
+  obtain ⟨path, walk, rest, rfl, residual⟩ := exists_trail edge edges initial final balanced
+  have empty := eq_zero_of_endpointBalanced_self rest edge rank
+    (fun row mem => increases row (Multiset.mem_add.mpr (.inr mem))) residual
+  exact ⟨path, walk, by rw [empty, Multiset.add_zero]⟩
 
-omit [DecidableEq Edge] [DecidableEq Vertex] in
-private theorem targets_pairwise_of_isWalk (edge : Edge → Vertex × Vertex) (rank : Vertex → ℕ)
+/-- If each row implements its own transition, the ranked order gives an execution
+of exactly those rows. The embedding can keep a fixed frame around every vertex. -/
+theorem exists_execution_of_endpointBalanced {σ : Type*} (rows : List Edge)
+    (edge : Edge → Vertex × Vertex) (rank : Vertex → ℕ) (initial final : Vertex)
+    (embed : Vertex → σ) (step : σ → Edge → Option σ)
+    (balanced : EndpointBalanced (↑rows) edge initial final)
+    (increases : ∀ row ∈ rows, rank (edge row).1 < rank (edge row).2)
+    (executes : ∀ row ∈ rows, step (embed (edge row).1) row = some (embed (edge row).2)) :
+    ∃ path : List Edge, path.Perm rows ∧ IsWalk edge initial final path ∧
+      path.foldlM step (embed initial) = some (embed final) := by
+  obtain ⟨path, walk, exhaustive⟩ :=
+    exists_exhaustiveTrail_of_endpointBalanced (↑rows) edge rank initial final balanced increases
+  have perm := Multiset.coe_eq_coe.mp exhaustive
+  refine ⟨path, perm, walk, ?_⟩
+  have valid := fun row (h : row ∈ path) => executes row (perm.mem_iff.mp h)
+  clear perm exhaustive increases executes balanced
+  induction path generalizing initial with
+  | nil =>
+    change initial = final at walk
+    rw [walk]
+    rfl
+  | cons row rest ih =>
+    obtain ⟨source, tail⟩ := walk
+    rw [← source, List.foldlM_cons, valid row List.mem_cons_self]
+    exact ih _ tail (fun other member => valid other (List.mem_cons_of_mem _ member))
+
+private theorem chain (edge : Edge → Vertex × Vertex) {initial final : Vertex}
+    {path : List Edge} (walk : IsWalk edge initial final path) :
+    path.IsChain (fun a b => (edge a).2 = (edge b).1) := by
+  induction path generalizing initial with
+  | nil => exact .nil
+  | cons a rest ih =>
+    obtain ⟨_, tail⟩ := walk
+    cases rest with
+    | nil => exact .singleton _
+    | cons b rest => exact List.isChain_cons_cons.mpr ⟨tail.1.symm, ih tail⟩
+
+/-- Incoming ranks follow the order of the walk. -/
+theorem sourceRanks_pairwise_of_isWalk (edge : Edge → Vertex × Vertex) (rank : Vertex → ℕ)
     {initial final : Vertex} {path : List Edge} (walk : IsWalk edge initial final path)
     (increases : ∀ row ∈ path, rank (edge row).1 < rank (edge row).2) :
-    (∀ row ∈ path, rank initial < rank (edge row).2) ∧
-      (path.map fun row => (edge row).2).Pairwise (fun a b => rank a < rank b) := by
-  induction path generalizing initial with
-  | nil => simp
-  | cons row rest ih =>
-      obtain ⟨source, tail⟩ := walk
-      have next := increases row (List.mem_cons_self ..)
-      have suffix := ih tail (fun other member => increases other (List.mem_cons_of_mem _ member))
-      constructor
-      · intro other member
-        rcases List.mem_cons.mp member with rfl | member
-        · simpa only [source] using next
-        · exact lt_trans (source ▸ next) (suffix.1 other member)
-      · rw [List.map_cons, List.pairwise_cons]
-        refine ⟨?_, suffix.2⟩
-        intro vertex member
-        obtain ⟨other, otherMember, rfl⟩ := List.mem_map.mp member
-        exact suffix.1 other otherMember
+    (path.map fun row => rank (edge row).1).Pairwise (· < ·) := by
+  rw [← List.isChain_iff_pairwise, List.isChain_map]
+  refine (chain edge walk).imp_of_mem_imp ?_
+  intro a b ha _ eq
+  simpa only [eq] using increases a ha
+
+/-- Destination ranks follow the same order when the timestamp labels the successor. -/
+theorem targetRanks_pairwise_of_isWalk (edge : Edge → Vertex × Vertex) (rank : Vertex → ℕ)
+    {initial final : Vertex} {path : List Edge} (walk : IsWalk edge initial final path)
+    (increases : ∀ row ∈ path, rank (edge row).1 < rank (edge row).2) :
+    (path.map fun row => rank (edge row).2).Pairwise (· < ·) := by
+  rw [← List.isChain_iff_pairwise, List.isChain_map]
+  refine (chain edge walk).imp_of_mem_imp ?_
+  intro a b _ hb eq
+  simpa only [← eq] using increases b hb
+
+/-- Strict clock progress makes every event's incoming rank distinct, including duplicate
+physical occurrences. No assumption about the initial rank or a terminal instruction is needed. -/
+theorem sourceRanks_nodup_of_isWalk (edge : Edge → Vertex × Vertex) (rank : Vertex → ℕ)
+    {initial final : Vertex} {path : List Edge} (walk : IsWalk edge initial final path)
+    (increases : ∀ row ∈ path, rank (edge row).1 < rank (edge row).2) :
+    (path.map fun row => rank (edge row).1).Nodup :=
+  (sourceRanks_pairwise_of_isWalk edge rank walk increases).imp ne_of_lt
 
 /-- Balance and a strict local rank force destination uniqueness. This is the boundary-provider
 payoff: assigning each address to the target of an ordered control edge rules out duplicate
@@ -233,14 +188,13 @@ theorem targets_nodup_of_endpointBalanced (edges : Multiset Edge)
     (edges.map fun row => (edge row).2).Nodup := by
   obtain ⟨path, walk, exhaustive⟩ :=
     exists_exhaustiveTrail_of_endpointBalanced edges edge rank initial final balanced increases
-  have sorted := (targets_pairwise_of_isWalk edge rank walk (fun row member =>
-    increases row (exhaustive ▸ Multiset.mem_coe.mpr member))).2
-  have unique : (path.map fun row => (edge row).2).Nodup :=
-    sorted.imp (fun smaller => fun equal => (ne_of_lt smaller) (congrArg rank equal))
   rw [← exhaustive, Multiset.map_coe, Multiset.coe_nodup]
-  exact unique
+  apply List.Nodup.of_map rank
+  have sorted := targetRanks_pairwise_of_isWalk edge rank walk (fun row member =>
+    increases row (exhaustive ▸ Multiset.mem_coe.mpr member))
+  rw [List.map_map]
+  exact sorted.imp ne_of_lt
 
-omit [DecidableEq Edge] [DecidableEq Vertex] in
 /-- Endpoint balance survives any projection of the structural channel key. -/
 theorem EndpointBalanced.map {Other : Type*} (edges : Multiset Edge)
     (edge : Edge → Vertex × Vertex) (initial final : Vertex)
@@ -250,7 +204,6 @@ theorem EndpointBalanced.map {Other : Type*} (edges : Multiset Edge)
   simpa only [EndpointBalanced, Multiset.map_cons, Multiset.map_map, Function.comp_apply] using
     congrArg (Multiset.map project) balanced
 
-omit [DecidableEq Vertex] in
 /-- Keys tied to a destination rank inherit uniqueness, without requiring an injective encoding
 or a caller-supplied uniqueness premise. -/
 theorem keys_nodup_of_endpointBalanced {Key : Type*} (edges : Multiset Edge)
@@ -268,7 +221,6 @@ theorem keys_nodup_of_endpointBalanced {Key : Type*} (edges : Multiset Edge)
   rw [mapped] at unique
   exact Multiset.Nodup.of_map _ unique
 
-omit [DecidableEq Vertex] in
 /-- List form of distinct destination ranks. The list-to-multiset transport is checked over
 opaque rows, so applications to decoded physical AIR tables do not unfold their decoders. -/
 theorem rankedKeys_nodup_list (rows : List Edge) (edge : Edge → Vertex × Vertex)
@@ -278,54 +230,5 @@ theorem rankedKeys_nodup_list (rows : List Edge) (edge : Edge → Vertex × Vert
     (rows.map fun row => rank (edge row).2).Nodup := by
   exact keys_nodup_of_endpointBalanced _ edge rank
     (fun row => rank (edge row).2) id initial final balanced strict (fun _ _ => rfl)
-
-omit [DecidableEq Edge] [DecidableEq Vertex] in
-private theorem sources_pairwise_of_isWalk (edge : Edge → Vertex × Vertex) (rank : Vertex → ℕ)
-    {initial final : Vertex} {path : List Edge} (walk : IsWalk edge initial final path)
-    (increases : ∀ row ∈ path, rank (edge row).1 < rank (edge row).2) :
-    (∀ row ∈ path, rank initial ≤ rank (edge row).1) ∧
-      (path.map fun row => rank (edge row).1).Pairwise (· < ·) := by
-  induction path generalizing initial with
-  | nil => simp
-  | cons row rest ih =>
-    obtain ⟨source, tail⟩ := walk
-    have next := increases row (List.mem_cons_self ..)
-    have suffix := ih tail (fun other member => increases other (List.mem_cons_of_mem _ member))
-    constructor
-    · intro other member
-      rcases List.mem_cons.mp member with rfl | member
-      · exact le_of_eq (congrArg rank source.symm)
-      · exact le_trans (le_of_lt (source ▸ next)) (suffix.1 other member)
-    · rw [List.map_cons, List.pairwise_cons]
-      refine ⟨?_, suffix.2⟩
-      intro value member
-      obtain ⟨other, otherMember, rfl⟩ := List.mem_map.mp member
-      exact lt_of_lt_of_le next (suffix.1 other otherMember)
-
-omit [DecidableEq Edge] [DecidableEq Vertex] in
-/-- Strict clock progress makes every event's incoming rank distinct, including duplicate
-physical occurrences. No assumption about the initial rank or a terminal instruction is needed. -/
-theorem sourceRanks_nodup_of_isWalk (edge : Edge → Vertex × Vertex) (rank : Vertex → ℕ)
-    {initial final : Vertex} {path : List Edge} (walk : IsWalk edge initial final path)
-    (increases : ∀ row ∈ path, rank (edge row).1 < rank (edge row).2) :
-    (path.map fun row => rank (edge row).1).Nodup :=
-  (sources_pairwise_of_isWalk edge rank walk increases).2.imp ne_of_lt
-
-omit [DecidableEq Edge] [DecidableEq Vertex] in
-/-- Incoming ranks follow the order of the walk, not the physical table order. -/
-theorem sourceRanks_pairwise_of_isWalk (edge : Edge → Vertex × Vertex) (rank : Vertex → ℕ)
-    {initial final : Vertex} {path : List Edge} (walk : IsWalk edge initial final path)
-    (increases : ∀ row ∈ path, rank (edge row).1 < rank (edge row).2) :
-    (path.map fun row => rank (edge row).1).Pairwise (· < ·) :=
-  (sources_pairwise_of_isWalk edge rank walk increases).2
-
-omit [DecidableEq Edge] [DecidableEq Vertex] in
-/-- Destination ranks also follow the walk; a protocol can stamp its successor with event time. -/
-theorem targetRanks_pairwise_of_isWalk (edge : Edge → Vertex × Vertex) (rank : Vertex → ℕ)
-    {initial final : Vertex} {path : List Edge} (walk : IsWalk edge initial final path)
-    (increases : ∀ row ∈ path, rank (edge row).1 < rank (edge row).2) :
-    (path.map fun row => rank (edge row).2).Pairwise (· < ·) := by
-  simpa only [List.pairwise_map] using
-    (targets_pairwise_of_isWalk edge rank walk increases).2
 
 end Multiset.RankedGrounding

@@ -103,6 +103,7 @@ public import ToClean.Gadgets.CheckedByteChunkReads
 public import ToClean.Gadgets.ChunkCuts
 public import ToClean.Gadgets.ChunkWindows
 public import ToClean.Gadgets.VariableRange
+public import ToClean.Gadgets.Boolean
 public import ToClean.Gadgets.BoundedNatural
 public import ToClean.Air.ChannelRegistry
 public import ToClean.Air.EnsembleBuild
@@ -170,3 +171,11 @@ public import ToClean.Examples.Counter
 public import ToClean.Examples.Memory
 
 import ToClean.Circuit.ComputableWitnesses
+
+/-! # Reusable extensions to Clean
+
+Import individual modules to use the circuit lemmas, flat table constructions and
+channel accounting independently of SP1. `ToClean.Examples.Counter` and
+`ToClean.Examples.Memory` show how the tables represent PolyFun traces.
+The ArkLib clients of these examples live in the separate `CleanArkLib` library.
+-/

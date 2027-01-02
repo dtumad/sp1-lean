@@ -1,53 +1,40 @@
 module
 
-public import Mathlib.Data.Multiset.Basic
-public import Mathlib.Data.Multiset.Filter
 public import Mathlib.Data.Multiset.AddSub
-public import Mathlib.Tactic.Linarith
+public import Mathlib.Data.Multiset.Basic
+public import Mathlib.Data.Multiset.MapFold
 
-/-! # Walks and balance ⇒ trail: the abstract multigraph core
+/-! # Trails from balance of endpoint multisets
 
-The shared graph substrate of the whole-machine soundness layer, stated abstractly over a directed
-multigraph and **independent of SP1 / channels / fields**. `IsWalk` is the walk predicate of the
-local and host grounding chains, and `exists_trail` powers `Multiset.RankedGrounding.exists_exhaustiveTrail`.
-
-Model the state bus as a directed multigraph: each real row is an edge
-`current_state → next_state` (`edge a = (current, next)` for `a` ranging over a multiset `E` of row
-labels), and the boundary verifier contributes a genesis production of `init` and a finalization
-consumption of `final`. The gated state-bus balance (`multiplicitySum = 0` at every state value) is
-exactly the **degree balance**
-
-  `outdeg v − indeg v = [v = src] − [v = snk]`
-  (one source `src = init`, one sink `snk = final`),
-
-`Balanced E edge src snk` below. From it we extract a **trail** (a walk whose edge multiset is
-`≤ E`) from `src` to `snk` — `exists_trail` — with **no** clock-injectivity or clock-advance side
-conditions: the whole-program transition path is forced by balance alone. The proof is a clean
-strong induction on the edge multiset: take an out-edge of the source, erase it, observe the
-remainder is balanced with the source shifted one step along, recurse. -/
+A row is a directed edge. The boundary adds a source to the produced endpoints and
+a sink to the consumed endpoints. As long as they differ, balance gives an outgoing
+edge at the source. Cancelling one occurrence gives the same problem at its target.
+The resulting walk leaves a balanced remainder, which can include disjoint cycles.
+-/
 
 @[expose] public section
 
-namespace Multiset.Walk
+namespace Multiset
 
 universe u v
 
-variable {α : Type u} {V : Type v} [DecidableEq α] [DecidableEq V]
+variable {α : Type u} {V : Type v}
 
-/-- Out-degree of `v` in the edge multiset `E`: the number of edges whose **source** is `v`. -/
-def outdeg (E : Multiset α) (edge : α → V × V) (v : V) : ℕ :=
-  (E.filter (fun a => (edge a).1 = v)).card
+namespace RankedGrounding
 
-/-- In-degree of `v`: the number of edges whose **target** is `v`. -/
-def indeg (E : Multiset α) (edge : α → V × V) (v : V) : ℕ :=
-  (E.filter (fun a => (edge a).2 = v)).card
+/-- Balance as equality of produced and consumed endpoint multisets.  For transitions
+`source → target`, the boundary contributes the initial source on the produced side and the final
+target on the consumed side. -/
+def EndpointBalanced (edges : Multiset α) (edge : α → V × V)
+    (initial final : V) : Prop :=
+  initial ::ₘ edges.map (fun row => (edge row).2) =
+    final ::ₘ edges.map (fun row => (edge row).1)
 
-/-- Degree balance: `src` has exactly one more outgoing than incoming edge, `snk` one more incoming
-than outgoing, and every other vertex is balanced. This is precisely what the gated state bus's
-`isConsistentBalanced` says, with `src = init`, `snk = final`. -/
-def Balanced (E : Multiset α) (edge : α → V × V) (src snk : V) : Prop :=
-  ∀ v, (outdeg E edge v : ℤ) - indeg E edge v
-      = (if v = src then 1 else 0) - (if v = snk then 1 else 0)
+end RankedGrounding
+
+namespace Walk
+
+open RankedGrounding
 
 /-- A walk along `edge`s from `a` to `b`: the edge list's sources and targets chain up
 (`src = e₀.1`, `e_i.2 = e_{i+1}.1`, last `.2 = snk`); the empty walk requires `a = b`. -/
@@ -55,61 +42,49 @@ def IsWalk (edge : α → V × V) : V → V → List α → Prop
   | a, b, [] => a = b
   | a, b, x :: rest => (edge x).1 = a ∧ IsWalk edge (edge x).2 b rest
 
-/-- Erasing one element `e ∈ E` drops the count of a filter by `1` exactly when `e` satisfies it. -/
-lemma card_filter_erase {E : Multiset α} {e : α} (he : e ∈ E)
-    (P : α → Prop) [DecidablePred P] :
-    (E.filter P).card = ((E.erase e).filter P).card + (if P e then 1 else 0) := by
-  conv_lhs => rw [← Multiset.cons_erase he]
-  rw [Multiset.filter_cons, Multiset.card_add]
-  by_cases h : P e <;> simp [h, Nat.add_comm]
+/-- An invariant holds at the last vertex and at every source visited along the walk.
+Membership suffices even if a label occurs more than once. -/
+theorem IsWalk.invariant {edge : α → V × V} {initial final : V} {path : List α}
+    (walk : IsWalk edge initial final path) (P : V → Prop) (start : P initial)
+    (step : ∀ row ∈ path, P (edge row).1 → P (edge row).2) :
+    P final ∧ ∀ row ∈ path, P (edge row).1 := by
+  induction path generalizing initial with
+  | nil => exact ⟨(show initial = final from walk) ▸ start, by simp⟩
+  | cons row rest ih =>
+    obtain ⟨source, tail⟩ := walk
+    have here : P (edge row).1 := source ▸ start
+    obtain ⟨last, others⟩ := ih tail (step row List.mem_cons_self here)
+      (fun r h => step r (List.mem_cons_of_mem _ h))
+    exact ⟨last, List.forall_mem_cons.mpr ⟨here, others⟩⟩
 
-/-- **The induction step.** If `E` is balanced with source `src`, sink `snk`, and `e` is an out-edge
-of `src` (`(edge e).1 = src`), then `E.erase e` is balanced with the source moved to `(edge e).2`
-(one step along `e`) and the same sink. -/
-lemma balanced_erase {E : Multiset α} {e : α} (he : e ∈ E) (edge : α → V × V)
-    {src snk : V} (h : Balanced E edge src snk) (h1 : (edge e).1 = src) :
-    Balanced (E.erase e) edge (edge e).2 snk := by
-  intro v
-  have ho : (outdeg E edge v : ℤ)
-      = (outdeg (E.erase e) edge v : ℤ) + (if (edge e).1 = v then 1 else 0) := by
-    simp only [outdeg]; exact_mod_cast card_filter_erase he (fun a => (edge a).1 = v)
-  have hi : (indeg E edge v : ℤ)
-      = (indeg (E.erase e) edge v : ℤ) + (if (edge e).2 = v then 1 else 0) := by
-    simp only [indeg]; exact_mod_cast card_filter_erase he (fun a => (edge a).2 = v)
-  have hv := h v
-  have e1 : (if (edge e).1 = v then (1 : ℤ) else 0) = (if v = src then 1 else 0) := by
-    simp [h1, eq_comm]
-  have e2 : (if (edge e).2 = v then (1 : ℤ) else 0) = (if v = (edge e).2 then 1 else 0) := by
-    simp [eq_comm]
-  rw [e1] at ho
-  rw [e2] at hi
-  linarith
+/-- A property preserved by each edge holds at the final vertex. -/
+theorem IsWalk.preserves {edge : α → V × V} {initial final : V} {path : List α}
+    (walk : IsWalk edge initial final path) (P : V → Prop) (start : P initial)
+    (step : ∀ row ∈ path, P (edge row).1 → P (edge row).2) : P final :=
+  (walk.invariant P start step).1
 
-/-- **Balance ⇒ trail (the Eulerian core).** From degree balance alone — no clock injectivity, no
-clock-advance — a walk from `src` to `snk` exists whose edges are a sub-multiset of `E`. The
-whole-program transition path is forced by the gated state-bus balance. -/
+/-- Extract a path without progress or uniqueness assumptions. The decomposition
+counts every occurrence of each label, including those in the unused cycles. -/
 theorem exists_trail (edge : α → V × V) (E : Multiset α) :
-    ∀ (src snk : V), Balanced E edge src snk →
-      ∃ path : List α, IsWalk edge src snk path ∧ (↑path : Multiset α) ≤ E := by
+    ∀ (src snk : V), EndpointBalanced E edge src snk →
+      ∃ path : List α, IsWalk edge src snk path ∧
+        ∃ rest, E = ↑path + rest ∧ EndpointBalanced rest edge snk snk := by
   induction E using Multiset.strongInductionOn with
-  | _ E IH =>
+  | _ E ih =>
     intro src snk h
-    by_cases hss : src = snk
-    · exact ⟨[], hss, by simp [Multiset.zero_le]⟩
-    · have hsrc := h src
-      rw [ite_eq_left rfl, ite_eq_right hss] at hsrc
-      have hpos : 0 < outdeg E edge src := by omega
-      simp only [outdeg] at hpos
-      obtain ⟨e, he_filter⟩ := Multiset.exists_mem_of_ne_zero (Multiset.card_pos.mp hpos)
-      obtain ⟨he_mem, he1⟩ := Multiset.mem_filter.mp he_filter
-      have hbal' : Balanced (E.erase e) edge (edge e).2 snk := balanced_erase he_mem edge h he1
-      obtain ⟨path', hwalk', hsub'⟩ :=
-        IH (E.erase e) (Multiset.erase_lt.mpr he_mem) (edge e).2 snk hbal'
-      refine ⟨e :: path', ⟨he1, hwalk'⟩, ?_⟩
-      rw [← Multiset.cons_erase he_mem]
-      exact Multiset.cons_le_cons e hsub'
+    by_cases same : src = snk
+    · subst src
+      exact ⟨[], rfl, E, by simp, h⟩
+    unfold EndpointBalanced at h
+    have hit : src ∈ snk ::ₘ E.map (fun a => (edge a).1) := by
+      rw [← h]
+      exact mem_cons_self _ _
+    obtain ⟨e, he, first⟩ := mem_map.mp ((mem_cons.mp hit).resolve_left same)
+    obtain ⟨tail, rfl⟩ := exists_cons_of_mem he
+    rw [map_cons, map_cons, first, cons_swap snk src, cons_inj_right] at h
+    obtain ⟨path, walk, rest, decomp, balanced⟩ := ih tail (lt_cons_self tail e) (edge e).2 snk h
+    exact ⟨e :: path, ⟨first, walk⟩, rest, by rw [← cons_coe, cons_add, ← decomp], balanced⟩
 
-omit [DecidableEq α] [DecidableEq V] in
 /-- A walk over a mapped edge list is a walk of the composed edge function (the sum-typed trail's
 per-injection projection). -/
 theorem isWalk_map {β : Type*} (edge : β → V × V) (f : α → β) :
@@ -120,7 +95,6 @@ theorem isWalk_map {β : Type*} (edge : β → V × V) (f : α → β) :
       simp only [List.map_cons]
       exact and_congr Iff.rfl (isWalk_map edge f rest _ b)
 
-omit [DecidableEq α] [DecidableEq V] in
 /-- **Transporting a walk along a pointwise correspondence.** Two row lists in the same order whose
 edges agree entry for entry describe the same walk. This is what a *projection* of the trail needs:
 the projected list is not a `List.map` of the original — the two row types are related by a relation,
@@ -137,7 +111,6 @@ theorem isWalk_forall₂ {β : Type*} (edge : α → V × V) (edge' : β → V �
       · rw [← hR hxy]; exact hhead
       · rw [← hR hxy]; exact isWalk_forall₂ edge edge' R hR hrest htail
 
-omit [DecidableEq α] [DecidableEq V] in
 /-- A walk over an append splits at the junction vertex. -/
 theorem isWalk_append (edge : α → V × V) :
     ∀ (l₁ l₂ : List α) (a b : V), IsWalk edge a b (l₁ ++ l₂) ↔
@@ -158,4 +131,6 @@ theorem isWalk_append (edge : α → V × V) :
       · rintro ⟨c, ⟨h1, h2⟩, h3⟩
         exact ⟨h1, c, h2, h3⟩
 
-end Multiset.Walk
+end Walk
+
+end Multiset

@@ -303,19 +303,10 @@ theorem ExecutionPath.step_at {policy : HostPolicy} {program : GuestProgram}
     (atEvent : events[cut]? = some event) :
     ∃ current next, executionTrajectory policy program source events cut = some current ∧
       ExecutionStep policy program current event next := by
-  induction path generalizing cut with
-  | nil => simp at atEvent
-  | @cons source middle target label events step rest ih =>
-    cases cut with
-    | zero =>
-      have same : label = event := by simpa using atEvent
-      subst event
-      exact ⟨source, middle, rfl, step⟩
-    | succ cut =>
-      obtain ⟨current, next, prefixReplay, nextStep⟩ := ih (by simpa using atEvent)
-      refine ⟨current, next, ?_, nextStep⟩
-      simpa only [executionTrajectory, List.take_succ_cons, replayEvents?, step.replay, Option.bind_some]
-        using prefixReplay
+  obtain ⟨current, replay, _, suffix⟩ := path.replay_split cut
+  rw [List.drop_eq_getElem?_toList_append, atEvent] at suffix
+  cases suffix with
+  | cons step _ => exact ⟨_, _, replay, step⟩
 
 /-- Every replayed active position and its full event duration fit before the final clock. -/
 theorem ExecutionPath.clock_at {policy : HostPolicy} {program : GuestProgram}
@@ -324,19 +315,11 @@ theorem ExecutionPath.clock_at {policy : HostPolicy} {program : GuestProgram}
     (atEvent : events[cut]? = some event)
     (replay : executionTrajectory policy program source events cut = some current) :
     current.clock + event.duration ≤ target.clock := by
-  induction path generalizing cut with
-  | nil => simp at atEvent
-  | cons step tail ih =>
-    cases cut with
-    | zero =>
-      cases Option.some.inj atEvent
-      cases Option.some.inj replay
-      have final := tail.clock
-      have next := step.clock
-      omega
-    | succ cut =>
-      apply ih (by simpa only [List.getElem?_cons_succ] using atEvent)
-      simpa only [executionTrajectory, List.take_succ_cons, replayEvents?, step.replay,
-        Option.bind_some] using replay
+  obtain ⟨middle, reached, _, suffix⟩ := path.replay_split cut
+  obtain rfl := Option.some.inj (reached.symm.trans replay)
+  rw [List.drop_eq_getElem?_toList_append, atEvent] at suffix
+  have final := suffix.clock
+  simp only [Option.toList_some, List.singleton_append, List.map_cons, List.sum_cons] at final
+  omega
 
 end SP1Clean.Semantics

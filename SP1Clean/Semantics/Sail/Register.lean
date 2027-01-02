@@ -6,7 +6,6 @@ public import Mathlib.Tactic.Ring
 public import Mathlib.Data.ZMod.Basic
 public import LeanRV64D.Regs
 public import SP1Clean.Semantics.Sail.SailRun
-public import SP1ToMathlib.General
 
 /-! # Sail machine state and register-index decoding
 

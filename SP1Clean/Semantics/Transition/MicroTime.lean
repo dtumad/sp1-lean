@@ -246,16 +246,9 @@ lemma start_add_le (tl : Timeline) (n k : ℕ) : tl.start n + 8 * k ≤ tl.start
     show tl.start n + 8 * (k + 1) ≤ tl.start (n + k + 1)
     omega
 
-lemma start_le_of_le (tl : Timeline) {n m : ℕ} (h : n ≤ m) : tl.start n ≤ tl.start m := by
-  have hs := tl.start_add_le n (m - n)
-  rw [show n + (m - n) = m by omega] at hs
-  omega
-
-lemma start_lt_of_lt (tl : Timeline) {n m : ℕ} (h : n < m) : tl.start n < tl.start m := by
-  have hs := tl.start_add_le n (m - n)
-  rw [show n + (m - n) = m by omega] at hs
-  have h1 : 1 ≤ m - n := by omega
-  omega
+/-- Every step reserves at least eight ticks, so clocks identify step indices uniquely. -/
+theorem strictMono_start (tl : Timeline) : StrictMono tl.start :=
+  strictMono_nat_of_lt_succ fun n => by have := tl.gap n; omega
 
 lemma start_zero_add_le (tl : Timeline) (n : ℕ) : tl.start 0 + 8 * n ≤ tl.start n := by
   simpa using tl.start_add_le 0 n
@@ -279,9 +272,13 @@ lemma stepOf_eq (tl : Timeline) {τ n : ℕ} (hlo : tl.start n ≤ τ) (hhi : τ
     have hspec : tl.start (tl.stepOf τ) ≤ τ := by
       unfold stepOf
       exact Nat.findGreatest_spec (P := fun m => tl.start m ≤ τ) hn_le hlo
-    have hmono : tl.start (n + 1) ≤ tl.start (tl.stepOf τ) := tl.start_le_of_le (by omega)
+    have hmono : tl.start (n + 1) ≤ tl.start (tl.stepOf τ) := tl.strictMono_start.monotone (by omega)
     omega
   · exact hle
+
+/-- Looking up an exact step boundary recovers its index. -/
+@[simp] theorem stepOf_start (tl : Timeline) (n : ℕ) : tl.stepOf (tl.start n) = n :=
+  tl.stepOf_eq le_rfl (tl.strictMono_start (Nat.lt_succ_self _))
 
 @[simp] lemma stepOf_ordinary (c0 τ : ℕ) (h : c0 ≤ τ) :
     (ordinary c0).stepOf τ = (τ - c0) / 8 := by

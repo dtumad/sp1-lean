@@ -13,14 +13,14 @@ additional tagged locations, even when a live RAM byte has a low address. -/
 theorem changes_length_le_support (source target : MemorySnapshot) :
     (source.changes target).length ≤
       32 + (source.memory.supportBelow (2 ^ 48)).card + (target.memory.supportBelow (2 ^ 48)).card := by
-  let regs := (Finset.univ : Finset (BitVec 5)).image MemLoc.reg
+  let regs := (Finset.univ : Finset (Fin 32)).image fun i => MemLoc.reg (BitVec.ofFin i)
   let addresses := source.memory.supportBelow (2 ^ 48) ∪ target.memory.supportBelow (2 ^ 48)
   let cellOf (a : ℕ) := MemLoc.ram (BitVec.ofNat 61 (a / 8))
   have covers : (source.changes target).toFinset ⊆ regs ∪ addresses.image cellOf := by
     intro loc member
     obtain ⟨bound, different⟩ := (mem_changes_iff source target loc).mp (List.mem_toFinset.mp member)
     cases loc with
-    | reg idx => exact Finset.mem_union_left _ (Finset.mem_image.mpr ⟨idx, Finset.mem_univ _, rfl⟩)
+    | reg idx => exact Finset.mem_union_left _ (Finset.mem_image.mpr ⟨idx.toFin, Finset.mem_univ _, rfl⟩)
     | ram cell =>
       apply Finset.mem_union_right
       by_contra missing
@@ -45,7 +45,7 @@ theorem changes_length_le_support (source target : MemorySnapshot) :
         exact absent (Finset.mem_union_right _ ((ByteMemory.mem_supportBelow ..).mpr ⟨inRange, nonzero⟩))
       simpa only [ByteMemory.wordBytes, Vector.getElem_ofFn] using noSrc.trans noDst.symm
   have regsBound : regs.card ≤ 32 := by
-    exact Finset.card_image_le.trans (by decide)
+    exact Finset.card_image_le.trans (by simp)
   have cardinal := Finset.card_le_card covers
   rw [List.toFinset_card_of_nodup (changes_nodup _ _)] at cardinal
   have top := Finset.card_union_le regs (addresses.image cellOf)

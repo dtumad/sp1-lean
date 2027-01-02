@@ -112,18 +112,6 @@ theorem circuit_spec (x : Masks m F) :
     refine ⟨⟨n, fit, bits⟩, fun i => ?_⟩
     rw [rhs _ fit bits, at_flag _ _ pad flags]
 
-/-- The list representation used in row recurrences. -/
-theorem prefix_eq (mask : Vector F m) {k : Nat} (hk : k ≤ m)
-    (entries : ∀ i : Fin m, mask[i.val] = if i.val < k then 1 else 0) :
-    mask.toList = List.replicate k 1 ++ List.replicate (m - k) 0 := by
-  apply List.ext_getElem
-  · simp [hk]
-  · intro i left right
-    have inside : i < m := by simpa using left
-    have mi : mask[i] = if i < k then 1 else 0 := entries ⟨i, inside⟩
-    rw [Vector.getElem_toList, mi, List.getElem_append]
-    by_cases h : i < k <;> simp [h]
-
 /-- A fixed family of field equations. The final index is an overflow
 sentinel, so a padded suffix cannot extend beyond the public capacity. -/
 def Equations (x : Masks m F) : Prop :=

@@ -20,28 +20,6 @@ namespace Clean.Air.Flat.Table
 
 variable {F : Type} [FiniteField F]
 
-/-- Build rows at explicit generation data and record a consistent evaluation environment. -/
-def buildAt (c : Component F) (inputs : List (c.Input F))
-    (generationData data : ProverData F) (hint : ProverHint F)
-    (bounded : inputs.length ≤ UInt64.size)
-    (fixed : c.FixedRowsMatch (inputs.map (c.buildRow · generationData hint)))
-    (consistent : data.tables c.circuit.name (size c.Input) = (inputs.map toElements).toArray) :
-    Table F where
-  component := c
-  table := inputs.map (c.buildRow · generationData hint)
-  data
-  length_le := by simpa only [List.length_map] using bounded
-  uniform_width := by
-    intro row member
-    obtain ⟨input, _, rfl⟩ := List.mem_map.mp member
-    exact c.size_buildRow input generationData hint
-  fixed_rows_match := fixed
-  data_consistent := by
-    rw [consistent, List.map_map]
-    congr 1
-    exact List.map_congr_left fun input _ =>
-      (c.rowPrefix_buildRow input generationData hint).symm
-
 /-- The actual constraint system evaluated at another data environment. This does not claim
 that the table is consistent with that environment or that its lookup predicates transport. -/
 def ConstraintsAt (table : Table F) (data : ProverData F) : Prop :=

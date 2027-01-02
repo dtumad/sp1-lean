@@ -137,8 +137,8 @@ end TypedInteraction
 @[expose] noncomputable def typedInteractionValuesWith (ops : Operations F)
     (channel : Channel F Message) (env : Environment F) : List (TypedInteraction channel) :=
   (ops.interactionsWith channel.toRaw).attach.map fun interaction =>
-    TypedInteraction.eval channel env interaction.1
-      (Operations.channel_eq_of_mem_interactionsWith interaction.2)
+    TypedInteraction.eval channel env interaction.val
+      (Operations.channel_eq_of_mem_interactionsWith interaction.property)
 
 /-- Every syntactic interaction retained by `interactionsWith` has its canonical evaluated typed
 wrapper in `typedInteractionValuesWith`.  This is the pointwise introduction rule for the adapter. -/
@@ -167,7 +167,7 @@ theorem typedInteractionValuesWith_eq_nil_of_interactionsWith_eq_nil
   unfold typedInteractionValuesWith Operations.interactionValuesWith
   rw [List.map_map]
   change ((ops.interactionsWith channel.toRaw).attach.map
-      (fun interaction => AbstractInteraction.eval env interaction.1)) = _
+      (fun interaction => AbstractInteraction.eval env interaction.val)) = _
   exact List.attach_map_val
 
 /-- Typed interaction values read only committed row cells; the channel predicates may still

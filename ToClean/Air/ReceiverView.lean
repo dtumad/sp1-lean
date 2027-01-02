@@ -63,13 +63,6 @@ theorem messages_take_drop (views : List (ReceiverView channel)) (tables : List 
   simp only [List.zip_eq_zipWith, List.take_zipWith, List.drop_zipWith,
     List.flatMap_append, List.filter_append, List.map_append]
 
-theorem aligned_of_map_eq (views : List (ReceiverView channel)) (tables : List (Table F))
-    (aligned : views.map (·.component) = tables.map (·.component)) :
-    List.Forall₂ (fun view table => view.component = table.component) views tables := by
-  have equal : List.Forall₂ (· = ·) (views.map (·.component)) (tables.map (·.component)) := by
-    simpa only [List.forall₂_eq_eq_eq] using aligned
-  simpa only [List.forall₂_map_left_iff, List.forall₂_map_right_iff] using equal
-
 /-- Retain every physical occurrence, including disabled rows at zero multiplicity. -/
 theorem physical_interactions (views : List (ReceiverView channel)) (tables : List (Table F))
     (aligned : List.Forall₂ (fun view table => view.component = table.component) views tables) :
